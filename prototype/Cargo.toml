@@ -71,6 +71,11 @@ config_changes = "orientation|screenSize|screenLayout|keyboardHidden"
 name = "android.app.lib_name"
 value = "kroma_proto"
 
+# Without MAIN + LAUNCHER the app installs but never shows up in the launcher.
+[[package.metadata.android.application.activity.intent_filter]]
+actions = ["android.intent.action.MAIN"]
+categories = ["android.intent.category.LAUNCHER"]
+
 [[package.metadata.android.uses_feature]]
 name = "android.hardware.vulkan.level"
 required = false
