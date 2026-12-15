@@ -2,12 +2,24 @@ name: CI
 
 on:
   push:
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+      - "prototype/**"
+      - "prototype-hdr/**"
   pull_request:
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+      - "prototype/**"
+      - "prototype-hdr/**"
   workflow_dispatch:
 
+# A new push waits for the running build instead of cancelling it, so slow jobs
+# (Windows) always get a result.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   CARGO_TERM_COLOR: always
