@@ -2,7 +2,7 @@
 
 /// Supported UI languages: (folder under `translations/`, name in its own script).
 /// English is the source language and needs no folder. Order is by number of speakers
-/// (Ethnologue 2026), see `docs/FEATURES.md`.
+/// (Ethnologue 2026), then Italian; see `docs/FEATURES.md`.
 pub const LANGUAGES: &[(&str, &str)] = &[
     ("en", "English"),
     ("zh_CN", "中文（简体）"),
@@ -11,6 +11,8 @@ pub const LANGUAGES: &[(&str, &str)] = &[
     ("fr", "Français"),
     ("bn", "বাংলা"),
     ("pt", "Português"),
+    // The author's language, added on top of the most-spoken ones.
+    ("it", "Italiano"),
 ];
 
 /// Maps a BCP 47 / POSIX locale (`pt-BR`, `zh_Hans_CN`, `fr_FR.UTF-8`) to an index in
@@ -58,6 +60,7 @@ mod tests {
         assert_eq!(match_locale("zh-Hans-CN"), Some(1));
         assert_eq!(match_locale("zh_TW"), None);
         assert_eq!(match_locale("hi"), Some(2));
-        assert_eq!(match_locale("it-IT"), None);
+        assert_eq!(match_locale("it-IT"), Some(7));
+        assert_eq!(match_locale("de_DE"), None);
     }
 }

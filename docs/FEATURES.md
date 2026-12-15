@@ -87,8 +87,8 @@ modifiche. Gli altri dispositivi lavorano su copie.
 - **Organizzazione:** stelle, bandierine, etichette colore e filtri sulla cartella.
 - **Esportazione:** JPEG, TIFF a 16 bit e PNG; sRGB, Display P3 e Adobe RGB; ridimensionamento;
   esportazione in blocco.
-- **Lingue:** le 7 più parlate al mondo che Slint sa già gestire: inglese, cinese semplificato,
-  hindi, spagnolo, francese, bengali, portoghese (vedi "Lingue" più sotto).
+- **Lingue:** le 7 più parlate al mondo che Slint sa già gestire (inglese, cinese semplificato,
+  hindi, spagnolo, francese, bengali, portoghese), più l'italiano (vedi "Lingue" più sotto).
 
 ### 0.2: regolazioni locali e dettaglio
 - **Maschere manuali:** pennello, filtro lineare e radiale, intervallo di luminanza e di colore.
@@ -124,7 +124,7 @@ modifiche. Gli altri dispositivi lavorano su copie.
 
 ## Lingue
 
-Criterio: coprire più persone possibile. Fonte: Ethnologue 2026, parlanti totali (madrelingua +
+Criterio: coprire più persone possibile, più l'italiano. Fonte: Ethnologue 2026, parlanti totali (madrelingua +
 seconda lingua), dalla tabella di Wikipedia "List of languages by total number of speakers".
 
 | Lingua | Milioni di parlanti | In Kroma |
@@ -140,6 +140,7 @@ seconda lingua), dalla tabella di Wikipedia "List of languages by total number o
 | Indonesiano | 255 | Prossima candidata |
 | Urdu | 246 | Non ancora: si scrive da destra a sinistra |
 | Russo | 210 | Prossima candidata |
+| Italiano | 66 | Sì (aggiunta per scelta, oltre alle più parlate) |
 
 - **Destra a sinistra:** Slint 1.19 non rovescia ancora i layout (richiesta aperta:
   slint-ui/slint#2294). Arabo e urdu entrano quando lo supporterà.
@@ -152,5 +153,4 @@ seconda lingua), dalla tabella di Wikipedia "List of languages by total number o
 
 ## Domande aperte
 
-1. **Italiano:** fuori dalle 7, ma da aggiungere come ottava lingua?
-2. **Versione dettagliata** di ogni funzione: da fare dopo lo scheletro del progetto.
+1. **Versione dettagliata** di ogni funzione: da fare dopo lo scheletro del progetto.

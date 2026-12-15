@@ -23,7 +23,7 @@ ARM64) and **Android**. Free and open source.
 ## Languages
 
 English, 中文（简体）, हिन्दी, Español, Français, বাংলা, Português, chosen to reach the most
-people (Ethnologue 2026). Arabic and Urdu will follow once the UI toolkit supports
+people (Ethnologue 2026), plus Italiano. Arabic and Urdu will follow once the UI toolkit supports
 right-to-left layouts. Translation help is very welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Build
