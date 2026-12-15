@@ -292,16 +292,26 @@ impl Gfx {
 
     fn upload_text(&mut self) {
         let (w, h) = (self.config.width, self.config.height);
-        let scale = (w / (6 * 64)).clamp(1, 6).max(if w > 600 { 2 } else { 1 });
-        let cols = (w / (6 * scale)).max(10) as usize;
+        // Phones: keep clear of the notch / camera cut-out and rounded corners on every side
+        // (winit 0.30 has no safe-area API, so use a generous fixed margin).
+        let margin = if cfg!(target_os = "android") {
+            (w.max(h) as f32 * 0.06) as u32
+        } else {
+            0
+        };
+        let w_text = w.saturating_sub(2 * margin).max(60);
+        let scale = (w_text / (6 * 64))
+            .clamp(1, 6)
+            .max(if w_text > 600 { 2 } else { 1 });
+        let cols = (w_text / (6 * scale)).max(10) as usize;
         let mut canvas = font::Canvas::new(w, h);
-        let mut y = 8 * scale;
+        let mut y = margin + 8 * scale;
         for line in &self.report {
             let chars: Vec<char> = line.chars().collect();
             for chunk in chars.chunks(cols - 1) {
                 let s: String = chunk.iter().collect();
                 if y + 8 * scale < (h as f32 * 0.56) as u32 {
-                    canvas.text(4 * scale, y, scale, &s);
+                    canvas.text(margin + 4 * scale, y, scale, &s);
                 }
                 y += 9 * scale;
             }
