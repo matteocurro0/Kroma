@@ -1,0 +1,225 @@
+// Kroma prototype UI: preview + develop panel, adaptive between landscape (side panel)
+// and portrait (bottom sheet). Strings go through @tr() so gettext can translate them later.
+
+import { Slider, Button, CheckBox, ScrollView } from "std-widgets.slint";
+
+component SliderRow inherits VerticalLayout {
+    in property <string> label;
+    in property <float> minimum: -1;
+    in property <float> maximum: 1;
+    in property <float> default-value: 0;
+    in-out property <float> value;
+
+    spacing: 2px;
+
+    Rectangle {
+        // Double-click the label row to reset, like Lightroom.
+        TouchArea {
+            double-clicked => {
+                root.value = root.default-value;
+            }
+        }
+
+        HorizontalLayout {
+            Text {
+                text: root.label;
+                color: #d8d8dc;
+                font-size: 13px;
+            }
+
+            Text {
+                horizontal-alignment: right;
+                text: (root.value > 0 ? "+" : "") + round(root.value * 100) / 100;
+                font-size: 13px;
+                color: abs(root.value - root.default-value) < 0.005 ? #8a8a90 : #ffb347;
+                animate color { duration: 180ms; }
+            }
+        }
+    }
+
+    Slider {
+        minimum: root.minimum;
+        maximum: root.maximum;
+        value <=> root.value;
+    }
+}
+
+component DevelopPanel inherits Rectangle {
+    in-out property <float> exposure;
+    in-out property <float> temperature;
+    in-out property <float> tint;
+    in-out property <float> contrast;
+    in-out property <float> highlights;
+    in-out property <float> shadows;
+    in-out property <float> saturation;
+
+    background: #1b1b1f;
+    clip: true;
+
+    ScrollView {
+        VerticalLayout {
+            padding: 16px;
+            spacing: 12px;
+            alignment: start;
+
+            Text {
+                text: @tr("White balance");
+                font-size: 15px;
+                font-weight: 600;
+                color: white;
+            }
+
+            SliderRow {
+                label: @tr("Temperature");
+                value <=> root.temperature;
+            }
+
+            SliderRow {
+                label: @tr("Tint");
+                value <=> root.tint;
+            }
+
+            Text {
+                text: @tr("Tone");
+                font-size: 15px;
+                font-weight: 600;
+                color: white;
+            }
+
+            SliderRow {
+                label: @tr("Exposure");
+                minimum: -5;
+                maximum: 5;
+                value <=> root.exposure;
+            }
+
+            SliderRow {
+                label: @tr("Contrast");
+                value <=> root.contrast;
+            }
+
+            SliderRow {
+                label: @tr("Highlights");
+                value <=> root.highlights;
+            }
+
+            SliderRow {
+                label: @tr("Shadows");
+                value <=> root.shadows;
+            }
+
+            Text {
+                text: @tr("Presence");
+                font-size: 15px;
+                font-weight: 600;
+                color: white;
+            }
+
+            SliderRow {
+                label: @tr("Saturation");
+                value <=> root.saturation;
+            }
+        }
+    }
+}
+
+export component MainWindow inherits Window {
+    title: @tr("Kroma prototype");
+    preferred-width: 1280px;
+    preferred-height: 800px;
+    background: #0e0e10;
+
+    in property <image> preview;
+    in property <string> stats: "…";
+    in-out property <float> exposure;
+    in-out property <float> temperature;
+    in-out property <float> tint;
+    in-out property <float> contrast;
+    in-out property <float> highlights;
+    in-out property <float> shadows;
+    in-out property <float> saturation;
+    in-out property <bool> stress;
+    in-out property <bool> panel-open: true;
+
+    // Landscape: panel on the right. Portrait (phones): panel as a bottom sheet.
+    property <bool> wide: root.width > root.height;
+
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: root.wide ? root.width - panel.width : root.width;
+        height: root.wide ? root.height : root.height - panel.height;
+        background: black;
+
+        Image {
+            width: parent.width;
+            height: parent.height;
+            source: root.preview;
+            image-fit: contain;
+        }
+
+        Rectangle {
+            x: 12px;
+            y: 12px;
+            width: stats-text.preferred-width + 16px;
+            height: stats-text.preferred-height + 10px;
+            border-radius: 6px;
+            background: #000000b0;
+
+            stats-text := Text {
+                text: root.stats;
+                color: #9fe870;
+                font-size: 12px;
+            }
+        }
+
+        controls := HorizontalLayout {
+            x: parent.width - self.preferred-width - 12px;
+            y: parent.height - self.preferred-height - 12px;
+            width: self.preferred-width;
+            height: self.preferred-height;
+            spacing: 8px;
+
+            CheckBox {
+                text: @tr("Stress test");
+                checked <=> root.stress;
+            }
+
+            Button {
+                text: @tr("Reset");
+                clicked => {
+                    root.exposure = 0;
+                    root.temperature = 0;
+                    root.tint = 0;
+                    root.contrast = 0;
+                    root.highlights = 0;
+                    root.shadows = 0;
+                    root.saturation = 0;
+                }
+            }
+
+            Button {
+                text: root.panel-open ? @tr("Hide panel") : @tr("Show panel");
+                clicked => {
+                    root.panel-open = !root.panel-open;
+                }
+            }
+        }
+    }
+
+    panel := DevelopPanel {
+        width: root.wide ? (root.panel-open ? 320px : 0px) : root.width;
+        height: root.wide ? root.height : (root.panel-open ? root.height * 0.45 : 0px);
+        x: root.width - self.width;
+        y: root.height - self.height;
+        animate width, height { duration: 280ms; easing: ease-out; }
+
+        exposure <=> root.exposure;
+        temperature <=> root.temperature;
+        tint <=> root.tint;
+        contrast <=> root.contrast;
+        highlights <=> root.highlights;
+        shadows <=> root.shadows;
+        saturation <=> root.saturation;
+    }
+}
