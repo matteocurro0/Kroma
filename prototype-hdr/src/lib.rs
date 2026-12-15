@@ -28,14 +28,27 @@ struct Mode {
 fn candidate_modes(caps: &wgpu::SurfaceCapabilities) -> Vec<Mode> {
     use wgpu::SurfaceColorSpace as Cs;
     use wgpu::TextureFormat as F;
-    let wanted: &[(Cs, &[F], u32)] = &[
-        (Cs::ExtendedSrgbLinear, &[F::Rgba16Float], 1),
-        (Cs::Bt2100Pq, &[F::Rgb10a2Unorm, F::Rgba16Float], 3),
-        (Cs::ExtendedSrgb, &[F::Rgba16Float], 2),
-        (Cs::Bt2100Hlg, &[F::Rgb10a2Unorm, F::Rgba16Float], 4),
-        (Cs::Srgb, &[F::Bgra8Unorm, F::Rgba8Unorm], 0),
-        (Cs::Srgb, &[F::Bgra8UnormSrgb, F::Rgba8UnormSrgb], 5),
-    ];
+    // On Android (Adreno 750) PQ is the mode that really shows HDR, while scRGB is offered
+    // but shows none, so PQ goes first there.
+    let wanted: &[(Cs, &[F], u32)] = if cfg!(target_os = "android") {
+        &[
+            (Cs::Bt2100Pq, &[F::Rgb10a2Unorm, F::Rgba16Float], 3),
+            (Cs::ExtendedSrgbLinear, &[F::Rgba16Float], 1),
+            (Cs::ExtendedSrgb, &[F::Rgba16Float], 2),
+            (Cs::Bt2100Hlg, &[F::Rgb10a2Unorm, F::Rgba16Float], 4),
+            (Cs::Srgb, &[F::Bgra8Unorm, F::Rgba8Unorm], 0),
+            (Cs::Srgb, &[F::Bgra8UnormSrgb, F::Rgba8UnormSrgb], 5),
+        ]
+    } else {
+        &[
+            (Cs::ExtendedSrgbLinear, &[F::Rgba16Float], 1),
+            (Cs::Bt2100Pq, &[F::Rgb10a2Unorm, F::Rgba16Float], 3),
+            (Cs::ExtendedSrgb, &[F::Rgba16Float], 2),
+            (Cs::Bt2100Hlg, &[F::Rgb10a2Unorm, F::Rgba16Float], 4),
+            (Cs::Srgb, &[F::Bgra8Unorm, F::Rgba8Unorm], 0),
+            (Cs::Srgb, &[F::Bgra8UnormSrgb, F::Rgba8UnormSrgb], 5),
+        ]
+    };
     let mut out = Vec::new();
     for &(cs, formats, shader_mode) in wanted {
         let Some(flag) = cs.to_color_spaces() else {
