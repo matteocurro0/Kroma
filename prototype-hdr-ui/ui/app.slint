@@ -1,0 +1,91 @@
+// HDR stage-2 test UI. The window background is transparent: the HDR photo is composited
+// underneath by Kroma's own pass, so only the panel covers it.
+
+import { Slider, Button, LineEdit } from "std-widgets.slint";
+
+export component AppWindow inherits Window {
+    background: transparent;
+    preferred-width: 1280px;
+    preferred-height: 800px;
+
+    in-out property <float> exposure: 0;
+    in property <string> mode-name: "…";
+    in property <string> stats: "…";
+    in-out property <string> typed: "";
+    callback next-mode();
+    callback keyboard-wanted(bool);
+
+    property <bool> wide: root.width > root.height;
+
+    panel := Rectangle {
+        width: root.wide ? 340px : root.width;
+        height: root.wide ? root.height : min(root.height * 0.5, 420px);
+        x: root.width - self.width;
+        y: root.height - self.height;
+        background: #18181ccc;
+
+        VerticalLayout {
+            padding: 18px;
+            padding-top: root.wide ? 18px : 18px;
+            spacing: 12px;
+            alignment: start;
+
+            Text {
+                text: "Kroma HDR UI";
+                font-size: 20px;
+                font-weight: 700;
+                color: white;
+            }
+
+            Text {
+                text: root.mode-name;
+                color: #9fe870;
+                wrap: word-wrap;
+            }
+
+            Text {
+                text: "Exposure: " + round(root.exposure * 10) / 10 + " EV";
+                color: #d8d8dc;
+            }
+
+            Slider {
+                minimum: -3;
+                maximum: 3;
+                value <=> root.exposure;
+            }
+
+            Button {
+                text: "Next output mode (HDR / SDR)";
+                clicked => {
+                    root.next-mode();
+                }
+            }
+
+            Text {
+                text: "Keyboard test:";
+                color: #d8d8dc;
+            }
+
+            input := LineEdit {
+                placeholder-text: "Tap and type here";
+                text <=> root.typed;
+                changed has-focus => {
+                    root.keyboard-wanted(self.has-focus);
+                }
+            }
+
+            Text {
+                text: "You typed: " + root.typed;
+                color: #d8d8dc;
+                wrap: word-wrap;
+            }
+
+            Text {
+                text: root.stats;
+                color: #8a8a90;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+        }
+    }
+}

@@ -218,7 +218,8 @@ Le maschere sono salvate come forme e tratti in coordinate normalizzate, mai com
      Piano: Kroma gestisce la finestra e la superficie HDR, Slint disegna l'interfaccia in una
      texture SDR, e un passaggio finale nostro unisce foto HDR e interfaccia e codifica in PQ.
      Costo: con una piattaforma Slint nostra va gestito a mano l'input (tocco, mouse, tastiera,
-     tastiera su schermo di Android). Da prototipare.
+     tastiera su schermo di Android). Prototipo: `prototype-hdr-ui` (interfaccia, composizione
+     e input verificati su Linux in SDR; HDR e tastiera Android da provare sui dispositivi).
 2. **Matrici colore delle fotocamere.** `craft-raw` non include tabelle colore per fotocamera:
    da verificare come le ottiene LightCraft, prima di integrare i decoder.
 3. **Modelli AI sul dispositivo** (denoise, rimozione, maschere): quali modelli, con quale

@@ -2,7 +2,7 @@
 resolver = "3"
 members = ["crates/*", "app"]
 # Spikes that validated the stack; kept as references, built on their own.
-exclude = ["prototype", "prototype-hdr"]
+exclude = ["prototype", "prototype-hdr", "prototype-hdr-ui"]
 
 [workspace.package]
 version = "0.0.1"
