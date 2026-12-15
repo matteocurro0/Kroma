@@ -80,3 +80,6 @@ categories = ["android.intent.category.LAUNCHER"]
 name = "android.hardware.vulkan.level"
 required = false
 version = 1
+
+# Standalone spike, not part of the Kroma workspace.
+[workspace]

@@ -1,0 +1,58 @@
+[package]
+name = "kroma-hdr-probe"
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT OR Apache-2.0"
+description = "Spike: can this device show HDR through wgpu? Lists the HDR modes the display offers and draws patches above SDR white."
+publish = false
+
+[lib]
+crate-type = ["lib", "cdylib"]
+
+[[bin]]
+name = "kroma-hdr-probe"
+path = "src/main.rs"
+
+[dependencies]
+bytemuck = { version = "1", features = ["derive"] }
+pollster = "0.4"
+wgpu = "30"
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+winit = "0.30"
+
+[target.'cfg(target_os = "android")'.dependencies]
+winit = { version = "0.30", features = ["android-native-activity"] }
+
+[profile.release]
+lto = "thin"
+
+[package.metadata.android]
+package = "io.github.matteocurro0.kroma.hdrprobe"
+apk_name = "kroma-hdr-probe"
+build_targets = ["aarch64-linux-android"]
+strip = "strip"
+
+[package.metadata.android.sdk]
+min_sdk_version = 26
+target_sdk_version = 35
+
+[package.metadata.android.application]
+label = "Kroma HDR probe"
+
+[[package.metadata.android.application.activity]]
+name = "android.app.NativeActivity"
+orientation = "unspecified"
+config_changes = "orientation|screenSize|screenLayout|keyboardHidden"
+
+[[package.metadata.android.application.activity.meta_data]]
+name = "android.app.lib_name"
+value = "kroma_hdr_probe"
+
+[[package.metadata.android.application.activity.intent_filter]]
+actions = ["android.intent.action.MAIN"]
+categories = ["android.intent.category.LAUNCHER"]
+
+# Standalone spike, not part of the Kroma workspace.
+[workspace]

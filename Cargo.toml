@@ -1,8 +1,8 @@
 [workspace]
 resolver = "3"
 members = ["crates/*", "app"]
-# The spike that validated the stack; kept as a reference, built on its own.
-exclude = ["prototype"]
+# Spikes that validated the stack; kept as references, built on their own.
+exclude = ["prototype", "prototype-hdr"]
 
 [workspace.package]
 version = "0.0.1"
