@@ -205,7 +205,8 @@ Le maschere sono salvate come forme e tratti in coordinate normalizzate, mai com
      molto scuro e scRGB (`ExtendedSrgbLinear`, `Rgba16Float`) non dà effetto HDR, anche se lo
      schermo li dichiara entrambi. Su Android wgpu non riporta luminosità né margine HDR
      dello schermo: andranno letti dalle API Android (da verificare).
-   - *Stadio 1, Windows:* da provare. *Linux:* non provabile per ora; ripiego SDR.
+   - *Stadio 1, Windows e Linux:* da provare (su Linux serve una sessione Wayland con HDR
+     attivo nel desktop). Dove l'HDR non è disponibile, ripiego SDR.
    - *Stadio 2 (con l'interfaccia):* Slint 1.19.1 disegna la finestra solo a 8 bit, ma espone
      `FemtoVGWGPURenderer::render_to_texture`, che disegna l'interfaccia in una texture nostra.
      Piano: Kroma gestisce la finestra e la superficie HDR, Slint disegna l'interfaccia in una
