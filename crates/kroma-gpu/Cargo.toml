@@ -1,0 +1,21 @@
+[package]
+name = "kroma-gpu"
+description = "Kroma's GPU develop pipeline (wgpu compute shaders)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+bytemuck.workspace = true
+kroma-edit.workspace = true
+kroma-raw.workspace = true
+pollster.workspace = true
+wgpu.workspace = true
+
+[dev-dependencies]
+half.workspace = true
+
+[lints]
+workspace = true

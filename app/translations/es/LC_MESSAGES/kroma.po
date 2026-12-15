@@ -1,0 +1,59 @@
+# Kroma UI translation: Spanish.
+# Initial draft written by an AI assistant; needs review by a native speaker.
+# Use photography terms as the user's camera and editing software do.
+msgid ""
+msgstr ""
+"Project-Id-Version: kroma\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "White balance"
+msgstr "Balance de blancos"
+
+msgid "Temperature"
+msgstr "Temperatura"
+
+msgid "Tint"
+msgstr "Matiz"
+
+msgid "Tone"
+msgstr "Tono"
+
+msgid "Exposure"
+msgstr "Exposición"
+
+msgid "Contrast"
+msgstr "Contraste"
+
+msgid "Highlights"
+msgstr "Iluminaciones"
+
+msgid "Shadows"
+msgstr "Sombras"
+
+msgid "Presence"
+msgstr "Presencia"
+
+msgid "Saturation"
+msgstr "Saturación"
+
+msgid "About"
+msgstr "Acerca de"
+
+msgid "Stress test"
+msgstr "Prueba de estrés"
+
+msgid "Reset"
+msgstr "Restablecer"
+
+msgid "Hide panel"
+msgstr "Ocultar panel"
+
+msgid "Show panel"
+msgstr "Mostrar panel"
+
+msgid "Free and open source RAW photo editor. MIT or Apache-2.0 licence."
+msgstr "Editor de fotos RAW libre y de código abierto. Licencia MIT o Apache-2.0."

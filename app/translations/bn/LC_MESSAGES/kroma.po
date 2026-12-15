@@ -1,0 +1,59 @@
+# Kroma UI translation: Bengali.
+# Initial draft written by an AI assistant; needs review by a native speaker.
+# Use photography terms as the user's camera and editing software do.
+msgid ""
+msgstr ""
+"Project-Id-Version: kroma\n"
+"Language: bn\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "White balance"
+msgstr "হোয়াইট ব্যালান্স"
+
+msgid "Temperature"
+msgstr "তাপমাত্রা"
+
+msgid "Tint"
+msgstr "টিন্ট"
+
+msgid "Tone"
+msgstr "টোন"
+
+msgid "Exposure"
+msgstr "এক্সপোজার"
+
+msgid "Contrast"
+msgstr "কনট্রাস্ট"
+
+msgid "Highlights"
+msgstr "হাইলাইট"
+
+msgid "Shadows"
+msgstr "শ্যাডো"
+
+msgid "Presence"
+msgstr "প্রেজেন্স"
+
+msgid "Saturation"
+msgstr "স্যাচুরেশন"
+
+msgid "About"
+msgstr "পরিচিতি"
+
+msgid "Stress test"
+msgstr "স্ট্রেস টেস্ট"
+
+msgid "Reset"
+msgstr "রিসেট"
+
+msgid "Hide panel"
+msgstr "প্যানেল লুকান"
+
+msgid "Show panel"
+msgstr "প্যানেল দেখান"
+
+msgid "Free and open source RAW photo editor. MIT or Apache-2.0 licence."
+msgstr "বিনামূল্যে ও ওপেন সোর্স RAW ছবি সম্পাদক। MIT বা Apache-2.0 লাইসেন্স।"

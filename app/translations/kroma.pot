@@ -1,0 +1,77 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"POT-Creation-Date: 2026-12-15 18:49+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: ui/app.slint:67
+msgid "White balance"
+msgstr ""
+
+#: ui/app.slint:74
+msgid "Temperature"
+msgstr ""
+
+#: ui/app.slint:79
+msgid "Tint"
+msgstr ""
+
+#: ui/app.slint:84
+msgid "Tone"
+msgstr ""
+
+#: ui/app.slint:91
+msgid "Exposure"
+msgstr ""
+
+#: ui/app.slint:98
+msgid "Contrast"
+msgstr ""
+
+#: ui/app.slint:103
+msgid "Highlights"
+msgstr ""
+
+#: ui/app.slint:108
+msgid "Shadows"
+msgstr ""
+
+#: ui/app.slint:113
+msgid "Presence"
+msgstr ""
+
+#: ui/app.slint:120
+msgid "Saturation"
+msgstr ""
+
+#: ui/app.slint:198
+msgid "About"
+msgstr ""
+
+#: ui/app.slint:205
+msgid "Stress test"
+msgstr ""
+
+#: ui/app.slint:210
+msgid "Reset"
+msgstr ""
+
+#: ui/app.slint:223
+msgid "Hide panel"
+msgstr ""
+
+#: ui/app.slint:223
+msgid "Show panel"
+msgstr ""
+
+#: ui/app.slint:274
+msgid "Free and open source RAW photo editor. MIT or Apache-2.0 licence."
+msgstr ""

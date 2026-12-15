@@ -1,0 +1,63 @@
+//! UI language selection over Slint's bundled translations.
+
+/// Supported UI languages: (folder under `translations/`, name in its own script).
+/// English is the source language and needs no folder. Order is by number of speakers
+/// (Ethnologue 2026), see `docs/FEATURES.md`.
+pub const LANGUAGES: &[(&str, &str)] = &[
+    ("en", "English"),
+    ("zh_CN", "中文（简体）"),
+    ("hi", "हिन्दी"),
+    ("es", "Español"),
+    ("fr", "Français"),
+    ("bn", "বাংলা"),
+    ("pt", "Português"),
+];
+
+/// Maps a BCP 47 / POSIX locale (`pt-BR`, `zh_Hans_CN`, `fr_FR.UTF-8`) to an index in
+/// [`LANGUAGES`], or `None` if Kroma has no translation for it.
+#[must_use]
+pub fn match_locale(locale: &str) -> Option<usize> {
+    let lower = locale.to_ascii_lowercase().replace('-', "_");
+    let lang = lower.split(['_', '.', '@']).next().unwrap_or_default();
+    if lang == "zh" {
+        // Only Simplified Chinese for now; Traditional regions fall back to English.
+        let traditional = ["_tw", "_hk", "_mo", "_hant"]
+            .iter()
+            .any(|t| lower.contains(t));
+        return if traditional { None } else { Some(1) };
+    }
+    LANGUAGES.iter().position(|(code, _)| *code == lang)
+}
+
+/// The language to start in: `KROMA_LANG` if set, else the system locale, else English.
+#[must_use]
+pub fn initial_language() -> usize {
+    std::env::var("KROMA_LANG")
+        .ok()
+        .or_else(sys_locale::get_locale)
+        .and_then(|l| match_locale(&l))
+        .unwrap_or(0)
+}
+
+/// Switches the UI to `LANGUAGES[index]`. Must be called after the first component exists.
+pub fn select(index: usize) {
+    let code = LANGUAGES.get(index).map_or("en", |(code, _)| code);
+    if let Err(e) = slint::select_bundled_translation(code) {
+        eprintln!("kroma: cannot select language {code}: {e:?}");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn locales_map_to_supported_languages() {
+        assert_eq!(match_locale("pt-BR"), Some(6));
+        assert_eq!(match_locale("fr_FR.UTF-8"), Some(4));
+        assert_eq!(match_locale("zh-Hans-CN"), Some(1));
+        assert_eq!(match_locale("zh_TW"), None);
+        assert_eq!(match_locale("hi"), Some(2));
+        assert_eq!(match_locale("it-IT"), None);
+    }
+}

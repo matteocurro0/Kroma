@@ -1,0 +1,76 @@
+# Kroma
+
+A fast, non-destructive RAW photo editor for **Windows** (x64 and ARM64), **Linux** (x64 and
+ARM64) and **Android**. Free and open source.
+
+> **Status: early development.** The develop pipeline runs on the GPU and the UI works on
+> every target, but RAW decoding is not integrated yet: the app shows a synthetic test scene.
+> See the [feature plan](docs/FEATURES.md).
+
+![Kroma window](prototype/docs/ui-landscape.png)
+
+## Principles
+
+- **Your folders, no catalog.** Kroma opens folders as they are. Edits live in a small file
+  next to each photo (`IMG_0001.CR3.kroma`); the original is never modified.
+- **GPU first.** Every adjustment runs as a wgpu compute shader (Vulkan, DirectX 12, Metal),
+  for a live preview at 60+ fps.
+- **Same result everywhere.** A photo edited on the PC opens on the phone with identical
+  edits. Each sidecar records the pipeline version it was made with.
+- **Built for sync.** Edits are stored as an operation log that merges deterministically
+  between devices, so the planned sync and remote-edit features can never lose work.
+
+## Languages
+
+English, 中文（简体）, हिन्दी, Español, Français, বাংলা, Português, chosen to reach the most
+people (Ethnologue 2026). Arabic and Urdu will follow once the UI toolkit supports
+right-to-left layouts. Translation help is very welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Build
+
+Requirements: Rust 1.95 or newer. On Linux, the libraries listed in
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) (`LINUX_DEPS`).
+
+```bash
+cargo run --release -p kroma
+```
+
+Environment knobs: `KROMA_LANG` (for example `hi` or `zh_CN`), `KROMA_PREVIEW=WxH`,
+`KROMA_WINDOW=WxH`, `KROMA_STRESS=1`. Without a GPU, set `SLINT_WGPU_CPU=1` and install a
+software Vulkan driver (Mesa lavapipe).
+
+### Android
+
+Needs the Android SDK, NDK r30 and `cargo install cargo-apk2`:
+
+```bash
+export ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/30.0.16248370
+export ANDROID_JAR=$ANDROID_HOME/platforms/android-35/android.jar
+export CARGO_APK_RELEASE_KEYSTORE=/path/outside/the/repo/your.keystore
+export CARGO_APK_RELEASE_KEYSTORE_PASSWORD=...
+cd app && cargo apk2 build --release --lib
+```
+
+Every push also builds all targets on GitHub Actions; the binaries and APK are attached to
+each run as artifacts.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `crates/kroma-color` | Colour spaces, matrices, transfer functions |
+| `crates/kroma-edit` | Sidecar format: mergeable operation log, develop parameters |
+| `crates/kroma-raw` | Decoding into linear images (RAW decoders to come) |
+| `crates/kroma-gpu` | wgpu develop pipeline |
+| `app` | Slint UI, desktop and Android entry points, translations |
+| `prototype` | The spike that validated the stack (kept for reference) |
+| `docs/FEATURES.md` | Feature plan and roadmap (Italian, translation pending) |
+
+## Licence
+
+Kroma is dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
+
+The UI uses [Slint](https://slint.dev) under its Royalty-free licence; the About dialog
+carries the Slint attribution it requires. Parts of Kroma will build on
+[LightCraft](https://github.com/storytold/lightcraft) and its `craft-libs` (MIT OR Apache-2.0);
+their copyright notices are kept in the files that use them.

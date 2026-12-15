@@ -1,0 +1,81 @@
+[package]
+name = "kroma"
+description = "Kroma: a fast, non-destructive RAW photo editor for Windows, Linux and Android"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+name = "kroma"
+crate-type = ["lib", "cdylib"]
+
+[[bin]]
+name = "kroma"
+path = "src/main.rs"
+
+[dependencies]
+kroma-edit.workspace = true
+kroma-gpu.workspace = true
+kroma-raw.workspace = true
+sys-locale.workspace = true
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+slint = { workspace = true, features = [
+    "std",
+    "compat-1-2",
+    "accessibility",
+    "backend-winit",
+    "renderer-femtovg-wgpu",
+    "unstable-wgpu-30",
+] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+slint = { workspace = true, features = [
+    "std",
+    "compat-1-2",
+    "backend-android-activity-06",
+    "renderer-femtovg-wgpu",
+    "unstable-wgpu-30",
+] }
+
+[build-dependencies]
+slint-build.workspace = true
+
+[lints]
+workspace = true
+
+# Android packaging (cargo apk2 build --release --lib), see README.
+[package.metadata.android]
+package = "io.github.matteocurro0.kroma"
+apk_name = "kroma"
+build_targets = ["aarch64-linux-android"]
+strip = "strip"
+
+[package.metadata.android.sdk]
+min_sdk_version = 26
+target_sdk_version = 35
+
+[package.metadata.android.application]
+label = "Kroma"
+
+[[package.metadata.android.application.activity]]
+name = "android.app.NativeActivity"
+orientation = "unspecified"
+config_changes = "orientation|screenSize|screenLayout|keyboardHidden"
+
+[[package.metadata.android.application.activity.meta_data]]
+name = "android.app.lib_name"
+value = "kroma"
+
+# Without MAIN + LAUNCHER the app installs but never shows up in the launcher.
+[[package.metadata.android.application.activity.intent_filter]]
+actions = ["android.intent.action.MAIN"]
+categories = ["android.intent.category.LAUNCHER"]
+
+[[package.metadata.android.uses_feature]]
+name = "android.hardware.vulkan.level"
+required = false
+version = 1
