@@ -1,6 +1,6 @@
 # Kroma: feature e priorità (bozza da rivedere)
 
-Stato: **approvata come base**, 2026-12-15. La versione dettagliata di ogni funzione verrà dopo.
+Stato: **versione dettagliata**, 2026-12-15, da rivedere insieme.
 È in italiano per la revisione; per il repo pubblico la tradurremo in inglese.
 
 ## Principi
@@ -68,54 +68,147 @@ modifiche. Gli altri dispositivi lavorano su copie.
 - **Rete:** per ora **solo rete di casa**, con ricerca automatica dei dispositivi. L'accesso da
   fuori casa si valuterà dopo.
 
-## Feature per versione
+## Feature in dettaglio
 
-### 0.1: primo editor usabile
-- **Navigazione:** aprire una cartella, griglia di miniature, vista singola, zoom 100%,
-  confronto prima/dopo.
-- **Decodifica RAW:** i formati di `craft-raw` (DNG, CR2/CR3, NEF, ARW, RAF, RW2, ORF, PEF e
-  altri), più JPEG, PNG e TIFF.
-- **Pannello Base:** bilanciamento del bianco (temperatura, tinta, preset e contagocce),
-  esposizione, contrasto, luci, ombre, bianchi, neri, vividezza, saturazione.
-- **Presenza:** texture, chiarezza, rimozione foschia.
-- **Colore:** curva dei toni (parametrica e a punti, RGB e per canale), HSL e colore per 8
-  tinte.
-- **Geometria:** ritaglio, raddrizzamento, rotazione e capovolgimento.
-- **Strumenti di lettura:** istogramma dal vivo e avviso di luci e ombre tagliate.
-- **Flusso di lavoro:** annulla e ripristina, cronologia, copia e incolla delle impostazioni,
-  preset utente.
-- **Organizzazione:** stelle, bandierine, etichette colore e filtri sulla cartella.
-- **Esportazione:** JPEG, TIFF a 16 bit e PNG; sRGB, Display P3 e Adobe RGB; ridimensionamento;
-  esportazione in blocco.
-- **Lingue:** le 7 più parlate al mondo che Slint sa già gestire (inglese, cinese semplificato,
-  hindi, spagnolo, francese, bengali, portoghese), più l'italiano (vedi "Lingue" più sotto).
+Legenda della colonna **Tu**: ★ = fa parte del tuo flusso di lavoro quotidiano in Lightroom,
+☆ = lo usi ogni tanto. La colonna **Ver.** indica la versione in cui arriva.
 
-### 0.2: regolazioni locali e dettaglio
-- **Maschere manuali:** pennello, filtro lineare e radiale, intervallo di luminanza e di colore.
-  Si possono combinare (somma, sottrazione, intersezione).
-- **Ritocco:** rimozione macchie con clona e correggi (non AI).
-- **Dettaglio:** nitidezza e riduzione rumore classica (non AI).
-- **Correzioni obiettivo:** distorsione, vignettatura, aberrazione cromatica. Da dove prendere i
-  profili degli obiettivi e con quale licenza è da verificare.
-- **Effetti:** color grading (ombre, mezzitoni, luci), vignettatura creativa, grana.
-- **Calibrazione:** profili fotocamera e calibrazione.
+### Il tuo flusso di oggi, e dove arriva in Kroma
 
-### 0.3: sync e remote edit
-- Associazione dei dispositivi, sync delle cartelle, remote edit, risoluzione dei conflitti.
+| Passo | Ver. |
+|---|---|
+| Esposizione, luci, ombre, struttura | 0.1 |
+| Ritaglio | 0.1 |
+| Curve, color grading (luci, medi, ombre) | 0.1 / 0.2 |
+| Rimozione polvere | 0.2 |
+| Denoise AI | 1.0 |
+| Cancellare oggetti (AI) | 1.0 |
+| Modifica ed esportazione HDR | 1.0 |
 
-### 1.0: funzioni AI e HDR
-- **Unione HDR** da più scatti a esposizioni diverse, su tutte le piattaforme (Android
-  compreso). Essenziale per la 1.0.
-- **Maschere AI:** soggetto, cielo, persona, sfondo.
-- **Denoise AI.**
-- **Altre funzioni AI**, da definire: per esempio rimozione di oggetti generativa, ingrandimento
-  o regolazione automatica.
-- **Modelli sul dispositivo:** nessun cloud; i modelli si scaricano a parte.
+Denoise AI, rimozione AI e HDR sono nel tuo uso quotidiano ma arrivano nella 1.0, come hai
+deciso. Fino ad allora Kroma non sostituisce Lightroom per tutto il flusso: l'ordine delle
+versioni si può rivedere se preferisci arrivarci prima.
+
+### Formati
+
+| Funzione | Descrizione | Ver. | Tu |
+|---|---|---|---|
+| RAW | Tutti i formati che supporta LightCraft tramite `craft-raw`: DNG (anche JPEG XL), CR2, CR3, CRW, NEF/NRW, ARW/SR2/SRF, RAF (anche X-Trans), RW2/RWL, ORF, PEF, SRW, MRW, ERF, MEF, 3FR/FFF, Kodak DCS520C. Stessi limiti di `craft-raw` (per esempio niente NEF High Efficiency né SRW compressi) | 0.1 | ★ (Canon 200D: CR2) |
+| Altri formati in ingresso | JPEG, PNG, TIFF | 0.1 | |
+| Esportazione SDR | JPEG, PNG, TIFF a 16 bit; sRGB, Display P3, Adobe RGB; ridimensionamento, qualità, nitidezza in uscita, metadati sì/no | 0.1 | ★ |
+| Esportazione HDR | JPEG con gain map (Ultra HDR / ISO 21496-1), AVIF HDR, JPEG XL HDR | 1.0 | ★ |
+| Esportazione in blocco | Più foto in coda, con preset di esportazione | 0.1 | ★ |
+
+### Navigazione e organizzazione
+
+| Funzione | Descrizione | Ver. | Tu |
+|---|---|---|---|
+| Cartelle | Aggiungere e sfogliare cartelle; griglia di miniature; vista singola; zoom 100% e oltre | 0.1 | ★ |
+| Confronto | Prima/dopo affiancato o a tendina | 0.1 | |
+| Valutazioni | Stelle, bandierine, etichette colore; scorciatoie da tastiera; gesti su touch | 0.1 | |
+| Filtri | Per stelle, bandierina, etichetta, fotocamera, obiettivo, data | 0.1 | |
+| Ricerca su tutto l'archivio | Tramite l'indice locale (vedi sopra) | 0.2 | |
+| XMP | Stelle, etichette e parole chiave scritte anche in XMP standard | 0.2 | |
+| Parole chiave | Aggiungere e cercare parole chiave | 0.2 | |
+
+### Regolazioni globali
+
+| Funzione | Descrizione | Ver. | Tu |
+|---|---|---|---|
+| Bilanciamento del bianco | Temperatura, tinta, preset, contagocce | 0.1 | |
+| Tono | Esposizione, contrasto, luci, ombre, bianchi, neri | 0.1 | ★ |
+| Presenza | Struttura, chiarezza, foschia, vividezza, saturazione | 0.1 | ★ |
+| Curve | Parametrica e a punti; RGB e per canale | 0.1 | ☆ |
+| Colore per tinta | HSL / colore su 8 tinte | 0.1 | |
+| Color grading | Ombre, medi, luci e globale, con fusione e bilanciamento | 0.2 | ☆ |
+| Effetti | Vignettatura creativa, grana | 0.2 | |
+| Calibrazione | Profilo fotocamera e calibrazione dei primari | 0.2 | |
+| Bianco e nero | Conversione con mix per canale | 0.2 | |
+
+### Geometria e ottica
+
+| Funzione | Descrizione | Ver. | Tu |
+|---|---|---|---|
+| Ritaglio | Proporzioni libere e fisse, guide, raddrizzamento automatico e a mano, rotazione, capovolgimento | 0.1 | ★ |
+| Correzioni obiettivo | Distorsione, vignettatura, aberrazione cromatica, da profili (fonte e licenza dei profili da verificare) | 0.2 | |
+| Trasformazione | Correzione prospettiva verticale e orizzontale | dopo 1.0 | |
+
+### Dettaglio e ritocco
+
+| Funzione | Descrizione | Ver. | Tu |
+|---|---|---|---|
+| Nitidezza | Quantità, raggio, dettaglio, maschera | 0.2 | |
+| Riduzione rumore classica | Luminanza e colore, senza AI | 0.2 | |
+| Rimozione macchie | Clona e correggi, per polvere e piccoli difetti | 0.2 | ★ |
+| Visualizza macchie | Vista ad alto contrasto per trovare la polvere del sensore | 0.2 | ★ |
+| Denoise AI | Rete neurale sul RAW, sul dispositivo, nessun cloud | 1.0 | ★ |
+| Rimozione AI | Cancellare oggetti con riempimento generativo, sul dispositivo | 1.0 | ★ |
+
+### Maschere
+
+| Funzione | Descrizione | Ver. | Tu |
+|---|---|---|---|
+| Maschere manuali | Pennello, lineare, radiale; intervallo di luminanza e di colore; somma, sottrazione, intersezione | 0.2 | |
+| Maschere AI | Soggetto, cielo, persona, sfondo | 1.0 | |
+
+Le maschere sono salvate come forme e tratti in coordinate normalizzate, mai come pixel
+(vedi la sezione sul sync).
+
+### HDR
+
+| Funzione | Descrizione | Ver. | Tu |
+|---|---|---|---|
+| Modifica HDR | Anteprima su schermo HDR con luci oltre il bianco SDR; controllo dell'intervallo HDR; anteprima di come appare su schermi SDR | 1.0 | ★ |
+| Esportazione HDR | Vedi "Formati" | 1.0 | ★ |
+| Unione HDR | Più scatti a esposizioni diverse in un unico file lineare, con allineamento e rimozione dei fantasmi | 1.0 | |
+
+### Flusso di lavoro
+
+| Funzione | Descrizione | Ver. | Tu |
+|---|---|---|---|
+| Annulla e ripristina | Illimitato, con cronologia visibile | 0.1 | |
+| Copia e incolla impostazioni | Tutte o solo alcune, su più foto | 0.1 | |
+| Preset | Preset utente per sviluppo ed esportazione | 0.1 | |
+| Istogramma | Dal vivo, con avviso di luci e ombre tagliate | 0.1 | |
+| Copie virtuali e snapshot | Più versioni della stessa foto | dopo 1.0 | |
+
+### Sync e remote edit
+
+| Funzione | Descrizione | Ver. |
+|---|---|---|
+| Associazione dispositivi | QR code, connessione cifrata, rete di casa | 0.3 |
+| Sync | Come descritto sopra | 0.3 |
+| Remote edit | Come descritto sopra | 0.3 |
+
+### Interfaccia
+
+| Funzione | Descrizione | Ver. |
+|---|---|---|
+| Layout adattivo | Pannello laterale su schermi larghi, pannello in basso su telefono | 0.1 |
+| Gesti | Pizzico per lo zoom, trascinamento, doppio tocco per reimpostare un cursore | 0.1 |
+| Tastiera | Scorciatoie su desktop | 0.1 |
+| Lingue | 8 lingue (vedi "Lingue") | 0.1 |
+| Tema | Scuro (chiaro dopo la 1.0) | 0.1 |
 
 ### Dopo la 1.0 (idee, non decise)
+
 - Unione panorama (LightCraft ha già un modulo di merge).
-- Copie virtuali, snapshot.
+- Trasformazione prospettica, copie virtuali, snapshot.
 - Watermark in esportazione, stampa.
+- Lingue da destra a sinistra (arabo, urdu) quando Slint le supporta.
+
+## Rischi tecnici da verificare con prototipi
+
+1. **Modifica HDR sullo schermo.** Slint 1.19.1 disegna solo su superfici a 8 bit e accetta solo
+   texture a 8 bit (verificato nel suo codice). wgpu 30 supporta le superfici HDR (DX12 su
+   Windows; Vulkan dove il driver lo permette). Strade possibili: modificare il renderer di
+   Slint per usare superfici e texture a 16 bit float, oppure disegnare la foto su una
+   superficie HDR separata sotto l'interfaccia. Serve un prototipo prima di decidere.
+2. **Matrici colore delle fotocamere.** `craft-raw` non include tabelle colore per fotocamera:
+   da verificare come le ottiene LightCraft, prima di integrare i decoder.
+3. **Modelli AI sul dispositivo** (denoise, rimozione, maschere): quali modelli, con quale
+   licenza, e se girano abbastanza veloci su Android.
+4. **Profili degli obiettivi:** fonte e licenza compatibili con MIT/Apache.
 
 ## Esplicitamente escluso
 - Catalogo e database delle foto.
@@ -153,4 +246,5 @@ seconda lingua), dalla tabella di Wikipedia "List of languages by total number o
 
 ## Domande aperte
 
-1. **Versione dettagliata** di ogni funzione: da fare dopo lo scheletro del progetto.
+1. **Ordine delle versioni:** va bene che denoise AI, rimozione AI e HDR, che usi ogni giorno,
+   arrivino nella 1.0, o preferisci anticiparne qualcuno?
