@@ -205,8 +205,14 @@ Le maschere sono salvate come forme e tratti in coordinate normalizzate, mai com
      molto scuro e scRGB (`ExtendedSrgbLinear`, `Rgba16Float`) non dà effetto HDR, anche se lo
      schermo li dichiara entrambi. Su Android wgpu non riporta luminosità né margine HDR
      dello schermo: andranno letti dalle API Android (da verificare).
-   - *Stadio 1, Windows e Linux:* da provare (su Linux serve una sessione Wayland con HDR
-     attivo nel desktop). Dove l'HDR non è disponibile, ripiego SDR.
+   - *Stadio 1, Windows (ARM64, Adreno X1-85, DX12):* **HDR funzionante** sia in scRGB
+     (`ExtendedSrgbLinear`, `Rgba16Float`) sia in PQ (`Rgb10a2Unorm`); qui wgpu riporta anche i
+     dati dello schermo (picco 1623 nit, bianco SDR 100 nit, margine 16,2×).
+   - *Stadio 1, Linux (NVIDIA RTX 3080, Vulkan):* la superficie offre solo PQ
+     (`Rgb10a2Unorm`) come modalità HDR; effetto visibile ancora da confermare.
+   - *Conseguenza:* **PQ a 10 bit è la modalità comune a tutte le piattaforme provate** e
+     diventa l'uscita HDR di riferimento di Kroma; scRGB resta un'opzione su Windows. Dove
+     l'HDR non è disponibile, ripiego SDR.
    - *Stadio 2 (con l'interfaccia):* Slint 1.19.1 disegna la finestra solo a 8 bit, ma espone
      `FemtoVGWGPURenderer::render_to_texture`, che disegna l'interfaccia in una texture nostra.
      Piano: Kroma gestisce la finestra e la superficie HDR, Slint disegna l'interfaccia in una
