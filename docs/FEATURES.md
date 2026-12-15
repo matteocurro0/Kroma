@@ -199,7 +199,7 @@ Le maschere sono salvate come forme e tratti in coordinate normalizzate, mai com
 
 ## Rischi tecnici da verificare con prototipi
 
-1. **Modifica HDR sullo schermo.** Stato al 2026-12-15:
+1. **Modifica HDR sullo schermo — risolto.** Stato al 2026-12-15:
    - *Stadio 1 (solo GPU), Android, Adreno 750:* **HDR funzionante** in HDR10/PQ
      (`Bt2100Pq`, `Rgb10a2Unorm`), verificato a occhio con `prototype-hdr`. HLG rende tutto
      molto scuro e scRGB (`ExtendedSrgbLinear`, `Rgba16Float`) non dà effetto HDR, anche se lo
@@ -218,8 +218,13 @@ Le maschere sono salvate come forme e tratti in coordinate normalizzate, mai com
      Piano: Kroma gestisce la finestra e la superficie HDR, Slint disegna l'interfaccia in una
      texture SDR, e un passaggio finale nostro unisce foto HDR e interfaccia e codifica in PQ.
      Costo: con una piattaforma Slint nostra va gestito a mano l'input (tocco, mouse, tastiera,
-     tastiera su schermo di Android). Prototipo: `prototype-hdr-ui` (interfaccia, composizione
-     e input verificati su Linux in SDR; HDR e tastiera Android da provare sui dispositivi).
+     tastiera su schermo di Android). Prototipo: `prototype-hdr-ui`.
+   - *Esito stadio 2 (2026-12-15):* **funziona** su Android (HDR e tastiera su schermo) e su
+     Linux (HDR e input), verificato sui dispositivi dell'autore. Windows non provato con
+     l'interfaccia (la sonda HDR dello stadio 1 funzionava).
+   - *Decisione:* Kroma usa una piattaforma Slint propria. Gestisce finestra e superficie
+     HDR, Slint disegna l'interfaccia in una texture e il passaggio finale di Kroma compone e
+     codifica in PQ (SDR dove l'HDR manca).
 2. **Matrici colore delle fotocamere.** `craft-raw` non include tabelle colore per fotocamera:
    da verificare come le ottiene LightCraft, prima di integrare i decoder.
 3. **Modelli AI sul dispositivo** (denoise, rimozione, maschere): quali modelli, con quale
