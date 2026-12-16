@@ -63,3 +63,63 @@ msgstr "तटस्थ पृष्ठभूमि"
 
 msgid "Photo"
 msgstr "फ़ोटो"
+
+msgid "Background"
+msgstr "पृष्ठभूमि"
+
+msgid "Halo"
+msgstr "आभा"
+
+msgid "Dominant colours"
+msgstr "प्रमुख रंग"
+
+msgid "Neutral"
+msgstr "तटस्थ"
+
+msgid "Intensity"
+msgstr "तीव्रता"
+
+msgid "Back"
+msgstr "वापस"
+
+msgid "Settings"
+msgstr "सेटिंग्स"
+
+msgid "Language"
+msgstr "भाषा"
+
+msgid "Translations other than Italian and English are drafts awaiting review by native speakers."
+msgstr "इतालवी और अंग्रेज़ी के अलावा अन्य अनुवाद मसौदे हैं, जिनकी मूल भाषियों द्वारा समीक्षा बाकी है।"
+
+msgid "Background around the photo"
+msgstr "फ़ोटो के आसपास की पृष्ठभूमि"
+
+msgid "The photo itself, enlarged and blurred, fills the space around it."
+msgstr "फ़ोटो खुद, बड़ी और धुंधली होकर, आसपास की जगह भरती है।"
+
+msgid "The main colours of the photo, spread as soft patches."
+msgstr "फ़ोटो के मुख्य रंग, नरम धब्बों की तरह फैले हुए।"
+
+msgid "Neutral grey: nothing around the photo changes how you see its colours."
+msgstr "तटस्थ ग्रे: फ़ोटो के आसपास कुछ भी उसके रंगों को देखने का तरीका नहीं बदलता।"
+
+msgid "Key N switches to neutral grey for a moment, whatever you choose here."
+msgstr "N कुंजी कुछ पल के लिए तटस्थ ग्रे पर ले जाती है, यहाँ चाहे जो चुनें।"
+
+msgid "Diagnostics"
+msgstr "निदान"
+
+msgid "Show performance"
+msgstr "प्रदर्शन दिखाएँ"
+
+msgid "Frame rate and preview size in the top bar."
+msgstr "ऊपरी पट्टी में फ़्रेम दर और पूर्वावलोकन का आकार।"
+
+msgid "Re-renders the photo every frame, to measure the GPU. Not saved."
+msgstr "GPU मापने के लिए हर फ़्रेम में फ़ोटो फिर से बनाता है। सहेजा नहीं जाता।"
+
+msgid "Fonts: Manrope, JetBrains Mono, Krona One, Noto Sans Devanagari and Bengali, under the SIL Open Font Licence."
+msgstr "फ़ॉन्ट: Manrope, JetBrains Mono, Krona One, Noto Sans Devanagari और Bengali, SIL Open Font लाइसेंस के तहत।"
+
+msgid "Test scene"
+msgstr "परीक्षण दृश्य"

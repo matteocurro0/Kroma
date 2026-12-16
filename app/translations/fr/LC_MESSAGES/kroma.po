@@ -63,3 +63,63 @@ msgstr "Fond neutre"
 
 msgid "Photo"
 msgstr "Photo"
+
+msgid "Background"
+msgstr "Fond"
+
+msgid "Halo"
+msgstr "Halo"
+
+msgid "Dominant colours"
+msgstr "Couleurs dominantes"
+
+msgid "Neutral"
+msgstr "Neutre"
+
+msgid "Intensity"
+msgstr "Intensité"
+
+msgid "Back"
+msgstr "Retour"
+
+msgid "Settings"
+msgstr "Réglages"
+
+msgid "Language"
+msgstr "Langue"
+
+msgid "Translations other than Italian and English are drafts awaiting review by native speakers."
+msgstr "Les traductions autres que l'italien et l'anglais sont des brouillons en attente de relecture par des locuteurs natifs."
+
+msgid "Background around the photo"
+msgstr "Fond autour de la photo"
+
+msgid "The photo itself, enlarged and blurred, fills the space around it."
+msgstr "La photo elle-même, agrandie et floutée, remplit l'espace autour."
+
+msgid "The main colours of the photo, spread as soft patches."
+msgstr "Les couleurs principales de la photo, étalées en taches douces."
+
+msgid "Neutral grey: nothing around the photo changes how you see its colours."
+msgstr "Gris neutre : rien autour de la photo ne change votre perception de ses couleurs."
+
+msgid "Key N switches to neutral grey for a moment, whatever you choose here."
+msgstr "La touche N passe au gris neutre un instant, quel que soit votre choix ici."
+
+msgid "Diagnostics"
+msgstr "Diagnostic"
+
+msgid "Show performance"
+msgstr "Afficher les performances"
+
+msgid "Frame rate and preview size in the top bar."
+msgstr "Images par seconde et taille de l'aperçu dans la barre du haut."
+
+msgid "Re-renders the photo every frame, to measure the GPU. Not saved."
+msgstr "Redessine la photo à chaque image pour mesurer le GPU. Non enregistré."
+
+msgid "Fonts: Manrope, JetBrains Mono, Krona One, Noto Sans Devanagari and Bengali, under the SIL Open Font Licence."
+msgstr "Polices : Manrope, JetBrains Mono, Krona One, Noto Sans Devanagari et Bengali, sous licence SIL Open Font."
+
+msgid "Test scene"
+msgstr "Scène de test"

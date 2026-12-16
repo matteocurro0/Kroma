@@ -81,3 +81,63 @@ msgstr ""
 
 msgid "Photo"
 msgstr ""
+
+msgid "Background"
+msgstr ""
+
+msgid "Halo"
+msgstr ""
+
+msgid "Dominant colours"
+msgstr ""
+
+msgid "Neutral"
+msgstr ""
+
+msgid "Intensity"
+msgstr ""
+
+msgid "Back"
+msgstr ""
+
+msgid "Settings"
+msgstr ""
+
+msgid "Language"
+msgstr ""
+
+msgid "Translations other than Italian and English are drafts awaiting review by native speakers."
+msgstr ""
+
+msgid "Background around the photo"
+msgstr ""
+
+msgid "The photo itself, enlarged and blurred, fills the space around it."
+msgstr ""
+
+msgid "The main colours of the photo, spread as soft patches."
+msgstr ""
+
+msgid "Neutral grey: nothing around the photo changes how you see its colours."
+msgstr ""
+
+msgid "Key N switches to neutral grey for a moment, whatever you choose here."
+msgstr ""
+
+msgid "Diagnostics"
+msgstr ""
+
+msgid "Show performance"
+msgstr ""
+
+msgid "Frame rate and preview size in the top bar."
+msgstr ""
+
+msgid "Re-renders the photo every frame, to measure the GPU. Not saved."
+msgstr ""
+
+msgid "Fonts: Manrope, JetBrains Mono, Krona One, Noto Sans Devanagari and Bengali, under the SIL Open Font Licence."
+msgstr ""
+
+msgid "Test scene"
+msgstr ""

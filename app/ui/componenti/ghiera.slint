@@ -3,6 +3,7 @@
 // arrows ±1 step, Shift+arrows ±10. Active (pressed or focused): red index and arc.
 
 import { Tema } from "../tema.slint";
+import { Formato } from "formato.slint";
 
 export component Ghiera {
     in property <string> nome;
@@ -28,13 +29,7 @@ export component Ghiera {
     property <float> ey: 50 - 33 * Math.cos(root.angolo);
 
     // Value text: sign (true minus), integer part, separator, padded decimals.
-    property <float> mostrato: root.value * root.scala;
-    property <int> moltiplica: root.decimali >= 2 ? 100 : (root.decimali == 1 ? 10 : 1);
-    property <int> intero-scalato: round(abs(root.mostrato) * root.moltiplica);
-    property <int> parte-intera: floor(root.intero-scalato / root.moltiplica);
-    property <int> parte-decimale: mod(root.intero-scalato, root.moltiplica);
-    property <string> decimali-testo: root.decimali >= 2 && root.parte-decimale < 10 ? "0" + root.parte-decimale : "" + root.parte-decimale;
-    out property <string> testo-valore: (root.intero-scalato == 0 ? "" : (root.mostrato > 0 ? "+" : "−")) + root.parte-intera + (root.decimali > 0 ? Tema.separatore + root.decimali-testo : "");
+    out property <string> testo-valore: root.minimo >= 0 ? Formato.assoluto(root.value * root.scala, root.decimali) : Formato.valore(root.value * root.scala, root.decimali);
 
     property <float> inizio;
     property <bool> fine;

@@ -1,0 +1,188 @@
+// The Settings page: a full page over the editor, grouped by topic, saved on every change.
+
+import { ComboBox, ScrollView, AboutSlint } from "std-widgets.slint";
+import { Tema } from "tema.slint";
+import { Ghiera } from "componenti/ghiera.slint";
+import { Marchio } from "componenti/marchio.slint";
+import { Vetro, Scelta, Interruttore, IconaPulsante } from "componenti/vetro.slint";
+
+component Sezione inherits VerticalLayout {
+    in property <string> titolo;
+    spacing: 12px;
+
+    Text {
+        text: root.titolo;
+        font-family: Tema.font-ui;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 1.7px;
+        color: Tema.testo-terziario;
+    }
+
+    @children
+}
+
+component Divisore inherits Rectangle {
+    height: 1px;
+    background: Tema.vetro-divisore;
+}
+
+component Nota inherits Text {
+    font-family: Tema.font-ui;
+    font-size: 12px;
+    color: Tema.testo-secondario;
+    wrap: word-wrap;
+}
+
+export component Impostazioni inherits Rectangle {
+    // Language names, shown in their own script.
+    in property <[string]> lingue;
+    in-out property <int> lingua;
+    in-out property <int> modo-alone;
+    in-out property <float> intensita-alone;
+    in-out property <bool> mostra-prestazioni;
+    in-out property <bool> stress;
+    in property <string> versione;
+    in property <length> sicuro-alto;
+    in property <length> sicuro-basso;
+    in property <length> sicuro-sinistra;
+    in property <length> sicuro-destra;
+    callback lingua-scelta(int);
+    callback cambiate();
+    callback chiudi();
+
+    background: Tema.fondo.with-alpha(0.72);
+    // Swallow clicks so the editor behind does not react.
+    TouchArea { clicked => { root.chiudi(); } }
+
+    Vetro {
+        property <length> margine: Tema.spazio-3;
+        property <length> larghezza: min(640px, root.width - root.sicuro-sinistra - root.sicuro-destra - 2 * self.margine);
+        x: root.sicuro-sinistra + (root.width - root.sicuro-sinistra - root.sicuro-destra - self.larghezza) / 2;
+        y: root.sicuro-alto + self.margine;
+        width: self.larghezza;
+        height: root.height - root.sicuro-alto - root.sicuro-basso - 2 * self.margine;
+        background: Tema.superficie.with-alpha(0.92);
+
+        TouchArea { }
+
+        VerticalLayout {
+            padding: Tema.spazio-4;
+            spacing: Tema.spazio-3;
+
+            // Header.
+            HorizontalLayout {
+                spacing: 8px;
+                IconaPulsante {
+                    descrizione: @tr("Back");
+                    icona: "M 15 5 L 8 12 L 15 19";
+                    cliccato => { root.chiudi(); }
+                }
+                Text {
+                    text: @tr("Settings");
+                    font-family: Tema.font-ui;
+                    font-size: 22px;
+                    font-weight: 700;
+                    color: Tema.testo;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+            }
+
+            ScrollView {
+                VerticalLayout {
+                    padding-left: 4px;
+                    padding-right: 4px;
+                    padding-bottom: Tema.spazio-4;
+                    spacing: Tema.spazio-5;
+                    alignment: start;
+
+                    Sezione {
+                        titolo: @tr("Language");
+                        ComboBox {
+                            model: root.lingue;
+                            current-index <=> root.lingua;
+                            selected => {
+                                root.lingua-scelta(self.current-index);
+                                root.cambiate();
+                            }
+                        }
+                        Nota { text: @tr("Translations other than Italian and English are drafts awaiting review by native speakers."); }
+                    }
+
+                    Divisore { }
+
+                    Sezione {
+                        titolo: @tr("Background around the photo");
+                        Scelta {
+                            descrizione: @tr("Background around the photo");
+                            opzioni: [@tr("Halo"), @tr("Dominant colours"), @tr("Neutral")];
+                            scelta <=> root.modo-alone;
+                            scelto => { root.cambiate(); }
+                        }
+                        Nota {
+                            text: root.modo-alone == 0 ? @tr("The photo itself, enlarged and blurred, fills the space around it.")
+                                : root.modo-alone == 1 ? @tr("The main colours of the photo, spread as soft patches.")
+                                : @tr("Neutral grey: nothing around the photo changes how you see its colours.");
+                        }
+                        if root.modo-alone != 2: HorizontalLayout {
+                            alignment: start;
+                            spacing: 16px;
+                            Ghiera {
+                                nome: @tr("Intensity");
+                                value <=> root.intensita-alone;
+                                minimo: 0;
+                                massimo: 1;
+                                partenza: 0.5;
+                                modificata => { root.cambiate(); }
+                            }
+                            Nota {
+                                vertical-alignment: center;
+                                horizontal-stretch: 1;
+                                text: @tr("Key N switches to neutral grey for a moment, whatever you choose here.");
+                            }
+                        }
+                    }
+
+                    Divisore { }
+
+                    Sezione {
+                        titolo: @tr("Diagnostics");
+                        Interruttore {
+                            testo: @tr("Show performance");
+                            dettaglio: @tr("Frame rate and preview size in the top bar.");
+                            acceso <=> root.mostra-prestazioni;
+                            cambiato => { root.cambiate(); }
+                        }
+                        Interruttore {
+                            testo: @tr("Stress test");
+                            dettaglio: @tr("Re-renders the photo every frame, to measure the GPU. Not saved.");
+                            acceso <=> root.stress;
+                        }
+                    }
+
+                    Divisore { }
+
+                    Sezione {
+                        titolo: @tr("About");
+                        HorizontalLayout {
+                            spacing: 12px;
+                            alignment: start;
+                            Marchio { font-size: 22px; }
+                            Text {
+                                text: root.versione;
+                                font-family: Tema.font-mono;
+                                font-size: 13px;
+                                color: Tema.testo-secondario;
+                                vertical-alignment: center;
+                            }
+                        }
+                        Nota { text: @tr("Free and open source RAW photo editor. MIT or Apache-2.0 licence."); }
+                        Nota { text: @tr("Fonts: Manrope, JetBrains Mono, Krona One, Noto Sans Devanagari and Bengali, under the SIL Open Font Licence."); }
+                        AboutSlint { }
+                    }
+                }
+            }
+        }
+    }
+}

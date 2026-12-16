@@ -63,3 +63,63 @@ msgstr "中性背景"
 
 msgid "Photo"
 msgstr "照片"
+
+msgid "Background"
+msgstr "背景"
+
+msgid "Halo"
+msgstr "光晕"
+
+msgid "Dominant colours"
+msgstr "主色调"
+
+msgid "Neutral"
+msgstr "中性"
+
+msgid "Intensity"
+msgstr "强度"
+
+msgid "Back"
+msgstr "返回"
+
+msgid "Settings"
+msgstr "设置"
+
+msgid "Language"
+msgstr "语言"
+
+msgid "Translations other than Italian and English are drafts awaiting review by native speakers."
+msgstr "除意大利语和英语外，其他翻译均为草稿，有待母语人士审阅。"
+
+msgid "Background around the photo"
+msgstr "照片周围的背景"
+
+msgid "The photo itself, enlarged and blurred, fills the space around it."
+msgstr "照片本身经放大和模糊后填满周围空间。"
+
+msgid "The main colours of the photo, spread as soft patches."
+msgstr "照片的主要颜色，以柔和的色块铺开。"
+
+msgid "Neutral grey: nothing around the photo changes how you see its colours."
+msgstr "中性灰：照片周围不会改变你对其颜色的感知。"
+
+msgid "Key N switches to neutral grey for a moment, whatever you choose here."
+msgstr "无论此处如何选择，按 N 键都会暂时切换到中性灰。"
+
+msgid "Diagnostics"
+msgstr "诊断"
+
+msgid "Show performance"
+msgstr "显示性能"
+
+msgid "Frame rate and preview size in the top bar."
+msgstr "在顶栏显示帧率和预览尺寸。"
+
+msgid "Re-renders the photo every frame, to measure the GPU. Not saved."
+msgstr "每帧重新渲染照片，用于测量 GPU。不会保存。"
+
+msgid "Fonts: Manrope, JetBrains Mono, Krona One, Noto Sans Devanagari and Bengali, under the SIL Open Font Licence."
+msgstr "字体：Manrope、JetBrains Mono、Krona One、Noto Sans Devanagari 和 Bengali，采用 SIL 开放字体许可证。"
+
+msgid "Test scene"
+msgstr "测试场景"

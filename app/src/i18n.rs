@@ -24,6 +24,18 @@ pub fn decimal_separator(index: usize) -> &'static str {
     }
 }
 
+/// The UI font for `LANGUAGES[index]`. Manrope has no Indic scripts and Slint falls back
+/// only to system fonts, so Hindi and Bengali use the bundled Noto families (which also
+/// cover Latin). Chinese uses the system's CJK font through Slint's fallback.
+#[must_use]
+pub fn ui_font(index: usize) -> &'static str {
+    match LANGUAGES.get(index).map(|(code, _)| *code) {
+        Some("hi") => "Noto Sans Devanagari",
+        Some("bn") => "Noto Sans Bengali",
+        _ => "Manrope",
+    }
+}
+
 /// Maps a BCP 47 / POSIX locale (`pt-BR`, `zh_Hans_CN`, `fr_FR.UTF-8`) to an index in
 /// [`LANGUAGES`], or `None` if Kroma has no translation for it.
 #[must_use]
@@ -79,5 +91,12 @@ mod tests {
         assert_eq!(decimal_separator(7), ",");
         assert_eq!(decimal_separator(3), ",");
         assert_eq!(decimal_separator(1), ".");
+    }
+
+    #[test]
+    fn indic_languages_use_bundled_noto() {
+        assert_eq!(ui_font(2), "Noto Sans Devanagari");
+        assert_eq!(ui_font(5), "Noto Sans Bengali");
+        assert_eq!(ui_font(7), "Manrope");
     }
 }

@@ -1,0 +1,100 @@
+//! User preferences, saved as JSON in the platform's config folder and restored at start.
+
+use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
+
+/// Everything the Settings page can change.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Settings {
+    /// UI language code (a folder of `translations/`, or "en"); empty = follow the system.
+    pub language: String,
+    /// Background around the photo: 0 blurred halo, 1 dominant colours, 2 neutral grey.
+    pub halo_mode: i32,
+    /// Halo brightness, 0–1 on the display scale.
+    pub halo_intensity: f32,
+    /// Show the frame rate and preview size in the top bar.
+    pub show_performance: bool,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            language: String::new(),
+            halo_mode: 0,
+            halo_intensity: 0.5,
+            show_performance: false,
+        }
+    }
+}
+
+const FILE: &str = "settings.json";
+
+impl Settings {
+    /// Reads the settings from `dir`, or the defaults if there are none or they are unreadable.
+    #[must_use]
+    pub fn load(dir: Option<&Path>) -> Self {
+        let Some(dir) = dir else {
+            return Self::default();
+        };
+        match std::fs::read_to_string(dir.join(FILE)) {
+            Ok(text) => serde_json::from_str(&text).unwrap_or_else(|e| {
+                eprintln!("kroma: ignoring unreadable settings: {e}");
+                Self::default()
+            }),
+            Err(_) => Self::default(),
+        }
+    }
+
+    /// Writes the settings to `dir` atomically (temporary file, then rename).
+    pub fn save(&self, dir: &Path) -> std::io::Result<()> {
+        std::fs::create_dir_all(dir)?;
+        let tmp = dir.join(format!("{FILE}.tmp"));
+        std::fs::write(
+            &tmp,
+            serde_json::to_vec_pretty(self).map_err(std::io::Error::other)?,
+        )?;
+        std::fs::rename(tmp, dir.join(FILE))
+    }
+}
+
+/// The desktop config folder for Kroma: `%APPDATA%\Kroma` on Windows,
+/// `$XDG_CONFIG_HOME/kroma` (or `~/.config/kroma`) elsewhere. Android passes its own.
+#[must_use]
+pub fn desktop_config_dir() -> Option<PathBuf> {
+    if cfg!(windows) {
+        return std::env::var_os("APPDATA").map(|d| PathBuf::from(d).join("Kroma"));
+    }
+    if let Some(d) = std::env::var_os("XDG_CONFIG_HOME").filter(|d| !d.is_empty()) {
+        return Some(PathBuf::from(d).join("kroma"));
+    }
+    std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config").join("kroma"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn round_trips_and_tolerates_missing_or_partial_files() {
+        let dir = std::env::temp_dir().join(format!("kroma-settings-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(Settings::load(Some(&dir)), Settings::default());
+
+        let s = Settings {
+            language: "it".into(),
+            halo_mode: 1,
+            halo_intensity: 0.3,
+            show_performance: true,
+        };
+        s.save(&dir).expect("save");
+        assert_eq!(Settings::load(Some(&dir)), s);
+
+        // A file from an older version with fewer fields still loads.
+        std::fs::write(dir.join(FILE), r#"{"language":"fr"}"#).expect("write");
+        let old = Settings::load(Some(&dir));
+        assert_eq!(old.language, "fr");
+        assert!((old.halo_intensity - 0.5).abs() < f32::EPSILON);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

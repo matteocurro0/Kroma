@@ -6,8 +6,12 @@
 //!
 //! Status: one kernel (`develop.wgsl`) covers white balance, exposure, contrast,
 //! highlights, shadows and saturation. Whites, blacks, texture, clarity, dehaze and
-//! vibrance are stored by `kroma-edit` but not rendered yet.
+//! vibrance are stored by `kroma-edit` but not rendered yet. [`HaloPipeline`] makes the
+//! soft halo the UI shows around the photo.
 
+mod halo;
+
+pub use halo::{HALO_WIDTH, HaloMode, HaloPipeline};
 use kroma_edit::{DevelopSettings, Param};
 use kroma_raw::LinearImage;
 
@@ -258,47 +262,56 @@ impl DevelopPipeline {
         device: &wgpu::Device,
         queue: &wgpu::Queue,
     ) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
-        let (w, h) = (self.width, self.height);
-        let align = wgpu::COPY_BYTES_PER_ROW_ALIGNMENT;
-        let padded = (w * 4).div_ceil(align) * align;
-        let buf = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("kroma.readback"),
-            size: u64::from(padded * h),
-            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
-            mapped_at_creation: false,
-        });
-        let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
-        enc.copy_texture_to_buffer(
-            self.output.as_image_copy(),
-            wgpu::TexelCopyBufferInfo {
-                buffer: &buf,
-                layout: wgpu::TexelCopyBufferLayout {
-                    offset: 0,
-                    bytes_per_row: Some(padded),
-                    rows_per_image: Some(h),
-                },
-            },
-            wgpu::Extent3d {
-                width: w,
-                height: h,
-                depth_or_array_layers: 1,
-            },
-        );
-        queue.submit(Some(enc.finish()));
-        let (tx, rx) = std::sync::mpsc::channel();
-        buf.slice(..).map_async(wgpu::MapMode::Read, move |r| {
-            let _ = tx.send(r);
-        });
-        device.poll(wgpu::PollType::wait_indefinitely())?;
-        rx.recv()??;
-        let data = buf.slice(..).get_mapped_range()?;
-        let mut out = Vec::with_capacity((w * h * 4) as usize);
-        for row in 0..h {
-            let start = (row * padded) as usize;
-            out.extend_from_slice(&data[start..start + (w * 4) as usize]);
-        }
-        Ok(out)
+        read_texture_rgba8(device, queue, &self.output)
     }
+}
+
+/// Copies an RGBA8 texture (with `COPY_SRC`) back to the CPU, tightly packed.
+pub fn read_texture_rgba8(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    texture: &wgpu::Texture,
+) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
+    let (w, h) = (texture.width(), texture.height());
+    let align = wgpu::COPY_BYTES_PER_ROW_ALIGNMENT;
+    let padded = (w * 4).div_ceil(align) * align;
+    let buf = device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some("kroma.readback"),
+        size: u64::from(padded * h),
+        usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
+        mapped_at_creation: false,
+    });
+    let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+    enc.copy_texture_to_buffer(
+        texture.as_image_copy(),
+        wgpu::TexelCopyBufferInfo {
+            buffer: &buf,
+            layout: wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(padded),
+                rows_per_image: Some(h),
+            },
+        },
+        wgpu::Extent3d {
+            width: w,
+            height: h,
+            depth_or_array_layers: 1,
+        },
+    );
+    queue.submit(Some(enc.finish()));
+    let (tx, rx) = std::sync::mpsc::channel();
+    buf.slice(..).map_async(wgpu::MapMode::Read, move |r| {
+        let _ = tx.send(r);
+    });
+    device.poll(wgpu::PollType::wait_indefinitely())?;
+    rx.recv()??;
+    let data = buf.slice(..).get_mapped_range()?;
+    let mut out = Vec::with_capacity((w * h * 4) as usize);
+    for row in 0..h {
+        let start = (row * padded) as usize;
+        out.extend_from_slice(&data[start..start + (w * 4) as usize]);
+    }
+    Ok(out)
 }
 
 #[cfg(test)]
@@ -345,6 +358,60 @@ mod tests {
             return;
         };
         assert!(up[1] > g + 10, "+1 EV did not brighten: {g} -> {}", up[1]);
+    }
+
+    /// Left half red, right half blue.
+    fn split() -> LinearImage {
+        let (w, h) = (192, 128);
+        let mut px = Vec::with_capacity(w * h * 4);
+        for _ in 0..h {
+            for x in 0..w {
+                let c = if x < w / 2 {
+                    [0.6, 0.02, 0.02, 1.0]
+                } else {
+                    [0.02, 0.02, 0.6, 1.0]
+                };
+                px.extend(c.map(|v: f32| half::f16::from_f32(v).to_bits()));
+            }
+        }
+        LinearImage {
+            width: w as u32,
+            height: h as u32,
+            rgba_f16: px,
+        }
+    }
+
+    #[test]
+    fn halo_keeps_the_colours_where_they_are() {
+        let Ok((_, device, queue)) = headless_device() else {
+            eprintln!("no wgpu adapter available, skipping GPU test");
+            return;
+        };
+        let pipe = DevelopPipeline::new(&device, &queue, &split());
+        pipe.run(&device, &queue, &DevelopParams::default());
+        let halo = HaloPipeline::new(&device, pipe.output());
+        let (w, h) = halo.size();
+        assert_eq!((w, h), (HALO_WIDTH, HALO_WIDTH * 2 / 3));
+        for mode in [HaloMode::Blurred, HaloMode::Dominant] {
+            halo.run(&device, &queue, mode, 0.5);
+            let px = read_texture_rgba8(&device, &queue, halo.output()).expect("readback");
+            let at = |x: u32| {
+                let i = ((h / 2 * w + x) * 4) as usize;
+                (px[i], px[i + 2])
+            };
+            let (lr, lb) = at(2);
+            let (rr, rb) = at(w - 3);
+            assert!(
+                lr > lb + 20,
+                "{mode:?}: left should be red, got r{lr} b{lb}"
+            );
+            assert!(
+                rb > rr + 20,
+                "{mode:?}: right should be blue, got r{rr} b{rb}"
+            );
+            // Darker than the photo: intensity 0.5.
+            assert!(lr < 200, "{mode:?}: halo not darkened ({lr})");
+        }
     }
 
     #[test]

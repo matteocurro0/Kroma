@@ -7,15 +7,18 @@ mod ui {
 }
 
 mod i18n;
+mod settings;
 mod window;
 
 pub use window::run;
+pub use window::run_with_config;
 
 /// Android entry point, called by `NativeActivity`.
 #[cfg(target_os = "android")]
 #[allow(unsafe_code)] // `no_mangle` is required for the activity to find this symbol.
 #[unsafe(no_mangle)]
 fn android_main(android_app: slint::android::AndroidApp) {
-    slint::android::init(android_app).expect("Slint Android init failed");
-    run().expect("Kroma failed");
+    slint::android::init(android_app.clone()).expect("Slint Android init failed");
+    let config = android_app.internal_data_path();
+    run_with_config(config).expect("Kroma failed");
 }

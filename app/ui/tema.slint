@@ -4,6 +4,9 @@
 import "fonts/Manrope-Variable.ttf";
 import "fonts/JetBrainsMono-Variable.ttf";
 import "fonts/KronaOne-Regular.ttf";
+// Manrope has no Indic scripts: Hindi and Bengali fall back to these.
+import "fonts/NotoSansDevanagari-Variable.ttf";
+import "fonts/NotoSansBengali-Variable.ttf";
 
 export global Tema {
     // Colour: one dark theme.
@@ -39,7 +42,9 @@ export global Tema {
     out property <color> fuoco: #E9E7E3;
 
     // Type.
-    out property <string> font-ui: "Manrope";
+    // Manrope for Latin scripts. Slint falls back only to system fonts, not to bundled ones,
+    // so Hindi and Bengali switch the whole UI to the bundled Noto family (set from Rust).
+    in-out property <string> font-ui: "Manrope";
     out property <string> font-mono: "JetBrains Mono";
     out property <string> font-marchio: "Krona One";
 

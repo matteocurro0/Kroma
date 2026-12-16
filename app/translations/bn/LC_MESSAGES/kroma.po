@@ -63,3 +63,63 @@ msgstr "নিরপেক্ষ পটভূমি"
 
 msgid "Photo"
 msgstr "ছবি"
+
+msgid "Background"
+msgstr "পটভূমি"
+
+msgid "Halo"
+msgstr "আভা"
+
+msgid "Dominant colours"
+msgstr "প্রধান রং"
+
+msgid "Neutral"
+msgstr "নিরপেক্ষ"
+
+msgid "Intensity"
+msgstr "তীব্রতা"
+
+msgid "Back"
+msgstr "ফিরে যান"
+
+msgid "Settings"
+msgstr "সেটিংস"
+
+msgid "Language"
+msgstr "ভাষা"
+
+msgid "Translations other than Italian and English are drafts awaiting review by native speakers."
+msgstr "ইতালীয় ও ইংরেজি ছাড়া অন্য অনুবাদগুলো খসড়া, মাতৃভাষীদের পর্যালোচনার অপেক্ষায়।"
+
+msgid "Background around the photo"
+msgstr "ছবির চারপাশের পটভূমি"
+
+msgid "The photo itself, enlarged and blurred, fills the space around it."
+msgstr "ছবিটি নিজেই, বড় ও ঝাপসা হয়ে, চারপাশের জায়গা ভরায়।"
+
+msgid "The main colours of the photo, spread as soft patches."
+msgstr "ছবির প্রধান রংগুলো, নরম ছোপের মতো ছড়ানো।"
+
+msgid "Neutral grey: nothing around the photo changes how you see its colours."
+msgstr "নিরপেক্ষ ধূসর: ছবির চারপাশের কিছুই তার রং দেখার ধরন বদলায় না।"
+
+msgid "Key N switches to neutral grey for a moment, whatever you choose here."
+msgstr "N কী কিছুক্ষণের জন্য নিরপেক্ষ ধূসরে নিয়ে যায়, এখানে যা-ই বেছে নিন।"
+
+msgid "Diagnostics"
+msgstr "ডায়াগনস্টিক"
+
+msgid "Show performance"
+msgstr "পারফরম্যান্স দেখান"
+
+msgid "Frame rate and preview size in the top bar."
+msgstr "উপরের বারে ফ্রেম রেট ও প্রিভিউয়ের আকার।"
+
+msgid "Re-renders the photo every frame, to measure the GPU. Not saved."
+msgstr "GPU মাপতে প্রতিটি ফ্রেমে ছবি আবার আঁকে। সংরক্ষিত হয় না।"
+
+msgid "Fonts: Manrope, JetBrains Mono, Krona One, Noto Sans Devanagari and Bengali, under the SIL Open Font Licence."
+msgstr "ফন্ট: Manrope, JetBrains Mono, Krona One, Noto Sans Devanagari ও Bengali, SIL Open Font লাইসেন্সের অধীনে।"
+
+msgid "Test scene"
+msgstr "পরীক্ষার দৃশ্য"

@@ -63,3 +63,63 @@ msgstr "Fundo neutro"
 
 msgid "Photo"
 msgstr "Foto"
+
+msgid "Background"
+msgstr "Fundo"
+
+msgid "Halo"
+msgstr "Halo"
+
+msgid "Dominant colours"
+msgstr "Cores dominantes"
+
+msgid "Neutral"
+msgstr "Neutro"
+
+msgid "Intensity"
+msgstr "Intensidade"
+
+msgid "Back"
+msgstr "Voltar"
+
+msgid "Settings"
+msgstr "Configurações"
+
+msgid "Language"
+msgstr "Idioma"
+
+msgid "Translations other than Italian and English are drafts awaiting review by native speakers."
+msgstr "As traduções além de italiano e inglês são rascunhos aguardando revisão por falantes nativos."
+
+msgid "Background around the photo"
+msgstr "Fundo ao redor da foto"
+
+msgid "The photo itself, enlarged and blurred, fills the space around it."
+msgstr "A própria foto, ampliada e desfocada, preenche o espaço ao redor."
+
+msgid "The main colours of the photo, spread as soft patches."
+msgstr "As cores principais da foto, espalhadas como manchas suaves."
+
+msgid "Neutral grey: nothing around the photo changes how you see its colours."
+msgstr "Cinza neutro: nada ao redor da foto muda como você vê suas cores."
+
+msgid "Key N switches to neutral grey for a moment, whatever you choose here."
+msgstr "A tecla N muda para cinza neutro por um momento, seja qual for a escolha aqui."
+
+msgid "Diagnostics"
+msgstr "Diagnóstico"
+
+msgid "Show performance"
+msgstr "Mostrar desempenho"
+
+msgid "Frame rate and preview size in the top bar."
+msgstr "Quadros por segundo e tamanho da pré-visualização na barra superior."
+
+msgid "Re-renders the photo every frame, to measure the GPU. Not saved."
+msgstr "Redesenha a foto a cada quadro para medir a GPU. Não é salvo."
+
+msgid "Fonts: Manrope, JetBrains Mono, Krona One, Noto Sans Devanagari and Bengali, under the SIL Open Font Licence."
+msgstr "Fontes: Manrope, JetBrains Mono, Krona One, Noto Sans Devanagari e Bengali, sob a licença SIL Open Font."
+
+msgid "Test scene"
+msgstr "Cena de teste"

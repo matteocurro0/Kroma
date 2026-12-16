@@ -1,0 +1,36 @@
+// Number formatting shared by the dials: true minus sign, the language's decimal
+// separator, a fixed number of decimals.
+
+import { Tema } from "../tema.slint";
+
+export global Formato {
+    pure public function valore(v: float, decimali: int) -> string {
+        return self.segno(v, decimali) + self.assoluto(v, decimali);
+    }
+
+    // Without sign, for quantities that are never negative (intensity, percentages).
+    pure public function assoluto(v: float, decimali: int) -> string {
+        return self.intero(v, decimali) + (decimali > 0 ? Tema.separatore + self.decimali(v, decimali) : "");
+    }
+
+    // The value scaled to an integer number of decimal steps.
+    pure function passi(v: float, decimali: int) -> int {
+        return round(abs(v) * pow(10, decimali));
+    }
+
+    pure function unita(decimali: int) -> int {
+        return round(pow(10, decimali));
+    }
+
+    pure function segno(v: float, decimali: int) -> string {
+        return self.passi(v, decimali) == 0 ? "" : (v > 0 ? "+" : "−");
+    }
+
+    pure function intero(v: float, decimali: int) -> string {
+        return floor(self.passi(v, decimali) / self.unita(decimali));
+    }
+
+    pure function decimali(v: float, decimali: int) -> string {
+        return (decimali >= 2 && mod(self.passi(v, decimali), self.unita(decimali)) < 10 ? "0" : "") + mod(self.passi(v, decimali), self.unita(decimali));
+    }
+}

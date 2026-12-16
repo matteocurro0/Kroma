@@ -17,10 +17,15 @@ The direction, in short:
 | `app/ui/componenti/ghiera.slint` | The dial: vertical drag (Shift = fine), wheel, double-click reset, arrows, accessible slider. |
 | `app/ui/componenti/vetro.slint` | Glass panel, buttons, key chip, precision ruler. |
 | `app/ui/componenti/marchio.slint` | The KROMA wordmark (Krona One, ring and red dot in place of the O). |
-| `app/ui/fonts/` | Manrope, JetBrains Mono, Krona One, all under the SIL Open Font Licence (`OFL-*.txt`). |
+| `app/ui/componenti/mezzaluna.slint` | The phone's half-dial: drag sideways, snaps to ticks, double-tap resets. |
+| `app/ui/impostazioni.slint` | The Settings page (language, background around the photo, diagnostics, about), saved by `app/src/settings.rs`. |
+| `app/ui/fonts/` | Manrope, JetBrains Mono, Krona One, Noto Sans Devanagari and Bengali, all under the SIL Open Font Licence (`OFL-*.txt`). |
+| `crates/kroma-gpu/src/halo.rs` | The halo, computed on the GPU once per edit: blurred photo or dominant colours. |
+| `app/icons/`, `app/kroma.rc`, `app/android/res/`, `app/linux/` | App icon (PNG sizes, Windows .ico + exe resource), Android adaptive icon, name and theme, Linux .desktop and installer. |
 
 Notes:
 - Filled red buttons use `rosso-pieno` (#D63F33): white text on the brighter `rosso` (#E5483B) is only 3.95:1.
-- Hindi and Bengali text falls back to the system's Noto fonts; bundling Noto Sans Devanagari and Bengali is still to do.
-- The halo is drawn by Slint for now (the preview image under a `backdrop-blur` layer). It is to move into a GPU pass computed once per edit from a 64 px version of the preview.
-- Still open: halo (blurred photo) or dominant colours as the default, the full icon set, the phone half-dial (*mezzaluna*).
+- Slint falls back only to system fonts, never to bundled ones: Hindi and Bengali therefore switch the whole UI font to the bundled Noto family (`i18n::ui_font`). Chinese relies on the system's CJK font.
+- The halo is a 96-pixel-wide image computed on the GPU (`kroma-gpu` `HaloPipeline`) after each develop pass and stretched by the UI; it is not recomputed on frames where nothing changed. The background around the photo is a user setting: blurred halo, dominant colours or neutral grey, with key N for a moment of neutral.
+- On Android the app is drawn edge to edge; `Window.safe-area-insets` (status bar, cutout, navigation bar) keeps every control out of them. `KROMA_SAFE_AREA=top,bottom,left,right` simulates insets on desktop.
+- Still open: the full icon set, haptic feedback on the half-dial, light theme (not planned for now).

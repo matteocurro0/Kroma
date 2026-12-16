@@ -158,3 +158,165 @@ export component Righello inherits Rectangle {
         }
     }
 }
+
+// A segmented choice (one of a few options), e.g. the halo mode.
+export component Scelta {
+    in property <[string]> opzioni;
+    in-out property <int> scelta;
+    in property <string> descrizione;
+    callback scelto(int);
+
+    accessible-role: tab-list;
+    accessible-label: root.descrizione;
+    min-height: 32px;
+
+    Rectangle {
+        border-radius: Tema.raggio-m;
+        background: Tema.vetro-tasto;
+        border-width: 1px;
+        border-color: Tema.bordo;
+    }
+
+    HorizontalLayout {
+        padding: 2px;
+        spacing: 2px;
+
+        for o[i] in root.opzioni: Rectangle {
+            horizontal-stretch: 1;
+            border-radius: Tema.raggio-m - 2px;
+            background: i == root.scelta ? Tema.rosso-pieno : (ta.has-hover ? Tema.vetro-tasto : transparent);
+            accessible-role: tab;
+            accessible-label: o;
+            accessible-item-selected: i == root.scelta;
+            accessible-action-default => {
+                root.scelta = i;
+                root.scelto(i);
+            }
+
+            Text {
+                text: o;
+                font-family: Tema.font-ui;
+                font-size: 12px;
+                font-weight: i == root.scelta ? 600 : 500;
+                color: i == root.scelta ? Tema.su-rosso : Tema.testo;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+
+            ta := TouchArea {
+                clicked => {
+                    root.scelta = i;
+                    root.scelto(i);
+                }
+            }
+        }
+    }
+}
+
+// An on/off switch with its label, the whole row clickable.
+export component Interruttore {
+    in property <string> testo;
+    in property <string> dettaglio;
+    in-out property <bool> acceso;
+    callback cambiato(bool);
+
+    accessible-role: switch;
+    accessible-label: root.testo;
+    accessible-description: root.dettaglio;
+    accessible-checkable: true;
+    accessible-checked: root.acceso;
+    accessible-action-default => {
+        root.acceso = !root.acceso;
+        root.cambiato(root.acceso);
+    }
+    min-height: 44px;
+
+    HorizontalLayout {
+        spacing: 12px;
+
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            Text {
+                text: root.testo;
+                font-family: Tema.font-ui;
+                font-size: 14px;
+                color: Tema.testo;
+                wrap: word-wrap;
+            }
+            if root.dettaglio != "": Text {
+                text: root.dettaglio;
+                font-family: Tema.font-ui;
+                font-size: 12px;
+                color: Tema.testo-secondario;
+                wrap: word-wrap;
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 40px;
+                height: 24px;
+                border-radius: 12px;
+                background: root.acceso ? Tema.rosso-pieno : Tema.vetro-tasto;
+                border-width: root.acceso ? 0 : 1px;
+                border-color: Tema.bordo;
+                animate background { duration: 120ms; }
+
+                Rectangle {
+                    x: root.acceso ? parent.width - self.width - 3px : 3px;
+                    y: 3px;
+                    width: 18px;
+                    height: 18px;
+                    border-radius: 9px;
+                    background: root.acceso ? Tema.su-rosso : Tema.testo-secondario;
+                    animate x { duration: 120ms; easing: ease-out; }
+                }
+            }
+        }
+    }
+
+    TouchArea {
+        clicked => {
+            root.acceso = !root.acceso;
+            root.cambiato(root.acceso);
+        }
+    }
+}
+
+// Icon-only button (40×40) with a stroke icon drawn as SVG path commands on a 24 grid.
+export component IconaPulsante {
+    in property <string> descrizione;
+    in property <string> icona;
+    in property <bool> premuto;
+    callback cliccato();
+
+    accessible-role: button;
+    accessible-label: root.descrizione;
+    accessible-action-default => { root.cliccato(); }
+    width: 40px;
+    height: 40px;
+
+    Rectangle {
+        border-radius: Tema.raggio-m;
+        background: root.premuto ? Tema.rosso-velo : (ta.has-hover ? Tema.vetro-tasto : transparent);
+    }
+
+    Path {
+        x: 11px;
+        y: 11px;
+        width: 18px;
+        height: 18px;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        stroke: Tema.testo;
+        stroke-width: 1.6px;
+        commands: root.icona;
+    }
+
+    ta := TouchArea {
+        clicked => { root.cliccato(); }
+    }
+}

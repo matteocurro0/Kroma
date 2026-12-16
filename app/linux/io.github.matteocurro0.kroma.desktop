@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Kroma
+GenericName=RAW photo editor
+GenericName[it]=Editor di foto RAW
+Comment=Develop and edit RAW photos
+Comment[it]=Sviluppa e modifica foto RAW
+Exec=kroma %F
+Icon=io.github.matteocurro0.kroma
+Terminal=false
+Categories=Graphics;Photography;RasterGraphics;
+MimeType=image/x-canon-cr2;image/x-canon-cr3;image/x-nikon-nef;image/x-sony-arw;image/x-adobe-dng;image/x-fuji-raf;image/x-olympus-orf;image/x-panasonic-rw2;image/jpeg;image/png;image/tiff;
+StartupWMClass=io.github.matteocurro0.kroma

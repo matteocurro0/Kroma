@@ -8,4 +8,13 @@ fn main() {
         .with_default_translation_context(slint_build::DefaultTranslationContext::None);
     slint_build::compile_with_config("ui/app.slint", config).expect("Slint UI failed to compile");
     println!("cargo:rerun-if-changed=translations");
+
+    // The exe icon and version info on Windows (MSVC rc.exe or MinGW windres).
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
+        println!("cargo:rerun-if-changed=kroma.rc");
+        println!("cargo:rerun-if-changed=icons/kroma.ico");
+        embed_resource::compile("kroma.rc", embed_resource::NONE)
+            .manifest_optional()
+            .expect("Windows resources failed to compile");
+    }
 }

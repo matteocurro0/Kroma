@@ -1,0 +1,23 @@
+// Windows resources for kroma.exe: the icon shown by Explorer, the taskbar and Start.
+1 ICON "icons/kroma.ico"
+
+1 VERSIONINFO
+FILEVERSION 0,0,1,0
+PRODUCTVERSION 0,0,1,0
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "Kroma contributors"
+      VALUE "FileDescription", "Kroma RAW photo editor"
+      VALUE "ProductName", "Kroma"
+      VALUE "OriginalFilename", "kroma.exe"
+      VALUE "LegalCopyright", "MIT or Apache-2.0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0409, 1200
+  END
+END

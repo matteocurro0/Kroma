@@ -5,9 +5,10 @@
 //! RAW decoders.
 
 use crate::i18n;
+use crate::settings::{self, Settings};
 use crate::ui::{MainWindow, Tema};
 use kroma_edit::{DevelopSettings, Param};
-use kroma_gpu::{DevelopParams, DevelopPipeline};
+use kroma_gpu::{DevelopParams, DevelopPipeline, HaloMode, HaloPipeline};
 use kroma_raw::LinearImage;
 use slint::{ComponentHandle, Model};
 use std::cell::RefCell;
@@ -16,11 +17,33 @@ use std::time::{Duration, Instant};
 
 struct State {
     pipe: Option<DevelopPipeline>,
+    halo: Option<HaloPipeline>,
     last: Option<DevelopParams>,
+    last_halo: Option<(HaloMode, f32)>,
     frames: u32,
     develops: u32,
     since: Instant,
     started: Instant,
+}
+
+/// The window and taskbar icon, decoded from the embedded PNG.
+fn window_icon() -> Option<slint::Image> {
+    let bytes: &[u8] = include_bytes!("../icons/kroma-256.png");
+    let mut reader = png::Decoder::new(std::io::Cursor::new(bytes))
+        .read_info()
+        .ok()?;
+    let mut buf = vec![0; reader.output_buffer_size()?];
+    let info = reader.next_frame(&mut buf).ok()?;
+    if info.color_type != png::ColorType::Rgba || info.bit_depth != png::BitDepth::Eight {
+        return None;
+    }
+    buf.truncate(info.buffer_size());
+    let pixels = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
+        &buf,
+        info.width,
+        info.height,
+    );
+    Some(slint::Image::from_rgba8(pixels))
 }
 
 /// Preview resolution: `KROMA_PREVIEW=WxH` overrides the default.
@@ -51,6 +74,15 @@ fn settings_from_ui(app: &MainWindow) -> DevelopSettings {
     s
 }
 
+/// The halo the user chose. Neutral (2) needs no halo: keep the last one ready.
+fn halo_choice(app: &MainWindow) -> (HaloMode, f32) {
+    let mode = match app.get_modo_alone() {
+        1 => HaloMode::Dominant,
+        _ => HaloMode::Blurred,
+    };
+    (mode, app.get_intensita_alone())
+}
+
 fn read_params(app: &MainWindow, started: Instant) -> DevelopParams {
     let mut p = DevelopParams::from(&settings_from_ui(app));
     if app.get_stress() {
@@ -62,8 +94,13 @@ fn read_params(app: &MainWindow, started: Instant) -> DevelopParams {
     p
 }
 
-/// Opens the main window and runs the event loop until it closes.
+/// Opens the main window with the desktop config folder and runs until it closes.
 pub fn run() -> Result<(), slint::PlatformError> {
+    run_with_config(settings::desktop_config_dir())
+}
+
+/// Opens the main window, keeping settings in `config_dir`, and runs until it closes.
+pub fn run_with_config(config_dir: Option<std::path::PathBuf>) -> Result<(), slint::PlatformError> {
     // Force a wgpu-backed renderer (femtovg on desktop, Skia on Android; on Android this
     // must run after `slint::android::init`). Slint's default device asks for downlevel
     // limits (no storage textures), which would make the compute kernel unusable:
@@ -77,13 +114,32 @@ pub fn run() -> Result<(), slint::PlatformError> {
             .select()?;
     }
 
+    // Wayland/X11 app id: matches the .desktop file, so the dock shows Kroma's icon.
+    #[cfg(target_os = "linux")]
+    if let Err(e) = slint::set_xdg_app_id("io.github.matteocurro0.kroma") {
+        eprintln!("kroma: cannot set the app id: {e}");
+    }
+
     let app = MainWindow::new()?;
+    match window_icon() {
+        Some(icon) => app.set_icona_finestra(icon),
+        None => eprintln!("kroma: window icon could not be decoded"),
+    }
     // Test hooks: KROMA_WINDOW=WxH sets the window size, KROMA_STRESS=1 starts the stress test.
     if let Some((w, h)) = std::env::var("KROMA_WINDOW").ok().and_then(|s| {
         let (w, h) = s.split_once('x')?;
         Some((w.parse::<f32>().ok()?, h.parse::<f32>().ok()?))
     }) {
         app.window().set_size(slint::LogicalSize::new(w, h));
+    }
+    // Test hook: KROMA_SAFE_AREA=top,bottom,left,right simulates a phone's insets.
+    if let Ok(v) = std::env::var("KROMA_SAFE_AREA") {
+        let n: Vec<f32> = v.split(',').filter_map(|x| x.trim().parse().ok()).collect();
+        let at = |i: usize| n.get(i).copied().unwrap_or(0.0);
+        app.set_prova_alto(at(0));
+        app.set_prova_basso(at(1));
+        app.set_prova_sinistra(at(2));
+        app.set_prova_destra(at(3));
     }
     if std::env::var("KROMA_STRESS").is_ok_and(|v| v == "1") {
         app.set_stress(true);
@@ -93,25 +149,67 @@ pub fn run() -> Result<(), slint::PlatformError> {
     let names: Vec<slint::SharedString> =
         i18n::LANGUAGES.iter().map(|(_, n)| (*n).into()).collect();
     app.set_languages(std::rc::Rc::new(slint::VecModel::from(names)).into());
-    let lang = i18n::initial_language();
+    // Saved preferences: language, background around the photo, diagnostics.
+    let saved = Settings::load(config_dir.as_deref());
+    let lang = i18n::LANGUAGES
+        .iter()
+        .position(|(code, _)| *code == saved.language)
+        .unwrap_or_else(i18n::initial_language);
     app.set_language_index(lang as i32);
     i18n::select(lang);
     app.global::<Tema>()
         .set_separatore(i18n::decimal_separator(lang).into());
+    app.global::<Tema>().set_font_ui(i18n::ui_font(lang).into());
+    app.set_modo_alone(saved.halo_mode.clamp(0, 2));
+    app.set_intensita_alone(saved.halo_intensity.clamp(0.0, 1.0));
+    app.set_mostra_prestazioni(saved.show_performance);
+
+    // The language is saved only once the user picks one; until then it follows the system.
+    let chosen = Rc::new(std::cell::Cell::new(!saved.language.is_empty()));
     let weak = app.as_weak();
+    let picked = chosen.clone();
     app.on_language_selected(move |index| {
+        picked.set(true);
         let index = usize::try_from(index).unwrap_or(0);
         i18n::select(index);
         if let Some(app) = weak.upgrade() {
             app.global::<Tema>()
                 .set_separatore(i18n::decimal_separator(index).into());
+            app.global::<Tema>()
+                .set_font_ui(i18n::ui_font(index).into());
+        }
+    });
+    let weak = app.as_weak();
+    let dir = config_dir.clone();
+    app.on_impostazioni_cambiate(move || {
+        let (Some(app), Some(dir)) = (weak.upgrade(), dir.as_deref()) else {
+            return;
+        };
+        let index = usize::try_from(app.get_language_index()).unwrap_or(0);
+        let s = Settings {
+            language: if chosen.get() {
+                i18n::LANGUAGES
+                    .get(index)
+                    .map(|(code, _)| (*code).to_string())
+                    .unwrap_or_default()
+            } else {
+                String::new()
+            },
+            halo_mode: app.get_modo_alone(),
+            halo_intensity: app.get_intensita_alone(),
+            show_performance: app.get_mostra_prestazioni(),
+        };
+        if let Err(e) = s.save(dir) {
+            eprintln!("kroma: cannot save settings in {}: {e}", dir.display());
         }
     });
     debug_assert_eq!(app.get_languages().row_count(), i18n::LANGUAGES.len());
     let now = Instant::now();
     let state = Rc::new(RefCell::new(State {
         pipe: None,
+        halo: None,
         last: None,
+        last_halo: None,
         frames: 0,
         develops: 0,
         since: now,
@@ -139,17 +237,36 @@ pub fn run() -> Result<(), slint::PlatformError> {
                         Ok(img) => app.set_preview(img),
                         Err(e) => eprintln!("kroma: texture import failed: {e:?}"),
                     }
+                    let halo = HaloPipeline::new(device, pipe.output());
+                    let (mode, intensity) = halo_choice(&app);
+                    halo.run(device, queue, mode, intensity);
+                    match slint::Image::try_from(halo.output().clone()) {
+                        Ok(img) => app.set_alone_immagine(img),
+                        Err(e) => eprintln!("kroma: halo import failed: {e:?}"),
+                    }
                     s.last = Some(p);
+                    s.last_halo = Some((mode, intensity));
                     s.pipe = Some(pipe);
+                    s.halo = Some(halo);
                 }
                 slint::RenderingState::BeforeRendering => {
                     let p = read_params(&app, s.started);
-                    if s.last != Some(p) {
+                    let choice = halo_choice(&app);
+                    let developed = s.last != Some(p);
+                    if developed {
                         if let Some(pipe) = &s.pipe {
                             pipe.run(device, queue, &p);
                         }
                         s.last = Some(p);
                         s.develops += 1;
+                    }
+                    // The halo follows the photo: recompute it once per edit, or when the
+                    // user changes its mode or intensity. Never every frame for nothing.
+                    if developed || s.last_halo != Some(choice) {
+                        if let Some(halo) = &s.halo {
+                            halo.run(device, queue, choice.0, choice.1);
+                        }
+                        s.last_halo = Some(choice);
                     }
                 }
                 slint::RenderingState::AfterRendering => {
@@ -159,6 +276,7 @@ pub fn run() -> Result<(), slint::PlatformError> {
                     }
                 }
                 slint::RenderingState::RenderingTeardown => {
+                    s.halo = None;
                     s.pipe = None;
                 }
                 _ => {}
