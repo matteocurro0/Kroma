@@ -1,0 +1,160 @@
+// Glass surfaces and small controls of the Alone design system.
+
+import { Tema } from "../tema.slint";
+
+// A glass panel: translucent fill over the halo, blurred backdrop, thin border.
+// It never sits over the photo.
+export component Vetro inherits Rectangle {
+    background: Tema.vetro;
+    border-width: 1px;
+    border-color: Tema.vetro-bordo;
+    border-radius: Tema.raggio-xl;
+    backdrop-blur: Tema.sfocatura-vetro;
+}
+
+// Buttons: "primario" (one per view, rosso-pieno), "secondario" (glass) or discreet text.
+export component Pulsante {
+    in property <string> testo;
+    in property <string> tipo: "secondario";
+    in property <bool> abilitato: true;
+    callback cliccato();
+
+    accessible-role: button;
+    accessible-label: root.testo;
+    accessible-enabled: root.abilitato;
+    accessible-action-default => { root.cliccato(); }
+    forward-focus: fs;
+    min-width: etichetta.preferred-width + (root.tipo == "discreto" ? 16px : 32px);
+    min-height: 32px;
+    opacity: root.abilitato ? 1 : 0.4;
+
+    fondo := Rectangle {
+        border-radius: Tema.raggio-m;
+        background: root.tipo == "primario" ? (ta.pressed ? Tema.rosso-pieno.darker(0.15) : Tema.rosso-pieno)
+            : root.tipo == "discreto" ? transparent
+            : (ta.has-hover ? Tema.vetro-tasto.with-alpha(0.18) : Tema.vetro-tasto);
+        border-width: root.tipo == "secondario" ? 1px : 0;
+        border-color: Tema.bordo;
+    }
+
+    if fs.has-focus: Rectangle {
+        x: -3px;
+        y: -3px;
+        width: root.width + 6px;
+        height: root.height + 6px;
+        border-radius: Tema.raggio-m + 3px;
+        border-width: 2px;
+        border-color: Tema.fuoco;
+    }
+
+    etichetta := Text {
+        text: root.testo;
+        font-family: Tema.font-ui;
+        font-size: root.tipo == "discreto" ? 12px : 14px;
+        font-weight: root.tipo == "primario" ? 600 : 500;
+        color: root.tipo == "primario" ? Tema.su-rosso : root.tipo == "discreto" ? Tema.testo-secondario : Tema.testo;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    ta := TouchArea {
+        enabled: root.abilitato;
+        clicked => { root.cliccato(); }
+    }
+
+    fs := FocusScope {
+        enabled: root.abilitato;
+        key-pressed(event) => {
+            if (event.text == " " || event.text == "\n") {
+                root.cliccato();
+                return accept;
+            }
+            reject
+        }
+    }
+}
+
+// The keyboard-key chip ("N"), clickable as a toggle.
+export component Tasto {
+    in property <string> testo;
+    in property <string> descrizione;
+    in property <bool> premuto;
+    callback cliccato();
+
+    accessible-role: button;
+    accessible-label: root.descrizione;
+    accessible-checkable: true;
+    accessible-checked: root.premuto;
+    accessible-action-default => { root.cliccato(); }
+    min-width: 32px;
+    min-height: 32px;
+
+    Rectangle {
+        width: t.preferred-width + 12px;
+        height: 20px;
+        border-radius: 4px;
+        border-width: 1px;
+        border-color: root.premuto ? Tema.rosso : Tema.ghiera-bordo;
+        background: root.premuto ? Tema.rosso-velo : transparent;
+
+        t := Text {
+            text: root.testo;
+            font-family: Tema.font-mono;
+            font-size: 11px;
+            font-weight: 500;
+            color: root.premuto ? Tema.rosso-testo : Tema.testo-secondario;
+        }
+    }
+
+    TouchArea {
+        clicked => { root.cliccato(); }
+    }
+}
+
+// The precision ruler shown while a dial is being dragged.
+export component Righello inherits Rectangle {
+    in property <string> nome;
+    in property <string> valore;
+    in property <float> frazione; // -1 … 1 across the scale
+
+    height: 54px;
+    border-radius: Tema.raggio-l;
+    background: Tema.rosso-velo;
+    border-width: 1px;
+    border-color: Tema.rosso;
+
+    VerticalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        padding-top: 6px;
+        padding-bottom: 6px;
+        spacing: 4px;
+
+        HorizontalLayout {
+            Text { text: "−100"; font-family: Tema.font-mono; font-size: 11px; color: Tema.testo-terziario; }
+            Text { text: root.nome + " " + root.valore; font-family: Tema.font-mono; font-size: 11px; color: Tema.rosso-testo; horizontal-alignment: center; horizontal-stretch: 1; }
+            Text { text: "+100"; font-family: Tema.font-mono; font-size: 11px; color: Tema.testo-terziario; horizontal-alignment: right; }
+        }
+
+        scala := Rectangle {
+            height: 14px;
+
+            for i in 31: Rectangle {
+                x: parent.width * i / 30;
+                width: 1px;
+                height: i == 15 ? 14px : 9px;
+                y: i == 15 ? 0 : 5px;
+                background: i == 15 ? Tema.testo : Tema.ghiera-tacche-attive;
+            }
+
+            Rectangle {
+                x: parent.width * (root.frazione + 1) / 2 - 1.5px;
+                y: -3px;
+                width: 3px;
+                height: 20px;
+                border-radius: 1.5px;
+                background: Tema.rosso;
+            }
+        }
+    }
+}

@@ -1,51 +1,26 @@
-// Kroma main window: preview + develop panel, adaptive between landscape (side panel)
-// and portrait (bottom sheet). Every user-visible string goes through @tr(); the
-// translations live in ../translations and are compiled into the binary.
+// Kroma main window, "Alone" design system (see tema.slint and the design system's README).
+// The photo sits in its own zone and no panel ever covers it; the space around it takes
+// the photo's light (the halo), and glass panels float over that halo.
+// Every user-visible string goes through @tr(); translations live in ../translations.
 
-import { Slider, Button, CheckBox, ScrollView, ComboBox, AboutSlint } from "std-widgets.slint";
+import { ComboBox, ScrollView, AboutSlint } from "std-widgets.slint";
+import { Tema } from "tema.slint";
+import { Ghiera } from "componenti/ghiera.slint";
+import { Marchio } from "componenti/marchio.slint";
+import { Vetro, Pulsante, Tasto, Righello } from "componenti/vetro.slint";
 
-component SliderRow inherits VerticalLayout {
-    in property <string> label;
-    in property <float> minimum: -1;
-    in property <float> maximum: 1;
-    in property <float> default-value: 0;
-    in-out property <float> value;
+export { Tema }
 
-    spacing: 2px;
-
-    Rectangle {
-        // Double-click the label row to reset, like Lightroom.
-        TouchArea {
-            double-clicked => {
-                root.value = root.default-value;
-            }
-        }
-
-        HorizontalLayout {
-            Text {
-                text: root.label;
-                color: #d8d8dc;
-                font-size: 13px;
-            }
-
-            Text {
-                horizontal-alignment: right;
-                text: (root.value > 0 ? "+" : "") + round(root.value * 100) / 100;
-                font-size: 13px;
-                color: abs(root.value - root.default-value) < 0.005 ? #8a8a90 : #ffb347;
-                animate color { duration: 180ms; }
-            }
-        }
-    }
-
-    Slider {
-        minimum: root.minimum;
-        maximum: root.maximum;
-        value <=> root.value;
-    }
+component Titoletto inherits Text {
+    vertical-alignment: center;
+    font-family: Tema.font-ui;
+    font-size: 16px;
+    font-weight: 600;
+    color: Tema.testo;
 }
 
-component DevelopPanel inherits Rectangle {
+// The develop tools: dials grouped as in Lightroom, three per row.
+component Strumenti inherits VerticalLayout {
     in-out property <float> exposure;
     in-out property <float> temperature;
     in-out property <float> tint;
@@ -53,73 +28,79 @@ component DevelopPanel inherits Rectangle {
     in-out property <float> highlights;
     in-out property <float> shadows;
     in-out property <float> saturation;
+    callback ripristina();
 
-    background: #1b1b1f;
-    clip: true;
+    // The dial being dragged, for the precision ruler.
+    property <bool> trascina: g-temp.trascinando || g-tint.trascinando || g-exp.trascinando || g-con.trascinando || g-hl.trascinando || g-sh.trascinando || g-sat.trascinando;
 
-    ScrollView {
-        VerticalLayout {
-            padding: 16px;
-            spacing: 12px;
-            alignment: start;
+    spacing: 10px;
+    alignment: start;
 
-            Text {
-                text: @tr("White balance");
-                font-size: 15px;
-                font-weight: 600;
-                color: white;
-            }
+    HorizontalLayout {
+        Titoletto { text: @tr("Tone"); horizontal-stretch: 1; }
+        Pulsante {
+            testo: @tr("Reset");
+            tipo: "discreto";
+            cliccato => { root.ripristina(); }
+        }
+    }
 
-            SliderRow {
-                label: @tr("Temperature");
-                value <=> root.temperature;
-            }
+    HorizontalLayout {
+        alignment: space-between;
+        g-exp := Ghiera {
+            nome: @tr("Exposure");
+            value <=> root.exposure;
+            minimo: -5;
+            massimo: 5;
+            passo: 0.05;
+            scala: 1;
+            decimali: 2;
+        }
+        g-con := Ghiera { nome: @tr("Contrast"); value <=> root.contrast; }
+        g-hl := Ghiera { nome: @tr("Highlights"); value <=> root.highlights; }
+    }
 
-            SliderRow {
-                label: @tr("Tint");
-                value <=> root.tint;
-            }
+    HorizontalLayout {
+        alignment: space-between;
+        g-sh := Ghiera { nome: @tr("Shadows"); value <=> root.shadows; }
+        Rectangle { width: g-sh.width; }
+        Rectangle { width: g-sh.width; }
+    }
 
-            Text {
-                text: @tr("Tone");
-                font-size: 15px;
-                font-weight: 600;
-                color: white;
-            }
+    Rectangle { height: 1px; background: Tema.vetro-divisore; }
 
-            SliderRow {
-                label: @tr("Exposure");
-                minimum: -5;
-                maximum: 5;
-                value <=> root.exposure;
-            }
+    Titoletto { text: @tr("White balance"); }
 
-            SliderRow {
-                label: @tr("Contrast");
-                value <=> root.contrast;
-            }
+    HorizontalLayout {
+        alignment: space-between;
+        g-temp := Ghiera { nome: @tr("Temperature"); value <=> root.temperature; }
+        g-tint := Ghiera { nome: @tr("Tint"); value <=> root.tint; }
+        Rectangle { width: g-temp.width; }
+    }
 
-            SliderRow {
-                label: @tr("Highlights");
-                value <=> root.highlights;
-            }
+    Rectangle { height: 1px; background: Tema.vetro-divisore; }
 
-            SliderRow {
-                label: @tr("Shadows");
-                value <=> root.shadows;
-            }
+    Titoletto { text: @tr("Presence"); }
 
-            Text {
-                text: @tr("Presence");
-                font-size: 15px;
-                font-weight: 600;
-                color: white;
-            }
+    HorizontalLayout {
+        alignment: space-between;
+        g-sat := Ghiera { nome: @tr("Saturation"); value <=> root.saturation; }
+        Rectangle { width: g-sat.width; }
+        Rectangle { width: g-sat.width; }
+    }
 
-            SliderRow {
-                label: @tr("Saturation");
-                value <=> root.saturation;
-            }
+    // Shown only while a dial is dragged.
+    Rectangle {
+        height: 54px;
+
+        if root.trascina: Righello {
+            width: parent.width;
+            nome: g-exp.trascinando ? g-exp.nome : g-con.trascinando ? g-con.nome : g-hl.trascinando ? g-hl.nome
+                : g-sh.trascinando ? g-sh.nome : g-temp.trascinando ? g-temp.nome : g-tint.trascinando ? g-tint.nome : g-sat.nome;
+            valore: g-exp.trascinando ? g-exp.testo-valore : g-con.trascinando ? g-con.testo-valore : g-hl.trascinando ? g-hl.testo-valore
+                : g-sh.trascinando ? g-sh.testo-valore : g-temp.trascinando ? g-temp.testo-valore : g-tint.trascinando ? g-tint.testo-valore : g-sat.testo-valore;
+            frazione: g-exp.trascinando ? root.exposure / 5 : g-con.trascinando ? root.contrast : g-hl.trascinando ? root.highlights
+                : g-sh.trascinando ? root.shadows : g-temp.trascinando ? root.temperature : g-tint.trascinando ? root.tint : root.saturation;
         }
     }
 }
@@ -128,7 +109,9 @@ export component MainWindow inherits Window {
     title: "Kroma";
     preferred-width: 1280px;
     preferred-height: 800px;
-    background: #0e0e10;
+    background: Tema.fondo;
+    default-font-family: Tema.font-ui;
+    forward-focus: tasti;
 
     in property <image> preview;
     in property <string> stats: "…";
@@ -141,138 +124,213 @@ export component MainWindow inherits Window {
     in-out property <float> saturation;
     in-out property <bool> stress;
     in-out property <bool> panel-open: true;
+    // Neutral grey around the photo instead of the halo (key N).
+    in-out property <bool> neutro: false;
     // Language names are shown in their own script and never translated.
     in property <[string]> languages;
     in-out property <int> language-index;
     in property <string> version;
     callback language-selected(int);
 
-    // Landscape: panel on the right. Portrait (phones): panel as a bottom sheet.
+    // Landscape: tools on the right. Portrait (phones): tools in a sheet below the photo.
     property <bool> wide: root.width > root.height;
+    property <length> margine: Tema.spazio-3;
+    property <length> barra-h: 44px;
+    property <length> pannello-w: root.panel-open ? 300px : 0px;
+    property <length> foglio-h: root.height * 0.46;
 
+    // The photo's zone: everything that is not a panel.
+    property <length> zona-x: root.margine;
+    property <length> zona-y: root.margine * 2 + root.barra-h;
+    property <length> zona-w: root.wide ? root.width - root.zona-x - root.margine - (root.panel-open ? root.pannello-w + root.margine : 0px) : root.width - root.margine * 2;
+    property <length> zona-h: root.wide ? root.height - root.zona-y - root.margine : root.height - root.zona-y - root.margine - root.foglio-h - root.margine;
+    // The photo fitted inside its zone (contain), so its shadow follows its real edges.
+    property <float> img-ratio: root.preview.width > 0 ? root.preview.width / root.preview.height : 1.5;
+    property <length> foto-w: min(root.zona-w, root.zona-h * root.img-ratio);
+    property <length> foto-h: root.foto-w / root.img-ratio;
+
+    function azzera() {
+        root.exposure = 0;
+        root.temperature = 0;
+        root.tint = 0;
+        root.contrast = 0;
+        root.highlights = 0;
+        root.shadows = 0;
+        root.saturation = 0;
+    }
+
+    tasti := FocusScope {
+        key-pressed(event) => {
+            if (event.text == "n" || event.text == "N") {
+                root.neutro = !root.neutro;
+                return accept;
+            }
+            reject
+        }
+    }
+
+    // The halo: the photo itself, enlarged, blurred and darkened.
+    alone := Rectangle {
+        opacity: root.neutro ? 0 : 1;
+        animate opacity { duration: 400ms; }
+
+        Image {
+            width: parent.width;
+            height: parent.height;
+            source: root.preview;
+            image-fit: cover;
+        }
+
+        Rectangle {
+            background: Tema.fondo.with-alpha(1 - Tema.luminosita-alone);
+            backdrop-blur: Tema.sfocatura-alone;
+        }
+    }
+
+    if root.neutro: Rectangle { background: Tema.fondo-neutro; }
+
+    // The photo in its zone: square corners, one shadow, never covered.
     Rectangle {
-        x: 0;
-        y: 0;
-        width: root.wide ? root.width - panel.width : root.width;
-        height: root.wide ? root.height : root.height - panel.height;
-        background: black;
+        x: root.zona-x + (root.zona-w - root.foto-w) / 2;
+        y: root.zona-y + (root.zona-h - root.foto-h) / 2;
+        width: root.foto-w;
+        height: root.foto-h;
+        drop-shadow-blur: 60px;
+        drop-shadow-offset-y: 16px;
+        drop-shadow-color: #00000080;
+        background: Tema.fondo;
 
         Image {
             width: parent.width;
             height: parent.height;
             source: root.preview;
             image-fit: contain;
+            accessible-role: image;
+            accessible-label: @tr("Photo");
         }
+    }
 
-        Rectangle {
-            x: 12px;
-            y: 12px;
-            width: stats-text.preferred-width + 16px;
-            height: stats-text.preferred-height + 10px;
-            border-radius: 6px;
-            background: #000000b0;
+    // Top bar.
+    Vetro {
+        x: root.margine;
+        y: root.margine;
+        width: root.width - root.margine * 2;
+        height: root.barra-h;
+        border-radius: Tema.raggio-l;
 
-            stats-text := Text {
+        HorizontalLayout {
+            padding-left: 16px;
+            padding-right: 6px;
+            spacing: 12px;
+            cross-axis-alignment: center;
+
+            Marchio { font-size: 17px; }
+
+            if root.wide: Text {
                 text: root.stats;
-                color: #9fe870;
+                font-family: Tema.font-mono;
                 font-size: 12px;
+                color: Tema.testo-secondario;
+                vertical-alignment: center;
+                overflow: elide;
+                horizontal-stretch: 1;
             }
-        }
 
-        controls := HorizontalLayout {
-            x: parent.width - self.preferred-width - 12px;
-            y: parent.height - self.preferred-height - 12px;
-            width: self.preferred-width;
-            height: self.preferred-height;
-            spacing: 8px;
+            if !root.wide: Rectangle { horizontal-stretch: 1; }
+
+            Tasto {
+                testo: "N";
+                descrizione: @tr("Neutral background");
+                premuto: root.neutro;
+                cliccato => { root.neutro = !root.neutro; }
+            }
 
             ComboBox {
+                height: 32px;
+                width: root.wide ? 170px : 130px;
                 model: root.languages;
                 current-index <=> root.language-index;
-                selected => {
-                    root.language-selected(self.current-index);
-                }
+                selected => { root.language-selected(self.current-index); }
             }
 
-            Button {
-                text: @tr("About");
-                clicked => {
-                    about.show();
-                }
+            if root.wide: Pulsante {
+                testo: @tr("Stress test");
+                tipo: root.stress ? "primario" : "secondario";
+                cliccato => { root.stress = !root.stress; }
             }
 
-            CheckBox {
-                text: @tr("Stress test");
-                checked <=> root.stress;
+            if root.wide: Pulsante {
+                testo: root.panel-open ? @tr("Hide panel") : @tr("Show panel");
+                cliccato => { root.panel-open = !root.panel-open; }
             }
 
-            Button {
-                text: @tr("Reset");
-                clicked => {
-                    root.exposure = 0;
-                    root.temperature = 0;
-                    root.tint = 0;
-                    root.contrast = 0;
-                    root.highlights = 0;
-                    root.shadows = 0;
-                    root.saturation = 0;
-                }
-            }
-
-            Button {
-                text: root.panel-open ? @tr("Hide panel") : @tr("Show panel");
-                clicked => {
-                    root.panel-open = !root.panel-open;
-                }
+            Pulsante {
+                testo: @tr("About");
+                tipo: "discreto";
+                cliccato => { about.show(); }
             }
         }
     }
 
-    panel := DevelopPanel {
-        width: root.wide ? (root.panel-open ? 320px : 0px) : root.width;
-        height: root.wide ? root.height : (root.panel-open ? root.height * 0.45 : 0px);
-        x: root.width - self.width;
-        y: root.height - self.height;
-        animate width, height { duration: 280ms; easing: ease-out; }
+    // Tools: a glass panel on the right, or a glass sheet under the photo on phones.
+    if root.panel-open || !root.wide: Vetro {
+        x: root.wide ? root.width - root.margine - root.pannello-w : root.margine;
+        y: root.wide ? root.zona-y : root.height - root.margine - root.foglio-h;
+        width: root.wide ? root.pannello-w : root.width - root.margine * 2;
+        height: root.wide ? root.height - root.zona-y - root.margine : root.foglio-h;
+        border-radius: root.wide ? Tema.raggio-xl : Tema.raggio-foglio;
 
-        exposure <=> root.exposure;
-        temperature <=> root.temperature;
-        tint <=> root.tint;
-        contrast <=> root.contrast;
-        highlights <=> root.highlights;
-        shadows <=> root.shadows;
-        saturation <=> root.saturation;
+        ScrollView {
+            Strumenti {
+                padding: Tema.spazio-4;
+                exposure <=> root.exposure;
+                temperature <=> root.temperature;
+                tint <=> root.tint;
+                contrast <=> root.contrast;
+                highlights <=> root.highlights;
+                shadows <=> root.shadows;
+                saturation <=> root.saturation;
+                ripristina => { root.azzera(); }
+            }
+        }
     }
 
     about := PopupWindow {
         x: (root.width - 360px) / 2;
-        y: (root.height - 300px) / 2;
+        y: (root.height - 320px) / 2;
         width: 360px;
-        height: 300px;
+        height: 320px;
         close-policy: close-on-click-outside;
 
         Rectangle {
-            background: #1b1b1f;
-            border-radius: 10px;
+            background: Tema.superficie;
+            border-radius: Tema.raggio-xl;
             border-width: 1px;
-            border-color: #333338;
+            border-color: Tema.bordo;
         }
 
         VerticalLayout {
             padding: 20px;
             spacing: 12px;
+            alignment: start;
+
+            HorizontalLayout {
+                alignment: center;
+                Marchio { font-size: 28px; }
+            }
 
             Text {
-                text: "Kroma " + root.version;
-                font-size: 20px;
-                font-weight: 700;
-                color: white;
+                text: root.version;
+                font-family: Tema.font-mono;
+                font-size: 13px;
+                color: Tema.testo-secondario;
                 horizontal-alignment: center;
             }
 
             Text {
                 text: @tr("Free and open source RAW photo editor. MIT or Apache-2.0 licence.");
-                color: #c8c8cc;
+                color: Tema.testo-secondario;
+                font-size: 14px;
                 wrap: word-wrap;
                 horizontal-alignment: center;
             }

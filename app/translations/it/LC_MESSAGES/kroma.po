@@ -57,3 +57,9 @@ msgstr "Mostra pannello"
 
 msgid "Free and open source RAW photo editor. MIT or Apache-2.0 licence."
 msgstr "Editor di foto RAW libero e open source. Licenza MIT o Apache-2.0."
+
+msgid "Neutral background"
+msgstr "Sfondo neutro"
+
+msgid "Photo"
+msgstr "Foto"

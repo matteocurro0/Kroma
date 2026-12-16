@@ -57,3 +57,9 @@ msgstr "显示面板"
 
 msgid "Free and open source RAW photo editor. MIT or Apache-2.0 licence."
 msgstr "免费开源的 RAW 照片编辑器。采用 MIT 或 Apache-2.0 许可证。"
+
+msgid "Neutral background"
+msgstr "中性背景"
+
+msgid "Photo"
+msgstr "照片"

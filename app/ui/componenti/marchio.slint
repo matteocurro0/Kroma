@@ -1,0 +1,65 @@
+// The KROMA wordmark: Krona One letters with the O replaced by the ring and red dot.
+// The ring is as wide as it is tall, with no side bearings of its own, so the gaps
+// around it match the gaps between the other letters.
+
+import { Tema } from "../tema.slint";
+
+export component Marchio {
+    in property <length> font-size: 17px;
+    in property <color> inchiostro: Tema.testo;
+    in property <color> punto: Tema.rosso;
+
+    // Krona One metrics (2048 units/em): ascender 2030, descender 530, cap height 1563.
+    property <length> anello: root.font-size * 0.784;
+    property <length> spaziatura: root.font-size * 0.08;
+
+    accessible-role: text;
+    accessible-label: "Kroma";
+    width: kr.preferred-width + root.anello + root.spaziatura + ma.preferred-width;
+    height: root.font-size * 1.25;
+
+    kr := Text {
+        x: 0;
+        y: 0;
+        text: "KR";
+        font-family: Tema.font-marchio;
+        font-size: root.font-size;
+        letter-spacing: root.spaziatura;
+        color: root.inchiostro;
+        accessible-role: none;
+    }
+
+    // Cap centre sits 0.609 em below the top of the line box.
+    Rectangle {
+        x: kr.preferred-width;
+        y: root.font-size * 0.609 - root.anello / 2;
+        width: root.anello;
+        height: root.anello;
+
+        Rectangle {
+            width: parent.width;
+            height: parent.height;
+            border-radius: self.width / 2;
+            border-width: parent.width * 0.173;
+            border-color: root.inchiostro;
+        }
+
+        Rectangle {
+            width: parent.width * 0.267;
+            height: self.width;
+            border-radius: self.width / 2;
+            background: root.punto;
+        }
+    }
+
+    ma := Text {
+        x: kr.preferred-width + root.anello + root.spaziatura;
+        y: 0;
+        text: "MA";
+        font-family: Tema.font-marchio;
+        font-size: root.font-size;
+        letter-spacing: root.spaziatura;
+        color: root.inchiostro;
+        accessible-role: none;
+    }
+}

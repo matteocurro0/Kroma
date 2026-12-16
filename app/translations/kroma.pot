@@ -75,3 +75,9 @@ msgstr ""
 #: ui/app.slint:274
 msgid "Free and open source RAW photo editor. MIT or Apache-2.0 licence."
 msgstr ""
+
+msgid "Neutral background"
+msgstr ""
+
+msgid "Photo"
+msgstr ""

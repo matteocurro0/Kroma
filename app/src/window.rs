@@ -5,7 +5,7 @@
 //! RAW decoders.
 
 use crate::i18n;
-use crate::ui::MainWindow;
+use crate::ui::{MainWindow, Tema};
 use kroma_edit::{DevelopSettings, Param};
 use kroma_gpu::{DevelopParams, DevelopPipeline};
 use kroma_raw::LinearImage;
@@ -96,7 +96,17 @@ pub fn run() -> Result<(), slint::PlatformError> {
     let lang = i18n::initial_language();
     app.set_language_index(lang as i32);
     i18n::select(lang);
-    app.on_language_selected(|index| i18n::select(usize::try_from(index).unwrap_or(0)));
+    app.global::<Tema>()
+        .set_separatore(i18n::decimal_separator(lang).into());
+    let weak = app.as_weak();
+    app.on_language_selected(move |index| {
+        let index = usize::try_from(index).unwrap_or(0);
+        i18n::select(index);
+        if let Some(app) = weak.upgrade() {
+            app.global::<Tema>()
+                .set_separatore(i18n::decimal_separator(index).into());
+        }
+    });
     debug_assert_eq!(app.get_languages().row_count(), i18n::LANGUAGES.len());
     let now = Instant::now();
     let state = Rc::new(RefCell::new(State {

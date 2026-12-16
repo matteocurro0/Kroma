@@ -1,0 +1,70 @@
+// Kroma design tokens ("Alone" design system). Same names as the design system's
+// tokens.json, so a value is changed in one place and both stay in sync.
+
+import "fonts/Manrope-Variable.ttf";
+import "fonts/JetBrainsMono-Variable.ttf";
+import "fonts/KronaOne-Regular.ttf";
+
+export global Tema {
+    // Colour: one dark theme.
+    out property <color> fondo: #0B0B0C;
+    out property <color> fondo-neutro: #161618;
+    out property <color> superficie: #111113;
+    out property <color> superficie-alta: #141416;
+    out property <color> bordo: #2A2A2E;
+    out property <color> bordo-tenue: #222225;
+    out property <color> vetro: #10101285;          // rgba(16,16,18,0.52)
+    out property <color> vetro-bordo: #ffffff24;    // 14 %
+    out property <color> vetro-divisore: #ffffff1f; // 12 %
+    out property <color> vetro-tasto: #ffffff1a;    // 10 %
+    out property <color> ghiera-corpo: #ffffff0f;   // 6 %
+    out property <color> ghiera-bordo: #ffffff38;   // 22 %
+    out property <color> ghiera-tacche: #ffffff52;  // 32 %
+    out property <color> ghiera-tacche-attive: #ffffff80; // 50 %
+    out property <color> testo: #E9E7E3;
+    out property <color> testo-secondario: #B8B6B0;
+    out property <color> testo-terziario: #9A9893;
+    // Active mark only (index, arc, cursor). White text never sits on it: use rosso-pieno.
+    out property <color> rosso: #E5483B;
+    out property <color> rosso-pieno: #D63F33;
+    out property <color> su-rosso: #FFFFFF;
+    out property <color> rosso-testo: #F08A80;
+    out property <color> rosso-velo: #E5483B29;     // 16 %
+    out property <color> ambra: #F2A33A;
+    out property <color> ambra-testo: #F6C27A;
+    out property <color> ambra-velo: #F2A33A2e;     // 18 %
+    out property <color> viraggio: #B39DDB;
+    out property <color> viraggio-testo: #D3C5EE;
+    out property <color> viraggio-velo: #B39DDB33;  // 20 %
+    out property <color> fuoco: #E9E7E3;
+
+    // Type.
+    out property <string> font-ui: "Manrope";
+    out property <string> font-mono: "JetBrains Mono";
+    out property <string> font-marchio: "Krona One";
+
+    // Spacing (4 px grid).
+    out property <length> spazio-1: 4px;
+    out property <length> spazio-2: 8px;
+    out property <length> spazio-3: 12px;
+    out property <length> spazio-4: 16px;
+    out property <length> spazio-5: 24px;
+    out property <length> spazio-6: 32px;
+    out property <length> spazio-7: 48px;
+
+    // Radii. The photo is always square-cornered.
+    out property <length> raggio-s: 6px;
+    out property <length> raggio-m: 10px;
+    out property <length> raggio-l: 14px;
+    out property <length> raggio-xl: 20px;
+    out property <length> raggio-foglio: 30px;
+    out property <length> raggio-pillola: 999px;
+
+    // Effects.
+    out property <length> sfocatura-vetro: 22px;
+    out property <length> sfocatura-alone: 64px;
+    out property <float> luminosita-alone: 0.5;
+
+    // Decimal separator for values, set from Rust per language ("," for Italian).
+    in-out property <string> separatore: ",";
+}

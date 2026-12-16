@@ -57,3 +57,9 @@ msgstr "पैनल दिखाएँ"
 
 msgid "Free and open source RAW photo editor. MIT or Apache-2.0 licence."
 msgstr "मुफ़्त और ओपन सोर्स RAW फ़ोटो एडिटर। MIT या Apache-2.0 लाइसेंस।"
+
+msgid "Neutral background"
+msgstr "तटस्थ पृष्ठभूमि"
+
+msgid "Photo"
+msgstr "फ़ोटो"

@@ -15,6 +15,15 @@ pub const LANGUAGES: &[(&str, &str)] = &[
     ("it", "Italiano"),
 ];
 
+/// Decimal separator for values shown in `LANGUAGES[index]`.
+#[must_use]
+pub fn decimal_separator(index: usize) -> &'static str {
+    match LANGUAGES.get(index).map(|(code, _)| *code) {
+        Some("es" | "fr" | "pt" | "it") => ",",
+        _ => ".",
+    }
+}
+
 /// Maps a BCP 47 / POSIX locale (`pt-BR`, `zh_Hans_CN`, `fr_FR.UTF-8`) to an index in
 /// [`LANGUAGES`], or `None` if Kroma has no translation for it.
 #[must_use]
@@ -62,5 +71,13 @@ mod tests {
         assert_eq!(match_locale("hi"), Some(2));
         assert_eq!(match_locale("it-IT"), Some(7));
         assert_eq!(match_locale("de_DE"), None);
+    }
+
+    #[test]
+    fn decimal_separator_follows_language() {
+        assert_eq!(decimal_separator(0), ".");
+        assert_eq!(decimal_separator(7), ",");
+        assert_eq!(decimal_separator(3), ",");
+        assert_eq!(decimal_separator(1), ".");
     }
 }
