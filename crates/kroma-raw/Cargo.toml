@@ -1,6 +1,6 @@
 [package]
 name = "kroma-raw"
-description = "Image decoding for Kroma: RAW (via craft-raw, to be integrated) and common formats"
+description = "Image decoding for Kroma: camera RAW files via craft-raw, sensor data preparation and camera colour"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -9,6 +9,8 @@ repository.workspace = true
 
 [dependencies]
 half.workspace = true
+craft-raw.workspace = true
+rayon.workspace = true
 
 [lints]
 workspace = true

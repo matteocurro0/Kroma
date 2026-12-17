@@ -10,10 +10,12 @@
 //! soft halo the UI shows around the photo.
 
 mod halo;
+mod raw;
 
 pub use halo::{HALO_WIDTH, HaloMode, HaloPipeline};
 use kroma_edit::{DevelopSettings, Param};
 use kroma_raw::LinearImage;
+pub use raw::RawPipeline;
 
 pub use wgpu;
 
@@ -66,6 +68,8 @@ pub fn headless_device()
 
 /// Compute pipeline plus the textures of one image.
 pub struct DevelopPipeline {
+    // Kept alive: the scene-linear input the bind group reads.
+    _input: wgpu::Texture,
     pipeline: wgpu::ComputePipeline,
     bind_group: wgpu::BindGroup,
     params_buf: wgpu::Buffer,
@@ -112,6 +116,19 @@ impl DevelopPipeline {
             },
             size,
         );
+        Self::con_ingresso(device, input)
+    }
+
+    /// Builds the develop pass over an existing scene-linear Rec.709 texture (`Rgba16Float`,
+    /// `TEXTURE_BINDING`), such as [`RawPipeline::output`]. The output has its size.
+    #[must_use]
+    pub fn con_ingresso(device: &wgpu::Device, input: wgpu::Texture) -> Self {
+        let (width, height) = (input.width(), input.height());
+        let size = wgpu::Extent3d {
+            width,
+            height,
+            depth_or_array_layers: 1,
+        };
 
         let output = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("kroma.preview_display"),
@@ -212,6 +229,7 @@ impl DevelopPipeline {
         });
 
         Self {
+            _input: input,
             pipeline,
             bind_group,
             params_buf,
@@ -411,6 +429,205 @@ mod tests {
             );
             // Darker than the photo: intensity 0.5.
             assert!(lr < 200, "{mode:?}: halo not darkened ({lr})");
+        }
+    }
+
+    /// The real Canon EOS 200D CR2 (see kroma-raw's tests), when KROMA_RAW_SAMPLES is set:
+    /// demosaiced and developed; saved as PNG when KROMA_SAVE_PNG names a file.
+    #[test]
+    fn canon_200d_develops_to_a_plausible_picture() {
+        let Some(dir) = std::env::var_os("KROMA_RAW_SAMPLES") else {
+            eprintln!("KROMA_RAW_SAMPLES not set, skipping");
+            return;
+        };
+        let Ok(bytes) = std::fs::read(std::path::Path::new(&dir).join("IMG_1813.CR2")) else {
+            return;
+        };
+        let Ok((_, device, queue)) = headless_device() else {
+            eprintln!("no wgpu adapter available, skipping GPU test");
+            return;
+        };
+        let img = kroma_raw::decodifica(&bytes).expect("decode");
+        let lato: u32 = std::env::var("KROMA_RAW_LATO")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(1500);
+        let raw = RawPipeline::new(&device, &queue, &img, lato).expect("raw pass");
+        let (w, h) = (raw.output().width(), raw.output().height());
+        assert!(w.max(h) <= lato && w.max(h) > lato / 4, "{w}x{h}");
+        let pipe = DevelopPipeline::con_ingresso(&device, raw.into_output());
+        pipe.run(&device, &queue, &DevelopParams::default());
+        let px = pipe.read_rgba8(&device, &queue).expect("readback");
+        if let Some(out) = std::env::var_os("KROMA_SAVE_PNG") {
+            let f = std::fs::File::create(out).expect("png file");
+            let mut enc = png::Encoder::new(std::io::BufWriter::new(f), w, h);
+            enc.set_color(png::ColorType::Rgba);
+            enc.set_depth(png::BitDepth::Eight);
+            enc.write_header()
+                .expect("header")
+                .write_image_data(&px)
+                .expect("png");
+        }
+        // Not black, not blown, and no strong colour cast over the whole frame.
+        let n = (w * h) as f64;
+        let media = |c: usize| px.chunks(4).map(|p| f64::from(p[c])).sum::<f64>() / n;
+        let (r, g, b) = (media(0), media(1), media(2));
+        assert!((20.0..235.0).contains(&g), "mean green {g}");
+        assert!(
+            (r - g).abs() < 40.0 && (b - g).abs() < 40.0,
+            "cast: r{r:.0} g{g:.0} b{b:.0}"
+        );
+    }
+
+    /// The raw pass turns each of the eight EXIF orientations upright: two
+    /// markers on a black frame land where the EXIF definition puts them.
+    #[test]
+    fn raw_pass_applies_every_exif_orientation() {
+        let Ok((_, device, queue)) = headless_device() else {
+            eprintln!("no wgpu adapter available, skipping GPU test");
+            return;
+        };
+        let (w, h) = (5u32, 3u32);
+        let mut dati = vec![0.0f32; (w * h * 3) as usize];
+        dati[..3].fill(1.0); // A at (0, 0)
+        dati[3..6].fill(0.25); // B at (1, 0)
+        let mut img = kroma_raw::SensorImage {
+            width: w,
+            height: h,
+            canali: 3,
+            dati,
+            cfa: Vec::new(),
+            cfa_w: 0,
+            cfa_h: 0,
+            bilanciamento: [1.0; 3],
+            camera_a_709: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
+            origine_colore: kroma_raw::OrigineColore::Generica,
+            orientamento: 1,
+            esposizione_base: 0.0,
+            fotocamera: String::new(),
+        };
+        // Where source pixel (x, y) is shown, per the EXIF definition.
+        let dove = |o: u8, x: u32, y: u32| match o {
+            2 => (w - 1 - x, y),
+            3 => (w - 1 - x, h - 1 - y),
+            4 => (x, h - 1 - y),
+            5 => (y, x),
+            6 => (h - 1 - y, x),
+            7 => (h - 1 - y, w - 1 - x),
+            8 => (y, w - 1 - x),
+            _ => (x, y),
+        };
+        for o in 1..=8u8 {
+            img.orientamento = o;
+            let raw = RawPipeline::new(&device, &queue, &img, 64).expect("raw pass");
+            let (ow, oh) = (raw.output().width(), raw.output().height());
+            assert_eq!(
+                (ow, oh),
+                if o >= 5 { (h, w) } else { (w, h) },
+                "size, orientation {o}"
+            );
+            let pipe = DevelopPipeline::con_ingresso(&device, raw.into_output());
+            pipe.run(&device, &queue, &DevelopParams::default());
+            let px = pipe.read_rgba8(&device, &queue).expect("readback");
+            let g = |(x, y): (u32, u32)| px[((y * ow + x) * 4 + 1) as usize];
+            let (a, b) = (dove(o, 0, 0), dove(o, 1, 0));
+            let mut resto = 0u8;
+            for y in 0..oh {
+                for x in 0..ow {
+                    if (x, y) != a && (x, y) != b {
+                        resto = resto.max(g((x, y)));
+                    }
+                }
+            }
+            assert!(
+                g(a) > g(b) && g(b) > resto,
+                "orientation {o}: A {} B {} rest {resto}",
+                g(a),
+                g(b)
+            );
+        }
+    }
+
+    /// Every RAW file in KROMA_RAW_SAMPLES decodes and develops; previews go to
+    /// KROMA_SAVE_DIR when set.
+    #[test]
+    fn every_sample_develops() {
+        let Some(dir) = std::env::var_os("KROMA_RAW_SAMPLES") else {
+            eprintln!("KROMA_RAW_SAMPLES not set, skipping");
+            return;
+        };
+        let Ok((_, device, queue)) = headless_device() else {
+            eprintln!("no wgpu adapter available, skipping GPU test");
+            return;
+        };
+        let mut file: Vec<_> = std::fs::read_dir(&dir)
+            .expect("dir")
+            .filter_map(Result::ok)
+            .map(|e| e.path())
+            .collect();
+        file.sort();
+        for path in file {
+            let bytes = std::fs::read(&path).expect("read");
+            if !kroma_raw::e_raw(&bytes) {
+                continue;
+            }
+            let nome = path
+                .file_name()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .to_string();
+            let img = kroma_raw::decodifica(&bytes).unwrap_or_else(|e| panic!("{nome}: {e}"));
+            let lato = std::env::var("KROMA_RAW_LATO")
+                .ok()
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(1200);
+            let raw = RawPipeline::new(&device, &queue, &img, lato).expect("raw pass");
+            let (w, h) = (raw.output().width(), raw.output().height());
+            let pipe = DevelopPipeline::con_ingresso(&device, raw.into_output());
+            pipe.run(&device, &queue, &DevelopParams::default());
+            let px = pipe.read_rgba8(&device, &queue).expect("readback");
+            let n = f64::from(w * h);
+            let g = px.chunks(4).map(|p| f64::from(p[1])).sum::<f64>() / n;
+            eprintln!(
+                "{nome}: {} {}x{} cfa {}x{} wb {:?} colour {:?} orientation {} -> {w}x{h}, mean green {g:.0}",
+                img.fotocamera,
+                img.width,
+                img.height,
+                img.cfa_w,
+                img.cfa_h,
+                img.bilanciamento,
+                img.origine_colore,
+                img.orientamento
+            );
+            assert!((5.0..250.0).contains(&g), "{nome}: mean green {g}");
+            // The CPU-binned path (sensors beyond the GPU limit) renders the same picture.
+            let ridotta = img.ridotta(img.width.max(img.height) / 2).expect("binned");
+            let raw = RawPipeline::new(&device, &queue, &ridotta, lato).expect("raw pass");
+            let (bw, bh) = (raw.output().width(), raw.output().height());
+            let pipe = DevelopPipeline::con_ingresso(&device, raw.into_output());
+            pipe.run(&device, &queue, &DevelopParams::default());
+            let bpx = pipe.read_rgba8(&device, &queue).expect("readback");
+            let medie = |px: &[u8], n: f64| -> [f64; 3] {
+                [0, 1, 2].map(|c| px.chunks(4).map(|p| f64::from(p[c])).sum::<f64>() / n)
+            };
+            let (a, b) = (medie(&px, n), medie(&bpx, f64::from(bw * bh)));
+            eprintln!("  binned {bw}x{bh}: {b:.0?} vs {a:.0?}");
+            assert!(
+                (0..3).all(|c| (a[c] - b[c]).abs() < 4.0),
+                "{nome}: binned {b:?} vs {a:?}"
+            );
+            if let Some(out) = std::env::var_os("KROMA_SAVE_DIR") {
+                let f =
+                    std::fs::File::create(std::path::Path::new(&out).join(format!("{nome}.png")))
+                        .expect("png");
+                let mut enc = png::Encoder::new(std::io::BufWriter::new(f), w, h);
+                enc.set_color(png::ColorType::Rgba);
+                enc.set_depth(png::BitDepth::Eight);
+                enc.write_header()
+                    .expect("header")
+                    .write_image_data(&px)
+                    .expect("png");
+            }
         }
     }
 

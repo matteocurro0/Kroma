@@ -19,6 +19,10 @@ kroma-gpu = { path = "crates/kroma-gpu" }
 kroma-raw = { path = "crates/kroma-raw" }
 
 bytemuck = { version = "1", features = ["derive"] }
+# Camera raw file formats (container parsing, decompression) from LightCraft's libraries,
+# MIT OR Apache-2.0, pinned to the revision LightCraft itself uses.
+craft-raw = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39" }
+rayon = "1"
 half = "2"
 pollster = "0.4"
 serde = { version = "1", features = ["derive"] }

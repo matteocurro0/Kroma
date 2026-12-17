@@ -1,0 +1,29 @@
+Kroma
+Copyright (c) 2026 the Kroma contributors.
+Licensed under the MIT License or the Apache License, Version 2.0, at your option
+(LICENSE-MIT, LICENSE-APACHE).
+
+Third-party material
+
+This product includes or depends on third-party material under its own licenses, listed below.
+
+RAW decoding: craft-raw and the craft-libs crates it uses (craft-tiff, craft-crw, craft-metadata,
+https://github.com/storytold/craft-libs, revision b2d2a1e948c43d95aa769d4f0a06fe6b869edc39),
+Copyright (c) 2026 ArtCraft Team and the craft-libs contributors, licensed under the MIT License
+or the Apache License 2.0, at your option. Used unmodified as a dependency.
+
+crates/kroma-raw/src/matrici_tabella.rs holds camera colour matrices copied from LightCraft
+(https://github.com/storytold/lightcraft, crates/raw/src/spectral_table.rs), Copyright (c) 2026
+ArtCraft Team and the LightCraft contributors, licensed under the MIT License or the Apache
+License 2.0, at your option. The LightCraft contributors fitted them from the camera spectral
+sensitivities, training reflectances and model alias list of rawtoaces-data
+(https://github.com/AcademySoftwareFoundation/rawtoaces-data, v1.1.0), an Academy Software
+Foundation project licensed under the Apache License 2.0, and from the CIE 1931 colour-matching
+functions it ships (CIE, CC-BY-4.0). The Kroma contributors changed only the type names (2026).
+
+Fonts in app/ui/fonts/ (Manrope, JetBrains Mono, Krona One, Noto Sans Devanagari,
+Noto Sans Bengali) are licensed under the SIL Open Font License 1.1; each licence text sits
+beside its font as OFL-*.txt.
+
+The ArtCraft and LightCraft names are trademarks of the ArtCraft Team and are used here only to
+identify the source of the material above.
