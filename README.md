@@ -88,7 +88,10 @@ each run as artifacts.
 | `crates/kroma-gpu` | wgpu develop pipeline |
 | `app` | Slint UI, desktop and Android entry points, translations |
 | `prototype`, `prototype-hdr*` | Spikes that validated the stack (kept for reference) |
-| `docs/FEATURES.md` | Feature plan (Italian, translation pending) |\n| `docs/ROADMAP.md` | From foundations to 1.0 |\n| `docs/DESIGN.md` | The Alone design system, as built |\n| `docs/brand` | Logo, wordmark, banner (SVG) and social preview |
+| `docs/FEATURES.md` | Feature plan (Italian, translation pending) |
+| `docs/ROADMAP.md` | From foundations to 1.0 |
+| `docs/DESIGN.md` | The Alone design system, as built |
+| `docs/brand` | Logo, wordmark, banner (SVG) and social preview |
 
 ## Licence
 
