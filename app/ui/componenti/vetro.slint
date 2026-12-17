@@ -1,6 +1,10 @@
-// Glass surfaces and small controls of the Alone design system.
+// Glass surfaces and controls of the Alone design system. Every control:
+// - shrinks slightly under the finger or the mouse and springs back;
+// - animates colour changes (Tema.d-rapida) and moves on springs (Tema.d-media);
+// - plays a haptic effect on Android (Aptica);
+// - is reachable by keyboard and has an accessible role and label.
 
-import { Tema } from "../tema.slint";
+import { Tema, Aptica, TipoAptico } from "../tema.slint";
 
 // A glass panel: translucent fill over the halo, blurred backdrop, thin border.
 // It never sits over the photo.
@@ -12,65 +16,208 @@ export component Vetro inherits Rectangle {
     backdrop-blur: Tema.sfocatura-vetro;
 }
 
-// Buttons: "primario" (one per view, rosso-pieno), "secondario" (glass) or discreet text.
+// The focus ring drawn around a control focused from the keyboard.
+component AnelloFuoco inherits Rectangle {
+    in property <bool> mostra;
+    in property <length> raggio;
+    border-radius: self.raggio + 3px;
+    border-width: 2px;
+    border-color: Tema.fuoco;
+    opacity: self.mostra ? 1 : 0;
+    animate opacity { duration: Tema.d-rapida; }
+}
+
+// A tooltip label, shown under a control after a short hover (desktop).
+export component Suggerimento inherits Rectangle {
+    in property <string> testo;
+    in property <bool> mostra;
+    width: t.preferred-width + 16px;
+    height: 26px;
+    border-radius: Tema.raggio-s;
+    background: Tema.superficie;
+    border-width: 1px;
+    border-color: Tema.bordo;
+    opacity: self.mostra && !Tema.android ? 1 : 0;
+    animate opacity {
+        duration: Tema.d-rapida;
+        delay: self.mostra ? Tema.d-suggerimento : 0ms;
+    }
+
+    t := Text {
+        text: root.testo;
+        font-family: Tema.font-ui;
+        font-size: 12px;
+        color: Tema.testo;
+    }
+}
+
+// Buttons: "primario" (one per view, rosso-pieno), "secondario" (glass) or "discreto" (text).
 export component Pulsante {
     in property <string> testo;
     in property <string> tipo: "secondario";
     in property <bool> abilitato: true;
     callback cliccato();
 
+    property <bool> da-tastiera;
+
     accessible-role: button;
     accessible-label: root.testo;
     accessible-enabled: root.abilitato;
-    accessible-action-default => { root.cliccato(); }
+    accessible-action-default => { root.premi(); }
     forward-focus: fs;
     min-width: etichetta.preferred-width + (root.tipo == "discreto" ? 16px : 32px);
-    min-height: 32px;
+    min-height: Tema.android ? 44px : 34px;
     opacity: root.abilitato ? 1 : 0.4;
 
-    fondo := Rectangle {
-        border-radius: Tema.raggio-m;
-        background: root.tipo == "primario" ? (ta.pressed ? Tema.rosso-pieno.darker(0.15) : Tema.rosso-pieno)
-            : root.tipo == "discreto" ? transparent
-            : (ta.has-hover ? Tema.vetro-tasto.with-alpha(0.18) : Tema.vetro-tasto);
-        border-width: root.tipo == "secondario" ? 1px : 0;
-        border-color: Tema.bordo;
+    function premi() {
+        Aptica.vibra(TipoAptico.tocco);
+        root.cliccato();
     }
 
-    if fs.has-focus: Rectangle {
-        x: -3px;
-        y: -3px;
-        width: root.width + 6px;
-        height: root.height + 6px;
-        border-radius: Tema.raggio-m + 3px;
-        border-width: 2px;
-        border-color: Tema.fuoco;
-    }
+    corpo := Rectangle {
+        width: root.width;
+        height: root.height;
+        transform-scale-x: ta.pressed ? 96% : 100%;
+        transform-scale-y: self.transform-scale-x;
+        animate transform-scale-x { duration: Tema.d-media; easing: spring(0.45); }
 
-    etichetta := Text {
-        text: root.testo;
-        font-family: Tema.font-ui;
-        font-size: root.tipo == "discreto" ? 12px : 14px;
-        font-weight: root.tipo == "primario" ? 600 : 500;
-        color: root.tipo == "primario" ? Tema.su-rosso : root.tipo == "discreto" ? Tema.testo-secondario : Tema.testo;
-        horizontal-alignment: center;
-        vertical-alignment: center;
+        Rectangle {
+            border-radius: Tema.raggio-m;
+            background: root.tipo == "primario" ? (ta.pressed ? Tema.rosso-pieno.darker(0.15) : Tema.rosso-pieno)
+                : root.tipo == "discreto" ? (ta.has-hover ? Tema.vetro-tasto : transparent)
+                : (ta.pressed ? Tema.vetro-bordo : ta.has-hover ? Tema.vetro-divisore : Tema.vetro-tasto);
+            border-width: root.tipo == "secondario" ? 1px : 0;
+            border-color: Tema.bordo;
+            animate background { duration: Tema.d-rapida; }
+        }
+
+        etichetta := Text {
+            text: root.testo;
+            font-family: Tema.font-ui;
+            font-size: root.tipo == "discreto" ? 13px : 14px;
+            font-weight: root.tipo == "primario" ? 600 : 500;
+            color: root.tipo == "primario" ? Tema.su-rosso : root.tipo == "discreto" ? Tema.testo-secondario : Tema.testo;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+
+        AnelloFuoco {
+            x: -3px;
+            y: -3px;
+            width: parent.width + 6px;
+            height: parent.height + 6px;
+            mostra: fs.has-focus && root.da-tastiera;
+            raggio: Tema.raggio-m;
+        }
     }
 
     ta := TouchArea {
         enabled: root.abilitato;
-        clicked => { root.cliccato(); }
+        mouse-cursor: pointer;
+        clicked => { root.premi(); }
     }
 
     fs := FocusScope {
+        // Keyboard only: zero-sized so it never takes clicks from the touch area.
+        width: 0;
+        height: 0;
         enabled: root.abilitato;
+        focus-gained(reason) => { root.da-tastiera = reason == FocusReason.tab-navigation; }
         key-pressed(event) => {
-            if (event.text == " " || event.text == "\n") {
-                root.cliccato();
+            if (event.text == " " || event.text == Key.Return) {
+                root.premi();
                 return accept;
             }
             reject
         }
+    }
+}
+
+// Icon-only button (40×40, 44×44 on phones) with a stroke icon drawn as SVG path commands
+// on a 24 grid, and a tooltip with its name (and shortcut) on desktop.
+export component IconaPulsante {
+    in property <string> descrizione;
+    in property <string> scorciatoia;
+    in property <string> icona;
+    in property <bool> premuto;
+    in property <bool> abilitato: true;
+    callback cliccato();
+
+    property <bool> da-tastiera;
+
+    accessible-role: button;
+    accessible-label: root.descrizione;
+    accessible-enabled: root.abilitato;
+    accessible-action-default => { root.premi(); }
+    forward-focus: fs;
+    width: Tema.android ? 44px : 40px;
+    height: self.width;
+    opacity: root.abilitato ? 1 : 0.4;
+
+    function premi() {
+        Aptica.vibra(TipoAptico.tocco);
+        root.cliccato();
+    }
+
+    Rectangle {
+        transform-scale-x: ta.pressed ? 90% : 100%;
+        transform-scale-y: self.transform-scale-x;
+        animate transform-scale-x { duration: Tema.d-media; easing: spring(0.5); }
+
+        Rectangle {
+            border-radius: Tema.raggio-m;
+            background: root.premuto ? Tema.rosso-velo : (ta.pressed ? Tema.vetro-divisore : ta.has-hover ? Tema.vetro-tasto : transparent);
+            animate background { duration: Tema.d-rapida; }
+        }
+
+        Path {
+            x: (parent.width - 18px) / 2;
+            y: (parent.height - 18px) / 2;
+            width: 18px;
+            height: 18px;
+            viewbox-width: 24;
+            viewbox-height: 24;
+            stroke: Tema.testo;
+            stroke-width: 1.6px;
+            commands: root.icona;
+        }
+
+        AnelloFuoco {
+            x: -3px;
+            y: -3px;
+            width: parent.width + 6px;
+            height: parent.height + 6px;
+            mostra: fs.has-focus && root.da-tastiera;
+            raggio: Tema.raggio-m;
+        }
+    }
+
+    ta := TouchArea {
+        enabled: root.abilitato;
+        mouse-cursor: pointer;
+        clicked => { root.premi(); }
+    }
+
+    fs := FocusScope {
+        // Keyboard only: zero-sized so it never takes clicks from the touch area.
+        width: 0;
+        height: 0;
+        enabled: root.abilitato;
+        focus-gained(reason) => { root.da-tastiera = reason == FocusReason.tab-navigation; }
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.premi();
+                return accept;
+            }
+            reject
+        }
+    }
+
+    Suggerimento {
+        x: root.width - self.width;
+        y: root.height + 8px;
+        testo: root.scorciatoia == "" ? root.descrizione : root.descrizione + "  ·  " + root.scorciatoia;
+        mostra: ta.has-hover && !ta.pressed;
     }
 }
 
@@ -86,89 +233,127 @@ export component Tasto {
     accessible-checkable: true;
     accessible-checked: root.premuto;
     accessible-action-default => { root.cliccato(); }
-    min-width: 32px;
-    min-height: 32px;
+    width: Tema.android ? 44px : 36px;
+    height: self.width;
 
     Rectangle {
-        width: t.preferred-width + 12px;
-        height: 20px;
-        border-radius: 4px;
+        width: t.preferred-width + 14px;
+        height: 22px;
+        border-radius: 5px;
         border-width: 1px;
         border-color: root.premuto ? Tema.rosso : Tema.ghiera-bordo;
-        background: root.premuto ? Tema.rosso-velo : transparent;
+        background: root.premuto ? Tema.rosso-velo : (ta.has-hover ? Tema.vetro-tasto : transparent);
+        transform-scale-x: ta.pressed ? 88% : 100%;
+        transform-scale-y: self.transform-scale-x;
+        animate background, border-color { duration: Tema.d-rapida; }
+        animate transform-scale-x { duration: Tema.d-media; easing: spring(0.5); }
 
         t := Text {
             text: root.testo;
             font-family: Tema.font-mono;
             font-size: 11px;
-            font-weight: 500;
+            font-weight: 600;
             color: root.premuto ? Tema.rosso-testo : Tema.testo-secondario;
+            animate color { duration: Tema.d-rapida; }
         }
     }
 
-    TouchArea {
-        clicked => { root.cliccato(); }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            Aptica.vibra(root.premuto ? TipoAptico.interruttore-spento : TipoAptico.interruttore-acceso);
+            root.cliccato();
+        }
+    }
+
+    Suggerimento {
+        x: root.width - self.width;
+        y: root.height + 4px;
+        testo: root.descrizione + "  ·  N";
+        mostra: ta.has-hover;
     }
 }
 
-// The precision ruler shown while a dial is being dragged.
-export component Righello inherits Rectangle {
+// The precision ruler shown while a dial is being dragged: it fades and rises in.
+export component Righello {
+    in property <bool> visibile;
     in property <string> nome;
     in property <string> valore;
     in property <float> frazione; // -1 … 1 across the scale
 
     height: 54px;
-    border-radius: Tema.raggio-l;
-    background: Tema.rosso-velo;
-    border-width: 1px;
-    border-color: Tema.rosso;
 
-    VerticalLayout {
-        padding-left: 10px;
-        padding-right: 10px;
-        padding-top: 6px;
-        padding-bottom: 6px;
-        spacing: 4px;
+    Rectangle {
+        y: root.visibile ? 0 : 10px;
+        height: root.height;
+        opacity: root.visibile ? 1 : 0;
+        animate y { duration: Tema.d-media; easing: spring(0.3); }
+        animate opacity { duration: Tema.d-rapida; }
+        border-radius: Tema.raggio-l;
+        background: Tema.rosso-velo;
+        border-width: 1px;
+        border-color: Tema.rosso;
 
-        HorizontalLayout {
-            Text { text: "−100"; font-family: Tema.font-mono; font-size: 11px; color: Tema.testo-terziario; }
-            Text { text: root.nome + " " + root.valore; font-family: Tema.font-mono; font-size: 11px; color: Tema.rosso-testo; horizontal-alignment: center; horizontal-stretch: 1; }
-            Text { text: "+100"; font-family: Tema.font-mono; font-size: 11px; color: Tema.testo-terziario; horizontal-alignment: right; }
-        }
+        VerticalLayout {
+            padding-left: 10px;
+            padding-right: 10px;
+            padding-top: 6px;
+            padding-bottom: 6px;
+            spacing: 4px;
 
-        scala := Rectangle {
-            height: 14px;
-
-            for i in 31: Rectangle {
-                x: parent.width * i / 30;
-                width: 1px;
-                height: i == 15 ? 14px : 9px;
-                y: i == 15 ? 0 : 5px;
-                background: i == 15 ? Tema.testo : Tema.ghiera-tacche-attive;
+            HorizontalLayout {
+                Text { text: "−100"; font-family: Tema.font-mono; font-size: 11px; color: Tema.testo-terziario; }
+                Text { text: root.nome + " " + root.valore; font-family: Tema.font-mono; font-size: 11px; color: Tema.rosso-testo; horizontal-alignment: center; horizontal-stretch: 1; }
+                Text { text: "+100"; font-family: Tema.font-mono; font-size: 11px; color: Tema.testo-terziario; horizontal-alignment: right; }
             }
 
             Rectangle {
-                x: parent.width * (root.frazione + 1) / 2 - 1.5px;
-                y: -3px;
-                width: 3px;
-                height: 20px;
-                border-radius: 1.5px;
-                background: Tema.rosso;
+                height: 14px;
+
+                for i in 31: Rectangle {
+                    x: parent.width * i / 30;
+                    width: 1px;
+                    height: i == 15 ? 14px : (mod(i, 5) == 0 ? 11px : 7px);
+                    y: parent.height - self.height;
+                    background: i == 15 ? Tema.testo : Tema.ghiera-tacche-attive;
+                }
+
+                Rectangle {
+                    x: parent.width * (max(-1, min(1, root.frazione)) + 1) / 2 - 1.5px;
+                    y: -3px;
+                    width: 3px;
+                    height: 20px;
+                    border-radius: 1.5px;
+                    background: Tema.rosso;
+                }
             }
         }
     }
 }
 
-// A segmented choice (one of a few options), e.g. the halo mode.
+// A segmented choice: equal segments, a red indicator that springs to the chosen one.
 export component Scelta {
     in property <[string]> opzioni;
     in-out property <int> scelta;
     in property <string> descrizione;
     callback scelto(int);
 
+    property <int> n: max(1, root.opzioni.length);
+    property <length> segmento: (root.width - 4px) / root.n;
+    property <bool> da-tastiera;
+
     accessible-role: tab-list;
     accessible-label: root.descrizione;
-    min-height: 32px;
+    forward-focus: fs;
+    min-height: Tema.android ? 44px : 36px;
+
+    function scegli(i: int) {
+        if (i != root.scelta && i >= 0 && i < root.n) {
+            Aptica.vibra(TipoAptico.tocco);
+            root.scelta = i;
+            root.scelto(i);
+        }
+    }
 
     Rectangle {
         border-radius: Tema.raggio-m;
@@ -177,60 +362,104 @@ export component Scelta {
         border-color: Tema.bordo;
     }
 
-    HorizontalLayout {
-        padding: 2px;
-        spacing: 2px;
+    // The sliding indicator.
+    Rectangle {
+        x: 2px + root.scelta * root.segmento;
+        y: 2px;
+        width: root.segmento;
+        height: root.height - 4px;
+        border-radius: Tema.raggio-m - 2px;
+        background: Tema.rosso-pieno;
+        animate x { duration: Tema.d-media; easing: spring(0.25); }
+    }
 
-        for o[i] in root.opzioni: Rectangle {
-            horizontal-stretch: 1;
+    for o[i] in root.opzioni: Rectangle {
+        x: 2px + i * root.segmento;
+        y: 2px;
+        width: root.segmento;
+        height: root.height - 4px;
+        accessible-role: tab;
+        accessible-label: o;
+        accessible-item-selected: i == root.scelta;
+        accessible-action-default => { root.scegli(i); }
+
+        Rectangle {
             border-radius: Tema.raggio-m - 2px;
-            background: i == root.scelta ? Tema.rosso-pieno : (ta.has-hover ? Tema.vetro-tasto : transparent);
-            accessible-role: tab;
-            accessible-label: o;
-            accessible-item-selected: i == root.scelta;
-            accessible-action-default => {
-                root.scelta = i;
-                root.scelto(i);
-            }
-
-            Text {
-                text: o;
-                font-family: Tema.font-ui;
-                font-size: 12px;
-                font-weight: i == root.scelta ? 600 : 500;
-                color: i == root.scelta ? Tema.su-rosso : Tema.testo;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-                overflow: elide;
-            }
-
-            ta := TouchArea {
-                clicked => {
-                    root.scelta = i;
-                    root.scelto(i);
-                }
-            }
+            background: i != root.scelta && ta.has-hover ? Tema.vetro-tasto : transparent;
+            animate background { duration: Tema.d-rapida; }
         }
+
+        Text {
+            x: 6px;
+            width: parent.width - 12px;
+            text: o;
+            font-family: Tema.font-ui;
+            font-size: 13px;
+            font-weight: i == root.scelta ? 600 : 500;
+            color: i == root.scelta ? Tema.su-rosso : Tema.testo;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            overflow: elide;
+            animate color { duration: Tema.d-rapida; }
+        }
+
+        ta := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.scegli(i); }
+        }
+    }
+
+    fs := FocusScope {
+        // Keyboard only: zero-sized so it never takes clicks from the touch area.
+        width: 0;
+        height: 0;
+        focus-gained(reason) => { root.da-tastiera = reason == FocusReason.tab-navigation; }
+        key-pressed(event) => {
+            if (event.text == Key.LeftArrow) {
+                root.scegli(root.scelta - 1);
+                return accept;
+            }
+            if (event.text == Key.RightArrow) {
+                root.scegli(root.scelta + 1);
+                return accept;
+            }
+            reject
+        }
+    }
+
+    AnelloFuoco {
+        x: -3px;
+        y: -3px;
+        width: parent.width + 6px;
+        height: parent.height + 6px;
+        mostra: fs.has-focus && root.da-tastiera;
+        raggio: Tema.raggio-m;
     }
 }
 
-// An on/off switch with its label, the whole row clickable.
+// An on/off switch with its label; the whole row is the touch target.
 export component Interruttore {
     in property <string> testo;
     in property <string> dettaglio;
     in-out property <bool> acceso;
     callback cambiato(bool);
 
+    property <bool> da-tastiera;
+
     accessible-role: switch;
     accessible-label: root.testo;
     accessible-description: root.dettaglio;
     accessible-checkable: true;
     accessible-checked: root.acceso;
-    accessible-action-default => {
+    accessible-action-default => { root.commuta(); }
+    forward-focus: fs;
+    min-height: Tema.android ? 52px : 44px;
+
+    function commuta() {
         root.acceso = !root.acceso;
+        Aptica.vibra(root.acceso ? TipoAptico.interruttore-acceso : TipoAptico.interruttore-spento);
         root.cambiato(root.acceso);
     }
-    min-height: 44px;
 
     HorizontalLayout {
         spacing: 12px;
@@ -238,6 +467,7 @@ export component Interruttore {
         VerticalLayout {
             alignment: center;
             horizontal-stretch: 1;
+            spacing: 2px;
             Text {
                 text: root.testo;
                 font-family: Tema.font-ui;
@@ -256,67 +486,277 @@ export component Interruttore {
 
         VerticalLayout {
             alignment: center;
-            Rectangle {
-                width: 40px;
-                height: 24px;
-                border-radius: 12px;
+            binario := Rectangle {
+                width: 44px;
+                height: 26px;
+                border-radius: 13px;
                 background: root.acceso ? Tema.rosso-pieno : Tema.vetro-tasto;
                 border-width: root.acceso ? 0 : 1px;
                 border-color: Tema.bordo;
-                animate background { duration: 120ms; }
+                animate background { duration: Tema.d-rapida; }
 
                 Rectangle {
+                    // The knob stretches while pressed, then springs to its side.
+                    width: ta.pressed ? 26px : 20px;
+                    height: 20px;
                     x: root.acceso ? parent.width - self.width - 3px : 3px;
                     y: 3px;
-                    width: 18px;
-                    height: 18px;
-                    border-radius: 9px;
+                    border-radius: 10px;
                     background: root.acceso ? Tema.su-rosso : Tema.testo-secondario;
-                    animate x { duration: 120ms; easing: ease-out; }
+                    animate x, width { duration: Tema.d-media; easing: spring(0.35); }
+                    animate background { duration: Tema.d-rapida; }
+                }
+
+                AnelloFuoco {
+                    x: -3px;
+                    y: -3px;
+                    width: parent.width + 6px;
+                    height: parent.height + 6px;
+                    mostra: fs.has-focus && root.da-tastiera;
+                    raggio: 13px;
                 }
             }
         }
     }
 
-    TouchArea {
-        clicked => {
-            root.acceso = !root.acceso;
-            root.cambiato(root.acceso);
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.commuta(); }
+    }
+
+    fs := FocusScope {
+        // Keyboard only: zero-sized so it never takes clicks from the touch area.
+        width: 0;
+        height: 0;
+        focus-gained(reason) => { root.da-tastiera = reason == FocusReason.tab-navigation; }
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) {
+                root.commuta();
+                return accept;
+            }
+            reject
         }
     }
 }
 
-// Icon-only button (40×40) with a stroke icon drawn as SVG path commands on a 24 grid.
-export component IconaPulsante {
+// A drop-down in the design language: a glass field with a chevron; the list opens as a
+// glass card that springs in, with a check on the current item. Keyboard: arrows, Enter,
+// Escape. Replaces Slint's std ComboBox, which has its own look.
+export component Tendina {
+    in property <[string]> opzioni;
+    in-out property <int> scelta;
     in property <string> descrizione;
-    in property <string> icona;
-    in property <bool> premuto;
-    callback cliccato();
+    callback scelto(int);
 
-    accessible-role: button;
+    property <bool> da-tastiera;
+    property <length> riga: Tema.android ? 48px : 38px;
+
+    accessible-role: combobox;
     accessible-label: root.descrizione;
-    accessible-action-default => { root.cliccato(); }
-    width: 40px;
-    height: 40px;
+    accessible-value: root.scelta >= 0 && root.scelta < root.opzioni.length ? root.opzioni[root.scelta] : "";
+    accessible-action-default => { root.apri(); }
+    forward-focus: fs;
+    min-height: Tema.android ? 48px : 38px;
 
-    Rectangle {
-        border-radius: Tema.raggio-m;
-        background: root.premuto ? Tema.rosso-velo : (ta.has-hover ? Tema.vetro-tasto : transparent);
+    function apri() {
+        Aptica.vibra(TipoAptico.tocco);
+        lista.show();
     }
 
-    Path {
-        x: 11px;
-        y: 11px;
-        width: 18px;
-        height: 18px;
-        viewbox-width: 24;
-        viewbox-height: 24;
-        stroke: Tema.testo;
-        stroke-width: 1.6px;
-        commands: root.icona;
+    campo := Rectangle {
+        transform-scale-x: ta.pressed ? 98% : 100%;
+        transform-scale-y: self.transform-scale-x;
+        animate transform-scale-x { duration: Tema.d-media; easing: spring(0.45); }
+        border-radius: Tema.raggio-m;
+        background: ta.has-hover ? Tema.vetro-divisore : Tema.vetro-tasto;
+        border-width: 1px;
+        border-color: Tema.bordo;
+        animate background { duration: Tema.d-rapida; }
+
+        Text {
+            x: 14px;
+            width: parent.width - 48px;
+            text: root.scelta >= 0 && root.scelta < root.opzioni.length ? root.opzioni[root.scelta] : "";
+            font-family: Tema.font-ui;
+            font-size: 14px;
+            color: Tema.testo;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+
+        Path {
+            x: parent.width - 30px;
+            y: (parent.height - 16px) / 2;
+            width: 16px;
+            height: 16px;
+            viewbox-width: 24;
+            viewbox-height: 24;
+            stroke: Tema.testo-secondario;
+            stroke-width: 1.6px;
+            commands: "M 6 9 L 12 15 L 18 9";
+        }
+
+        AnelloFuoco {
+            x: -3px;
+            y: -3px;
+            width: parent.width + 6px;
+            height: parent.height + 6px;
+            mostra: fs.has-focus && root.da-tastiera;
+            raggio: Tema.raggio-m;
+        }
     }
 
     ta := TouchArea {
-        clicked => { root.cliccato(); }
+        mouse-cursor: pointer;
+        clicked => { root.apri(); }
+    }
+
+    fs := FocusScope {
+        // Keyboard only: zero-sized so it never takes clicks from the touch area.
+        width: 0;
+        height: 0;
+        focus-gained(reason) => { root.da-tastiera = reason == FocusReason.tab-navigation; }
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return || event.text == Key.DownArrow) {
+                root.apri();
+                return accept;
+            }
+            reject
+        }
+    }
+
+    lista := PopupWindow {
+        x: 0;
+        y: root.height + 6px;
+        width: root.width;
+        height: min(root.opzioni.length * root.riga + 12px, 360px);
+        close-policy: close-on-click-outside;
+
+        property <bool> mostra;
+        property <int> evidenziata: root.scelta;
+        init => {
+            self.mostra = true;
+            self.evidenziata = root.scelta;
+            tasti.focus();
+        }
+
+        carta := Rectangle {
+            opacity: lista.mostra ? 1 : 0;
+            y: lista.mostra ? 0 : -8px;
+            transform-scale-x: lista.mostra ? 100% : 96%;
+            transform-scale-y: self.transform-scale-x;
+            transform-origin: { x: self.width / 2, y: 0 };
+            animate opacity { duration: Tema.d-rapida; }
+            animate y, transform-scale-x { duration: Tema.d-media; easing: spring(0.3); }
+            border-radius: Tema.raggio-l;
+            background: Tema.superficie;
+            border-width: 1px;
+            border-color: Tema.vetro-bordo;
+            drop-shadow-blur: 24px;
+            drop-shadow-offset-y: 8px;
+            drop-shadow-color: #00000080;
+            clip: true;
+
+            Flickable {
+                y: 6px;
+                height: parent.height - 12px;
+                content-height: root.opzioni.length * root.riga;
+
+                for o[i] in root.opzioni: Rectangle {
+                    y: i * root.riga;
+                    x: 6px;
+                    width: parent.width - 12px;
+                    height: root.riga;
+                    border-radius: Tema.raggio-s;
+                    background: i == lista.evidenziata || voce.has-hover ? Tema.vetro-tasto : transparent;
+                    animate background { duration: Tema.d-rapida; }
+                    accessible-role: list-item;
+                    accessible-label: o;
+                    accessible-item-selected: i == root.scelta;
+
+                    Text {
+                        x: 12px;
+                        width: parent.width - 48px;
+                        text: o;
+                        font-family: Tema.font-ui;
+                        font-size: 14px;
+                        font-weight: i == root.scelta ? 600 : 400;
+                        color: Tema.testo;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+
+                    if i == root.scelta: Path {
+                        x: parent.width - 30px;
+                        y: (parent.height - 16px) / 2;
+                        width: 16px;
+                        height: 16px;
+                        viewbox-width: 24;
+                        viewbox-height: 24;
+                        stroke: Tema.rosso;
+                        stroke-width: 2px;
+                        commands: "M 5 12 L 10 17 L 19 7";
+                    }
+
+                    voce := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            Aptica.vibra(TipoAptico.tocco);
+                            root.scelta = i;
+                            root.scelto(i);
+                            lista.close();
+                        }
+                    }
+                }
+            }
+        }
+
+        tasti := FocusScope {
+            key-pressed(event) => {
+                if (event.text == Key.DownArrow) {
+                    lista.evidenziata = min(root.opzioni.length - 1, lista.evidenziata + 1);
+                    return accept;
+                }
+                if (event.text == Key.UpArrow) {
+                    lista.evidenziata = max(0, lista.evidenziata - 1);
+                    return accept;
+                }
+                if (event.text == Key.Return || event.text == " ") {
+                    Aptica.vibra(TipoAptico.tocco);
+                    root.scelta = lista.evidenziata;
+                    root.scelto(lista.evidenziata);
+                    lista.close();
+                    return accept;
+                }
+                if (event.text == Key.Escape || event.text == Key.Back) {
+                    lista.close();
+                    return accept;
+                }
+                reject
+            }
+        }
+    }
+}
+
+// A vertical scroll area with a thin indicator that shows while scrolling, in place of
+// the std ScrollView (whose scroll bar has another look).
+export component Scorrimento {
+    in property <length> contenuto-h;
+    in property <length> margine-basso;
+
+    fl := Flickable {
+        width: root.width;
+        height: root.height;
+        content-height: max(root.height, root.contenuto-h + root.margine-basso);
+        @children
+    }
+
+    if fl.content-height > fl.height + 1px: Rectangle {
+        x: root.width - 5px;
+        width: 3px;
+        height: max(24px, root.height * root.height / fl.content-height);
+        y: (root.height - self.height) * (-fl.content-y) / max(1px, fl.content-height - root.height);
+        border-radius: 1.5px;
+        background: Tema.ghiera-tacche;
     }
 }

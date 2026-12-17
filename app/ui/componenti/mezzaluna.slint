@@ -2,7 +2,7 @@
 // The scale slides under a fixed red index; drag sideways to turn it, values snap to
 // the nearest tick when released close to it, double-tap resets.
 
-import { Tema } from "../tema.slint";
+import { Tema, Aptica, TipoAptico } from "../tema.slint";
 import { Formato } from "formato.slint";
 
 export component Mezzaluna {
@@ -22,13 +22,27 @@ export component Mezzaluna {
     callback cambia(float);
 
     property <string> testo: Formato.valore(root.value * root.scala, root.decimali);
-    property <float> base: round(root.value / root.tacca) * root.tacca;
+    // The scale follows the finger directly; when released it springs to the snapped value.
+    property <float> vista: root.value;
+    animate vista { duration: toccato.pressed ? 0ms : Tema.d-media; easing: spring(0.3); }
+    property <float> base: round(root.vista / root.tacca) * root.tacca;
     property <float> inizio;
     property <length> arco-w: min(root.width, 300px);
     property <float> k: root.arco-w / 300px;
 
     function imposta(v: float) {
-        root.cambia(max(root.minimo, min(root.massimo, round(v / root.passo) * root.passo)));
+        let nuovo = max(root.minimo, min(root.massimo, round(v / root.passo) * root.passo));
+        if (nuovo == root.value) {
+            return;
+        }
+        let prima = round(root.value / root.tacca);
+        let dopo = round(nuovo / root.tacca);
+        if (nuovo == root.minimo || nuovo == root.massimo) {
+            Aptica.vibra(TipoAptico.limite);
+        } else if (prima != dopo) {
+            Aptica.vibra(abs(dopo * root.tacca - root.partenza) < root.tacca / 4 ? TipoAptico.scatto : TipoAptico.tacca);
+        }
+        root.cambia(nuovo);
     }
 
     accessible-role: slider;
@@ -86,7 +100,7 @@ export component Mezzaluna {
                 // The scale: ticks around the current value, the zero tick longer.
                 for i in 41: Path {
                     property <float> t: root.base + (i - 20) * root.tacca;
-                    property <angle> a: (self.t - root.value) / root.campo * 180deg;
+                    property <angle> a: (self.t - root.vista) / root.campo * 180deg;
                     property <bool> zero: abs(self.t) < root.tacca / 4;
                     property <float> r1: self.zero ? 100 : 114;
                     width: parent.width;
@@ -116,9 +130,13 @@ export component Mezzaluna {
                     viewbox-height: 150;
                     fill: Tema.rosso;
                     commands: "M 150 4 L 142 20 L 158 20 Z";
+                    transform-scale-x: toccato.pressed ? 125% : 100%;
+                    transform-scale-y: self.transform-scale-x;
+                    transform-origin: { x: self.width / 2, y: 0 };
+                    animate transform-scale-x { duration: Tema.d-media; easing: spring(0.5); }
                 }
 
-                TouchArea {
+                toccato := TouchArea {
                     mouse-cursor: ew-resize;
                     pointer-event(event) => {
                         if (event.kind == PointerEventKind.down) {
@@ -126,8 +144,10 @@ export component Mezzaluna {
                         }
                         if (event.kind == PointerEventKind.up) {
                             // Snap to the nearest tick when released close to it.
-                            if (abs(root.value - root.base) < root.tacca * 0.25) {
-                                root.cambia(root.base);
+                            let vicino = round(root.value / root.tacca) * root.tacca;
+                            if (abs(root.value - vicino) < root.tacca * 0.25 && root.value != vicino) {
+                                Aptica.vibra(TipoAptico.scatto);
+                                root.cambia(vicino);
                             }
                         }
                     }
@@ -137,7 +157,10 @@ export component Mezzaluna {
                         }
                     }
                     double-clicked => {
-                        root.cambia(root.partenza);
+                        if (root.value != root.partenza) {
+                            Aptica.vibra(TipoAptico.conferma);
+                            root.cambia(root.partenza);
+                        }
                     }
                 }
             }

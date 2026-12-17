@@ -6,7 +6,7 @@
 
 use crate::i18n;
 use crate::settings::{self, Settings};
-use crate::ui::{MainWindow, Tema};
+use crate::ui::{Aptica, MainWindow, Tema};
 use kroma_edit::{DevelopSettings, Param};
 use kroma_gpu::{DevelopParams, DevelopPipeline, HaloMode, HaloPipeline};
 use kroma_raw::LinearImage;
@@ -163,6 +163,16 @@ pub fn run_with_config(config_dir: Option<std::path::PathBuf>) -> Result<(), sli
     app.set_modo_alone(saved.halo_mode.clamp(0, 2));
     app.set_intensita_alone(saved.halo_intensity.clamp(0.0, 1.0));
     app.set_mostra_prestazioni(saved.show_performance);
+    app.set_aptica_attiva(saved.haptics);
+    let tema = app.global::<Tema>();
+    tema.set_android(cfg!(target_os = "android"));
+    tema.set_movimento_ridotto(saved.reduce_motion);
+    let weak = app.as_weak();
+    app.global::<Aptica>().on_vibra(move |kind| {
+        if weak.upgrade().is_some_and(|app| app.get_aptica_attiva()) {
+            crate::aptica::vibra(kind);
+        }
+    });
 
     // The language is saved only once the user picks one; until then it follows the system.
     let chosen = Rc::new(std::cell::Cell::new(!saved.language.is_empty()));
@@ -198,6 +208,8 @@ pub fn run_with_config(config_dir: Option<std::path::PathBuf>) -> Result<(), sli
             halo_mode: app.get_modo_alone(),
             halo_intensity: app.get_intensita_alone(),
             show_performance: app.get_mostra_prestazioni(),
+            reduce_motion: app.global::<Tema>().get_movimento_ridotto(),
+            haptics: app.get_aptica_attiva(),
         };
         if let Err(e) = s.save(dir) {
             eprintln!("kroma: cannot save settings in {}: {e}", dir.display());

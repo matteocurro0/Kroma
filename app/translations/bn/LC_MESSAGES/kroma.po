@@ -123,3 +123,33 @@ msgstr "ফন্ট: Manrope, JetBrains Mono, Krona One, Noto Sans Devanagari �
 
 msgid "Test scene"
 msgstr "পরীক্ষার দৃশ্য"
+
+msgid "Develop"
+msgstr "ডেভেলপ"
+
+msgid "Reset all"
+msgstr "সব রিসেট করুন"
+
+msgid "Fold tools"
+msgstr "টুল গুটিয়ে নিন"
+
+msgid "Unfold tools"
+msgstr "টুল খুলুন"
+
+msgid "Experience"
+msgstr "অভিজ্ঞতা"
+
+msgid "Reduce motion"
+msgstr "অ্যানিমেশন কমান"
+
+msgid "Animations become instant changes."
+msgstr "অ্যানিমেশন তাৎক্ষণিক পরিবর্তনে পরিণত হয়।"
+
+msgid "Haptic feedback"
+msgstr "হ্যাপটিক ফিডব্যাক"
+
+msgid "Ticks and clicks when you turn dials and tap controls. Follows the phone's touch feedback setting."
+msgstr "ডায়াল ঘোরালে ও নিয়ন্ত্রণ ছুঁলে হালকা কম্পন। ফোনের টাচ ফিডব্যাক সেটিং মেনে চলে।"
+
+msgid "The N button switches to neutral grey for a moment, whatever you choose here."
+msgstr "N বোতাম কিছুক্ষণের জন্য নিরপেক্ষ ধূসরে নিয়ে যায়, এখানে যা-ই বেছে নিন।"

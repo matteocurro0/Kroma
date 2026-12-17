@@ -1,28 +1,103 @@
-// Kroma main window, "Alone" design system (see tema.slint and the design system's README).
+// Kroma main window, "Alone" design system (see tema.slint and docs/DESIGN.md).
 // The photo sits in its own zone and no panel ever covers it; the space around it takes
 // the photo's light (the halo), and glass panels float over that halo.
+// Desktop: top bar, collapsible tool sections on the right, settings as a modal card.
+// Phone: top bar, a sheet under the photo with the half-dial, settings as a full page.
 // Every user-visible string goes through @tr(); translations live in ../translations.
 
-import { ScrollView } from "std-widgets.slint";
-import { Tema } from "tema.slint";
+import { Tema, Aptica, TipoAptico } from "tema.slint";
 import { Ghiera } from "componenti/ghiera.slint";
 import { Marchio } from "componenti/marchio.slint";
-import { Vetro, Pulsante, Tasto, Righello, Scelta, IconaPulsante } from "componenti/vetro.slint";
+import { Vetro, Tasto, Righello, IconaPulsante, Scorrimento } from "componenti/vetro.slint";
 import { Impostazioni } from "impostazioni.slint";
 import { Mezzaluna } from "componenti/mezzaluna.slint";
 
-export { Tema }
+export { Tema, Aptica, TipoAptico }
 
-component Titoletto inherits Text {
-    vertical-alignment: center;
-    font-family: Tema.font-ui;
-    font-size: 16px;
-    font-weight: 600;
-    color: Tema.testo;
+// Icons (24 grid, stroke).
+global Icone {
+    out property <string> ripristina: "M 4 12 A 8 8 0 1 0 6.3 6.3 M 4 4 L 4 9 L 9 9";
+    out property <string> pannello: "M 4 5 L 20 5 L 20 19 L 4 19 Z M 15 5 L 15 19";
+    out property <string> impostazioni: "M 12 9 A 3 3 0 1 0 12 15 A 3 3 0 1 0 12 9 Z M 12 2 L 12 5 M 12 19 L 12 22 M 2 12 L 5 12 M 19 12 L 22 12 M 4.9 4.9 L 7 7 M 17 17 L 19.1 19.1 M 4.9 19.1 L 7 17 M 17 7 L 19.1 4.9";
 }
 
-// The develop tools: dials grouped as in Lightroom, three per row.
-component Strumenti inherits VerticalLayout {
+// A collapsible group of tools: the header toggles it, the body springs open and closed.
+component Sezione inherits Rectangle {
+    in property <string> titolo;
+    in-out property <bool> aperta: true;
+
+    property <float> apertura: root.aperta ? 1 : 0;
+    animate apertura { duration: Tema.d-media; easing: spring(0.15); }
+
+    min-height: intestazione.height + corpo.preferred-height * root.apertura;
+    max-height: self.min-height;
+    clip: true;
+
+    intestazione := Rectangle {
+        y: 0;
+        height: Tema.android ? 48px : 40px;
+        accessible-role: button;
+        accessible-label: root.titolo;
+        accessible-expandable: true;
+        accessible-expanded: root.aperta;
+        accessible-action-default => { root.aperta = !root.aperta; }
+
+        Rectangle {
+            x: -8px;
+            width: parent.width + 16px;
+            border-radius: Tema.raggio-m;
+            background: ta.has-hover ? Tema.vetro-tasto : transparent;
+            animate background { duration: Tema.d-rapida; }
+        }
+
+        Text {
+            x: 0;
+            text: root.titolo;
+            font-family: Tema.font-ui;
+            font-size: 15px;
+            font-weight: 600;
+            color: Tema.testo;
+            vertical-alignment: center;
+        }
+
+        Path {
+            x: parent.width - 18px;
+            y: (parent.height - 14px) / 2;
+            width: 14px;
+            height: 14px;
+            viewbox-width: 24;
+            viewbox-height: 24;
+            stroke: Tema.testo-secondario;
+            stroke-width: 1.6px;
+            commands: "M 6 9 L 12 15 L 18 9";
+            transform-rotation: root.apertura * 180deg - 180deg;
+        }
+
+        ta := TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                Aptica.vibra(TipoAptico.tocco);
+                root.aperta = !root.aperta;
+            }
+        }
+    }
+
+    corpo := VerticalLayout {
+        y: intestazione.height;
+        height: self.preferred-height;
+        opacity: root.apertura;
+        padding-bottom: 8px;
+        @children
+    }
+}
+
+// Three dials per row, aligned to the panel's columns.
+component Riga inherits HorizontalLayout {
+    alignment: space-between;
+}
+
+// The develop tools for the desktop panel.
+component Strumenti {
     in-out property <float> exposure;
     in-out property <float> temperature;
     in-out property <float> tint;
@@ -35,68 +110,87 @@ component Strumenti inherits VerticalLayout {
     // The dial being dragged, for the precision ruler.
     property <bool> trascina: g-temp.trascinando || g-tint.trascinando || g-exp.trascinando || g-con.trascinando || g-hl.trascinando || g-sh.trascinando || g-sat.trascinando;
 
-    spacing: 10px;
-    alignment: start;
+    VerticalLayout {
+        padding: Tema.spazio-4;
+        padding-top: 10px;
+        spacing: 4px;
 
-    HorizontalLayout {
-        Titoletto { text: @tr("Tone"); horizontal-stretch: 1; }
-        Pulsante {
-            testo: @tr("Reset");
-            tipo: "discreto";
-            cliccato => { root.ripristina(); }
+        HorizontalLayout {
+            height: 44px;
+            Text {
+                text: @tr("Develop");
+                font-family: Tema.font-ui;
+                font-size: 17px;
+                font-weight: 700;
+                color: Tema.testo;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            IconaPulsante {
+                descrizione: @tr("Reset all");
+                icona: Icone.ripristina;
+                cliccato => { root.ripristina(); }
+            }
         }
-    }
 
-    HorizontalLayout {
-        alignment: space-between;
-        g-exp := Ghiera {
-            nome: @tr("Exposure");
-            value <=> root.exposure;
-            minimo: -5;
-            massimo: 5;
-            passo: 0.05;
-            scala: 1;
-            decimali: 2;
+        Scorrimento {
+            vertical-stretch: 1;
+            contenuto-h: sezioni.preferred-height;
+
+            sezioni := VerticalLayout {
+                spacing: 2px;
+                alignment: start;
+
+                Sezione {
+                    titolo: @tr("Tone");
+                    Riga {
+                        g-exp := Ghiera {
+                            nome: @tr("Exposure");
+                            value <=> root.exposure;
+                            minimo: -5;
+                            massimo: 5;
+                            passo: 0.05;
+                            tacca: 1 / 3;
+                            scala: 1;
+                            decimali: 2;
+                        }
+                        g-con := Ghiera { nome: @tr("Contrast"); value <=> root.contrast; }
+                        g-hl := Ghiera { nome: @tr("Highlights"); value <=> root.highlights; }
+                    }
+                    Riga {
+                        g-sh := Ghiera { nome: @tr("Shadows"); value <=> root.shadows; }
+                        Rectangle { width: g-sh.width; }
+                        Rectangle { width: g-sh.width; }
+                    }
+                }
+
+                Rectangle { height: 1px; background: Tema.vetro-divisore; }
+
+                Sezione {
+                    titolo: @tr("White balance");
+                    Riga {
+                        g-temp := Ghiera { nome: @tr("Temperature"); value <=> root.temperature; }
+                        g-tint := Ghiera { nome: @tr("Tint"); value <=> root.tint; }
+                        Rectangle { width: g-temp.width; }
+                    }
+                }
+
+                Rectangle { height: 1px; background: Tema.vetro-divisore; }
+
+                Sezione {
+                    titolo: @tr("Presence");
+                    Riga {
+                        g-sat := Ghiera { nome: @tr("Saturation"); value <=> root.saturation; }
+                        Rectangle { width: g-sat.width; }
+                        Rectangle { width: g-sat.width; }
+                    }
+                }
+            }
         }
-        g-con := Ghiera { nome: @tr("Contrast"); value <=> root.contrast; }
-        g-hl := Ghiera { nome: @tr("Highlights"); value <=> root.highlights; }
-    }
 
-    HorizontalLayout {
-        alignment: space-between;
-        g-sh := Ghiera { nome: @tr("Shadows"); value <=> root.shadows; }
-        Rectangle { width: g-sh.width; }
-        Rectangle { width: g-sh.width; }
-    }
-
-    Rectangle { height: 1px; background: Tema.vetro-divisore; }
-
-    Titoletto { text: @tr("White balance"); }
-
-    HorizontalLayout {
-        alignment: space-between;
-        g-temp := Ghiera { nome: @tr("Temperature"); value <=> root.temperature; }
-        g-tint := Ghiera { nome: @tr("Tint"); value <=> root.tint; }
-        Rectangle { width: g-temp.width; }
-    }
-
-    Rectangle { height: 1px; background: Tema.vetro-divisore; }
-
-    Titoletto { text: @tr("Presence"); }
-
-    HorizontalLayout {
-        alignment: space-between;
-        g-sat := Ghiera { nome: @tr("Saturation"); value <=> root.saturation; }
-        Rectangle { width: g-sat.width; }
-        Rectangle { width: g-sat.width; }
-    }
-
-    // Shown only while a dial is dragged.
-    Rectangle {
-        height: 54px;
-
-        if root.trascina: Righello {
-            width: parent.width;
+        // The precision ruler, shown only while a dial is dragged.
+        Righello {
+            visibile: root.trascina;
             nome: g-exp.trascinando ? g-exp.nome : g-con.trascinando ? g-con.nome : g-hl.trascinando ? g-hl.nome
                 : g-sh.trascinando ? g-sh.nome : g-temp.trascinando ? g-temp.nome : g-tint.trascinando ? g-tint.nome : g-sat.nome;
             valore: g-exp.trascinando ? g-exp.testo-valore : g-con.trascinando ? g-con.testo-valore : g-hl.trascinando ? g-hl.testo-valore
@@ -107,8 +201,46 @@ component Strumenti inherits VerticalLayout {
     }
 }
 
+// A chip of the phone's adjustment row.
+component Chip {
+    in property <string> testo;
+    in property <bool> scelta;
+    callback cliccato();
+
+    accessible-role: tab;
+    accessible-label: root.testo;
+    accessible-item-selected: root.scelta;
+    accessible-action-default => { root.cliccato(); }
+    width: t.preferred-width + 24px;
+    height: 36px;
+
+    Rectangle {
+        y: 2px;
+        height: 32px;
+        border-radius: Tema.raggio-pillola;
+        background: root.scelta ? Tema.rosso-pieno : (ta.pressed ? Tema.vetro-divisore : Tema.vetro-tasto);
+        transform-scale-x: ta.pressed ? 92% : 100%;
+        transform-scale-y: self.transform-scale-x;
+        animate background { duration: Tema.d-rapida; }
+        animate transform-scale-x { duration: Tema.d-media; easing: spring(0.5); }
+
+        t := Text {
+            text: root.testo;
+            font-family: Tema.font-ui;
+            font-size: 13px;
+            font-weight: root.scelta ? 600 : 500;
+            color: root.scelta ? Tema.su-rosso : Tema.testo;
+            animate color { duration: Tema.d-rapida; }
+        }
+    }
+
+    ta := TouchArea {
+        clicked => { root.cliccato(); }
+    }
+}
+
 // Phone tools: a row of chips picks the adjustment, the half-dial turns it.
-component StrumentiTelefono inherits VerticalLayout {
+component StrumentiTelefono {
     in-out property <float> exposure;
     in-out property <float> temperature;
     in-out property <float> tint;
@@ -116,6 +248,7 @@ component StrumentiTelefono inherits VerticalLayout {
     in-out property <float> highlights;
     in-out property <float> shadows;
     in-out property <float> saturation;
+    in-out property <bool> aperto: true;
     callback ripristina();
 
     property <int> scelta: 0;
@@ -123,51 +256,76 @@ component StrumentiTelefono inherits VerticalLayout {
     property <float> valore: root.scelta == 0 ? root.exposure : root.scelta == 1 ? root.contrast : root.scelta == 2 ? root.highlights
         : root.scelta == 3 ? root.shadows : root.scelta == 4 ? root.temperature : root.scelta == 5 ? root.tint : root.saturation;
 
-    spacing: 12px;
-    alignment: start;
+    // Grab handle: tap to fold the sheet down to its chips, tap again to open it.
+    maniglia := Rectangle {
+        y: 0;
+        height: 24px;
+        accessible-role: button;
+        accessible-label: root.aperto ? @tr("Fold tools") : @tr("Unfold tools");
+        accessible-action-default => { root.aperto = !root.aperto; }
 
-    // Grab handle.
-    HorizontalLayout {
-        alignment: center;
-        Rectangle { width: 36px; height: 4px; border-radius: 2px; background: Tema.ghiera-tacche-attive; }
+        Rectangle {
+            y: 10px;
+            width: ta-maniglia.pressed ? 48px : 36px;
+            height: 4px;
+            border-radius: 2px;
+            background: ta-maniglia.pressed ? Tema.testo : Tema.ghiera-tacche-attive;
+            animate width { duration: Tema.d-media; easing: spring(0.5); }
+            animate background { duration: Tema.d-rapida; }
+        }
+
+        ta-maniglia := TouchArea {
+            clicked => {
+                Aptica.vibra(TipoAptico.tocco);
+                root.aperto = !root.aperto;
+            }
+        }
     }
 
-    HorizontalLayout {
-        spacing: 8px;
+    riga := HorizontalLayout {
+        y: maniglia.height;
+        height: 44px;
+        padding-left: Tema.spazio-4;
+        padding-right: 8px;
+        spacing: 6px;
+
         Flickable {
-            height: 30px;
             horizontal-stretch: 1;
-            content-width: chips.preferred-width;
+            content-width: chips.preferred-width + 8px;
             chips := HorizontalLayout {
                 spacing: 6px;
-                for n[i] in root.nomi: Rectangle {
-                    width: t.preferred-width + 20px;
-                    height: 28px;
-                    border-radius: Tema.raggio-pillola;
-                    background: i == root.scelta ? Tema.rosso-pieno : Tema.vetro-tasto;
-                    accessible-role: tab;
-                    accessible-label: n;
-                    accessible-item-selected: i == root.scelta;
-                    accessible-action-default => { root.scelta = i; }
-                    t := Text {
-                        text: n;
-                        font-family: Tema.font-ui;
-                        font-size: 12px;
-                        font-weight: i == root.scelta ? 600 : 500;
-                        color: i == root.scelta ? Tema.su-rosso : Tema.testo;
+                alignment: start;
+                for n[i] in root.nomi: Chip {
+                    testo: n;
+                    scelta: i == root.scelta;
+                    cliccato => {
+                        if (root.scelta != i) {
+                            Aptica.vibra(TipoAptico.tocco);
+                            root.scelta = i;
+                        }
+                        if (!root.aperto) {
+                            root.aperto = true;
+                        }
                     }
-                    TouchArea { clicked => { root.scelta = i; } }
                 }
             }
         }
-        Pulsante {
-            testo: @tr("Reset");
-            tipo: "discreto";
+
+        IconaPulsante {
+            descrizione: @tr("Reset all");
+            icona: Icone.ripristina;
             cliccato => { root.ripristina(); }
         }
     }
 
     Mezzaluna {
+        y: riga.y + riga.height + 4px;
+        x: Tema.spazio-4;
+        width: root.width - 2 * Tema.spazio-4;
+        opacity: root.aperto ? 1 : 0;
+        animate opacity { duration: Tema.d-rapida; }
+        // Folded: no longer drawn nor touchable once faded out.
+        visible: self.opacity > 0.01;
         nome: root.nomi[root.scelta];
         value: root.valore;
         minimo: root.scelta == 0 ? -5 : -1;
@@ -187,7 +345,6 @@ component StrumentiTelefono inherits VerticalLayout {
             if (root.scelta == 6) { root.saturation = v; }
         }
     }
-
 }
 
 export component MainWindow inherits Window {
@@ -197,6 +354,8 @@ export component MainWindow inherits Window {
     icon: root.icona-finestra;
     preferred-width: 1280px;
     preferred-height: 800px;
+    min-width: 360px;
+    min-height: 480px;
     background: Tema.fondo;
     default-font-family: Tema.font-ui;
     forward-focus: tasti;
@@ -229,6 +388,7 @@ export component MainWindow inherits Window {
     // Settings page.
     in-out property <bool> impostazioni-aperte: false;
     in-out property <bool> mostra-prestazioni: false;
+    in-out property <bool> aptica-attiva: true;
     callback impostazioni-cambiate();
 
     // Landscape: tools on the right. Portrait (phones): tools in a sheet below the photo.
@@ -250,14 +410,22 @@ export component MainWindow inherits Window {
     property <length> box-y: root.sicuro-alto + root.margine;
     property <length> box-w: root.width - root.box-x - root.sicuro-destra - root.margine;
     property <length> box-h: root.height - root.box-y - root.sicuro-basso - root.margine;
-    property <length> barra-h: 44px;
-    property <length> pannello-w: root.panel-open ? 300px : 0px;
-    property <length> foglio-h: min(root.box-h * 0.5, max(340px, root.box-h * 0.38));
+    property <length> barra-h: Tema.android ? 52px : 44px;
+
+    // Desktop panel: slides out to the right; the photo grows with it.
+    property <float> pannello: root.panel-open ? 1 : 0;
+    animate pannello { duration: Tema.d-media; easing: spring(0.1); }
+    property <length> pannello-w: 312px;
+    // Phone sheet: folds down to its chips.
+    property <bool> foglio-aperto: true;
+    property <length> foglio-pieno: min(root.box-h * 0.5, max(330px, root.box-h * 0.38));
+    property <length> foglio-h: root.foglio-aperto ? root.foglio-pieno : 76px;
+    animate foglio-h { duration: Tema.d-media; easing: spring(0.15); }
 
     // The photo's zone: everything that is not a panel.
     property <length> zona-x: root.box-x;
     property <length> zona-y: root.box-y + root.barra-h + root.margine;
-    property <length> zona-w: root.wide ? root.box-w - (root.panel-open ? root.pannello-w + root.margine : 0px) : root.box-w;
+    property <length> zona-w: root.wide ? root.box-w - (root.pannello-w + root.margine) * root.pannello : root.box-w;
     property <length> zona-h: root.wide ? root.box-y + root.box-h - root.zona-y : root.box-y + root.box-h - root.zona-y - root.foglio-h - root.margine;
     // The photo fitted inside its zone (contain), so its shadow follows its real edges.
     property <float> img-ratio: root.preview.width > 0 ? root.preview.width / root.preview.height : 1.5;
@@ -265,6 +433,9 @@ export component MainWindow inherits Window {
     property <length> foto-h: root.foto-w / root.img-ratio;
 
     function azzera() {
+        if (root.exposure != 0 || root.temperature != 0 || root.tint != 0 || root.contrast != 0 || root.highlights != 0 || root.shadows != 0 || root.saturation != 0) {
+            Aptica.vibra(TipoAptico.conferma);
+        }
         root.exposure = 0;
         root.temperature = 0;
         root.tint = 0;
@@ -274,14 +445,40 @@ export component MainWindow inherits Window {
         root.saturation = 0;
     }
 
+    function apri-impostazioni() {
+        root.impostazioni-aperte = true;
+    }
+
+    function chiudi-impostazioni() {
+        root.impostazioni-aperte = false;
+        tasti.focus();
+    }
+
+    // Window-wide keys: Escape and Android Back close the settings, N toggles neutral,
+    // Ctrl+, opens the settings, P shows or hides the panel.
     tasti := FocusScope {
         key-pressed(event) => {
-            if (event.text == Key.Escape && root.impostazioni-aperte) {
-                root.impostazioni-aperte = false;
+            if ((event.text == Key.Escape || event.text == Key.Back) && root.impostazioni-aperte) {
+                root.chiudi-impostazioni();
                 return accept;
+            }
+            if (event.text == Key.Back && !root.wide && !root.foglio-aperto) {
+                root.foglio-aperto = true;
+                return accept;
+            }
+            if (event.text == "," && (event.modifiers.control || event.modifiers.meta)) {
+                root.apri-impostazioni();
+                return accept;
+            }
+            if (root.impostazioni-aperte) {
+                return reject;
             }
             if (event.text == "n" || event.text == "N") {
                 root.neutro = !root.neutro;
+                return accept;
+            }
+            if ((event.text == "p" || event.text == "P") && root.wide) {
+                root.panel-open = !root.panel-open;
                 return accept;
             }
             reject
@@ -295,16 +492,17 @@ export component MainWindow inherits Window {
         source: root.alone-immagine;
         image-fit: cover;
         opacity: root.mostra-neutro ? 0 : 1;
-        animate opacity { duration: 400ms; }
+        animate opacity { duration: Tema.d-lenta; }
     }
 
     Rectangle {
         background: Tema.fondo-neutro;
         opacity: root.mostra-neutro ? 1 : 0;
-        animate opacity { duration: 400ms; }
+        animate opacity { duration: Tema.d-lenta; }
     }
 
-    // The photo in its zone: square corners, one shadow, never covered.
+    // The photo in its zone: square corners, one shadow, never covered. Fades in once the
+    // first develop pass has produced it.
     Rectangle {
         x: root.zona-x + (root.zona-w - root.foto-w) / 2;
         y: root.zona-y + (root.zona-h - root.foto-h) / 2;
@@ -314,6 +512,8 @@ export component MainWindow inherits Window {
         drop-shadow-offset-y: 16px;
         drop-shadow-color: #00000080;
         background: Tema.fondo;
+        opacity: root.preview.width > 0 ? 1 : 0;
+        animate opacity { duration: Tema.d-lenta; }
 
         Image {
             width: parent.width;
@@ -325,80 +525,18 @@ export component MainWindow inherits Window {
         }
     }
 
-    // Top bar.
-    Vetro {
-        x: root.box-x;
-        y: root.box-y;
-        width: root.box-w;
-        height: root.barra-h;
-        border-radius: Tema.raggio-l;
+    // Desktop: the tools panel on the right.
+    if root.wide: Vetro {
+        x: root.box-x + root.box-w - root.pannello-w + (root.pannello-w + root.margine + root.sicuro-destra + root.margine) * (1 - root.pannello);
+        y: root.zona-y;
+        width: root.pannello-w;
+        height: root.box-y + root.box-h - root.zona-y;
+        opacity: min(1, root.pannello * 1.5);
+        visible: root.pannello > 0.01;
 
-        HorizontalLayout {
-            padding-left: 16px;
-            padding-right: 6px;
-            spacing: root.wide ? 12px : 6px;
-            cross-axis-alignment: center;
-
-            Marchio { font-size: 17px; }
-
-            Text {
-                text: root.mostra-prestazioni && root.wide ? root.stats : @tr("Test scene");
-                font-family: root.mostra-prestazioni && root.wide ? Tema.font-mono : Tema.font-ui;
-                font-size: root.mostra-prestazioni && root.wide ? 12px : 13px;
-                color: Tema.testo-secondario;
-                vertical-alignment: center;
-                overflow: elide;
-                horizontal-stretch: 1;
-            }
-
-            Tasto {
-                testo: "N";
-                descrizione: @tr("Neutral background");
-                premuto: root.mostra-neutro;
-                cliccato => { root.neutro = !root.neutro; }
-            }
-
-            if root.wide: IconaPulsante {
-                descrizione: root.panel-open ? @tr("Hide panel") : @tr("Show panel");
-                icona: "M 4 5 L 20 5 L 20 19 L 4 19 Z M 15 5 L 15 19";
-                premuto: root.panel-open;
-                cliccato => { root.panel-open = !root.panel-open; }
-            }
-
-            IconaPulsante {
-                descrizione: @tr("Settings");
-                icona: "M 12 9 A 3 3 0 1 0 12 15 A 3 3 0 1 0 12 9 Z M 12 2 L 12 5 M 12 19 L 12 22 M 2 12 L 5 12 M 19 12 L 22 12 M 4.9 4.9 L 7 7 M 17 17 L 19.1 19.1 M 4.9 19.1 L 7 17 M 17 7 L 19.1 4.9";
-                premuto: root.impostazioni-aperte;
-                cliccato => { root.impostazioni-aperte = true; }
-            }
-        }
-    }
-
-    // Tools: a glass panel on the right, or a glass sheet under the photo on phones.
-    if root.panel-open || !root.wide: Vetro {
-        x: root.wide ? root.box-x + root.box-w - root.pannello-w : root.box-x;
-        y: root.wide ? root.zona-y : root.box-y + root.box-h - root.foglio-h;
-        width: root.wide ? root.pannello-w : root.box-w;
-        height: root.wide ? root.box-y + root.box-h - root.zona-y : root.foglio-h;
-        border-radius: root.wide ? Tema.raggio-xl : Tema.raggio-foglio;
-
-        if root.wide: ScrollView {
-            Strumenti {
-                padding: Tema.spazio-4;
-                exposure <=> root.exposure;
-                temperature <=> root.temperature;
-                tint <=> root.tint;
-                contrast <=> root.contrast;
-                highlights <=> root.highlights;
-                shadows <=> root.shadows;
-                saturation <=> root.saturation;
-                ripristina => { root.azzera(); }
-            }
-        }
-
-        if !root.wide: StrumentiTelefono {
-            padding: Tema.spazio-4;
-            padding-top: 10px;
+        Strumenti {
+            width: parent.width;
+            height: parent.height;
             exposure <=> root.exposure;
             temperature <=> root.temperature;
             tint <=> root.tint;
@@ -410,14 +548,112 @@ export component MainWindow inherits Window {
         }
     }
 
-    if root.impostazioni-aperte: Impostazioni {
+    // Phone: the tools sheet under the photo.
+    if !root.wide: Vetro {
+        x: root.box-x;
+        y: root.box-y + root.box-h - root.foglio-h;
+        width: root.box-w;
+        height: root.foglio-h;
+        border-radius: Tema.raggio-foglio;
+
+        StrumentiTelefono {
+            width: parent.width;
+            height: parent.height;
+            aperto <=> root.foglio-aperto;
+            exposure <=> root.exposure;
+            temperature <=> root.temperature;
+            tint <=> root.tint;
+            contrast <=> root.contrast;
+            highlights <=> root.highlights;
+            shadows <=> root.shadows;
+            saturation <=> root.saturation;
+            ripristina => { root.azzera(); }
+        }
+    }
+
+    // Top bar, drawn after the panels so its tooltips stay on top.
+    Vetro {
+        x: root.box-x;
+        y: root.box-y;
+        width: root.box-w;
+        height: root.barra-h;
+        border-radius: Tema.raggio-l;
+
+        HorizontalLayout {
+            padding-left: 16px;
+            padding-right: 4px;
+            spacing: root.wide ? 8px : 4px;
+            cross-axis-alignment: center;
+
+            Marchio { font-size: 17px; }
+
+            Rectangle {
+                horizontal-stretch: 1;
+                height: 20px;
+
+                Text {
+                    x: 10px;
+                    width: parent.width - 10px;
+                    text: @tr("Test scene");
+                    font-family: Tema.font-ui;
+                    font-size: 13px;
+                    color: Tema.testo-secondario;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    opacity: root.mostra-prestazioni && root.wide ? 0 : 1;
+                    animate opacity { duration: Tema.d-rapida; }
+                }
+
+                Text {
+                    x: 10px;
+                    width: parent.width - 10px;
+                    text: root.stats;
+                    font-family: Tema.font-mono;
+                    font-size: 12px;
+                    color: Tema.testo-secondario;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    opacity: root.mostra-prestazioni && root.wide ? 1 : 0;
+                    animate opacity { duration: Tema.d-rapida; }
+                }
+            }
+
+            Tasto {
+                testo: "N";
+                descrizione: @tr("Neutral background");
+                premuto: root.mostra-neutro;
+                cliccato => { root.neutro = !root.neutro; }
+            }
+
+            if root.wide: IconaPulsante {
+                descrizione: root.panel-open ? @tr("Hide panel") : @tr("Show panel");
+                scorciatoia: "P";
+                icona: Icone.pannello;
+                premuto: root.panel-open;
+                cliccato => { root.panel-open = !root.panel-open; }
+            }
+
+            IconaPulsante {
+                descrizione: @tr("Settings");
+                scorciatoia: Tema.android ? "" : "Ctrl+,";
+                icona: Icone.impostazioni;
+                premuto: root.impostazioni-aperte;
+                cliccato => { root.apri-impostazioni(); }
+            }
+        }
+    }
+
+    Impostazioni {
         width: root.width;
         height: root.height;
+        aperta: root.impostazioni-aperte;
+        pagina-intera: !root.wide || root.width < 720px;
         lingue: root.languages;
         lingua <=> root.language-index;
         modo-alone <=> root.modo-alone;
         intensita-alone <=> root.intensita-alone;
         mostra-prestazioni <=> root.mostra-prestazioni;
+        aptica-attiva <=> root.aptica-attiva;
         stress <=> root.stress;
         versione: root.version;
         sicuro-alto: root.sicuro-alto;
@@ -426,9 +662,6 @@ export component MainWindow inherits Window {
         sicuro-destra: root.sicuro-destra;
         lingua-scelta(i) => { root.language-selected(i); }
         cambiate => { root.impostazioni-cambiate(); }
-        chiudi => {
-            root.impostazioni-aperte = false;
-            tasti.focus();
-        }
+        chiudi => { root.chiudi-impostazioni(); }
     }
 }
