@@ -23,9 +23,18 @@ The direction, in short:
 | `crates/kroma-gpu/src/halo.rs` | The halo, computed on the GPU once per edit: blurred photo or dominant colours. |
 | `app/icons/`, `app/kroma.rc`, `app/android/res/`, `app/linux/` | App icon (PNG sizes, Windows .ico + exe resource), Android adaptive icon, name and theme, Linux .desktop and installer. |
 
+## Motion and haptics
+
+- Every animation takes its duration from `Tema` (`d-rapida` 140 ms for colours, `d-media` 280 ms and `d-lenta` 460 ms for movement); **Reduce motion** in the settings sets them all to 0.
+- Positions and sizes move on springs (`spring(…)`): panel, sheet, settings, segmented indicator, switch knob, dial return and half-dial snap. Controls shrink slightly under the finger and spring back.
+- Dials follow the finger directly while dragged (no lag) and spring only on jumps (reset, keys, snap).
+- Haptics (`Aptica.vibra`, Android only, `app/src/aptica.rs` → `View.performHapticFeedback`): a light tick per scale tick (throttled to one per 30 ms), a firmer one on round values, a reject at the ends of a scale, confirm on reset, toggle on/off for switches, a click for taps. They follow the phone's touch-feedback setting and can be turned off in Kroma's settings.
+- Desktop: tooltips with shortcuts after 0.5 s hover; keys Escape, Ctrl+comma (settings), N (neutral), P (panel). Android: Back closes the settings, the drop-down list and unfolds the sheet.
+
 Notes:
 - Filled red buttons use `rosso-pieno` (#D63F33): white text on the brighter `rosso` (#E5483B) is only 3.95:1.
 - Slint falls back only to system fonts, never to bundled ones: Hindi and Bengali therefore switch the whole UI font to the bundled Noto family (`i18n::ui_font`). Chinese relies on the system's CJK font.
 - The halo is a 96-pixel-wide image computed on the GPU (`kroma-gpu` `HaloPipeline`) after each develop pass and stretched by the UI; it is not recomputed on frames where nothing changed. The background around the photo is a user setting: blurred halo, dominant colours or neutral grey, with key N for a moment of neutral.
 - On Android the app is drawn edge to edge; `Window.safe-area-insets` (status bar, cutout, navigation bar) keeps every control out of them. `KROMA_SAFE_AREA=top,bottom,left,right` simulates insets on desktop.
-- Still open: the full icon set, haptic feedback on the half-dial, light theme (not planned for now).
+- `FocusScope`s that sit beside a `TouchArea` are zero-sized: a full-size scope on top swallowed the clicks.
+- Still open: the full icon set, light theme (not planned for now).

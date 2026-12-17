@@ -1,10 +1,13 @@
-// The Settings page: a full page over the editor, grouped by topic, saved on every change.
+// The Settings page, saved on every change. Desktop: a modal glass card that springs in
+// over a dimmed editor (Escape or a click outside closes it). Phone: a full page that
+// slides in from the right (the back arrow or Android's Back key closes it).
+// It stays instantiated so it can animate out as well as in.
 
-import { ComboBox, ScrollView, AboutSlint } from "std-widgets.slint";
-import { Tema } from "tema.slint";
+import { AboutSlint } from "std-widgets.slint";
+import { Tema, Aptica, TipoAptico } from "tema.slint";
 import { Ghiera } from "componenti/ghiera.slint";
 import { Marchio } from "componenti/marchio.slint";
-import { Vetro, Scelta, Interruttore, IconaPulsante } from "componenti/vetro.slint";
+import { Vetro, Scelta, Interruttore, IconaPulsante, Tendina, Scorrimento } from "componenti/vetro.slint";
 
 component Sezione inherits VerticalLayout {
     in property <string> titolo;
@@ -15,7 +18,7 @@ component Sezione inherits VerticalLayout {
         font-family: Tema.font-ui;
         font-size: 12px;
         font-weight: 600;
-        letter-spacing: 1.7px;
+        letter-spacing: 1.5px;
         color: Tema.testo-terziario;
     }
 
@@ -29,18 +32,21 @@ component Divisore inherits Rectangle {
 
 component Nota inherits Text {
     font-family: Tema.font-ui;
-    font-size: 12px;
+    font-size: 13px;
     color: Tema.testo-secondario;
     wrap: word-wrap;
 }
 
-export component Impostazioni inherits Rectangle {
+export component Impostazioni {
+    in property <bool> aperta;
+    in property <bool> pagina-intera;
     // Language names, shown in their own script.
     in property <[string]> lingue;
     in-out property <int> lingua;
     in-out property <int> modo-alone;
     in-out property <float> intensita-alone;
     in-out property <bool> mostra-prestazioni;
+    in-out property <bool> aptica-attiva;
     in-out property <bool> stress;
     in property <string> versione;
     in property <length> sicuro-alto;
@@ -51,30 +57,58 @@ export component Impostazioni inherits Rectangle {
     callback cambiate();
     callback chiudi();
 
-    background: Tema.fondo.with-alpha(0.72);
-    // Swallow clicks so the editor behind does not react.
-    TouchArea { clicked => { root.chiudi(); } }
+    // 0 closed … 1 open, on a spring.
+    property <float> p: root.aperta ? 1 : 0;
+    animate p { duration: Tema.d-media; easing: spring(0.12); }
+    visible: root.p > 0.002;
 
-    Vetro {
+    // Dimmed editor behind the card (desktop) or the page's own ground (phone).
+    Rectangle {
+        background: Tema.fondo;
+        opacity: root.pagina-intera ? 0 : root.p * 0.7;
+    }
+
+    // Clicks outside the card close it; nothing reaches the editor behind.
+    if root.aperta: TouchArea {
+        clicked => { root.chiudi(); }
+    }
+
+    foglio := Rectangle {
         property <length> margine: Tema.spazio-3;
-        property <length> larghezza: min(640px, root.width - root.sicuro-sinistra - root.sicuro-destra - 2 * self.margine);
-        x: root.sicuro-sinistra + (root.width - root.sicuro-sinistra - root.sicuro-destra - self.larghezza) / 2;
-        y: root.sicuro-alto + self.margine;
+        property <length> larghezza: root.pagina-intera ? root.width : min(640px, root.width - root.sicuro-sinistra - root.sicuro-destra - 2 * self.margine);
         width: self.larghezza;
-        height: root.height - root.sicuro-alto - root.sicuro-basso - 2 * self.margine;
-        background: Tema.superficie.with-alpha(0.92);
+        height: root.pagina-intera ? root.height : root.height - root.sicuro-alto - root.sicuro-basso - 2 * self.margine;
+        x: root.pagina-intera ? root.width * (1 - root.p) : root.sicuro-sinistra + (root.width - root.sicuro-sinistra - root.sicuro-destra - self.larghezza) / 2;
+        y: root.pagina-intera ? 0 : root.sicuro-alto + self.margine + 24px * (1 - root.p);
+        opacity: root.pagina-intera ? 1 : min(1, root.p * 1.4);
 
+        Vetro {
+            background: root.pagina-intera ? Tema.superficie : Tema.superficie.with-alpha(0.94);
+            border-radius: root.pagina-intera ? 0 : Tema.raggio-xl;
+            border-width: root.pagina-intera ? 0 : 1px;
+            drop-shadow-blur: root.pagina-intera ? 0 : 40px;
+            drop-shadow-offset-y: 12px;
+            drop-shadow-color: #00000090;
+        }
+
+        // Swallow clicks on the card itself.
         TouchArea { }
 
         VerticalLayout {
-            padding: Tema.spazio-4;
-            spacing: Tema.spazio-3;
+            padding-top: root.pagina-intera ? root.sicuro-alto + 8px : Tema.spazio-4;
+            padding-bottom: root.pagina-intera ? root.sicuro-basso : 0;
+            padding-left: (root.pagina-intera ? root.sicuro-sinistra : 0) + Tema.spazio-3;
+            padding-right: (root.pagina-intera ? root.sicuro-destra : 0) + Tema.spazio-3;
+            spacing: 8px;
 
             // Header.
             HorizontalLayout {
-                spacing: 8px;
+                spacing: 6px;
+                height: 52px;
                 IconaPulsante {
+                    y: (parent.height - self.height) / 2;
                     descrizione: @tr("Back");
+                    scorciatoia: Tema.android ? "" : "Esc";
                     icona: "M 15 5 L 8 12 L 15 19";
                     cliccato => { root.chiudi(); }
                 }
@@ -89,21 +123,26 @@ export component Impostazioni inherits Rectangle {
                 }
             }
 
-            ScrollView {
-                VerticalLayout {
-                    padding-left: 4px;
-                    padding-right: 4px;
-                    padding-bottom: Tema.spazio-4;
+            Scorrimento {
+                vertical-stretch: 1;
+                contenuto-h: colonna.preferred-height;
+                margine-basso: Tema.spazio-5;
+
+                colonna := VerticalLayout {
+                    padding-left: Tema.spazio-2;
+                    padding-right: Tema.spazio-2;
+                    padding-top: Tema.spazio-2;
                     spacing: Tema.spazio-5;
                     alignment: start;
 
                     Sezione {
                         titolo: @tr("Language");
-                        ComboBox {
-                            model: root.lingue;
-                            current-index <=> root.lingua;
-                            selected => {
-                                root.lingua-scelta(self.current-index);
+                        Tendina {
+                            descrizione: @tr("Language");
+                            opzioni: root.lingue;
+                            scelta <=> root.lingua;
+                            scelto(i) => {
+                                root.lingua-scelta(i);
                                 root.cambiate();
                             }
                         }
@@ -125,9 +164,11 @@ export component Impostazioni inherits Rectangle {
                                 : root.modo-alone == 1 ? @tr("The main colours of the photo, spread as soft patches.")
                                 : @tr("Neutral grey: nothing around the photo changes how you see its colours.");
                         }
-                        if root.modo-alone != 2: HorizontalLayout {
+                        HorizontalLayout {
                             alignment: start;
                             spacing: 16px;
+                            opacity: root.modo-alone != 2 ? 1 : 0.35;
+                            animate opacity { duration: Tema.d-rapida; }
                             Ghiera {
                                 nome: @tr("Intensity");
                                 value <=> root.intensita-alone;
@@ -139,8 +180,27 @@ export component Impostazioni inherits Rectangle {
                             Nota {
                                 vertical-alignment: center;
                                 horizontal-stretch: 1;
-                                text: @tr("Key N switches to neutral grey for a moment, whatever you choose here.");
+                                text: Tema.android ? @tr("The N button switches to neutral grey for a moment, whatever you choose here.")
+                                    : @tr("Key N switches to neutral grey for a moment, whatever you choose here.");
                             }
+                        }
+                    }
+
+                    Divisore { }
+
+                    Sezione {
+                        titolo: @tr("Experience");
+                        Interruttore {
+                            testo: @tr("Reduce motion");
+                            dettaglio: @tr("Animations become instant changes.");
+                            acceso <=> Tema.movimento-ridotto;
+                            cambiato => { root.cambiate(); }
+                        }
+                        if Tema.android: Interruttore {
+                            testo: @tr("Haptic feedback");
+                            dettaglio: @tr("Ticks and clicks when you turn dials and tap controls. Follows the phone's touch feedback setting.");
+                            acceso <=> root.aptica-attiva;
+                            cambiato => { root.cambiate(); }
                         }
                     }
 

@@ -15,6 +15,10 @@ pub struct Settings {
     pub halo_intensity: f32,
     /// Show the frame rate and preview size in the top bar.
     pub show_performance: bool,
+    /// Turn animations into instant changes.
+    pub reduce_motion: bool,
+    /// Haptic feedback on Android (also subject to the system's touch feedback setting).
+    pub haptics: bool,
 }
 
 impl Default for Settings {
@@ -24,6 +28,8 @@ impl Default for Settings {
             halo_mode: 0,
             halo_intensity: 0.5,
             show_performance: false,
+            reduce_motion: false,
+            haptics: true,
         }
     }
 }
@@ -86,6 +92,8 @@ mod tests {
             halo_mode: 1,
             halo_intensity: 0.3,
             show_performance: true,
+            reduce_motion: true,
+            haptics: false,
         };
         s.save(&dir).expect("save");
         assert_eq!(Settings::load(Some(&dir)), s);
@@ -95,6 +103,7 @@ mod tests {
         let old = Settings::load(Some(&dir));
         assert_eq!(old.language, "fr");
         assert!((old.halo_intensity - 0.5).abs() < f32::EPSILON);
+        assert!(old.haptics && !old.reduce_motion);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

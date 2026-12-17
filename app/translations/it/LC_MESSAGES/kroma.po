@@ -123,3 +123,33 @@ msgstr "Caratteri: Manrope, JetBrains Mono, Krona One, Noto Sans Devanagari e Be
 
 msgid "Test scene"
 msgstr "Scena di prova"
+
+msgid "Develop"
+msgstr "Sviluppo"
+
+msgid "Reset all"
+msgstr "Ripristina tutto"
+
+msgid "Fold tools"
+msgstr "Chiudi strumenti"
+
+msgid "Unfold tools"
+msgstr "Apri strumenti"
+
+msgid "Experience"
+msgstr "Esperienza"
+
+msgid "Reduce motion"
+msgstr "Riduci animazioni"
+
+msgid "Animations become instant changes."
+msgstr "Le animazioni diventano cambi istantanei."
+
+msgid "Haptic feedback"
+msgstr "Feedback aptico"
+
+msgid "Ticks and clicks when you turn dials and tap controls. Follows the phone's touch feedback setting."
+msgstr "Scatti e tocchi quando giri le ghiere e premi i controlli. Segue l'impostazione di vibrazione al tocco del telefono."
+
+msgid "The N button switches to neutral grey for a moment, whatever you choose here."
+msgstr "Il pulsante N passa al grigio neutro per un momento, qualunque cosa scegli qui."

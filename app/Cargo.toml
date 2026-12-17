@@ -36,6 +36,9 @@ slint = { workspace = true, features = [
 ] }
 
 [target.'cfg(target_os = "android")'.dependencies]
+# Haptic feedback through View.performHapticFeedback.
+jni = "0.21"
+ndk-context = "0.1"
 slint = { workspace = true, features = [
     "std",
     "compat-1-2",

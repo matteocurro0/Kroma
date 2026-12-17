@@ -123,3 +123,33 @@ msgstr "Polices : Manrope, JetBrains Mono, Krona One, Noto Sans Devanagari et Be
 
 msgid "Test scene"
 msgstr "Scène de test"
+
+msgid "Develop"
+msgstr "Développement"
+
+msgid "Reset all"
+msgstr "Tout réinitialiser"
+
+msgid "Fold tools"
+msgstr "Replier les outils"
+
+msgid "Unfold tools"
+msgstr "Déplier les outils"
+
+msgid "Experience"
+msgstr "Expérience"
+
+msgid "Reduce motion"
+msgstr "Réduire les animations"
+
+msgid "Animations become instant changes."
+msgstr "Les animations deviennent des changements instantanés."
+
+msgid "Haptic feedback"
+msgstr "Retour haptique"
+
+msgid "Ticks and clicks when you turn dials and tap controls. Follows the phone's touch feedback setting."
+msgstr "Des clics quand vous tournez les molettes et touchez les commandes. Suit le réglage de vibration tactile du téléphone."
+
+msgid "The N button switches to neutral grey for a moment, whatever you choose here."
+msgstr "Le bouton N passe au gris neutre un instant, quel que soit votre choix ici."

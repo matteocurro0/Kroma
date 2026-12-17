@@ -72,4 +72,37 @@ export global Tema {
 
     // Decimal separator for values, set from Rust per language ("," for Italian).
     in-out property <string> separatore: ",";
+
+    // Motion. Every animation takes its duration from here, so "Reduce motion" in the
+    // settings turns them all into instant changes. Positions and sizes use springs.
+    in-out property <bool> movimento-ridotto: false;
+    out property <duration> d-rapida: self.movimento-ridotto ? 0ms : 140ms;
+    out property <duration> d-media: self.movimento-ridotto ? 0ms : 280ms;
+    out property <duration> d-lenta: self.movimento-ridotto ? 0ms : 460ms;
+    // Delay before a tooltip appears on hover.
+    out property <duration> d-suggerimento: 500ms;
+
+    // The platform, set from Rust: phones get touch sizes and the Android back key.
+    in-out property <bool> android: false;
+}
+
+// Haptic feedback kinds. Rust maps them to Android's HapticFeedbackConstants; desktop
+// ignores them.
+export enum TipoAptico {
+    // Passing a tick of a scale while turning a dial.
+    tacca,
+    // Landing on a round value (zero, a whole stop).
+    scatto,
+    // A tap on a button, a chip or a list item.
+    tocco,
+    interruttore-acceso,
+    interruttore-spento,
+    // A completed action, such as a reset.
+    conferma,
+    // Hitting the end of a scale.
+    limite,
+}
+
+export global Aptica {
+    callback vibra(TipoAptico);
 }

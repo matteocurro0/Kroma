@@ -123,3 +123,33 @@ msgstr "字体：Manrope、JetBrains Mono、Krona One、Noto Sans Devanagari 和
 
 msgid "Test scene"
 msgstr "测试场景"
+
+msgid "Develop"
+msgstr "显影"
+
+msgid "Reset all"
+msgstr "全部重置"
+
+msgid "Fold tools"
+msgstr "收起工具"
+
+msgid "Unfold tools"
+msgstr "展开工具"
+
+msgid "Experience"
+msgstr "体验"
+
+msgid "Reduce motion"
+msgstr "减少动画"
+
+msgid "Animations become instant changes."
+msgstr "动画将变为即时切换。"
+
+msgid "Haptic feedback"
+msgstr "触感反馈"
+
+msgid "Ticks and clicks when you turn dials and tap controls. Follows the phone's touch feedback setting."
+msgstr "转动旋钮和点按控件时的轻微振动。遵循手机的触摸反馈设置。"
+
+msgid "The N button switches to neutral grey for a moment, whatever you choose here."
+msgstr "无论此处如何选择，N 按钮都会暂时切换到中性灰。"

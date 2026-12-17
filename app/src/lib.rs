@@ -6,6 +6,7 @@ mod ui {
     slint::include_modules!();
 }
 
+mod aptica;
 mod i18n;
 mod settings;
 mod window;

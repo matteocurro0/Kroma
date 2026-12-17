@@ -141,3 +141,33 @@ msgstr ""
 
 msgid "Test scene"
 msgstr ""
+
+msgid "Develop"
+msgstr ""
+
+msgid "Reset all"
+msgstr ""
+
+msgid "Fold tools"
+msgstr ""
+
+msgid "Unfold tools"
+msgstr ""
+
+msgid "Experience"
+msgstr ""
+
+msgid "Reduce motion"
+msgstr ""
+
+msgid "Animations become instant changes."
+msgstr ""
+
+msgid "Haptic feedback"
+msgstr ""
+
+msgid "Ticks and clicks when you turn dials and tap controls. Follows the phone's touch feedback setting."
+msgstr ""
+
+msgid "The N button switches to neutral grey for a moment, whatever you choose here."
+msgstr ""

@@ -2455,9 +2455,11 @@ name = "kroma"
 version = "0.0.1"
 dependencies = [
  "embed-resource",
+ "jni 0.21.1",
  "kroma-edit",
  "kroma-gpu",
  "kroma-raw",
+ "ndk-context",
  "png",
  "serde",
  "serde_json",
