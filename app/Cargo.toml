@@ -17,6 +17,7 @@ name = "kroma"
 path = "src/main.rs"
 
 [dependencies]
+kroma-aptica.workspace = true
 kroma-edit.workspace = true
 kroma-gpu.workspace = true
 kroma-raw.workspace = true
@@ -36,9 +37,9 @@ slint = { workspace = true, features = [
 ] }
 
 [target.'cfg(target_os = "android")'.dependencies]
-# Haptic feedback through View.performHapticFeedback.
-jni = "0.21"
-ndk-context = "0.1"
+# Logs (haptics, settings) go to logcat.
+android_logger = "0.15"
+log = "0.4"
 slint = { workspace = true, features = [
     "std",
     "compat-1-2",
@@ -86,6 +87,10 @@ value = "kroma"
 [[package.metadata.android.application.activity.intent_filter]]
 actions = ["android.intent.action.MAIN"]
 categories = ["android.intent.category.LAUNCHER"]
+
+# Haptic feedback (a normal permission, granted at install).
+[[package.metadata.android.uses_permission]]
+name = "android.permission.VIBRATE"
 
 [[package.metadata.android.uses_feature]]
 name = "android.hardware.vulkan.level"

@@ -19,6 +19,11 @@ pub use window::run_with_config;
 #[allow(unsafe_code)] // `no_mangle` is required for the activity to find this symbol.
 #[unsafe(no_mangle)]
 fn android_main(android_app: slint::android::AndroidApp) {
+    android_logger::init_once(
+        android_logger::Config::default()
+            .with_max_level(log::LevelFilter::Info)
+            .with_tag("kroma"),
+    );
     slint::android::init(android_app.clone()).expect("Slint Android init failed");
     let config = android_app.internal_data_path();
     run_with_config(config).expect("Kroma failed");

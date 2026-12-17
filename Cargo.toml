@@ -14,6 +14,7 @@ repository = "https://github.com/matteocurro0/kroma"
 [workspace.dependencies]
 kroma-color = { path = "crates/kroma-color" }
 kroma-edit = { path = "crates/kroma-edit" }
+kroma-aptica = { path = "crates/kroma-aptica" }
 kroma-gpu = { path = "crates/kroma-gpu" }
 kroma-raw = { path = "crates/kroma-raw" }
 
