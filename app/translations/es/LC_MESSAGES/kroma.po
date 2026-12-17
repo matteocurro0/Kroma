@@ -153,3 +153,33 @@ msgstr "Pulsos al girar los diales y tocar los controles. Sigue el ajuste de vib
 
 msgid "The N button switches to neutral grey for a moment, whatever you choose here."
 msgstr "El botón N cambia al gris neutro un momento, elijas lo que elijas aquí."
+
+msgid "Open a RAW photo"
+msgstr "Abrir una foto RAW"
+
+msgid "Camera RAW files"
+msgstr "Archivos RAW de cámara"
+
+msgid "All files"
+msgstr "Todos los archivos"
+
+msgid "Opening {}…"
+msgstr "Abriendo {}…"
+
+msgid "Open photo"
+msgstr "Abrir foto"
+
+msgid "This file is not a RAW photo Kroma can read."
+msgstr "Este archivo no es una foto RAW que Kroma pueda leer."
+
+msgid "Kroma cannot read this kind of RAW file yet."
+msgstr "Kroma todavía no puede leer este tipo de archivo RAW."
+
+msgid "The file is damaged or incomplete."
+msgstr "El archivo está dañado o incompleto."
+
+msgid "The file could not be read."
+msgstr "No se pudo leer el archivo."
+
+msgid "The graphics card could not process this photo."
+msgstr "La tarjeta gráfica no pudo procesar esta foto."

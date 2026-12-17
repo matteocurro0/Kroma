@@ -153,3 +153,33 @@ msgstr "डायल घुमाने और कंट्रोल छून�
 
 msgid "The N button switches to neutral grey for a moment, whatever you choose here."
 msgstr "N बटन कुछ पल के लिए तटस्थ ग्रे पर ले जाता है, यहाँ चाहे जो चुनें।"
+
+msgid "Open a RAW photo"
+msgstr "RAW फ़ोटो खोलें"
+
+msgid "Camera RAW files"
+msgstr "कैमरा RAW फ़ाइलें"
+
+msgid "All files"
+msgstr "सभी फ़ाइलें"
+
+msgid "Opening {}…"
+msgstr "{} खोल रहे हैं…"
+
+msgid "Open photo"
+msgstr "फ़ोटो खोलें"
+
+msgid "This file is not a RAW photo Kroma can read."
+msgstr "यह फ़ाइल ऐसी RAW फ़ोटो नहीं है जिसे Kroma पढ़ सके।"
+
+msgid "Kroma cannot read this kind of RAW file yet."
+msgstr "Kroma अभी इस तरह की RAW फ़ाइल नहीं पढ़ सकता।"
+
+msgid "The file is damaged or incomplete."
+msgstr "फ़ाइल ख़राब या अधूरी है।"
+
+msgid "The file could not be read."
+msgstr "फ़ाइल पढ़ी नहीं जा सकी।"
+
+msgid "The graphics card could not process this photo."
+msgstr "ग्राफ़िक्स कार्ड इस फ़ोटो को प्रोसेस नहीं कर सका।"

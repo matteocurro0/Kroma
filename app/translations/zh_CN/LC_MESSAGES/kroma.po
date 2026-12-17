@@ -153,3 +153,33 @@ msgstr "转动旋钮和点按控件时的轻微振动。遵循手机的触摸反
 
 msgid "The N button switches to neutral grey for a moment, whatever you choose here."
 msgstr "无论此处如何选择，N 按钮都会暂时切换到中性灰。"
+
+msgid "Open a RAW photo"
+msgstr "打开 RAW 照片"
+
+msgid "Camera RAW files"
+msgstr "相机 RAW 文件"
+
+msgid "All files"
+msgstr "所有文件"
+
+msgid "Opening {}…"
+msgstr "正在打开 {}…"
+
+msgid "Open photo"
+msgstr "打开照片"
+
+msgid "This file is not a RAW photo Kroma can read."
+msgstr "此文件不是 Kroma 能读取的 RAW 照片。"
+
+msgid "Kroma cannot read this kind of RAW file yet."
+msgstr "Kroma 暂时无法读取这种 RAW 文件。"
+
+msgid "The file is damaged or incomplete."
+msgstr "文件已损坏或不完整。"
+
+msgid "The file could not be read."
+msgstr "无法读取该文件。"
+
+msgid "The graphics card could not process this photo."
+msgstr "显卡无法处理这张照片。"

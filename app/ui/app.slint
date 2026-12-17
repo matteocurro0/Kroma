@@ -14,9 +14,13 @@ import { Mezzaluna } from "componenti/mezzaluna.slint";
 
 export { Tema, Aptica, TipoAptico }
 
+// Why a photo could not be opened (the detail text comes from Rust, in English).
+export enum ErroreApertura { nessuno, non-raw, formato, danneggiato, lettura, gpu }
+
 // Icons (24 grid, stroke).
 global Icone {
     out property <string> ripristina: "M 4 12 A 8 8 0 1 0 6.3 6.3 M 4 4 L 4 9 L 9 9";
+    out property <string> apri: "M 3 7 L 3 19 L 21 19 L 21 9 L 11 9 L 9 7 Z M 12 17 L 12 11 M 9 14 L 12 11 L 15 14";
     out property <string> pannello: "M 4 5 L 20 5 L 20 19 L 4 19 Z M 15 5 L 15 19";
     out property <string> impostazioni: "M 12 9 A 3 3 0 1 0 12 15 A 3 3 0 1 0 12 9 Z M 12 2 L 12 5 M 12 19 L 12 22 M 2 12 L 5 12 M 19 12 L 22 12 M 4.9 4.9 L 7 7 M 17 17 L 19.1 19.1 M 4.9 19.1 L 7 17 M 17 7 L 19.1 4.9";
 }
@@ -368,6 +372,17 @@ export component MainWindow inherits Window {
     // Halo brightness, 0–1 on the display scale (0.5 = design default).
     in-out property <float> intensita-alone: 0.5;
     in property <string> stats: "…";
+    // The open photo's file name; empty while the test scene is shown.
+    in property <string> titolo-foto;
+    // A photo is being read and decoded (its name in file-in-apertura).
+    in property <bool> apertura-in-corso;
+    in property <string> file-in-apertura;
+    in-out property <ErroreApertura> errore: ErroreApertura.nessuno;
+    in property <string> errore-dettaglio;
+    // Desktop only for now: Android opens photos through its folders step (SAF).
+    in property <bool> puo-aprire: !Tema.android;
+    // Asks for the system file dialog; the strings are its title and filter names.
+    callback apri-file(/* titolo */ string, /* filtro RAW */ string, /* tutti i file */ string);
     in-out property <float> exposure;
     in-out property <float> temperature;
     in-out property <float> tint;
@@ -445,6 +460,12 @@ export component MainWindow inherits Window {
         root.saturation = 0;
     }
 
+    function apri() {
+        if (root.puo-aprire && !root.apertura-in-corso) {
+            root.apri-file(@tr("Open a RAW photo"), @tr("Camera RAW files"), @tr("All files"));
+        }
+    }
+
     function apri-impostazioni() {
         root.impostazioni-aperte = true;
     }
@@ -464,6 +485,10 @@ export component MainWindow inherits Window {
             }
             if (event.text == Key.Back && !root.wide && !root.foglio-aperto) {
                 root.foglio-aperto = true;
+                return accept;
+            }
+            if ((event.text == "o" || event.text == "O") && (event.modifiers.control || event.modifiers.meta) && !root.impostazioni-aperte) {
+                root.apri();
                 return accept;
             }
             if (event.text == "," && (event.modifiers.control || event.modifiers.meta)) {
@@ -594,7 +619,7 @@ export component MainWindow inherits Window {
                 Text {
                     x: 10px;
                     width: parent.width - 10px;
-                    text: @tr("Test scene");
+                    text: root.apertura-in-corso ? @tr("Opening {}…", root.file-in-apertura) : root.titolo-foto != "" ? root.titolo-foto : @tr("Test scene");
                     font-family: Tema.font-ui;
                     font-size: 13px;
                     color: Tema.testo-secondario;
@@ -618,6 +643,14 @@ export component MainWindow inherits Window {
                 }
             }
 
+            if root.puo-aprire: IconaPulsante {
+                descrizione: @tr("Open photo");
+                scorciatoia: "Ctrl+O";
+                icona: Icone.apri;
+                abilitato: !root.apertura-in-corso;
+                cliccato => { root.apri(); }
+            }
+
             Tasto {
                 testo: "N";
                 descrizione: @tr("Neutral background");
@@ -639,6 +672,53 @@ export component MainWindow inherits Window {
                 icona: Icone.impostazioni;
                 premuto: root.impostazioni-aperte;
                 cliccato => { root.apri-impostazioni(); }
+            }
+        }
+    }
+
+    // Why the last photo did not open: under the top bar, until dismissed or 8 s pass.
+    if root.errore != ErroreApertura.nessuno: Vetro {
+        x: root.box-x + (root.box-w - self.width) / 2;
+        y: root.box-y + root.barra-h + root.margine;
+        width: min(root.box-w, 460px);
+        height: avviso.preferred-height;
+        border-radius: Tema.raggio-l;
+
+        Timer {
+            interval: 8s;
+            running: true;
+            triggered => { root.errore = ErroreApertura.nessuno; }
+        }
+
+        TouchArea {
+            clicked => { root.errore = ErroreApertura.nessuno; }
+        }
+
+        avviso := VerticalLayout {
+            padding: 14px;
+            padding-left: 18px;
+            spacing: 4px;
+
+            Text {
+                text: root.errore == ErroreApertura.non-raw ? @tr("This file is not a RAW photo Kroma can read.")
+                    : root.errore == ErroreApertura.formato ? @tr("Kroma cannot read this kind of RAW file yet.")
+                    : root.errore == ErroreApertura.danneggiato ? @tr("The file is damaged or incomplete.")
+                    : root.errore == ErroreApertura.lettura ? @tr("The file could not be read.")
+                    : @tr("The graphics card could not process this photo.");
+                font-family: Tema.font-ui;
+                font-size: 14px;
+                font-weight: 600;
+                color: Tema.testo;
+                wrap: word-wrap;
+            }
+
+            Text {
+                text: root.errore-dettaglio;
+                font-family: Tema.font-mono;
+                font-size: 11px;
+                color: Tema.testo-secondario;
+                wrap: word-wrap;
+                visible: root.errore-dettaglio != "";
             }
         }
     }

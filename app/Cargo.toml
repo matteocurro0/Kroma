@@ -27,6 +27,8 @@ serde_json.workspace = true
 png = "0.18"
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
+# The system file dialog (Windows IFileDialog, XDG portal on Linux).
+rfd = "0.18"
 slint = { workspace = true, features = [
     "std",
     "compat-1-2",

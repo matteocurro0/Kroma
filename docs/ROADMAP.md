@@ -27,9 +27,10 @@ Obiettivo: apri una cartella di CR2 della 200D, sviluppi, ritagli, esporti, e le
 restano. In ordine di lavoro:
 
 1. **Lettura RAW**
-   - Integrazione di `craft-raw` (licenze per crate da verificare), CR2 per primo, poi tutti i formati della lista.
-   - Demosaicizzazione sulla GPU, matrici colore delle fotocamere.
-   - JPEG, PNG e TIFF in ingresso.
+   - ✅ Integrazione di `craft-raw` (MIT/Apache, vedi NOTICE). Provati CR2 (200D), RAF (X-T3, X-Trans), ARW (A7 III), NEF (D750); gli altri formati della lista sono attivi ma non ancora provati su file veri.
+   - ✅ Demosaicizzazione sulla GPU (Malvar-He-Cutler per Bayer, media dei vicini per X-Trans), matrici colore di 52 fotocamere, orientamento EXIF.
+   - ✅ Apertura nell'app da desktop: pulsante Apri (Ctrl+O) e riga di comando, errori spiegati. Su Android arriva con le cartelle (punto 3).
+   - Da fare: JPEG, PNG e TIFF in ingresso; demosaicizzazione X-Trans più nitida; matrici per le fotocamere fuori tabella (oggi una generica, es. Nikon D750).
 2. **Pipeline colore vera:** scena lineare → spazio di lavoro → schermo; profilo fotocamera di base.
 3. **Cartelle e libreria**
    - Aggiungere cartelle, griglia di miniature con cache, vista singola, zoom 100 % e oltre, caricamento in background.
@@ -89,5 +90,5 @@ restano. In ordine di lavoro:
 
 ## Prossimo passo
 
-Il punto 1 della 0.1, la lettura dei RAW. Finché Kroma non apre le tue foto, tutto il
-resto non si può provare davvero.
+Chiudere il punto 1 (JPEG/PNG/TIFF), poi il punto 2, la pipeline colore vera, e il 3,
+cartelle e libreria, che porta l'apertura delle foto anche su Android.

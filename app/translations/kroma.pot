@@ -171,3 +171,33 @@ msgstr ""
 
 msgid "The N button switches to neutral grey for a moment, whatever you choose here."
 msgstr ""
+
+msgid "Open a RAW photo"
+msgstr ""
+
+msgid "Camera RAW files"
+msgstr ""
+
+msgid "All files"
+msgstr ""
+
+msgid "Opening {}…"
+msgstr ""
+
+msgid "Open photo"
+msgstr ""
+
+msgid "This file is not a RAW photo Kroma can read."
+msgstr ""
+
+msgid "Kroma cannot read this kind of RAW file yet."
+msgstr ""
+
+msgid "The file is damaged or incomplete."
+msgstr ""
+
+msgid "The file could not be read."
+msgstr ""
+
+msgid "The graphics card could not process this photo."
+msgstr ""

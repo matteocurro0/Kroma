@@ -153,3 +153,33 @@ msgstr "Des clics quand vous tournez les molettes et touchez les commandes. Suit
 
 msgid "The N button switches to neutral grey for a moment, whatever you choose here."
 msgstr "Le bouton N passe au gris neutre un instant, quel que soit votre choix ici."
+
+msgid "Open a RAW photo"
+msgstr "Ouvrir une photo RAW"
+
+msgid "Camera RAW files"
+msgstr "Fichiers RAW d'appareil photo"
+
+msgid "All files"
+msgstr "Tous les fichiers"
+
+msgid "Opening {}…"
+msgstr "Ouverture de {}…"
+
+msgid "Open photo"
+msgstr "Ouvrir une photo"
+
+msgid "This file is not a RAW photo Kroma can read."
+msgstr "Ce fichier n'est pas une photo RAW que Kroma sait lire."
+
+msgid "Kroma cannot read this kind of RAW file yet."
+msgstr "Kroma ne sait pas encore lire ce type de fichier RAW."
+
+msgid "The file is damaged or incomplete."
+msgstr "Le fichier est endommagé ou incomplet."
+
+msgid "The file could not be read."
+msgstr "Impossible de lire le fichier."
+
+msgid "The graphics card could not process this photo."
+msgstr "La carte graphique n'a pas pu traiter cette photo."
