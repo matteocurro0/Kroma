@@ -296,6 +296,48 @@ pub fn run_with_config(config_dir: Option<std::path::PathBuf>) -> Result<(), sli
         })
         .map_err(|e| slint::PlatformError::Other(format!("rendering notifier: {e:?}")))?;
 
+    // Test hook (Android, `adb shell setprop debug.kroma.prova_aptica 1`): plays every
+    // haptic kind hundreds of times from Slint's event loop, the same path as a tap, and
+    // logs the outcome. Only adb can set debug.* properties; off on normal phones.
+    #[cfg(target_os = "android")]
+    let _prova_aptica = {
+        let attiva = std::process::Command::new("getprop")
+            .arg("debug.kroma.prova_aptica")
+            .output()
+            .is_ok_and(|o| String::from_utf8_lossy(&o.stdout).trim() == "1");
+        let timer = slint::Timer::default();
+        if attiva {
+            let weak = app.as_weak();
+            timer.start(
+                slint::TimerMode::SingleShot,
+                Duration::from_secs(3),
+                move || {
+                    use crate::ui::TipoAptico as T;
+                    let Some(app) = weak.upgrade() else { return };
+                    let tipi = [
+                        T::Tacca,
+                        T::Scatto,
+                        T::Tocco,
+                        T::InterruttoreAcceso,
+                        T::InterruttoreSpento,
+                        T::Conferma,
+                        T::Limite,
+                    ];
+                    log::info!("prova aptica: start");
+                    for i in 0..700 {
+                        app.global::<crate::ui::Aptica>()
+                            .invoke_vibra(tipi[i % tipi.len()]);
+                    }
+                    log::info!(
+                        "prova aptica: 700 calls done, still available: {}",
+                        kroma_aptica::disponibile()
+                    );
+                },
+            );
+        }
+        timer
+    };
+
     // Refresh the on-screen counters twice a second.
     let stats_timer = slint::Timer::default();
     let weak = app.as_weak();
