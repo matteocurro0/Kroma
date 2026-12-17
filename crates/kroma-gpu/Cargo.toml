@@ -1,6 +1,6 @@
 [package]
 name = "kroma-gpu"
-description = "Kroma's GPU develop pipeline (wgpu compute shaders)"
+description = "Kroma's own GPU passes (the halo around the photo)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -9,14 +9,9 @@ repository.workspace = true
 
 [dependencies]
 bytemuck.workspace = true
-kroma-edit.workspace = true
-kroma-raw.workspace = true
 pollster.workspace = true
 wgpu.workspace = true
 
-[dev-dependencies]
-half.workspace = true
-png = "0.18"
 
 [lints]
 workspace = true

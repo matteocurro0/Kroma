@@ -1,51 +1,30 @@
-//! Window glue: runs the develop kernels on Slint's own wgpu device and shows the result
-//! as an imported texture, so the preview never goes through the CPU.
+//! Window glue: settings, language, opening photos, and the render loop hooks.
 //!
-//! A RAW photo opens from the command line or (desktop) the Open button: it is decoded on a
-//! worker thread and handed to the render loop, which demosaics it on the GPU. Until then
-//! the preview shows the synthetic test scene.
+//! A photo opens from the command line or (desktop) the Open button: LightCraft's engine reads
+//! it on a worker thread, and [`crate::sviluppo`] develops it on the window's GPU.
 
 use crate::i18n;
 use crate::settings::{self, Settings};
+use crate::sviluppo::{self, STATO};
 use crate::ui::{Aptica, ErroreApertura, MainWindow, Tema};
-use kroma_edit::{DevelopSettings, Param};
-use kroma_gpu::{DevelopParams, DevelopPipeline, HaloMode, HaloPipeline, RawPipeline};
-use kroma_raw::{DecodeError, ErroreRaw, LinearImage, SensorImage};
+use kroma_motore::{DevelopSettings, ErroreCarica, Foto};
 use slint::{ComponentHandle, Model};
-use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
-use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-struct State {
-    pipe: Option<DevelopPipeline>,
-    halo: Option<HaloPipeline>,
-    last: Option<DevelopParams>,
-    last_halo: Option<(HaloMode, f32)>,
-    frames: u32,
-    develops: u32,
-    since: Instant,
-    started: Instant,
-    /// The open photo's own exposure offset (DNG `BaselineExposure`), in stops.
-    base_ev: f32,
-}
-
-/// A decoded photo on its way from the worker thread to the render loop.
-type Arrivo = Arc<Mutex<Option<(String, SensorImage)>>>;
-
-/// Long edge of the developed preview: the GPU demosaics to this size.
-fn lato_preview() -> u32 {
+/// Long edge of the source a photo is developed from. Zoom beyond it comes with the library.
+fn lato_sorgente() -> usize {
     if cfg!(target_os = "android") {
         2400
     } else {
-        3000
+        3600
     }
 }
 
-/// Reads and decodes `path` on the calling (worker) thread, then hands the photo to the
-/// render loop through `arrivo`, or shows why it failed.
-fn carica(path: PathBuf, weak: slint::Weak<MainWindow>, arrivo: Arrivo) {
+/// Reads and develops `path` on the calling (worker) thread, then hands the photo to the UI
+/// thread, or shows why it failed.
+fn carica(path: PathBuf, weak: slint::Weak<MainWindow>) {
     let nome = path.file_name().map_or_else(
         || path.display().to_string(),
         |n| n.to_string_lossy().into_owned(),
@@ -59,31 +38,25 @@ fn carica(path: PathBuf, weak: slint::Weak<MainWindow>, arrivo: Arrivo) {
         }
     });
     let inizio = Instant::now();
-    let esito = kroma_raw::decode(&path);
+    let esito = kroma_motore::carica(&path, lato_sorgente());
     eprintln!(
         "kroma: {} {} in {:.0} ms",
         path.display(),
-        if esito.is_ok() { "decoded" } else { "failed" },
+        if esito.is_ok() { "opened" } else { "failed" },
         inizio.elapsed().as_secs_f64() * 1000.0
     );
     let _ = slint::invoke_from_event_loop(move || {
         let Some(app) = weak.upgrade() else { return };
+        app.set_apertura_in_corso(false);
         match esito {
-            Ok(img) => {
-                if let Ok(mut a) = arrivo.lock() {
-                    *a = Some((nome, img));
-                }
-                app.window().request_redraw();
-            }
+            Ok(foto) => mostra(&app, foto),
             Err(e) => {
                 let tipo = match &e {
-                    DecodeError::Unsupported => ErroreApertura::NonRaw,
-                    DecodeError::Io(_) => ErroreApertura::Lettura,
-                    DecodeError::Raw(ErroreRaw::Danneggiato(_)) => ErroreApertura::Danneggiato,
-                    _ => ErroreApertura::Formato,
+                    ErroreCarica::NonImmagine => ErroreApertura::NonRaw,
+                    ErroreCarica::Lettura(_) => ErroreApertura::Lettura,
+                    _ => ErroreApertura::Danneggiato,
                 };
                 eprintln!("kroma: cannot open {nome}: {e}");
-                app.set_apertura_in_corso(false);
                 app.set_errore_dettaglio(e.to_string().into());
                 app.set_errore(tipo);
             }
@@ -91,12 +64,34 @@ fn carica(path: PathBuf, weak: slint::Weak<MainWindow>, arrivo: Arrivo) {
     });
 }
 
-/// Every extension craft-raw reads, for the file dialog's filter.
+/// Makes `foto` the photo shown, from its initial settings.
+fn mostra(app: &MainWindow, foto: Foto) {
+    let fotocamera = foto.fotocamera();
+    let titolo = if fotocamera.is_empty() {
+        foto.nome.clone()
+    } else {
+        format!("{} · {fotocamera}", foto.nome)
+    };
+    let iniziali = foto.impostazioni_iniziali();
+    // A new photo starts from its own rendering (saved edits come with the sidecars).
+    app.set_exposure(0.0);
+    app.set_temperature(0.0);
+    app.set_tint(0.0);
+    app.set_contrast(0.0);
+    app.set_highlights(0.0);
+    app.set_shadows(0.0);
+    app.set_saturation(0.0);
+    app.set_titolo_foto(titolo.into());
+    sviluppo::apri(foto, iniziali);
+    app.window().request_redraw();
+}
+
+/// Every extension the engine reads, for the file dialog's filter.
 #[cfg(not(target_os = "android"))]
-const ESTENSIONI_RAW: &[&str] = &[
+const ESTENSIONI: &[&str] = &[
     "dng", "cr2", "cr3", "crw", "nef", "nrw", "arw", "srf", "sr2", "raf", "orf", "rw2", "rwl",
     "raw", "pef", "srw", "mrw", "x3f", "3fr", "fff", "erf", "mef", "kdc", "dcr", "dcs", "iiq",
-    "mos",
+    "mos", "jpg", "jpeg", "png", "tif", "tiff", "heic", "heif", "avif", "jxl", "webp",
 ];
 
 /// The window and taskbar icon, decoded from the embedded PNG.
@@ -119,106 +114,111 @@ fn window_icon() -> Option<slint::Image> {
     Some(slint::Image::from_rgba8(pixels))
 }
 
-/// Preview resolution: `KROMA_PREVIEW=WxH` overrides the default.
-fn preview_size() -> (u32, u32) {
-    std::env::var("KROMA_PREVIEW")
-        .ok()
-        .and_then(|s| {
-            let (w, h) = s.split_once('x')?;
-            Some((w.parse().ok()?, h.parse().ok()?))
-        })
-        .unwrap_or(if cfg!(target_os = "android") {
-            (2400, 1600)
-        } else {
-            (3000, 2000)
-        })
-}
-
-/// The UI's slider values as develop settings.
-fn settings_from_ui(app: &MainWindow) -> DevelopSettings {
-    let mut s = DevelopSettings::default();
-    s.set(Param::Exposure, app.get_exposure());
-    s.set(Param::Temperature, app.get_temperature());
-    s.set(Param::Tint, app.get_tint());
-    s.set(Param::Contrast, app.get_contrast());
-    s.set(Param::Highlights, app.get_highlights());
-    s.set(Param::Shadows, app.get_shadows());
-    s.set(Param::Saturation, app.get_saturation());
+/// The develop settings the dials describe, on top of the photo's initial settings.
+/// (Provisional mapping of the seven dials; the full panel is built from LightCraft's controls.)
+fn impostazioni_da_ui(
+    app: &MainWindow,
+    foto: &Foto,
+    iniziali: &DevelopSettings,
+    t: f32,
+) -> DevelopSettings {
+    let mut s = iniziali.clone();
+    let mut esposizione = f64::from(app.get_exposure());
+    if app.get_stress() {
+        // Change every frame so each frame really re-develops.
+        esposizione += f64::from((t * 2.0).sin()) * 1.5;
+    }
+    let set = |s: &mut DevelopSettings, id: &str, v: f64| {
+        kroma_motore::imposta(s, &foto.info, id, v);
+    };
+    set(&mut s, "light.exposure", esposizione);
+    set(
+        &mut s,
+        "light.contrast",
+        f64::from(app.get_contrast()) * 100.0,
+    );
+    set(
+        &mut s,
+        "light.highlights",
+        f64::from(app.get_highlights()) * 100.0,
+    );
+    set(
+        &mut s,
+        "light.shadows",
+        f64::from(app.get_shadows()) * 100.0,
+    );
+    set(
+        &mut s,
+        "color.saturation",
+        f64::from(app.get_saturation()) * 100.0,
+    );
+    let (temp, tint) = (f64::from(app.get_temperature()), f64::from(app.get_tint()));
+    if temp != 0.0 || tint != 0.0 {
+        // ±1 on the dial: ±80 mired around the white balance as shot (warmer to the right).
+        let mired = 1e6 / foto.info.as_shot_temp.max(1000.0) - temp * 80.0;
+        set(&mut s, "wb.temp", 1e6 / mired.max(20.0));
+        set(&mut s, "wb.tint", foto.info.as_shot_tint + tint * 100.0);
+    }
     s
 }
 
-/// The halo the user chose. Neutral (2) needs no halo: keep the last one ready.
-fn halo_choice(app: &MainWindow) -> (HaloMode, f32) {
-    let mode = match app.get_modo_alone() {
-        1 => HaloMode::Dominant,
-        _ => HaloMode::Blurred,
+/// Slint's renderer on a device we create with the adapter's full limits, so LightCraft's
+/// kernels (10+ storage buffers, large buffers) run on the same device the UI draws with.
+/// Falls back to Slint's own choice when no adapter answers.
+fn configurazione_gpu() -> slint::wgpu_30::WGPUConfiguration {
+    use slint::wgpu_30::{WGPUConfiguration, WGPUSettings, wgpu};
+    let automatica = || {
+        let mut settings = WGPUSettings::default();
+        settings.device_required_limits = wgpu::Limits::default();
+        WGPUConfiguration::Automatic(settings)
     };
-    (mode, app.get_intensita_alone())
-}
-
-fn read_params(app: &MainWindow, started: Instant) -> DevelopParams {
-    let mut p = DevelopParams::from(&settings_from_ui(app));
-    if app.get_stress() {
-        // Change every frame so each frame really re-runs the develop pass.
-        let t = started.elapsed().as_secs_f32();
-        p.exposure_ev += (t * 2.0).sin() * 1.5;
-        p.temperature = (t * 0.7).sin();
-    }
-    p
-}
-
-/// Develops a freshly decoded photo on the GPU and swaps it in for the current one.
-fn apri_su_gpu(
-    app: &MainWindow,
-    s: &mut State,
-    device: &slint::wgpu_30::wgpu::Device,
-    queue: &slint::wgpu_30::wgpu::Queue,
-    nome: String,
-    img: &SensorImage,
-) {
-    app.set_apertura_in_corso(false);
-    let inizio = Instant::now();
-    let raw = match RawPipeline::new(device, queue, img, lato_preview()) {
-        Ok(raw) => raw,
-        Err(e) => {
-            eprintln!("kroma: GPU cannot take {nome}: {e}");
-            app.set_errore_dettaglio(e.into());
-            app.set_errore(ErroreApertura::Gpu);
-            return;
+    let backends = wgpu::Backends::from_env().unwrap_or(if cfg!(windows) {
+        wgpu::Backends::DX12
+    } else {
+        wgpu::Backends::VULKAN | wgpu::Backends::GL
+    });
+    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
+        backends,
+        flags: wgpu::InstanceFlags::from_build_config().with_env(),
+        backend_options: wgpu::BackendOptions::from_env_or_default(),
+        memory_budget_thresholds: wgpu::MemoryBudgetThresholds::default(),
+        display: None,
+    });
+    let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+        power_preference: wgpu::PowerPreference::HighPerformance,
+        force_fallback_adapter: false,
+        compatible_surface: None,
+        apply_limit_buckets: false,
+    }));
+    let adapter = match adapter {
+        Ok(a)
+            if a.get_info().device_type != wgpu::DeviceType::Cpu
+                || std::env::var_os("SLINT_WGPU_CPU").is_some() =>
+        {
+            a
         }
+        _ => return automatica(),
     };
-    let pipe = DevelopPipeline::con_ingresso(device, raw.into_output());
-    let halo = HaloPipeline::new(device, pipe.output());
-    match slint::Image::try_from(pipe.output().clone()) {
-        Ok(i) => app.set_preview(i),
-        Err(e) => eprintln!("kroma: texture import failed: {e:?}"),
+    let descrittore = wgpu::DeviceDescriptor {
+        label: Some("kroma"),
+        required_features: adapter.features() - wgpu::Features::all_experimental_mask(),
+        required_limits: adapter.limits(),
+        experimental_features: wgpu::ExperimentalFeatures::disabled(),
+        memory_hints: wgpu::MemoryHints::MemoryUsage,
+        trace: wgpu::Trace::default(),
+    };
+    match pollster::block_on(adapter.request_device(&descrittore)) {
+        Ok((device, queue)) => WGPUConfiguration::Manual {
+            instance,
+            adapter,
+            device,
+            queue,
+        },
+        Err(e) => {
+            eprintln!("kroma: cannot create the GPU device ({e}); letting Slint choose");
+            automatica()
+        }
     }
-    match slint::Image::try_from(halo.output().clone()) {
-        Ok(i) => app.set_alone_immagine(i),
-        Err(e) => eprintln!("kroma: halo import failed: {e:?}"),
-    }
-    // A new photo starts from its own rendering: edits are per photo (saving them comes
-    // with the catalogue).
-    app.set_exposure(0.0);
-    app.set_temperature(0.0);
-    app.set_tint(0.0);
-    app.set_contrast(0.0);
-    app.set_highlights(0.0);
-    app.set_shadows(0.0);
-    app.set_saturation(0.0);
-    let (w, h) = pipe.size();
-    eprintln!(
-        "kroma: {nome} ({}) on the GPU at {w}×{h} in {:.0} ms",
-        img.fotocamera,
-        inizio.elapsed().as_secs_f64() * 1000.0
-    );
-    app.set_titolo_foto(format!("{nome} · {}", img.fotocamera).into());
-    s.base_ev = img.esposizione_base;
-    s.pipe = Some(pipe);
-    s.halo = Some(halo);
-    // Forces the develop and halo passes below to run on the new photo.
-    s.last = None;
-    s.last_halo = None;
 }
 
 /// Opens the main window with the desktop config folder and runs until it closes.
@@ -232,14 +232,9 @@ pub fn run_with_config(config_dir: Option<std::path::PathBuf>) -> Result<(), sli
     // must run after `slint::android::init`). Slint's default device asks for downlevel
     // limits (no storage textures), which would make the compute kernel unusable:
     // ask for the WebGPU baseline instead.
-    {
-        use slint::wgpu_30::{WGPUConfiguration, WGPUSettings, wgpu};
-        let mut settings = WGPUSettings::default();
-        settings.device_required_limits = wgpu::Limits::default();
-        slint::BackendSelector::new()
-            .require_wgpu_30(WGPUConfiguration::Automatic(settings))
-            .select()?;
-    }
+    slint::BackendSelector::new()
+        .require_wgpu_30(configurazione_gpu())
+        .select()?;
 
     // Wayland/X11 app id: matches the .desktop file, so the dock shows Kroma's icon.
     #[cfg(target_os = "linux")]
@@ -343,55 +338,44 @@ pub fn run_with_config(config_dir: Option<std::path::PathBuf>) -> Result<(), sli
         }
     });
     debug_assert_eq!(app.get_languages().row_count(), i18n::LANGUAGES.len());
-    let now = Instant::now();
-    let state = Rc::new(RefCell::new(State {
-        pipe: None,
-        halo: None,
-        last: None,
-        last_halo: None,
-        frames: 0,
-        develops: 0,
-        since: now,
-        started: now,
-        base_ev: 0.0,
-    }));
-    let arrivo: Arrivo = Arc::new(Mutex::new(None));
+    let avvio = Instant::now();
+    let fotogrammi = Rc::new(std::cell::Cell::new(0u32));
+    sviluppo::avvia(&app);
 
     // Open: the system dialog runs on its own thread so the window keeps drawing.
     #[cfg(not(target_os = "android"))]
     {
         let weak = app.as_weak();
-        let arrivo = arrivo.clone();
-        let in_dialogo = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let in_dialogo = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
         app.on_apri_file(move |titolo, filtro, tutti| {
             use std::sync::atomic::Ordering;
             if in_dialogo.swap(true, Ordering::SeqCst) {
                 return;
             }
-            let (weak, arrivo, in_dialogo) = (weak.clone(), arrivo.clone(), in_dialogo.clone());
+            let (weak, in_dialogo) = (weak.clone(), in_dialogo.clone());
             let (titolo, filtro, tutti) =
                 (titolo.to_string(), filtro.to_string(), tutti.to_string());
             std::thread::spawn(move || {
                 let scelta = rfd::FileDialog::new()
                     .set_title(titolo)
-                    .add_filter(filtro, ESTENSIONI_RAW)
+                    .add_filter(filtro, ESTENSIONI)
                     .add_filter(tutti, &["*"])
                     .pick_file();
                 in_dialogo.store(false, Ordering::SeqCst);
                 if let Some(path) = scelta {
-                    carica(path, weak, arrivo);
+                    carica(path, weak);
                 }
             });
         });
     }
     // A photo named on the command line (`kroma photo.cr2`, or "Open with").
     if let Some(path) = std::env::args_os().nth(1).map(PathBuf::from) {
-        let (weak, arrivo) = (app.as_weak(), arrivo.clone());
-        std::thread::spawn(move || carica(path, weak, arrivo));
+        let weak = app.as_weak();
+        std::thread::spawn(move || carica(path, weak));
     }
 
     let weak = app.as_weak();
-    let st = state.clone();
+    let conta = fotogrammi.clone();
     app.window()
         .set_rendering_notifier(move |rendering_state, api| {
             let Some(app) = weak.upgrade() else { return };
@@ -399,68 +383,37 @@ pub fn run_with_config(config_dir: Option<std::path::PathBuf>) -> Result<(), sli
                 eprintln!("kroma: renderer is not wgpu 30 ({api:?}); no preview");
                 return;
             };
-            let mut s = st.borrow_mut();
             match rendering_state {
                 slint::RenderingState::RenderingSetup => {
-                    let (w, h) = preview_size();
-                    let image = LinearImage::synthetic(w, h);
-                    let pipe = DevelopPipeline::new(device, queue, &image);
-                    let p = read_params(&app, s.started);
-                    pipe.run(device, queue, &p);
-                    match slint::Image::try_from(pipe.output().clone()) {
-                        Ok(img) => app.set_preview(img),
-                        Err(e) => eprintln!("kroma: texture import failed: {e:?}"),
-                    }
-                    let halo = HaloPipeline::new(device, pipe.output());
-                    let (mode, intensity) = halo_choice(&app);
-                    halo.run(device, queue, mode, intensity);
-                    match slint::Image::try_from(halo.output().clone()) {
-                        Ok(img) => app.set_alone_immagine(img),
-                        Err(e) => eprintln!("kroma: halo import failed: {e:?}"),
-                    }
-                    s.last = Some(p);
-                    s.last_halo = Some((mode, intensity));
-                    // A new GPU context starts from the test scene again.
-                    app.set_titolo_foto(slint::SharedString::new());
-                    s.base_ev = 0.0;
-                    s.pipe = Some(pipe);
-                    s.halo = Some(halo);
+                    sviluppo::dispositivo_pronto(device, queue)
                 }
                 slint::RenderingState::BeforeRendering => {
-                    let arrivata = arrivo.lock().ok().and_then(|mut a| a.take());
-                    if let Some((nome, img)) = arrivata {
-                        apri_su_gpu(&app, &mut s, device, queue, nome, &img);
+                    // Ask for a preview whenever the dials or the photo's zone changed.
+                    let richiesta = STATO.with_borrow(|s| {
+                        s.foto.clone().map(|foto| {
+                            impostazioni_da_ui(
+                                &app,
+                                &foto,
+                                &s.iniziali,
+                                avvio.elapsed().as_secs_f32(),
+                            )
+                        })
+                    });
+                    if let Some(impostazioni) = richiesta {
+                        let scala = app.window().scale_factor();
+                        let w = (app.get_zona_larghezza() * scala).round() as u32;
+                        let h = (app.get_zona_altezza() * scala).round() as u32;
+                        sviluppo::richiedi(&impostazioni, w, h);
                     }
-                    let mut p = read_params(&app, s.started);
-                    p.exposure_ev += s.base_ev;
-                    let choice = halo_choice(&app);
-                    let developed = s.last != Some(p);
-                    if developed {
-                        if let Some(pipe) = &s.pipe {
-                            pipe.run(device, queue, &p);
-                        }
-                        s.last = Some(p);
-                        s.develops += 1;
-                    }
-                    // The halo follows the photo: recompute it once per edit, or when the
-                    // user changes its mode or intensity. Never every frame for nothing.
-                    if developed || s.last_halo != Some(choice) {
-                        if let Some(halo) = &s.halo {
-                            halo.run(device, queue, choice.0, choice.1);
-                        }
-                        s.last_halo = Some(choice);
-                    }
+                    sviluppo::aggiorna_halo(&app);
                 }
                 slint::RenderingState::AfterRendering => {
-                    s.frames += 1;
+                    conta.set(conta.get() + 1);
                     if app.get_stress() {
                         app.window().request_redraw();
                     }
                 }
-                slint::RenderingState::RenderingTeardown => {
-                    s.halo = None;
-                    s.pipe = None;
-                }
+                slint::RenderingState::RenderingTeardown => sviluppo::dispositivo_perso(),
                 _ => {}
             }
         })
@@ -511,20 +464,31 @@ pub fn run_with_config(config_dir: Option<std::path::PathBuf>) -> Result<(), sli
     // Refresh the on-screen counters twice a second.
     let stats_timer = slint::Timer::default();
     let weak = app.as_weak();
+    let mut da = Instant::now();
     stats_timer.start(
         slint::TimerMode::Repeated,
         Duration::from_millis(500),
         move || {
             let Some(app) = weak.upgrade() else { return };
-            let mut s = state.borrow_mut();
-            let secs = s.since.elapsed().as_secs_f32();
-            let fps = s.frames as f32 / secs;
-            let dps = s.develops as f32 / secs;
-            let (w, h) = s.pipe.as_ref().map(|p| p.size()).unwrap_or((0, 0));
-            app.set_stats(format!("{fps:.0} fps · {dps:.0} develop/s · preview {w}×{h}").into());
-            s.frames = 0;
-            s.develops = 0;
-            s.since = Instant::now();
+            let secs = da.elapsed().as_secs_f32();
+            let fps = fotogrammi.get() as f32 / secs;
+            let testo = STATO.with_borrow_mut(|s| {
+                let dps = s.sviluppi as f32 / secs;
+                s.sviluppi = 0;
+                let (w, h) = s.dimensioni;
+                let dove = if kroma_motore::gpu::on_window_device() {
+                    "GPU"
+                } else {
+                    "CPU"
+                };
+                format!(
+                    "{fps:.0} fps · {dps:.0} develop/s · {w}×{h} · {:.0} ms {dove}",
+                    s.ms_ultimo
+                )
+            });
+            app.set_stats(testo.into());
+            fotogrammi.set(0);
+            da = Instant::now();
         },
     );
 

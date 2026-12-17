@@ -24,6 +24,12 @@ pub const HALO_WIDTH: u32 = 96;
 
 const WG: u32 = 8;
 
+/// Height of the halo for `preview`'s aspect ratio.
+fn altezza(preview: &wgpu::Texture) -> u32 {
+    (u64::from(HALO_WIDTH) * u64::from(preview.height()) / u64::from(preview.width().max(1)))
+        .clamp(1, 4 * u64::from(HALO_WIDTH)) as u32
+}
+
 /// Halo pipelines and textures for one preview texture.
 pub struct HaloPipeline {
     reduce: wgpu::ComputePipeline,
@@ -38,6 +44,7 @@ pub struct HaloPipeline {
     bg_finish_a: wgpu::BindGroup,
     bg_finish_b: wgpu::BindGroup,
     params: wgpu::Buffer,
+    a: wgpu::Texture,
     output: wgpu::Texture,
     width: u32,
     height: u32,
@@ -48,9 +55,7 @@ impl HaloPipeline {
     #[must_use]
     pub fn new(device: &wgpu::Device, preview: &wgpu::Texture) -> Self {
         let width = HALO_WIDTH;
-        let height = (u64::from(HALO_WIDTH) * u64::from(preview.height())
-            / u64::from(preview.width().max(1)))
-        .clamp(1, 4 * u64::from(HALO_WIDTH)) as u32;
+        let height = altezza(preview);
         let size = wgpu::Extent3d {
             width,
             height,
@@ -148,10 +153,39 @@ impl HaloPipeline {
             bg_finish_a,
             bg_finish_b,
             params,
+            a,
             output,
             width,
             height,
         }
+    }
+
+    /// Reads from a new preview texture of the same shape, keeping the pipelines and the
+    /// output (so the UI's image stays valid). `false` when the shape differs: build a new
+    /// pipeline instead.
+    pub fn cambia_sorgente(&mut self, device: &wgpu::Device, preview: &wgpu::Texture) -> bool {
+        if altezza(preview) != self.height {
+            return false;
+        }
+        let pv = preview.create_view(&wgpu::TextureViewDescriptor::default());
+        // The reduce pass's destination is texture `a`: take it from the existing group's layout
+        // by rebuilding the group with the same second binding.
+        let av = self.a.create_view(&wgpu::TextureViewDescriptor::default());
+        self.bg_reduce = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: None,
+            layout: &self.reduce.get_bind_group_layout(0),
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: wgpu::BindingResource::TextureView(&pv),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::TextureView(&av),
+                },
+            ],
+        });
+        true
     }
 
     /// The halo texture (RGBA8, display encoded); clone it to hand it to the UI.

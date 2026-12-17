@@ -374,6 +374,9 @@ export component MainWindow inherits Window {
     in property <string> stats: "…";
     // The open photo's file name; empty while the test scene is shown.
     in property <string> titolo-foto;
+    // The photo's zone, so the preview is developed at the size it is shown.
+    out property <length> zona-larghezza: root.zona-w;
+    out property <length> zona-altezza: root.zona-h;
     // A photo is being read and decoded (its name in file-in-apertura).
     in property <bool> apertura-in-corso;
     in property <string> file-in-apertura;
@@ -619,7 +622,7 @@ export component MainWindow inherits Window {
                 Text {
                     x: 10px;
                     width: parent.width - 10px;
-                    text: root.apertura-in-corso ? @tr("Opening {}…", root.file-in-apertura) : root.titolo-foto != "" ? root.titolo-foto : @tr("Test scene");
+                    text: root.apertura-in-corso ? @tr("Opening {}…", root.file-in-apertura) : root.titolo-foto != "" ? root.titolo-foto : @tr("No photo open");
                     font-family: Tema.font-ui;
                     font-size: 13px;
                     color: Tema.testo-secondario;

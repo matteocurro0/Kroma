@@ -9,6 +9,7 @@ mod ui {
 mod aptica;
 mod i18n;
 mod settings;
+mod sviluppo;
 mod window;
 
 pub use window::run;

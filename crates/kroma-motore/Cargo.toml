@@ -1,0 +1,26 @@
+[package]
+name = "kroma-motore"
+description = "Kroma's engine layer: opens photos and develops them through LightCraft's pipeline"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+lightcraft-engine.workspace = true
+lightcraft-gpu.workspace = true
+lightcraft-pipeline.workspace = true
+lightcraft-develop.workspace = true
+lightcraft-raster.workspace = true
+lightcraft-raw.workspace = true
+lightcraft-codecs.workspace = true
+lightcraft-meta.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+png = "0.18"

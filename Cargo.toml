@@ -13,17 +13,22 @@ repository = "https://github.com/matteocurro0/kroma"
 
 [workspace.dependencies]
 kroma-color = { path = "crates/kroma-color" }
-kroma-edit = { path = "crates/kroma-edit" }
 kroma-aptica = { path = "crates/kroma-aptica" }
 kroma-gpu = { path = "crates/kroma-gpu" }
-kroma-raw = { path = "crates/kroma-raw" }
+kroma-motore = { path = "crates/kroma-motore" }
+
+# LightCraft's develop engine (MIT OR Apache-2.0, see NOTICE): file loading, camera colour,
+# the scene-referred pipeline on CPU and GPU, exports. Pinned to one revision; upgrade together.
+lightcraft-engine = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
+lightcraft-gpu = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
+lightcraft-pipeline = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
+lightcraft-develop = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
+lightcraft-raster = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
+lightcraft-raw = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
+lightcraft-codecs = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
+lightcraft-meta = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
 
 bytemuck = { version = "1", features = ["derive"] }
-# Camera raw file formats (container parsing, decompression) from LightCraft's libraries,
-# MIT OR Apache-2.0, pinned to the revision LightCraft itself uses.
-craft-raw = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39" }
-rayon = "1"
-half = "2"
 pollster = "0.4"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
