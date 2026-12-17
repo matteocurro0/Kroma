@@ -1,13 +1,37 @@
-# Kroma
+<p align="center">
+  <a href="https://github.com/matteocurro0/Kroma">
+    <img src="docs/brand/banner.svg" alt="Kroma: a fast, non-destructive RAW photo editor" width="720">
+  </a>
+</p>
 
-A fast, non-destructive RAW photo editor for **Windows** (x64 and ARM64), **Linux** (x64 and
-ARM64) and **Android**. Free and open source.
+<p align="center">
+  <a href="https://github.com/matteocurro0/Kroma/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/matteocurro0/Kroma/actions/workflows/ci.yml/badge.svg"></a>
+  <img alt="Platforms: Windows, Linux, Android" src="https://img.shields.io/badge/platforms-Windows%20%C2%B7%20Linux%20%C2%B7%20Android-0B0B0C?labelColor=0B0B0C&color=E5483B">
+  <img alt="Licence: MIT or Apache-2.0" src="https://img.shields.io/badge/licence-MIT%20%2F%20Apache--2.0-0B0B0C?labelColor=0B0B0C&color=E9E7E3">
+</p>
+
+Kroma is a fast, non-destructive RAW photo editor for **Windows** (x64 and ARM64), **Linux**
+(x64 and ARM64) and **Android**. Free and open source.
 
 > **Status: early development.** The develop pipeline runs on the GPU and the UI works on
 > every target, but RAW decoding is not integrated yet: the app shows a synthetic test scene.
-> See the [feature plan](docs/FEATURES.md).
+> See the [feature plan](docs/FEATURES.md) and the [roadmap](docs/ROADMAP.md).
 
-![Kroma window](prototype/docs/ui-landscape.png)
+<p align="center">
+  <img src="docs/screenshots/app-desktop.png" alt="Kroma on desktop: the photo in its own zone, a glass panel with dials, and the photo's light around it" width="860">
+</p>
+
+## Design
+
+Kroma follows its own design system, **Alone** ([docs/DESIGN.md](docs/DESIGN.md)):
+
+- the photo sits in its own zone and no panel ever covers it;
+- the space around it takes the photo's light; key **N** switches to neutral grey for colour-critical work;
+- every numeric adjustment is a dial (*ghiera*) with an engraved scale;
+- one active colour, the darkroom safelight red, marks what you are using.
+
+Type is Manrope (UI), JetBrains Mono (numbers) and Krona One (the KROMA wordmark). Logo files
+and colours are in [`docs/brand`](docs/brand).
 
 ## Principles
 
@@ -63,8 +87,8 @@ each run as artifacts.
 | `crates/kroma-raw` | Decoding into linear images (RAW decoders to come) |
 | `crates/kroma-gpu` | wgpu develop pipeline |
 | `app` | Slint UI, desktop and Android entry points, translations |
-| `prototype` | The spike that validated the stack (kept for reference) |
-| `docs/FEATURES.md` | Feature plan and roadmap (Italian, translation pending) |
+| `prototype`, `prototype-hdr*` | Spikes that validated the stack (kept for reference) |
+| `docs/FEATURES.md` | Feature plan (Italian, translation pending) |\n| `docs/ROADMAP.md` | From foundations to 1.0 |\n| `docs/DESIGN.md` | The Alone design system, as built |\n| `docs/brand` | Logo, wordmark, banner (SVG) and social preview |
 
 ## Licence
 
