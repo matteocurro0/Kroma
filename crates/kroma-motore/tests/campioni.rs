@@ -118,3 +118,41 @@ fn every_sample_has_thumbnails() {
         assert!(s.width.max(s.height) <= 320 && s.width > 100);
     }
 }
+
+/// Auto straighten levels a sharp horizon tilted by 4°.
+#[test]
+fn auto_straighten_levels_a_tilted_horizon() {
+    let (w, h) = (1200usize, 800usize);
+    let t = 4f64.to_radians().tan();
+    let mut data = Vec::with_capacity(w * h);
+    for y in 0..h {
+        for x in 0..w {
+            // Sky above a line that drops to the right by 4°, with a few long straight fences.
+            let bordo = h as f64 / 2.0 + (x as f64 - w as f64 / 2.0) * t;
+            let fence = ((y as f64 - (x as f64 - w as f64 / 2.0) * t) as i64).rem_euclid(80) < 2;
+            let v = if (y as f64) < bordo {
+                0.8
+            } else if fence {
+                0.6
+            } else {
+                0.08
+            };
+            data.push([v as f32; 3]);
+        }
+    }
+    let foto = kroma_motore::Foto {
+        percorso: "orizzonte.png".into(),
+        nome: "orizzonte.png".into(),
+        sorgente: std::sync::Arc::new(kroma_motore::Rgb32f {
+            width: w,
+            height: h,
+            data,
+        }),
+        info: kroma_motore::SourceInfo::default(),
+        meta: Default::default(),
+    };
+    let mut s = foto.impostazioni_iniziali();
+    let a = kroma_motore::ritaglio::raddrizza_auto(&mut s, &foto).expect("a horizon");
+    eprintln!("auto straighten: {a}°");
+    assert!((a.abs() - 4.0).abs() < 0.5, "{a}");
+}

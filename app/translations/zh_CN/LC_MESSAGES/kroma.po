@@ -443,3 +443,36 @@ msgstr "为了显示你的照片并把每次编辑保存在照片旁边，Kroma 
 msgid "Use this folder ({n} photo)"
 msgid_plural "Use this folder ({n} photos)"
 msgstr[0] "使用此文件夹（{n} 张照片）"
+
+msgid "Auto"
+msgstr "自动"
+
+msgid "Crop"
+msgstr "裁剪"
+
+msgid "Done"
+msgstr "完成"
+
+msgid "Flip horizontally"
+msgstr "水平翻转"
+
+msgid "Free"
+msgstr "自由"
+
+msgid "Original"
+msgstr "原始"
+
+msgid "Reset crop"
+msgstr "重置裁剪"
+
+msgid "Rotate left"
+msgstr "向左旋转"
+
+msgid "Rotate right"
+msgstr "向右旋转"
+
+msgid "Straighten"
+msgstr "拉直"
+
+msgid "Swap landscape and portrait"
+msgstr "切换横向和纵向"

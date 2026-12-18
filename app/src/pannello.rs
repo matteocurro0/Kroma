@@ -170,6 +170,11 @@ fn controllo(foto: &Foto, s: &DevelopSettings, id: &str, separatore: &str) -> Op
     })
 }
 
+/// The decimal separator of the UI's language.
+pub fn separatore_di(app: &MainWindow) -> String {
+    separatore(app)
+}
+
 fn separatore(app: &MainWindow) -> String {
     use slint::ComponentHandle;
     app.global::<crate::ui::Tema>().get_separatore().to_string()

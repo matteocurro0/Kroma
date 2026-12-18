@@ -121,6 +121,7 @@ pub fn passo(app: &MainWindow, indietro: bool) {
     crate::aptica::vibra(crate::ui::TipoAptico::Scatto);
     crate::pannello::aggiorna(app);
     crate::curva::disegna(app);
+    crate::ritaglio::aggiorna(app);
     aggiorna_pulsanti(app);
     if !sola_lettura {
         scrivi(app, percorso, file);

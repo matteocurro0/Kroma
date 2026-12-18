@@ -463,3 +463,36 @@ msgid "Use this folder ({n} photo)"
 msgid_plural "Use this folder ({n} photos)"
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "Auto"
+msgstr ""
+
+msgid "Crop"
+msgstr ""
+
+msgid "Done"
+msgstr ""
+
+msgid "Flip horizontally"
+msgstr ""
+
+msgid "Free"
+msgstr ""
+
+msgid "Original"
+msgstr ""
+
+msgid "Reset crop"
+msgstr ""
+
+msgid "Rotate left"
+msgstr ""
+
+msgid "Rotate right"
+msgstr ""
+
+msgid "Straighten"
+msgstr ""
+
+msgid "Swap landscape and portrait"
+msgstr ""

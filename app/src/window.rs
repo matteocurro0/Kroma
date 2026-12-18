@@ -76,6 +76,7 @@ fn mostra(
     crate::modifiche::registra(app, true);
     app.set_titolo_foto(crate::pannello::titolo(&foto));
     crate::zoom::azzera(app);
+    app.set_ritaglio_attivo(false);
     let iniziali = foto.impostazioni_iniziali();
     let modifiche = match file {
         Ok(f) => crate::modifiche::Modifiche::nuove(&foto.percorso, f, &iniziali),
@@ -93,6 +94,7 @@ fn mostra(
     crate::modifiche::aggiorna_pulsanti(app);
     crate::pannello::ricostruisci(app);
     crate::curva::disegna(app);
+    crate::ritaglio::aggiorna(app);
     app.window().request_redraw();
 }
 
@@ -334,6 +336,27 @@ pub fn run_with_config(config_dir: Option<std::path::PathBuf>) -> Result<(), sli
     ));
     curva!(on_curva_canale, |app, c| crate::curva::canale(&app, c));
     crate::libreria::avvia(&app, config_dir.clone());
+    curva!(on_ritaglio_commuta, |app, a| crate::ritaglio::commuta(
+        &app, a
+    ));
+    curva!(on_ritaglio_premi, |app, k, x, y| crate::ritaglio::premi(
+        &app, k, x, y
+    ));
+    curva!(on_ritaglio_muovi, |app, x, y| crate::ritaglio::muovi(
+        &app, x, y
+    ));
+    curva!(on_ritaglio_rilascia, |_app| crate::ritaglio::rilascia());
+    curva!(on_ritaglio_aspetto, |app, i| crate::ritaglio::aspetto(
+        &app, i
+    ));
+    curva!(on_ritaglio_scambia, |app| crate::ritaglio::scambia(&app));
+    curva!(on_ritaglio_angolo, |app, a| crate::ritaglio::angolo(
+        &app, a
+    ));
+    curva!(on_ritaglio_auto, |app| crate::ritaglio::auto(&app));
+    curva!(on_ritaglio_ruota, |app, c| crate::ritaglio::ruota(&app, c));
+    curva!(on_ritaglio_rifletti, |app| crate::ritaglio::rifletti(&app));
+    curva!(on_ritaglio_azzera, |app| crate::ritaglio::azzera(&app));
     curva!(on_zoom_commuta, |app, x, y| crate::zoom::commuta(
         &app, x, y
     ));
@@ -508,7 +531,12 @@ pub fn run_with_config(config_dir: Option<std::path::PathBuf>) -> Result<(), sli
                     // Ask for a preview whenever the dials or the photo's zone changed.
                     let richiesta = STATO.with_borrow(|s| {
                         s.foto.as_ref().map(|_| {
-                            let mut impostazioni = s.impostazioni.clone();
+                            // While cropping, the whole straightened frame is shown under the box.
+                            let mut impostazioni = if app.get_ritaglio_attivo() {
+                                kroma_motore::ritaglio::per_strumento(&s.impostazioni)
+                            } else {
+                                s.impostazioni.clone()
+                            };
                             if app.get_stress() {
                                 // Change every frame so each frame really re-develops.
                                 let t = avvio.elapsed().as_secs_f64();

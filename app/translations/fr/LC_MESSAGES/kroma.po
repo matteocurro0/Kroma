@@ -445,3 +445,36 @@ msgid "Use this folder ({n} photo)"
 msgid_plural "Use this folder ({n} photos)"
 msgstr[0] "Utiliser ce dossier ({n} photo)"
 msgstr[1] "Utiliser ce dossier ({n} photos)"
+
+msgid "Auto"
+msgstr "Auto"
+
+msgid "Crop"
+msgstr "Recadrer"
+
+msgid "Done"
+msgstr "OK"
+
+msgid "Flip horizontally"
+msgstr "Retourner horizontalement"
+
+msgid "Free"
+msgstr "Libre"
+
+msgid "Original"
+msgstr "Original"
+
+msgid "Reset crop"
+msgstr "Réinitialiser le recadrage"
+
+msgid "Rotate left"
+msgstr "Faire pivoter à gauche"
+
+msgid "Rotate right"
+msgstr "Faire pivoter à droite"
+
+msgid "Straighten"
+msgstr "Redresser"
+
+msgid "Swap landscape and portrait"
+msgstr "Inverser paysage et portrait"

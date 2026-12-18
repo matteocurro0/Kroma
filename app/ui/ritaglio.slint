@@ -1,0 +1,204 @@
+// The crop tool: the box drawn over the straightened photo (dimmed outside, rule-of-thirds
+// grid, eight handles) and its controls (aspect, straighten, quarter turns, flip).
+
+import { Tema, Aptica, TipoAptico } from "tema.slint";
+import { Ghiera } from "componenti/ghiera.slint";
+import { IconaPulsante } from "componenti/vetro.slint";
+import { Chip } from "pannello.slint";
+
+// The box over the photo; coordinates are fractions of the photo.
+export component RiquadroRitaglio {
+    in property <float> rx;
+    in property <float> ry;
+    in property <float> rw;
+    in property <float> rh;
+    // Handle 0 is the inside, 1–8 the corners and edges clockwise from top-left.
+    callback premi(int, float, float);
+    callback muovi(float, float);
+    callback rilascia();
+
+    property <length> x0: root.rx * root.width;
+    property <length> y0: root.ry * root.height;
+    property <length> bw: root.rw * root.width;
+    property <length> bh: root.rh * root.height;
+    property <length> presa: Tema.android ? 36px : 22px;
+
+    // Dimmed outside.
+    Rectangle { x: 0; y: 0; width: root.width; height: root.y0; background: #000000a0; }
+    Rectangle { x: 0; y: root.y0 + root.bh; width: root.width; height: root.height - root.y0 - root.bh; background: #000000a0; }
+    Rectangle { x: 0; y: root.y0; width: root.x0; height: root.bh; background: #000000a0; }
+    Rectangle { x: root.x0 + root.bw; y: root.y0; width: root.width - root.x0 - root.bw; height: root.bh; background: #000000a0; }
+
+    // The box and its thirds.
+    Rectangle {
+        x: root.x0;
+        y: root.y0;
+        width: root.bw;
+        height: root.bh;
+        border-width: 1.5px;
+        border-color: #ffffffe0;
+        for k in [1, 2]: Rectangle { x: parent.width * k / 3; y: 0; width: 1px; height: parent.height; background: #ffffff50; }
+        for k in [1, 2]: Rectangle { x: 0; y: parent.height * k / 3; width: parent.width; height: 1px; background: #ffffff50; }
+    }
+
+    // The inside moves the box.
+    TouchArea {
+        x: root.x0;
+        y: root.y0;
+        width: root.bw;
+        height: root.bh;
+        mouse-cursor: move;
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down) {
+                root.premi(0, (self.x + self.mouse-x) / root.width, (self.y + self.mouse-y) / root.height);
+            } else if (e.kind == PointerEventKind.up) {
+                root.rilascia();
+            }
+        }
+        moved => {
+            if (self.pressed) {
+                root.muovi((self.x + self.mouse-x) / root.width, (self.y + self.mouse-y) / root.height);
+            }
+        }
+    }
+
+    // Corners and edges: (fx, fy) where on the box, 0, 0.5 or 1.
+    for h[i] in [
+        { k: 1, fx: 0.0, fy: 0.0 }, { k: 2, fx: 0.5, fy: 0.0 }, { k: 3, fx: 1.0, fy: 0.0 }, { k: 4, fx: 1.0, fy: 0.5 },
+        { k: 5, fx: 1.0, fy: 1.0 }, { k: 6, fx: 0.5, fy: 1.0 }, { k: 7, fx: 0.0, fy: 1.0 }, { k: 8, fx: 0.0, fy: 0.5 },
+    ]: TouchArea {
+        x: root.x0 + root.bw * h.fx - root.presa / 2;
+        y: root.y0 + root.bh * h.fy - root.presa / 2;
+        width: root.presa;
+        height: root.presa;
+        mouse-cursor: h.k == 2 || h.k == 6 ? ns-resize : h.k == 4 || h.k == 8 ? ew-resize : h.k == 1 || h.k == 5 ? nwse-resize : nesw-resize;
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down) {
+                Aptica.vibra(TipoAptico.tocco);
+                root.premi(h.k, (self.x + self.mouse-x) / root.width, (self.y + self.mouse-y) / root.height);
+            } else if (e.kind == PointerEventKind.up) {
+                root.rilascia();
+            }
+        }
+        moved => {
+            if (self.pressed) {
+                root.muovi((self.x + self.mouse-x) / root.width, (self.y + self.mouse-y) / root.height);
+            }
+        }
+        Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: h.fx == 0.5 ? 18px : 10px;
+            height: h.fy == 0.5 ? 18px : 10px;
+            border-radius: 2px;
+            background: #ffffff;
+        }
+    }
+}
+
+// The crop controls, in the desktop panel or the phone's sheet.
+export component StrumentiRitaglio {
+    in property <int> aspetto-scelto;
+    in property <float> angolo;
+    in property <string> angolo-testo;
+    callback aspetto(int);
+    callback scambia();
+    callback angolo-cambiato(float);
+    callback auto();
+    callback ruota(bool);
+    callback rifletti();
+    callback azzera();
+    callback fatto();
+
+    VerticalLayout {
+        padding: Tema.spazio-4;
+        spacing: 10px;
+        alignment: start;
+
+        HorizontalLayout {
+            height: 44px;
+            Text {
+                text: @tr("Crop");
+                font-family: Tema.font-ui;
+                font-size: 17px;
+                font-weight: 700;
+                color: Tema.testo;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            Chip {
+                testo: @tr("Done");
+                scelta: true;
+                cliccato => { Aptica.vibra(TipoAptico.conferma); root.fatto(); }
+            }
+        }
+
+        // Aspect ratios, in two rows so they fit a phone.
+        HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+            Chip { testo: @tr("Original"); scelta: root.aspetto-scelto == 0; cliccato => { root.aspetto(0); } }
+            Chip { testo: @tr("Free"); scelta: root.aspetto-scelto == 1; cliccato => { root.aspetto(1); } }
+            Chip { testo: "1:1"; scelta: root.aspetto-scelto == 2; cliccato => { root.aspetto(2); } }
+        }
+        HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+            Chip { testo: "4:5"; scelta: root.aspetto-scelto == 3; cliccato => { root.aspetto(3); } }
+            Chip { testo: "3:2"; scelta: root.aspetto-scelto == 4; cliccato => { root.aspetto(4); } }
+            Chip { testo: "16:9"; scelta: root.aspetto-scelto == 5; cliccato => { root.aspetto(5); } }
+            IconaPulsante {
+                descrizione: @tr("Swap landscape and portrait");
+                scorciatoia: Tema.android ? "" : "X";
+                icona: "M 7 4 L 7 20 M 3 16 L 7 20 L 11 16 M 17 20 L 17 4 M 13 8 L 17 4 L 21 8";
+                cliccato => { root.scambia(); }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 12px;
+            alignment: start;
+            Ghiera {
+                nome: @tr("Straighten");
+                controllata: true;
+                value: root.angolo;
+                minimo: -45;
+                massimo: 45;
+                passo: 0.1;
+                tacca: 1;
+                scala: 1;
+                decimali: 1;
+                testo: root.angolo-testo;
+                cambia(v) => { root.angolo-cambiato(v); }
+            }
+            VerticalLayout {
+                spacing: 6px;
+                alignment: center;
+                Chip { testo: @tr("Auto"); scelta: false; cliccato => { Aptica.vibra(TipoAptico.tocco); root.auto(); } }
+                HorizontalLayout {
+                    spacing: 2px;
+                    IconaPulsante {
+                        descrizione: @tr("Rotate left");
+                        icona: "M 4 9 L 4 4 L 9 4 M 4 4 A 9 9 0 1 1 3 13";
+                        cliccato => { root.ruota(false); }
+                    }
+                    IconaPulsante {
+                        descrizione: @tr("Rotate right");
+                        icona: "M 20 9 L 20 4 L 15 4 M 20 4 A 9 9 0 1 0 21 13";
+                        cliccato => { root.ruota(true); }
+                    }
+                    IconaPulsante {
+                        descrizione: @tr("Flip horizontally");
+                        icona: "M 12 3 L 12 21 M 9 7 L 3 17 L 9 17 Z M 15 7 L 21 17 L 15 17 Z";
+                        cliccato => { root.rifletti(); }
+                    }
+                    IconaPulsante {
+                        descrizione: @tr("Reset crop");
+                        icona: "M 4 12 A 8 8 0 1 0 6.3 6.3 M 4 4 L 4 9 L 9 9";
+                        cliccato => { root.azzera(); }
+                    }
+                }
+            }
+        }
+    }
+}
