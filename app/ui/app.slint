@@ -13,6 +13,7 @@ import { Strumenti, StrumentiTelefono, Icone, SezioneDati, Controllo, Opzione } 
 import { Libreria, Miniatura, StatoLibreria } from "libreria.slint";
 import { SceltaCartella } from "scelta.slint";
 import { RiquadroRitaglio, StrumentiRitaglio } from "ritaglio.slint";
+import { DialogoEsporta, AvvisoEsporta } from "esporta.slint";
 
 export { Tema, Aptica, TipoAptico, SezioneDati, Controllo, Opzione, Miniatura, StatoLibreria }
 
@@ -63,6 +64,31 @@ export component MainWindow inherits Window {
     in-out property <bool> mostra-tagli;
     in property <image> tagli;
     callback tagli-cambiati();
+    // Exporting (Ctrl+E): the dialog and the queue's banner.
+    in-out property <bool> esportazione-aperta;
+    in property <[string]> esp-preset;
+    in-out property <int> esp-formato;
+    in-out property <float> esp-qualita: 90;
+    in-out property <int> esp-spazio;
+    in-out property <int> esp-lato;
+    in-out property <bool> esp-metadati: true;
+    in property <string> esp-cartella;
+    in property <int> esp-quante;
+    in-out property <bool> esp-solo-scelte;
+    in property <bool> esp-in-corso;
+    in property <int> esp-fatte;
+    in property <int> esp-totale;
+    in property <int> esp-riuscite;
+    in property <int> esp-fallite;
+    in-out property <string> esp-esito;
+    callback esporta-apri();
+    callback esp-preset-scelto(int);
+    callback esp-salva-preset(string);
+    callback esp-scegli-cartella();
+    callback esp-solo-scelte-cambiato(bool);
+    callback esp-avvia();
+    callback esp-ferma();
+    callback esp-mostra-cartella();
     // The crop tool (key R): the box over the photo and its controls.
     in-out property <bool> ritaglio-attivo;
     in property <float> rx;
@@ -254,6 +280,10 @@ export component MainWindow inherits Window {
             }
             if (event.text == Key.LeftArrow && !root.in-libreria) {
                 root.foto-vicina(-1);
+                return accept;
+            }
+            if ((event.text == "e" || event.text == "E") && (event.modifiers.control || event.modifiers.meta)) {
+                root.esporta-apri();
                 return accept;
             }
             if ((event.text == "r" || event.text == "R") && !event.modifiers.control && !root.in-libreria) {
@@ -583,6 +613,13 @@ export component MainWindow inherits Window {
                 cliccato => { root.ripristina(); }
             }
 
+            IconaPulsante {
+                descrizione: @tr("Export");
+                scorciatoia: Tema.android ? "" : "Ctrl+E";
+                icona: "M 12 3 L 12 15 M 7 8 L 12 3 L 17 8 M 4 15 L 4 21 L 20 21 L 20 15";
+                cliccato => { root.esporta-apri(); }
+            }
+
             if root.puo-aprire: IconaPulsante {
                 descrizione: @tr("Open photo");
                 scorciatoia: "Ctrl+O";
@@ -662,6 +699,43 @@ export component MainWindow inherits Window {
                 visible: root.errore-dettaglio != "";
             }
         }
+    }
+
+    if root.esp-in-corso || root.esp-esito != "": AvvisoEsporta {
+        x: root.box-x + (root.box-w - self.width) / 2;
+        y: root.box-y + root.box-h - self.height - (root.wide ? 0px : root.foglio-h + root.margine);
+        width: min(root.box-w, 460px);
+        height: 52px;
+        in-corso: root.esp-in-corso;
+        fatte: root.esp-fatte;
+        totale: root.esp-totale;
+        riuscite: root.esp-riuscite;
+        fallite: root.esp-fallite;
+        cartella: root.esp-esito;
+        ferma => { root.esp-ferma(); }
+        mostra-cartella => { root.esp-mostra-cartella(); }
+        chiudi => { root.esp-esito = ""; }
+    }
+
+    if root.esportazione-aperta: DialogoEsporta {
+        width: root.width;
+        height: root.height;
+        quante: root.esp-quante;
+        preset: root.esp-preset;
+        formato <=> root.esp-formato;
+        qualita <=> root.esp-qualita;
+        spazio <=> root.esp-spazio;
+        lato <=> root.esp-lato;
+        metadati <=> root.esp-metadati;
+        cartella: root.esp-cartella;
+        da-libreria: root.in-libreria;
+        solo-scelte <=> root.esp-solo-scelte;
+        preset-scelto(i) => { root.esp-preset-scelto(i); }
+        salva-preset(n) => { root.esp-salva-preset(n); }
+        scegli-cartella => { root.esp-scegli-cartella(); }
+        solo-scelte-cambiato(v) => { root.esp-solo-scelte-cambiato(v); }
+        esporta => { root.esp-avvia(); }
+        chiudi => { root.esportazione-aperta = false; }
     }
 
     if root.scelta-aperta: SceltaCartella {

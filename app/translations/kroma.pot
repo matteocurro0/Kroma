@@ -496,3 +496,73 @@ msgstr ""
 
 msgid "Swap landscape and portrait"
 msgstr ""
+
+msgid "Camera metadata (EXIF)"
+msgstr ""
+
+msgid "Change"
+msgstr ""
+
+msgid "Close"
+msgstr ""
+
+msgid "Colour space"
+msgstr ""
+
+msgid "Export"
+msgstr ""
+
+msgid "Exporting {} of {}…"
+msgstr ""
+
+msgid "Folder"
+msgstr ""
+
+msgid "Format"
+msgstr ""
+
+msgid "Full size"
+msgstr ""
+
+msgid "Only picked photos"
+msgstr ""
+
+msgid "Preset name"
+msgstr ""
+
+msgid "Presets"
+msgstr ""
+
+msgid "Quality"
+msgstr ""
+
+msgid "Save"
+msgstr ""
+
+msgid "Save these settings as a preset"
+msgstr ""
+
+msgid "Show folder"
+msgstr ""
+
+msgid "Size (long edge)"
+msgstr ""
+
+msgid "Stop"
+msgstr ""
+
+msgid "TIFF 16-bit"
+msgstr ""
+
+msgid "{} exported, {} failed"
+msgstr ""
+
+msgid "Export {n} photo"
+msgid_plural "Export {n} photos"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "{n} photo exported"
+msgid_plural "{n} photos exported"
+msgstr[0] ""
+msgstr[1] ""

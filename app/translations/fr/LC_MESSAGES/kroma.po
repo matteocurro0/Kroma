@@ -478,3 +478,73 @@ msgstr "Redresser"
 
 msgid "Swap landscape and portrait"
 msgstr "Inverser paysage et portrait"
+
+msgid "Camera metadata (EXIF)"
+msgstr "Métadonnées de l'appareil (EXIF)"
+
+msgid "Change"
+msgstr "Modifier"
+
+msgid "Close"
+msgstr "Fermer"
+
+msgid "Colour space"
+msgstr "Espace colorimétrique"
+
+msgid "Export"
+msgstr "Exporter"
+
+msgid "Exporting {} of {}…"
+msgstr "Export {} sur {}…"
+
+msgid "Folder"
+msgstr "Dossier"
+
+msgid "Format"
+msgstr "Format"
+
+msgid "Full size"
+msgstr "Taille réelle"
+
+msgid "Only picked photos"
+msgstr "Seulement les photos retenues"
+
+msgid "Preset name"
+msgstr "Nom du préréglage"
+
+msgid "Presets"
+msgstr "Préréglages"
+
+msgid "Quality"
+msgstr "Qualité"
+
+msgid "Save"
+msgstr "Enregistrer"
+
+msgid "Save these settings as a preset"
+msgstr "Enregistrer ces réglages comme préréglage"
+
+msgid "Show folder"
+msgstr "Afficher le dossier"
+
+msgid "Size (long edge)"
+msgstr "Taille (grand côté)"
+
+msgid "Stop"
+msgstr "Arrêter"
+
+msgid "TIFF 16-bit"
+msgstr "TIFF 16 bits"
+
+msgid "{} exported, {} failed"
+msgstr "{} exportées, {} en échec"
+
+msgid "Export {n} photo"
+msgid_plural "Export {n} photos"
+msgstr[0] "Exporter {n} photo"
+msgstr[1] "Exporter {n} photos"
+
+msgid "{n} photo exported"
+msgid_plural "{n} photos exported"
+msgstr[0] "{n} photo exportée"
+msgstr[1] "{n} photos exportées"

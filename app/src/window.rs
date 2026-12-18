@@ -336,6 +336,29 @@ pub fn run_with_config(config_dir: Option<std::path::PathBuf>) -> Result<(), sli
     ));
     curva!(on_curva_canale, |app, c| crate::curva::canale(&app, c));
     crate::libreria::avvia(&app, config_dir.clone());
+    crate::esportazione::avvia(&app, config_dir.clone());
+    curva!(on_esporta_apri, |app| if app.get_in_libreria() {
+        crate::esportazione::apri_cartella(&app, app.get_esp_solo_scelte())
+    } else {
+        crate::esportazione::apri_aperta(&app)
+    });
+    curva!(on_esp_preset_scelto, |app, i| crate::esportazione::preset(
+        &app, i
+    ));
+    curva!(on_esp_salva_preset, |app, n| {
+        crate::esportazione::salva_preset(&app, &n)
+    });
+    curva!(on_esp_scegli_cartella, |app| {
+        crate::esportazione::scegli_cartella(&app)
+    });
+    curva!(on_esp_solo_scelte_cambiato, |app, v| {
+        crate::esportazione::cambia_foto(&app, crate::libreria::percorsi(v))
+    });
+    curva!(on_esp_avvia, |app| crate::esportazione::avvia_coda(&app));
+    curva!(on_esp_ferma, |_app| crate::esportazione::ferma());
+    curva!(on_esp_mostra_cartella, |app| {
+        crate::esportazione::mostra_cartella(&app)
+    });
     curva!(on_ritaglio_commuta, |app, a| crate::ritaglio::commuta(
         &app, a
     ));

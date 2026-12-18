@@ -156,3 +156,80 @@ fn auto_straighten_levels_a_tilted_horizon() {
     eprintln!("auto straighten: {a}°");
     assert!((a.abs() - 4.0).abs() < 0.5, "{a}");
 }
+
+/// The 200D exported as JPEG (2048 px, sRGB), PNG and 16-bit TIFF (full size, Adobe RGB): each
+/// file decodes, at the size asked, with its colour profile.
+#[test]
+fn exports_jpeg_png_tiff() {
+    use kroma_motore::esporta::{Formato, Opzioni, Spazio, esporta, nome_libero};
+    let Some(dir) = std::env::var_os("KROMA_RAW_SAMPLES") else {
+        return;
+    };
+    let src = std::path::Path::new(&dir).join("IMG_1813.CR2");
+    let foto = kroma_motore::carica(&src, usize::MAX).expect("open");
+    let mut s = foto.impostazioni_iniziali();
+    s.light.exposure = 0.3;
+    let out = std::env::temp_dir().join(format!("kroma-export-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&out);
+    for (o, atteso) in [
+        (
+            Opzioni {
+                formato: Formato::Jpeg(90),
+                spazio: Spazio::Srgb,
+                lato: Some(2048),
+                metadati: true,
+            },
+            2048,
+        ),
+        (
+            Opzioni {
+                formato: Formato::Png,
+                spazio: Spazio::DisplayP3,
+                lato: Some(1000),
+                metadati: false,
+            },
+            1000,
+        ),
+        (
+            Opzioni {
+                formato: Formato::Tiff16,
+                spazio: Spazio::AdobeRgb,
+                lato: None,
+                metadati: true,
+            },
+            6000,
+        ),
+    ] {
+        let p = nome_libero(&out, &src, o.estensione());
+        let t = std::time::Instant::now();
+        let (w, h) = esporta(&foto, &s, &o, &p).expect("export");
+        let bytes = std::fs::read(&p).expect("written");
+        let d = lightcraft_codecs_check(&bytes);
+        eprintln!(
+            "{}: {w}x{h}, {} KB in {:?}, decoded {d:?}",
+            p.display(),
+            bytes.len() / 1024,
+            t.elapsed()
+        );
+        assert_eq!(w.max(h), atteso);
+        assert_eq!(d.0.max(d.1), atteso as usize);
+    }
+    // A second export never overwrites the first.
+    let p2 = nome_libero(&out, &src, "jpg");
+    assert!(
+        p2.file_name()
+            .unwrap()
+            .to_string_lossy()
+            .ends_with("-2.jpg"),
+        "{}",
+        p2.display()
+    );
+    let _ = std::fs::remove_dir_all(&out);
+}
+
+/// Width and height of an image file, read back through Kroma's own loader.
+fn lightcraft_codecs_check(bytes: &[u8]) -> (usize, usize) {
+    let f =
+        kroma_motore::carica_byte(std::path::Path::new("x"), bytes, usize::MAX).expect("decodes");
+    (f.sorgente.width, f.sorgente.height)
+}

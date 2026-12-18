@@ -487,6 +487,23 @@ pub fn apri(app: &MainWindow, i: usize) {
     std::thread::spawn(move || crate::window::carica(percorso, weak));
 }
 
+/// The photos of the folder shown, or only the picked ones.
+pub fn percorsi(solo_scelte: bool) -> Vec<PathBuf> {
+    con(|s| {
+        s.voci
+            .iter()
+            .filter(|v| {
+                !solo_scelte
+                    || v.file
+                        .as_ref()
+                        .is_some_and(|f| f.bandiera == Bandiera::Scelta)
+            })
+            .map(|v| v.percorso.clone())
+            .collect()
+    })
+    .unwrap_or_default()
+}
+
 /// Opens the next (`passo` 1) or previous (−1) photo of the folder.
 pub fn vicina(app: &MainWindow, passo: i32) {
     let i = con(|s| {

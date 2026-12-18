@@ -478,3 +478,73 @@ msgstr "Raddrizza"
 
 msgid "Swap landscape and portrait"
 msgstr "Scambia orizzontale e verticale"
+
+msgid "Camera metadata (EXIF)"
+msgstr "Metadati della fotocamera (EXIF)"
+
+msgid "Change"
+msgstr "Cambia"
+
+msgid "Close"
+msgstr "Chiudi"
+
+msgid "Colour space"
+msgstr "Spazio colore"
+
+msgid "Export"
+msgstr "Esporta"
+
+msgid "Exporting {} of {}…"
+msgstr "Esportazione {} di {}…"
+
+msgid "Folder"
+msgstr "Cartella"
+
+msgid "Format"
+msgstr "Formato"
+
+msgid "Full size"
+msgstr "Dimensione piena"
+
+msgid "Only picked photos"
+msgstr "Solo foto scelte"
+
+msgid "Preset name"
+msgstr "Nome del preset"
+
+msgid "Presets"
+msgstr "Preset"
+
+msgid "Quality"
+msgstr "Qualità"
+
+msgid "Save"
+msgstr "Salva"
+
+msgid "Save these settings as a preset"
+msgstr "Salva queste impostazioni come preset"
+
+msgid "Show folder"
+msgstr "Mostra cartella"
+
+msgid "Size (long edge)"
+msgstr "Dimensione (lato lungo)"
+
+msgid "Stop"
+msgstr "Ferma"
+
+msgid "TIFF 16-bit"
+msgstr "TIFF 16 bit"
+
+msgid "{} exported, {} failed"
+msgstr "{} esportate, {} non riuscite"
+
+msgid "Export {n} photo"
+msgid_plural "Export {n} photos"
+msgstr[0] "Esporta {n} foto"
+msgstr[1] "Esporta {n} foto"
+
+msgid "{n} photo exported"
+msgid_plural "{n} photos exported"
+msgstr[0] "{n} foto esportata"
+msgstr[1] "{n} foto esportate"

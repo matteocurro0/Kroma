@@ -478,3 +478,73 @@ msgstr "सीधा करें"
 
 msgid "Swap landscape and portrait"
 msgstr "लैंडस्केप और पोर्ट्रेट बदलें"
+
+msgid "Camera metadata (EXIF)"
+msgstr "कैमरा मेटाडेटा (EXIF)"
+
+msgid "Change"
+msgstr "बदलें"
+
+msgid "Close"
+msgstr "बंद करें"
+
+msgid "Colour space"
+msgstr "कलर स्पेस"
+
+msgid "Export"
+msgstr "एक्सपोर्ट करें"
+
+msgid "Exporting {} of {}…"
+msgstr "{} में से {} एक्सपोर्ट हो रही है…"
+
+msgid "Folder"
+msgstr "फ़ोल्डर"
+
+msgid "Format"
+msgstr "फ़ॉर्मैट"
+
+msgid "Full size"
+msgstr "पूरा आकार"
+
+msgid "Only picked photos"
+msgstr "केवल चुनी गई फ़ोटो"
+
+msgid "Preset name"
+msgstr "प्रीसेट का नाम"
+
+msgid "Presets"
+msgstr "प्रीसेट"
+
+msgid "Quality"
+msgstr "गुणवत्ता"
+
+msgid "Save"
+msgstr "सहेजें"
+
+msgid "Save these settings as a preset"
+msgstr "इन सेटिंग्स को प्रीसेट के रूप में सहेजें"
+
+msgid "Show folder"
+msgstr "फ़ोल्डर दिखाएँ"
+
+msgid "Size (long edge)"
+msgstr "आकार (लंबी भुजा)"
+
+msgid "Stop"
+msgstr "रोकें"
+
+msgid "TIFF 16-bit"
+msgstr "TIFF 16-बिट"
+
+msgid "{} exported, {} failed"
+msgstr "{} एक्सपोर्ट हुईं, {} विफल"
+
+msgid "Export {n} photo"
+msgid_plural "Export {n} photos"
+msgstr[0] "{n} फ़ोटो एक्सपोर्ट करें"
+msgstr[1] "{n} फ़ोटो एक्सपोर्ट करें"
+
+msgid "{n} photo exported"
+msgid_plural "{n} photos exported"
+msgstr[0] "{n} फ़ोटो एक्सपोर्ट हुई"
+msgstr[1] "{n} फ़ोटो एक्सपोर्ट हुईं"

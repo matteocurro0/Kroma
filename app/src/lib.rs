@@ -8,6 +8,7 @@ mod ui {
 
 mod aptica;
 mod curva;
+mod esportazione;
 mod i18n;
 mod libreria;
 mod modifiche;

@@ -476,3 +476,71 @@ msgstr "拉直"
 
 msgid "Swap landscape and portrait"
 msgstr "切换横向和纵向"
+
+msgid "Camera metadata (EXIF)"
+msgstr "相机元数据（EXIF）"
+
+msgid "Change"
+msgstr "更改"
+
+msgid "Close"
+msgstr "关闭"
+
+msgid "Colour space"
+msgstr "色彩空间"
+
+msgid "Export"
+msgstr "导出"
+
+msgid "Exporting {} of {}…"
+msgstr "正在导出第 {} 张，共 {} 张…"
+
+msgid "Folder"
+msgstr "文件夹"
+
+msgid "Format"
+msgstr "格式"
+
+msgid "Full size"
+msgstr "原始尺寸"
+
+msgid "Only picked photos"
+msgstr "仅已选照片"
+
+msgid "Preset name"
+msgstr "预设名称"
+
+msgid "Presets"
+msgstr "预设"
+
+msgid "Quality"
+msgstr "质量"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Save these settings as a preset"
+msgstr "将这些设置保存为预设"
+
+msgid "Show folder"
+msgstr "显示文件夹"
+
+msgid "Size (long edge)"
+msgstr "尺寸（长边）"
+
+msgid "Stop"
+msgstr "停止"
+
+msgid "TIFF 16-bit"
+msgstr "TIFF 16 位"
+
+msgid "{} exported, {} failed"
+msgstr "已导出 {} 张，{} 张失败"
+
+msgid "Export {n} photo"
+msgid_plural "Export {n} photos"
+msgstr[0] "导出 {n} 张照片"
+
+msgid "{n} photo exported"
+msgid_plural "{n} photos exported"
+msgstr[0] "已导出 {n} 张照片"

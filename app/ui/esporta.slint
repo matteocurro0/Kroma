@@ -1,0 +1,238 @@
+// Exporting: the dialog (presets, format, quality, colour space, size, metadata, folder) and
+// the banner that follows the queue.
+
+import { Tema, Aptica, TipoAptico } from "tema.slint";
+import { Ghiera } from "componenti/ghiera.slint";
+import { Vetro, IconaPulsante } from "componenti/vetro.slint";
+import { Chip, RigaOpzione } from "pannello.slint";
+import { LineEdit } from "std-widgets.slint";
+
+component Etichetta inherits Text {
+    font-family: Tema.font-ui;
+    font-size: 12px;
+    font-weight: 600;
+    color: Tema.testo-secondario;
+}
+
+export component DialogoEsporta {
+    in property <int> quante;
+    in property <[string]> preset;
+    in-out property <int> formato;
+    in-out property <float> qualita;
+    in-out property <int> spazio;
+    in-out property <int> lato;
+    in-out property <bool> metadati;
+    in property <string> cartella;
+    // Opened from the library: the choice of exporting only the picked photos.
+    in property <bool> da-libreria;
+    in-out property <bool> solo-scelte;
+    callback preset-scelto(int);
+    callback salva-preset(string);
+    callback scegli-cartella();
+    callback solo-scelte-cambiato(bool);
+    callback esporta();
+    callback chiudi();
+
+    Rectangle {
+        background: #000000a0;
+        TouchArea { clicked => { root.chiudi(); } }
+    }
+
+    Vetro {
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        width: min(root.width - 24px, 520px);
+        height: min(root.height - 48px, 700px);
+        border-radius: Tema.raggio-l;
+        // Swallows clicks so they don't close the dialog.
+        TouchArea { }
+
+        VerticalLayout {
+            padding: 16px;
+            spacing: 10px;
+
+            Text {
+                text: @tr("Export {n} photo" | "Export {n} photos" % root.quante);
+                font-family: Tema.font-ui;
+                font-size: 17px;
+                font-weight: 700;
+                color: Tema.testo;
+            }
+
+            Flickable {
+                vertical-stretch: 1;
+                content-height: corpo.preferred-height;
+                corpo := VerticalLayout {
+                    spacing: 10px;
+                    alignment: start;
+
+                    Etichetta { text: @tr("Presets"); }
+                    Flickable {
+                        height: 40px;
+                        content-width: chips.preferred-width + 8px;
+                        chips := HorizontalLayout {
+                            spacing: 6px;
+                            alignment: start;
+                            for p[i] in root.preset: Chip {
+                                testo: p;
+                                scelta: false;
+                                cliccato => { Aptica.vibra(TipoAptico.tocco); root.preset-scelto(i); }
+                            }
+                        }
+                    }
+
+                    Etichetta { text: @tr("Format"); }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        alignment: start;
+                        Chip { testo: "JPEG"; scelta: root.formato == 0; cliccato => { root.formato = 0; } }
+                        Chip { testo: "PNG"; scelta: root.formato == 1; cliccato => { root.formato = 1; } }
+                        Chip { testo: @tr("TIFF 16-bit"); scelta: root.formato == 2; cliccato => { root.formato = 2; } }
+                    }
+                    if root.formato == 0: HorizontalLayout {
+                        alignment: start;
+                        Ghiera {
+                            nome: @tr("Quality");
+                            value <=> root.qualita;
+                            minimo: 1;
+                            massimo: 100;
+                            passo: 1;
+                            partenza: 90;
+                            tacca: 5;
+                            scala: 1;
+                        }
+                    }
+
+                    Etichetta { text: @tr("Colour space"); }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        alignment: start;
+                        Chip { testo: "sRGB"; scelta: root.spazio == 0; cliccato => { root.spazio = 0; } }
+                        Chip { testo: "Display P3"; scelta: root.spazio == 1; cliccato => { root.spazio = 1; } }
+                        Chip { testo: "Adobe RGB"; scelta: root.spazio == 2; cliccato => { root.spazio = 2; } }
+                    }
+
+                    Etichetta { text: @tr("Size (long edge)"); }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        alignment: start;
+                        Chip { testo: @tr("Full size"); scelta: root.lato == 0; cliccato => { root.lato = 0; } }
+                        Chip { testo: "4096 px"; scelta: root.lato == 1; cliccato => { root.lato = 1; } }
+                        Chip { testo: "2048 px"; scelta: root.lato == 2; cliccato => { root.lato = 2; } }
+                        Chip { testo: "1080 px"; scelta: root.lato == 3; cliccato => { root.lato = 3; } }
+                    }
+
+                    RigaOpzione {
+                        testo: @tr("Camera metadata (EXIF)");
+                        attiva: root.metadati;
+                        cambia(v) => { root.metadati = v; }
+                    }
+                    if root.da-libreria: RigaOpzione {
+                        testo: @tr("Only picked photos");
+                        attiva: root.solo-scelte;
+                        cambia(v) => { root.solo-scelte = v; root.solo-scelte-cambiato(v); }
+                    }
+
+                    Etichetta { text: @tr("Folder"); }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        Text {
+                            text: root.cartella;
+                            font-family: Tema.font-mono;
+                            font-size: 11px;
+                            color: Tema.testo-secondario;
+                            overflow: elide;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                        }
+                        if !Tema.android: Chip {
+                            testo: @tr("Change");
+                            scelta: false;
+                            cliccato => { root.scegli-cartella(); }
+                        }
+                    }
+
+                    Etichetta { text: @tr("Save these settings as a preset"); }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        nome := LineEdit {
+                            placeholder-text: @tr("Preset name");
+                            horizontal-stretch: 1;
+                        }
+                        Chip {
+                            testo: @tr("Save");
+                            scelta: false;
+                            cliccato => {
+                                Aptica.vibra(TipoAptico.conferma);
+                                root.salva-preset(nome.text);
+                                nome.text = "";
+                            }
+                        }
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: end;
+                height: 44px;
+                Chip { testo: @tr("Cancel"); scelta: false; cliccato => { root.chiudi(); } }
+                Chip {
+                    testo: @tr("Export");
+                    scelta: true;
+                    cliccato => { Aptica.vibra(TipoAptico.conferma); root.esporta(); }
+                }
+            }
+        }
+    }
+}
+
+// The queue's progress, then its outcome, at the bottom of the window.
+export component AvvisoEsporta {
+    in property <bool> in-corso;
+    in property <int> fatte;
+    in property <int> totale;
+    in property <int> riuscite;
+    in property <int> fallite;
+    in property <string> cartella;
+    callback ferma();
+    callback mostra-cartella();
+    callback chiudi();
+
+    Vetro {
+        border-radius: Tema.raggio-l;
+        HorizontalLayout {
+            padding: 10px;
+            padding-left: 16px;
+            spacing: 8px;
+            Text {
+                text: root.in-corso ? @tr("Exporting {} of {}…", min(root.fatte + 1, root.totale), root.totale)
+                    : root.fallite > 0 ? @tr("{} exported, {} failed", root.riuscite, root.fallite)
+                    : @tr("{n} photo exported" | "{n} photos exported" % root.riuscite);
+                font-family: Tema.font-ui;
+                font-size: 13px;
+                color: Tema.testo;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                overflow: elide;
+            }
+            if root.in-corso: Chip { testo: @tr("Stop"); scelta: false; cliccato => { root.ferma(); } }
+            if !root.in-corso && !Tema.android: Chip { testo: @tr("Show folder"); scelta: false; cliccato => { root.mostra-cartella(); } }
+            if !root.in-corso: IconaPulsante {
+                descrizione: @tr("Close");
+                icona: "M 6 6 L 18 18 M 18 6 L 6 18";
+                cliccato => { root.chiudi(); }
+            }
+        }
+        // Progress along the bottom edge.
+        Rectangle {
+            y: parent.height - 3px;
+            height: 3px;
+            width: root.totale > 0 ? parent.width * root.fatte / root.totale : 0px;
+            x: 0;
+            background: Tema.rosso;
+            visible: root.in-corso;
+            animate width { duration: Tema.d-media; }
+        }
+    }
+}
