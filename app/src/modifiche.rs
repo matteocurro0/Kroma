@@ -81,7 +81,7 @@ pub fn scrivi(app: &MainWindow, percorso: PathBuf, file: Sidecar) {
     let weak = app.as_weak();
     std::thread::spawn(move || {
         if let Err(e) = sidecar::scrivi(&percorso, &file) {
-            eprintln!("kroma: cannot save {}: {e}", percorso.display());
+            avviso!("cannot save {}: {e}", percorso.display());
             let testo = format!("{}: {e}", percorso.display());
             let _ = slint::invoke_from_event_loop(move || {
                 let Some(app) = weak.upgrade() else { return };
@@ -141,7 +141,7 @@ pub fn salva_ora() {
     if let Some((percorso, file)) = da_scrivere
         && let Err(e) = sidecar::scrivi(&percorso, &file)
     {
-        eprintln!("kroma: cannot save {}: {e}", percorso.display());
+        avviso!("cannot save {}: {e}", percorso.display());
     }
 }
 

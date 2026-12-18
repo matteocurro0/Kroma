@@ -205,6 +205,8 @@ export component MainWindow inherits Window {
     in property <[string]> languages;
     in-out property <int> language-index;
     in property <string> version;
+    in property <string> registro;
+    callback apri-registro();
     callback language-selected(int);
     // Settings page.
     in-out property <bool> impostazioni-aperte: false;
@@ -916,6 +918,8 @@ export component MainWindow inherits Window {
         schermo-hdr <=> root.schermo-hdr;
         stress <=> root.stress;
         versione: root.version;
+        registro: root.registro;
+        apri-registro => { root.apri-registro(); }
         sicuro-alto: root.sicuro-alto;
         sicuro-basso: root.sicuro-basso;
         sicuro-sinistra: root.sicuro-sinistra;

@@ -574,3 +574,9 @@ msgstr "HDR 余量"
 
 msgid "HDR"
 msgstr "HDR"
+
+msgid "Error log"
+msgstr "错误日志"
+
+msgid "Open"
+msgstr "打开"

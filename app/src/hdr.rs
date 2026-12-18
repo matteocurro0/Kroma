@@ -471,9 +471,12 @@ impl Grafica {
         } else {
             1.0
         };
-        eprintln!(
+        avviso!(
             "kroma: HDR window: {} ({:?}), SDR white {:.0} nits, headroom {:.1}x",
-            modo.nome, modo.format, self.ref_nits, self.headroom
+            modo.nome,
+            modo.format,
+            self.ref_nits,
+            self.headroom
         );
         self.window.request_redraw();
     }
@@ -496,7 +499,7 @@ impl Grafica {
         // 1. Slint draws the UI into our texture.
         self.slint.needs_redraw.set(false);
         if let Err(e) = self.slint.renderer.render_to_texture(&self.ui_tex) {
-            eprintln!("kroma: UI render failed: {e}");
+            avviso!("UI render failed: {e}");
         }
         // 2. The photo and the halo, from the develop worker.
         let (foto, srgb, halo) =
@@ -655,7 +658,7 @@ impl ApplicationHandler<Evento> for Applicazione {
                     g.surface = Some(s);
                     g.configura();
                 }
-                Err(e) => eprintln!("kroma: cannot recreate the surface: {e}"),
+                Err(e) => avviso!("cannot recreate the surface: {e}"),
             }
             return;
         }

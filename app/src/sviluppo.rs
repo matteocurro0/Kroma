@@ -162,13 +162,13 @@ pub fn dispositivo_pronto(device: &wgpu::Device, queue: &wgpu::Queue) {
             let info = device.adapter_info();
             let inizio = Instant::now();
             match kroma_motore::gpu::adopt_window_device(device, queue, info.clone()) {
-                Ok(()) => eprintln!(
+                Ok(()) => avviso!(
                     "kroma: developing on {} ({:?}), ready in {:.0} ms",
                     info.name,
                     info.backend,
                     inizio.elapsed().as_secs_f64() * 1000.0
                 ),
-                Err(e) => eprintln!("kroma: not developing on the window's GPU: {e}"),
+                Err(e) => avviso!("not developing on the window's GPU: {e}"),
             }
         });
 }
@@ -304,7 +304,7 @@ fn consegna(app: &MainWindow, r: Risultato, ms: f64, generazione: u64, zoom: boo
             Risultato::Texture { texture, .. } => {
                 match slint::Image::try_from(texture.clone()) {
                     Ok(img) => app.set_preview(img),
-                    Err(e) => eprintln!("kroma: preview import failed: {e:?}"),
+                    Err(e) => avviso!("preview import failed: {e:?}"),
                 }
                 Some(texture)
             }
@@ -341,7 +341,7 @@ fn consegna(app: &MainWindow, r: Risultato, ms: f64, generazione: u64, zoom: boo
             let halo = HaloPipeline::new(&device, &texture);
             match slint::Image::try_from(halo.output().clone()) {
                 Ok(img) => app.set_alone_immagine(img),
-                Err(e) => eprintln!("kroma: halo import failed: {e:?}"),
+                Err(e) => avviso!("halo import failed: {e:?}"),
             }
             s.halo = Some(halo);
         }
@@ -371,7 +371,7 @@ fn mostra_tagli(app: &MainWindow, s: &mut Stato) {
     let pass = s.tagli.get_or_insert_with(|| TagliPipeline::new(&device));
     match slint::Image::try_from(pass.run(&device, &queue, &texture)) {
         Ok(img) => app.set_tagli(img),
-        Err(e) => eprintln!("kroma: clipping overlay import failed: {e:?}"),
+        Err(e) => avviso!("clipping overlay import failed: {e:?}"),
     }
 }
 

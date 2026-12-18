@@ -4006,7 +4006,7 @@ checksum = "e2db585e1d738fc771bf08a151420d3ed193d9d895a36df7f6f8a9456b911ddc"
 
 [[package]]
 name = "kroma"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "android_logger",
  "bytemuck",
@@ -4030,7 +4030,7 @@ dependencies = [
 
 [[package]]
 name = "kroma-android"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "jni 0.21.1",
  "log",
@@ -4039,7 +4039,7 @@ dependencies = [
 
 [[package]]
 name = "kroma-aptica"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "jni 0.21.1",
  "log",
@@ -4048,11 +4048,11 @@ dependencies = [
 
 [[package]]
 name = "kroma-color"
-version = "0.0.1"
+version = "0.1.0"
 
 [[package]]
 name = "kroma-gpu"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "bytemuck",
  "pollster 0.4.0",
@@ -4061,7 +4061,7 @@ dependencies = [
 
 [[package]]
 name = "kroma-motore"
-version = "0.0.1"
+version = "0.1.0"
 dependencies = [
  "lightcraft-codecs",
  "lightcraft-color",

@@ -48,7 +48,7 @@ impl Settings {
         };
         match std::fs::read_to_string(dir.join(FILE)) {
             Ok(text) => serde_json::from_str(&text).unwrap_or_else(|e| {
-                eprintln!("kroma: ignoring unreadable settings: {e}");
+                avviso!("ignoring unreadable settings: {e}");
                 Self::default()
             }),
             Err(_) => Self::default(),

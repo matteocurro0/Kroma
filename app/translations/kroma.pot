@@ -596,3 +596,9 @@ msgstr ""
 
 msgid "HDR"
 msgstr ""
+
+msgid "Error log"
+msgstr ""
+
+msgid "Open"
+msgstr ""

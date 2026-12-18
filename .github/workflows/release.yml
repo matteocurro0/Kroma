@@ -1,0 +1,148 @@
+name: Release
+
+# A tag v* builds the installable packages and publishes them as a GitHub release (draft, so
+# it can be checked before it goes public). Run by hand, it builds them without releasing.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  LINUX_DEPS: >-
+    pkg-config libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev libxrandr-dev
+    libxi-dev libgl1-mesa-dev libvulkan-dev libfontconfig1-dev
+
+jobs:
+  windows:
+    name: Windows ${{ matrix.arch }} installer
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            os: windows-latest
+          - arch: arm64
+            os: windows-11-arm
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release --locked -p kroma
+      - name: Version
+        shell: bash
+        run: echo "VERSION=$(cargo pkgid -p kroma | sed 's/.*[#@]//')" >> "$GITHUB_ENV"
+      - name: Install NSIS if missing
+        shell: pwsh
+        run: |
+          if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) {
+            if (-not (Test-Path "C:\Program Files (x86)\NSIS\makensis.exe")) { choco install nsis -y --no-progress }
+            Add-Content $env:GITHUB_PATH "C:\Program Files (x86)\NSIS"
+          }
+      - name: Build installer
+        shell: bash
+        working-directory: packaging/windows
+        run: |
+          makensis -DVERSION="$VERSION" -DARCH=${{ matrix.arch }} \
+            -DEXE="$GITHUB_WORKSPACE/target/release/kroma.exe" \
+            -DOUT="$GITHUB_WORKSPACE/Kroma-$VERSION-windows-${{ matrix.arch }}-setup.exe" kroma.nsi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-${{ matrix.arch }}
+          path: Kroma-*-setup.exe
+
+  linux:
+    name: Linux ${{ matrix.arch }} AppImage
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest supported Ubuntu, so the AppImage runs on distributions with an older glibc.
+          - arch: x86_64
+            os: ubuntu-22.04
+          - arch: aarch64
+            os: ubuntu-22.04-arm
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install system libraries
+        run: sudo apt-get update && sudo apt-get install -y $LINUX_DEPS libfuse2
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release --locked -p kroma
+      - name: Build AppImage
+        run: |
+          VERSION=$(cargo pkgid -p kroma | sed 's/.*[#@]//')
+          packaging/linux/crea_appimage.sh target/release/kroma "Kroma-$VERSION-linux-${{ matrix.arch }}.AppImage" ${{ matrix.arch }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-${{ matrix.arch }}
+          path: Kroma-*.AppImage
+
+  android:
+    name: Android APK
+    runs-on: ubuntu-24.04
+    env:
+      NDK_VERSION: 30.0.16248370
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+      - name: Install Android NDK, platform and cargo-apk2
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" "platforms;android-35" "build-tools;35.0.0"
+          cargo install cargo-apk2 --locked
+          echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+          echo "ANDROID_JAR=$ANDROID_HOME/platforms/android-35/android.jar" >> "$GITHUB_ENV"
+      # The release key lives only in the repository secrets (see docs/RILASCIO.md). Without it
+      # the job stops: an APK signed with another key would not install over the previous one.
+      - name: Release signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::Secrets ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD are not set (see docs/RILASCIO.md)"
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          echo "CARGO_APK_RELEASE_KEYSTORE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+          echo "CARGO_APK_RELEASE_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+      - name: Build APK
+        working-directory: app
+        run: cargo apk2 build --release --lib
+      - name: Rename
+        run: |
+          VERSION=$(cargo pkgid -p kroma | sed 's/.*[#@]//')
+          cp target/release/apk/kroma.apk "Kroma-$VERSION-android-arm64.apk"
+          rm -f "$RUNNER_TEMP/release.keystore"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: Kroma-*.apk
+
+  release:
+    name: Draft GitHub release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, linux, android]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: pacchetti
+          merge-multiple: true
+      - name: Checksums
+        working-directory: pacchetti
+        run: sha256sum * > SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          generate_release_notes: true
+          files: pacchetti/*

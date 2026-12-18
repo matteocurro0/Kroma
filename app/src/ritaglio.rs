@@ -155,7 +155,7 @@ pub fn angolo(app: &MainWindow, a: f32) {
 pub fn auto(app: &MainWindow) {
     modifica(app, |s, f| {
         if ritaglio::raddrizza_auto(s, f).is_none() {
-            eprintln!("kroma: auto straighten found no horizon or vertical lines");
+            avviso!("auto straighten found no horizon or vertical lines");
         }
     });
 }

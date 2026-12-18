@@ -96,7 +96,7 @@ pub fn salva(app: &MainWindow, nome: &str) {
             if let Ok(t) = MIEI.with_borrow(serde_json::to_string_pretty)
                 && let Err(e) = std::fs::write(d.join("preset.json"), t)
             {
-                eprintln!("kroma: cannot save the presets: {e}");
+                avviso!("cannot save the presets: {e}");
             }
         }
     });

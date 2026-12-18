@@ -7,7 +7,7 @@ import { AboutSlint } from "std-widgets.slint";
 import { Tema, Aptica, TipoAptico } from "tema.slint";
 import { Ghiera } from "componenti/ghiera.slint";
 import { Marchio } from "componenti/marchio.slint";
-import { Vetro, Scelta, Interruttore, IconaPulsante, Tendina, Scorrimento } from "componenti/vetro.slint";
+import { Vetro, Scelta, Interruttore, IconaPulsante, Tendina, Scorrimento, Pulsante } from "componenti/vetro.slint";
 
 component Sezione inherits VerticalLayout {
     in property <string> titolo;
@@ -50,6 +50,7 @@ export component Impostazioni {
     in-out property <bool> schermo-hdr;
     in-out property <bool> stress;
     in property <string> versione;
+    in property <string> registro;
     in property <length> sicuro-alto;
     in property <length> sicuro-basso;
     in property <length> sicuro-sinistra;
@@ -57,6 +58,7 @@ export component Impostazioni {
     callback lingua-scelta(int);
     callback cambiate();
     callback chiudi();
+    callback apri-registro();
 
     // 0 closed … 1 open, on a spring.
     property <float> p: root.aperta ? 1 : 0;
@@ -225,6 +227,28 @@ export component Impostazioni {
                             testo: @tr("Stress test");
                             dettaglio: @tr("Re-renders the photo every frame, to measure the GPU. Not saved.");
                             acceso <=> root.stress;
+                        }
+                        if root.registro != "": HorizontalLayout {
+                            spacing: 12px;
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                spacing: 2px;
+                                Text {
+                                    text: @tr("Error log");
+                                    font-size: 14px;
+                                    color: Tema.testo;
+                                }
+                                Nota {
+                                    text: root.registro;
+                                    font-family: Tema.font-mono;
+                                    font-size: 11px;
+                                }
+                            }
+                            if !Tema.android: Pulsante {
+                                testo: @tr("Open");
+                                tipo: "discreto";
+                                cliccato => { root.apri-registro(); }
+                            }
                         }
                     }
 

@@ -290,7 +290,7 @@ pub fn avvia_coda(app: &MainWindow) {
             match esito {
                 Ok(()) => fatte += 1,
                 Err(e) => {
-                    eprintln!("kroma: export of {} failed: {e}", percorso.display());
+                    avviso!("export of {} failed: {e}", percorso.display());
                     errori.push(
                         percorso
                             .file_name()

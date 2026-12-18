@@ -39,7 +39,7 @@ impl Cartelle {
         if let Ok(t) = serde_json::to_string_pretty(self)
             && let Err(e) = std::fs::write(d.join("libreria.json"), t)
         {
-            eprintln!("kroma: cannot save the folder list: {e}");
+            avviso!("cannot save the folder list: {e}");
         }
     }
 }

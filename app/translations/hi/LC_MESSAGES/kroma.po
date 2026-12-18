@@ -578,3 +578,9 @@ msgstr "HDR हेडरूम"
 
 msgid "HDR"
 msgstr "HDR"
+
+msgid "Error log"
+msgstr "त्रुटि लॉग"
+
+msgid "Open"
+msgstr "खोलें"

@@ -578,3 +578,9 @@ msgstr "Margem HDR"
 
 msgid "HDR"
 msgstr "HDR"
+
+msgid "Error log"
+msgstr "Registo de erros"
+
+msgid "Open"
+msgstr "Abrir"

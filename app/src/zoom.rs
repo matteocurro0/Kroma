@@ -51,13 +51,13 @@ fn carica_piena(app: &MainWindow) {
         let inizio = std::time::Instant::now();
         let esito = kroma_motore::carica(&percorso, usize::MAX);
         match &esito {
-            Ok(f) => eprintln!(
+            Ok(f) => avviso!(
                 "kroma: full resolution {}x{} in {:.0} ms",
                 f.sorgente.width,
                 f.sorgente.height,
                 inizio.elapsed().as_secs_f64() * 1000.0
             ),
-            Err(e) => eprintln!("kroma: full resolution failed: {e}"),
+            Err(e) => avviso!("full resolution failed: {e}"),
         }
         let _ = slint::invoke_from_event_loop(move || {
             let Some(app) = weak.upgrade() else { return };

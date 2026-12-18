@@ -66,7 +66,7 @@ pub fn initial_language() -> usize {
 pub fn select(index: usize) {
     let code = LANGUAGES.get(index).map_or("en", |(code, _)| code);
     if let Err(e) = slint::select_bundled_translation(code) {
-        eprintln!("kroma: cannot select language {code}: {e:?}");
+        avviso!("cannot select language {code}: {e:?}");
     }
 }
 

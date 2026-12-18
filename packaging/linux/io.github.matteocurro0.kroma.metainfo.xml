@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.matteocurro0.kroma</id>
+  <name>Kroma</name>
+  <summary>Develop and edit RAW photos</summary>
+  <summary xml:lang="it">Sviluppa e modifica foto RAW</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT OR Apache-2.0</project_license>
+  <description>
+    <p>A fast, non-destructive RAW photo editor. Edits are saved beside each photo in a small
+    .kroma file; the original is never changed. Photos edited in HDR show their highlights
+    brighter than white on an HDR screen.</p>
+  </description>
+  <launchable type="desktop-id">io.github.matteocurro0.kroma.desktop</launchable>
+  <url type="homepage">https://github.com/matteocurro0/kroma</url>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-12-18"/>
+  </releases>
+</component>

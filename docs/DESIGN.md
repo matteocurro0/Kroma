@@ -22,7 +22,7 @@ The direction, in short:
 | `app/ui/fonts/` | Manrope, JetBrains Mono, Krona One, Noto Sans Devanagari and Bengali, all under the SIL Open Font Licence (`OFL-*.txt`). |
 | `crates/kroma-gpu/src/halo.rs` | The halo, computed on the GPU once per edit: blurred photo or dominant colours. |
 | `docs/brand/` | Logo files: `icon.svg`, `wordmark.svg` (light ink) and `wordmark-dark.svg` (for light backgrounds), `banner.svg`, and `social-preview.png` (1280×640, for the repository's social preview). Letters are outlined from Krona One, so they look the same everywhere. Colours: ink `#E9E7E3`, safelight red `#E5483B`, background `#0B0B0C`. |
-| `app/icons/`, `app/kroma.rc`, `app/android/res/`, `app/linux/` | App icon (PNG sizes, Windows .ico + exe resource), Android adaptive icon, name and theme, Linux .desktop and installer. |
+| `app/icons/`, `app/kroma.rc`, `app/android/res/`, `packaging/` | App icon (PNG sizes, Windows .ico + exe resource), Android adaptive icon, name and theme, Linux .desktop/AppImage and Windows installer. |
 
 ## Motion and haptics
 

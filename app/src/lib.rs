@@ -6,6 +6,8 @@ mod ui {
     slint::include_modules!();
 }
 
+#[macro_use]
+mod registro;
 mod aptica;
 mod curva;
 mod esportazione;

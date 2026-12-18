@@ -1,54 +1,52 @@
 # Kroma: roadmap
 
-Stato al 16 dicembre 2026. Le feature e le loro versioni vengono da `docs/FEATURES.md` e dal
+Stato al 18 dicembre 2026. Le feature e le loro versioni vengono da `docs/FEATURES.md` e dal
 catalogo condiviso ("Kroma – catalogo feature"); qui sono messe in ordine di lavoro, con lo
 stato vero del codice. Una voce è **fatta** solo se funziona nell'app ed è stata provata.
 
-## Dove siamo: fondamenta (0.0.x)
+## Dove siamo: 0.1
 
-Fatto:
-- Stack Rust + wgpu 30 + Slint 1.19, build e CI per Windows x64 e ARM, Linux x64 e ARM, Android.
-- HDR: prototipi a due stadi provati sui tuoi tre schermi (Android PQ, Windows scRGB e PQ, Linux PQ). **Non ancora nell'app.**
-- Formato delle modifiche (`kroma-edit`): registro di operazioni accanto alla foto, unione senza conflitti silenziosi, scrittura atomica.
-- Design system "Alone" in Slint: tema, ghiere, mezzaluna del telefono, pannelli di vetro, righello, logo, caratteri inclusi per 8 lingue.
-- Alone calcolato sulla GPU una volta per modifica: alone sfocato, colori dominanti o neutro, a scelta dell'utente.
-- Pagina Impostazioni con preferenze salvate.
-- Icone su tutte le piattaforme (exe, finestra, Linux .desktop, Android adattiva), nome nel launcher, zone sicure su Android.
-- Sviluppo GPU di base: esposizione, contrasto, luci, ombre, temperatura, tinta, saturazione.
+Il codice della 0.1 è tutto scritto: Kroma apre le foto, le sviluppa, salva le modifiche,
+ritaglia, esporta e ha i pacchetti di installazione. Quello che manca è la prova sul campo:
+qui sotto, per ogni voce, cosa è provato e dove, e cosa no. Le prove senza nota sono fatte su
+Linux (finestra virtuale, sviluppo sulla CPU) e sui file di esempio CR2 (200D), RAF (X-T3),
+ARW (A7 III) e NEF (D750).
 
-Manca, ed è il motivo per cui oggi Kroma è ancora una dimostrazione:
-- **Non apre foto.** Mostra solo una scena di prova sintetica.
-- Le modifiche non si salvano: il formato esiste ma l'interfaccia non lo usa ancora.
-- Nessuna libreria, nessuna esportazione, nessun annulla.
+Da provare su hardware vero, prima di chiamarla 0.1:
+- lo sviluppo sulla GPU della finestra (nei test la GPU è software e Kroma passa alla CPU);
+- l'HDR nell'app sui tuoi schermi (il compositore è quello dei prototipi provati, ma nell'app è provato solo il ripiego SDR);
+- il pizzico per lo zoom su un telefono vero;
+- la finestra di scelta cartelle su Windows e il portale XDG su Linux;
+- l'installer di Windows (costruito e controllato nel contenuto, non eseguito);
+- un aggiornamento dell'APK sopra il precedente, con la chiave di rilascio.
 
 ## 0.1: sostituisce Lightroom per lo sviluppo di tutti i giorni
 
 Obiettivo: apri una cartella di CR2 della 200D, sviluppi, ritagli, esporti, e le modifiche
-restano. In ordine di lavoro:
+restano. Il motore di sviluppo è quello di LightCraft (MIT/Apache, vedi NOTICE), usato come
+libreria.
 
 1. **Lettura RAW**
-   - ✅ Integrazione di `craft-raw` (MIT/Apache, vedi NOTICE). Provati CR2 (200D), RAF (X-T3, X-Trans), ARW (A7 III), NEF (D750); gli altri formati della lista sono attivi ma non ancora provati su file veri.
-   - ✅ Demosaicizzazione sulla GPU (Malvar-He-Cutler per Bayer, media dei vicini per X-Trans), matrici colore di 52 fotocamere, orientamento EXIF.
-   - ✅ Apertura nell'app da desktop: pulsante Apri (Ctrl+O) e riga di comando, errori spiegati. Su Android arriva con le cartelle (punto 3).
-   - Da fare: JPEG, PNG e TIFF in ingresso; demosaicizzazione X-Trans più nitida; matrici per le fotocamere fuori tabella (oggi una generica, es. Nikon D750).
-2. **Pipeline colore vera:** scena lineare → spazio di lavoro → schermo; profilo fotocamera di base.
+   - ✅ Tutti i formati del motore: DNG, CR2, CR3, NEF, ARW, RAF (X-Trans), ORF, RW2, PEF e gli altri; più JPEG, PNG, TIFF, HEIC, AVIF, JPEG XL, WebP in ingresso. Provati su file veri: CR2, RAF, ARW, NEF.
+   - ✅ Demosaicizzazione, colore della fotocamera e orientamento EXIF dal motore.
+2. ✅ **Pipeline colore:** scena lineare, spazio di lavoro a gamma ampia, trasformazione verso lo schermo (dal motore).
 3. **Cartelle e libreria**
-   - Aggiungere cartelle, griglia di miniature con cache, vista singola, zoom 100 % e oltre, caricamento in background.
-   - Su Android: accesso alle cartelle con i permessi di sistema (Storage Access Framework).
-4. **Modifiche salvate:** l'interfaccia scrive nel file `.kroma` accanto alla foto; annulla e ripristina illimitati con cronologia.
-5. **Regolazioni globali complete:** bianchi, neri, struttura, chiarezza, foschia, vividezza; curve parametriche e a punti; colore per tinta (HSL); istogramma dal vivo con avviso di luci e ombre tagliate.
-6. **Ritaglio:** proporzioni, guide, raddrizzamento automatico e manuale, rotazione.
-7. **Esportazione SDR**
-   - JPEG, PNG e TIFF a 16 bit; sRGB, Display P3, Adobe RGB; ridimensionamento.
-   - Esportazione in blocco con coda e preset.
-8. **Flusso di lavoro:** stelle, bandierine ed etichette; filtri; copia e incolla delle impostazioni; preset di sviluppo; confronto prima/dopo.
-9. **Comandi:** scorciatoie da tastiera, pizzico per lo zoom, vibrazione sugli scatti della mezzaluna.
-10. **HDR nell'app:** portare il compositore del prototipo a due stadi, così la foto si vede in HDR sotto l'interfaccia.
-11. **Rilascio:**
-    - APK firmato con una chiave stabile, così gli aggiornamenti si installano sopra;
-    - installer Windows;
-    - pacchetto Linux (AppImage o Flatpak);
-    - registro degli errori.
+   - ✅ Cartelle scelte e ricordate, griglia di miniature con cache su disco (anteprima incorporata subito, poi sviluppata), apertura e frecce per scorrere, caricamento in background.
+   - ✅ Zoom al 100 % con i pixel veri a piena risoluzione, trascinamento, tasto Z, rotellina.
+   - ✅ Android: accesso a tutti i file dalle impostazioni di sistema e scelta cartella dentro l'app (provato sull'emulatore Android 15). Lo Storage Access Framework richiede codice Java che il pacchetto nativo non ha: rimandato.
+4. ✅ **Modifiche salvate:** file `.kroma` accanto alla foto, scritto a ogni modifica; annulla e ripristina con cronologia (Ctrl+Z, Ctrl+Shift+Z). Da fare: la cronologia come lista visibile.
+5. ✅ **Regolazioni globali:** luce (esposizione, contrasto, luci, ombre, bianchi, neri), bilanciamento del bianco in Kelvin per i RAW, presenza (texture, chiarezza, foschia, vividezza, saturazione, bianco e nero), curva parametrica e a punti, colore per tinta (HSL, 8 tinte), dettaglio (nitidezza, riduzione rumore), ottica (profilo obiettivo, aberrazione cromatica, distorsione, vignettatura); istogramma dal vivo e avviso di luci e ombre tagliate (tasto J).
+6. ✅ **Ritaglio:** proporzioni (libera, originale, 1:1, 4:5, 3:2, 16:9…), scambio verticale/orizzontale, guide, raddrizzamento manuale e automatico, rotazione di 90°, rifletti.
+7. ✅ **Esportazione SDR:** JPEG, PNG, TIFF a 16 bit; sRGB, Display P3, Adobe RGB con profilo ICC; lato lungo; metadati; esportazione in blocco con coda, avanzamento e preset salvati.
+8. ✅ **Flusso di lavoro:** stelle, bandierine, etichette colore, filtri; copia e incolla delle impostazioni; preset di sviluppo (quelli del motore e i tuoi); confronto prima/dopo (tasto `\`). Da fare: i nomi dei preset del motore sono solo in inglese.
+9. **Comandi:** ✅ scorciatoie da tastiera; ✅ vibrazione sugli scatti della mezzaluna; pizzico per lo zoom scritto ma provato solo sull'emulatore.
+10. **HDR nell'app**
+    - ✅ Desktop: finestra propria con superficie PQ o scRGB; la foto (sviluppata in virgola mobile quando ha l'HDR acceso) sta sotto l'interfaccia, che resta al bianco SDR. Si accende in Impostazioni > HDR display. Provato il ripiego SDR; da provare sugli schermi HDR.
+    - Da fare: Android. Il prototipo funziona, ma nell'app serve una piattaforma Slint propria anche lì.
+11. **Rilascio**
+    - ✅ Workflow **Release** su tag `v*`: installer Windows x64 e ARM64, AppImage Linux x86_64 e aarch64, APK firmato, checksum, release in bozza. Vedi `docs/RILASCIO.md`.
+    - ✅ APK firmato con una chiave stabile: la chiave sta nei secret del repository e serve crearla una volta (`tools/crea_chiave_android.sh`).
+    - ✅ Registro degli errori con i crash: `registro.txt` nella cartella delle impostazioni.
 
 ## 0.2: il resto degli strumenti classici
 

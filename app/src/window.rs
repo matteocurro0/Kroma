@@ -41,7 +41,7 @@ pub(crate) fn carica(path: PathBuf, weak: slint::Weak<MainWindow>) {
     let esito = kroma_motore::carica(&path, lato_sorgente());
     // The photo's saved edits, read here too (off the UI thread).
     let file = kroma_motore::sidecar::leggi(&kroma_motore::sidecar::percorso(&path));
-    eprintln!(
+    avviso!(
         "kroma: {} {} in {:.0} ms",
         path.display(),
         if esito.is_ok() { "opened" } else { "failed" },
@@ -58,7 +58,7 @@ pub(crate) fn carica(path: PathBuf, weak: slint::Weak<MainWindow>) {
                     ErroreCarica::Lettura(_) => ErroreApertura::Lettura,
                     _ => ErroreApertura::Danneggiato,
                 };
-                eprintln!("kroma: cannot open {nome}: {e}");
+                avviso!("cannot open {nome}: {e}");
                 app.set_errore_dettaglio(e.to_string().into());
                 app.set_errore(tipo);
             }
@@ -83,7 +83,7 @@ fn mostra(
         Ok(f) => crate::modifiche::Modifiche::nuove(&foto.percorso, f, &iniziali),
         Err(e) => {
             // Damaged or from a newer Kroma: edit from scratch, but never overwrite it.
-            eprintln!("kroma: {}: {e}", foto.nome);
+            avviso!("{}: {e}", foto.nome);
             app.set_errore_dettaglio(e.to_string().into());
             app.set_errore(ErroreApertura::Salvataggio);
             let mut m = crate::modifiche::Modifiche::nuove(&foto.percorso, None, &iniziali);
@@ -180,7 +180,7 @@ fn configurazione_gpu() -> slint::wgpu_30::WGPUConfiguration {
             queue,
         },
         Err(e) => {
-            eprintln!("kroma: cannot create the GPU device ({e}); letting Slint choose");
+            avviso!("cannot create the GPU device ({e}); letting Slint choose");
             automatica()
         }
     }
@@ -193,6 +193,7 @@ pub fn run() -> Result<(), slint::PlatformError> {
 
 /// Opens the main window, keeping settings in `config_dir`, and runs until it closes.
 pub fn run_with_config(config_dir: Option<std::path::PathBuf>) -> Result<(), slint::PlatformError> {
+    crate::registro::avvia(config_dir.as_deref());
     // The HDR display path owns the window itself (Slint's own surfaces are 8-bit).
     #[cfg(not(target_os = "android"))]
     if crate::hdr::richiesto(config_dir.as_deref()) {
@@ -207,7 +208,7 @@ pub fn run_with_config(config_dir: Option<std::path::PathBuf>) -> Result<(), sli
     // Wayland/X11 app id: matches the .desktop file, so the dock shows Kroma's icon.
     #[cfg(target_os = "linux")]
     if let Err(e) = slint::set_xdg_app_id("io.github.matteocurro0.kroma") {
-        eprintln!("kroma: cannot set the app id: {e}");
+        avviso!("cannot set the app id: {e}");
     }
 
     let app = MainWindow::new()?;
@@ -233,7 +234,7 @@ pub(crate) fn prepara(
 ) -> Result<Tenuta, slint::PlatformError> {
     match window_icon() {
         Some(icon) => app.set_icona_finestra(icon),
-        None => eprintln!("kroma: window icon could not be decoded"),
+        None => avviso!("window icon could not be decoded"),
     }
     // Test hooks: KROMA_WINDOW=WxH sets the window size, KROMA_STRESS=1 starts the stress test.
     if let Some((w, h)) = std::env::var("KROMA_WINDOW").ok().and_then(|s| {
@@ -256,6 +257,15 @@ pub(crate) fn prepara(
     }
 
     app.set_version(env!("CARGO_PKG_VERSION").into());
+    if let Some(p) = crate::registro::percorso() {
+        app.set_registro(p.display().to_string().into());
+    }
+    app.on_apri_registro(|| {
+        #[cfg(not(target_os = "android"))]
+        if let Some(p) = crate::registro::percorso() {
+            apri_con_il_sistema(&p);
+        }
+    });
     let names: Vec<slint::SharedString> =
         i18n::LANGUAGES.iter().map(|(_, n)| (*n).into()).collect();
     app.set_languages(std::rc::Rc::new(slint::VecModel::from(names)).into());
@@ -324,7 +334,7 @@ pub(crate) fn prepara(
             hdr_display: app.get_schermo_hdr(),
         };
         if let Err(e) = s.save(dir) {
-            eprintln!("kroma: cannot save settings in {}: {e}", dir.display());
+            avviso!("cannot save settings in {}: {e}", dir.display());
         }
     });
     debug_assert_eq!(app.get_languages().row_count(), i18n::LANGUAGES.len());
@@ -632,7 +642,7 @@ pub(crate) fn prepara(
         .set_rendering_notifier(move |rendering_state, api| {
             let Some(app) = weak.upgrade() else { return };
             let slint::GraphicsAPI::WGPU30 { device, queue, .. } = api else {
-                eprintln!("kroma: renderer is not wgpu 30 ({api:?}); no preview");
+                avviso!("renderer is not wgpu 30 ({api:?}); no preview");
                 return;
             };
             match rendering_state {
@@ -707,7 +717,7 @@ pub(crate) fn prepara(
             if !app.get_mostra_prestazioni() {
                 // Test hook: KROMA_CONTA_FOTOGRAMMI=1 reports the frames drawn (0 when idle).
                 if std::env::var_os("KROMA_CONTA_FOTOGRAMMI").is_some() {
-                    eprintln!(
+                    avviso!(
                         "kroma: {} frames in {:.1} s",
                         fotogrammi.get(),
                         da.elapsed().as_secs_f32()
@@ -780,4 +790,18 @@ pub(crate) fn prima_del_disegno(app: &MainWindow, avvio: Instant) {
         sviluppo::richiedi(&impostazioni, w, h);
     }
     sviluppo::aggiorna_halo(app);
+}
+
+/// Opens a file with the program the system associates with it.
+#[cfg(not(target_os = "android"))]
+fn apri_con_il_sistema(p: &std::path::Path) {
+    #[cfg(target_os = "windows")]
+    let esito = std::process::Command::new("explorer").arg(p).spawn();
+    #[cfg(target_os = "macos")]
+    let esito = std::process::Command::new("open").arg(p).spawn();
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    let esito = std::process::Command::new("xdg-open").arg(p).spawn();
+    if let Err(e) = esito {
+        avviso!("cannot open {}: {e}", p.display());
+    }
 }
