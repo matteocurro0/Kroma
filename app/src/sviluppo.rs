@@ -38,6 +38,8 @@ pub struct Stato {
     pub iniziali: DevelopSettings,
     /// The open photo's current settings (the panel edits them).
     pub impostazioni: DevelopSettings,
+    /// Its `.kroma` file and undo history.
+    pub modifiche: Option<crate::modifiche::Modifiche>,
     /// What was last sent to the worker.
     inviato: Option<(DevelopSettings, u32, u32)>,
     halo: Option<HaloPipeline>,
@@ -125,13 +127,15 @@ pub fn dispositivo_perso() {
     });
 }
 
-/// A photo was opened: it becomes the one shown, starting from `iniziali`.
-pub fn apri(foto: Foto, iniziali: DevelopSettings) {
+/// A photo was opened: it becomes the one shown, with its saved edits (`modifiche`) or from
+/// `iniziali`, its neutral settings.
+pub fn apri(foto: Foto, iniziali: DevelopSettings, modifiche: crate::modifiche::Modifiche) {
     STATO.with_borrow_mut(|s| {
         s.generazione += 1;
         s.foto = Some(Arc::new(foto));
         s.cache = Arc::new(StageCache::default());
-        s.impostazioni = iniziali.clone();
+        s.impostazioni = modifiche.cronologia.attuale().clone();
+        s.modifiche = Some(modifiche);
         s.iniziali = iniziali;
         s.inviato = None;
     });

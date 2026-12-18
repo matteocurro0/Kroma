@@ -9,6 +9,7 @@ mod ui {
 mod aptica;
 mod curva;
 mod i18n;
+mod modifiche;
 mod pannello;
 mod settings;
 mod sviluppo;

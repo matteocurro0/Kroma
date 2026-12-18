@@ -390,3 +390,12 @@ msgstr "ম্যাজেন্টা · লুমিন্যান্স"
 
 msgid "Point curve"
 msgstr "পয়েন্ট কার্ভ"
+
+msgid "Undo"
+msgstr "পূর্বাবস্থায় ফেরান"
+
+msgid "Redo"
+msgstr "পুনরায় করুন"
+
+msgid "Kroma cannot save the edits of this photo."
+msgstr "Kroma এই ছবির সম্পাদনা সংরক্ষণ করতে পারছে না।"

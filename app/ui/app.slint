@@ -14,7 +14,7 @@ import { Strumenti, StrumentiTelefono, Icone, SezioneDati, Controllo, Opzione } 
 export { Tema, Aptica, TipoAptico, SezioneDati, Controllo, Opzione }
 
 // Why a photo could not be opened (the detail text comes from Rust, in English).
-export enum ErroreApertura { nessuno, non-raw, formato, danneggiato, lettura, gpu }
+export enum ErroreApertura { nessuno, non-raw, formato, danneggiato, lettura, gpu, salvataggio }
 
 export component MainWindow inherits Window {
     title: "Kroma";
@@ -71,6 +71,11 @@ export component MainWindow inherits Window {
     callback controllo-cambiato(string, float);
     callback opzione-cambiata(string, bool);
     callback azzera-tutto();
+    // Undo and redo (Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y, and the top bar's buttons).
+    in property <bool> puo-annullare;
+    in property <bool> puo-ripristinare;
+    callback annulla();
+    callback ripristina();
     in-out property <bool> stress;
     in-out property <bool> panel-open: true;
     // Neutral grey for a moment (key N), whatever the chosen mode.
@@ -157,6 +162,18 @@ export component MainWindow inherits Window {
             }
             if ((event.text == "o" || event.text == "O") && (event.modifiers.control || event.modifiers.meta) && !root.impostazioni-aperte) {
                 root.apri();
+                return accept;
+            }
+            if ((event.text == "z" || event.text == "Z") && (event.modifiers.control || event.modifiers.meta) && !root.impostazioni-aperte) {
+                if (event.modifiers.shift) {
+                    root.ripristina();
+                } else {
+                    root.annulla();
+                }
+                return accept;
+            }
+            if ((event.text == "y" || event.text == "Y") && event.modifiers.control && !root.impostazioni-aperte) {
+                root.ripristina();
                 return accept;
             }
             if (event.text == "," && (event.modifiers.control || event.modifiers.meta)) {
@@ -342,6 +359,22 @@ export component MainWindow inherits Window {
                 }
             }
 
+            IconaPulsante {
+                descrizione: @tr("Undo");
+                scorciatoia: Tema.android ? "" : "Ctrl+Z";
+                icona: Icone.annulla;
+                abilitato: root.puo-annullare;
+                cliccato => { root.annulla(); }
+            }
+
+            IconaPulsante {
+                descrizione: @tr("Redo");
+                scorciatoia: Tema.android ? "" : "Ctrl+Shift+Z";
+                icona: Icone.ripristina-passo;
+                abilitato: root.puo-ripristinare;
+                cliccato => { root.ripristina(); }
+            }
+
             if root.puo-aprire: IconaPulsante {
                 descrizione: @tr("Open photo");
                 scorciatoia: "Ctrl+O";
@@ -403,6 +436,7 @@ export component MainWindow inherits Window {
                     : root.errore == ErroreApertura.formato ? @tr("Kroma cannot read this kind of RAW file yet.")
                     : root.errore == ErroreApertura.danneggiato ? @tr("The file is damaged or incomplete.")
                     : root.errore == ErroreApertura.lettura ? @tr("The file could not be read.")
+                    : root.errore == ErroreApertura.salvataggio ? @tr("Kroma cannot save the edits of this photo.")
                     : @tr("The graphics card could not process this photo.");
                 font-family: Tema.font-ui;
                 font-size: 14px;

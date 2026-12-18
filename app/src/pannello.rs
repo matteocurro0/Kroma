@@ -254,6 +254,8 @@ pub fn cambia(app: &MainWindow, id: &str, valore: f32) {
         }
         kroma_motore::imposta(&mut st.impostazioni, &foto, id, v);
     });
+    crate::modifiche::segna();
+    crate::modifiche::aggiorna_pulsanti(app);
     aggiorna(app);
     use slint::ComponentHandle;
     app.window().request_redraw();
@@ -264,6 +266,8 @@ pub fn opzione(app: &MainWindow, id: &str, attiva: bool) {
     STATO.with_borrow_mut(|st| {
         kroma_motore::imposta_opzione(&mut st.impostazioni, id, attiva);
     });
+    crate::modifiche::segna();
+    crate::modifiche::aggiorna_pulsanti(app);
     aggiorna(app);
     use slint::ComponentHandle;
     app.window().request_redraw();

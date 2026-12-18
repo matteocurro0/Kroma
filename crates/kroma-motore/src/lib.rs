@@ -5,7 +5,9 @@
 //! and look) and its scene-referred pipeline develops them, on the window's GPU when it can and
 //! on the CPU otherwise. This crate is the narrow surface the app uses.
 
+pub mod cronologia;
 pub mod curva;
+pub mod sidecar;
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

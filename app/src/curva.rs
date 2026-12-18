@@ -39,6 +39,8 @@ fn modifica(app: &MainWindow, f: impl FnOnce(&mut Vec<(f64, f64)>)) {
         f(&mut p);
         curva::imposta_punti(&mut st.impostazioni, canale, &p);
     });
+    crate::modifiche::segna();
+    crate::modifiche::aggiorna_pulsanti(app);
     disegna(app);
     app.window().request_redraw();
 }

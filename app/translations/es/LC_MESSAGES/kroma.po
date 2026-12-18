@@ -390,3 +390,12 @@ msgstr "Magenta · luminancia"
 
 msgid "Point curve"
 msgstr "Curva de puntos"
+
+msgid "Undo"
+msgstr "Deshacer"
+
+msgid "Redo"
+msgstr "Rehacer"
+
+msgid "Kroma cannot save the edits of this photo."
+msgstr "Kroma no puede guardar los ajustes de esta foto."

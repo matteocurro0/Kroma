@@ -408,3 +408,12 @@ msgstr ""
 
 msgid "Point curve"
 msgstr ""
+
+msgid "Undo"
+msgstr ""
+
+msgid "Redo"
+msgstr ""
+
+msgid "Kroma cannot save the edits of this photo."
+msgstr ""

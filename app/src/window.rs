@@ -39,6 +39,8 @@ fn carica(path: PathBuf, weak: slint::Weak<MainWindow>) {
     });
     let inizio = Instant::now();
     let esito = kroma_motore::carica(&path, lato_sorgente());
+    // The photo's saved edits, read here too (off the UI thread).
+    let file = kroma_motore::sidecar::leggi(&kroma_motore::sidecar::percorso(&path));
     eprintln!(
         "kroma: {} {} in {:.0} ms",
         path.display(),
@@ -49,7 +51,7 @@ fn carica(path: PathBuf, weak: slint::Weak<MainWindow>) {
         let Some(app) = weak.upgrade() else { return };
         app.set_apertura_in_corso(false);
         match esito {
-            Ok(foto) => mostra(&app, foto),
+            Ok(foto) => mostra(&app, foto, file),
             Err(e) => {
                 let tipo = match &e {
                     ErroreCarica::NonImmagine => ErroreApertura::NonRaw,
@@ -64,11 +66,30 @@ fn carica(path: PathBuf, weak: slint::Weak<MainWindow>) {
     });
 }
 
-/// Makes `foto` the photo shown, from its initial settings.
-fn mostra(app: &MainWindow, foto: Foto) {
+/// Makes `foto` the photo shown, with its saved edits when `file` holds them.
+fn mostra(
+    app: &MainWindow,
+    foto: Foto,
+    file: Result<Option<kroma_motore::sidecar::Sidecar>, kroma_motore::sidecar::ErroreSidecar>,
+) {
+    // The photo being left keeps its last change.
+    crate::modifiche::registra(app, true);
     app.set_titolo_foto(crate::pannello::titolo(&foto));
     let iniziali = foto.impostazioni_iniziali();
-    sviluppo::apri(foto, iniziali);
+    let modifiche = match file {
+        Ok(f) => crate::modifiche::Modifiche::nuove(&foto.percorso, f, &iniziali),
+        Err(e) => {
+            // Damaged or from a newer Kroma: edit from scratch, but never overwrite it.
+            eprintln!("kroma: {}: {e}", foto.nome);
+            app.set_errore_dettaglio(e.to_string().into());
+            app.set_errore(ErroreApertura::Salvataggio);
+            let mut m = crate::modifiche::Modifiche::nuove(&foto.percorso, None, &iniziali);
+            m.sola_lettura = true;
+            m
+        }
+    };
+    sviluppo::apri(foto, iniziali, modifiche);
+    crate::modifiche::aggiorna_pulsanti(app);
     crate::pannello::ricostruisci(app);
     crate::curva::disegna(app);
     app.window().request_redraw();
@@ -313,6 +334,30 @@ pub fn run_with_config(config_dir: Option<std::path::PathBuf>) -> Result<(), sli
     ));
     curva!(on_curva_canale, |app, c| crate::curva::canale(&app, c));
     let weak = app.as_weak();
+    app.on_annulla(move || {
+        if let Some(app) = weak.upgrade() {
+            crate::modifiche::passo(&app, true);
+        }
+    });
+    let weak = app.as_weak();
+    app.on_ripristina(move || {
+        if let Some(app) = weak.upgrade() {
+            crate::modifiche::passo(&app, false);
+        }
+    });
+    // Records finished gestures as undo steps and saves them, a moment after the last change.
+    let timer_modifiche = slint::Timer::default();
+    let weak = app.as_weak();
+    timer_modifiche.start(
+        slint::TimerMode::Repeated,
+        Duration::from_millis(200),
+        move || {
+            if let Some(app) = weak.upgrade() {
+                crate::modifiche::registra(&app, false);
+            }
+        },
+    );
+    let weak = app.as_weak();
     app.on_tagli_cambiati(move || {
         if let Some(app) = weak.upgrade() {
             sviluppo::tagli_cambiati(&app);
@@ -329,6 +374,7 @@ pub fn run_with_config(config_dir: Option<std::path::PathBuf>) -> Result<(), sli
         crate::curva::disegna(&app);
         if cambiato {
             crate::aptica::vibra(crate::ui::TipoAptico::Conferma);
+            crate::modifiche::segna();
         }
         crate::pannello::aggiorna(&app);
         app.window().request_redraw();
@@ -485,5 +531,8 @@ pub fn run_with_config(config_dir: Option<std::path::PathBuf>) -> Result<(), sli
         },
     );
 
-    app.run()
+    let esito = app.run();
+    // The last change is saved before the process ends.
+    crate::modifiche::salva_ora();
+    esito
 }

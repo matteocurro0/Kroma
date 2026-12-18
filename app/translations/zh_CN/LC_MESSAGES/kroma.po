@@ -390,3 +390,12 @@ msgstr "洋红明亮度"
 
 msgid "Point curve"
 msgstr "点曲线"
+
+msgid "Undo"
+msgstr "撤销"
+
+msgid "Redo"
+msgstr "重做"
+
+msgid "Kroma cannot save the edits of this photo."
+msgstr "Kroma 无法保存这张照片的编辑。"
