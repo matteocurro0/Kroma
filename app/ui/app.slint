@@ -11,6 +11,7 @@ import { Vetro, Tasto, Righello, IconaPulsante, Scorrimento } from "componenti/v
 import { Impostazioni } from "impostazioni.slint";
 import { Strumenti, StrumentiTelefono, Icone, SezioneDati, Controllo, Opzione } from "pannello.slint";
 import { Libreria, Miniatura, StatoLibreria } from "libreria.slint";
+import { SceltaCartella } from "scelta.slint";
 
 export { Tema, Aptica, TipoAptico, SezioneDati, Controllo, Opzione, Miniatura, StatoLibreria }
 
@@ -89,6 +90,16 @@ export component MainWindow inherits Window {
     callback griglia-scorsa(int, int);
     // Rust asks the grid to report what is on screen (after a folder was read).
     callback richiedi-visibili();
+    // The in-app folder picker (Android).
+    in-out property <bool> scelta-aperta;
+    in property <bool> scelta-accesso;
+    in property <string> scelta-percorso;
+    in property <[string]> scelta-sottocartelle;
+    in property <int> scelta-foto;
+    callback scelta-entra(int);
+    callback scelta-su();
+    callback scelta-usa();
+    callback chiedi-accesso();
     richiedi-visibili => { libreria.aggiorna(); }
     // Undo and redo (Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y, and the top bar's buttons).
     in property <bool> puo-annullare;
@@ -171,6 +182,10 @@ export component MainWindow inherits Window {
     // Ctrl+, opens the settings, P shows or hides the panel.
     tasti := FocusScope {
         key-pressed(event) => {
+            if ((event.text == Key.Escape || event.text == Key.Back) && root.scelta-aperta) {
+                root.scelta-aperta = false;
+                return accept;
+            }
             if ((event.text == Key.Escape || event.text == Key.Back) && root.impostazioni-aperte) {
                 root.chiudi-impostazioni();
                 return accept;
@@ -376,7 +391,8 @@ export component MainWindow inherits Window {
             spacing: root.wide ? 8px : 4px;
             cross-axis-alignment: center;
 
-            Marchio { font-size: 17px; }
+            // On phones the develop view needs the room for its buttons and the title.
+            if root.wide || root.in-libreria: Marchio { font-size: 17px; }
 
             if !root.in-libreria: IconaPulsante {
                 descrizione: @tr("Library");
@@ -513,6 +529,20 @@ export component MainWindow inherits Window {
                 visible: root.errore-dettaglio != "";
             }
         }
+    }
+
+    if root.scelta-aperta: SceltaCartella {
+        width: root.width;
+        height: root.height;
+        accesso: root.scelta-accesso;
+        percorso: root.scelta-percorso;
+        sottocartelle: root.scelta-sottocartelle;
+        foto: root.scelta-foto;
+        entra(i) => { root.scelta-entra(i); }
+        su => { root.scelta-su(); }
+        usa => { root.scelta-usa(); }
+        chiudi => { root.scelta-aperta = false; }
+        chiedi-accesso => { root.chiedi-accesso(); }
     }
 
     Impostazioni {

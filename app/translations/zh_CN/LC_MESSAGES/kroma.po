@@ -424,3 +424,22 @@ msgstr "此文件夹中没有照片。"
 msgid "{n} photo"
 msgid_plural "{n} photos"
 msgstr[0] "{n} 张照片"
+
+msgid "Allow access"
+msgstr "允许访问"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Up"
+msgstr "上一级"
+
+msgid "Use this folder"
+msgstr "使用此文件夹"
+
+msgid "To show your photos and save each edit beside its photo, Kroma needs access to all your files. Android asks for it on a system page: switch on Kroma there, then come back."
+msgstr "为了显示你的照片并把每次编辑保存在照片旁边，Kroma 需要访问你的所有文件。Android 会在系统页面中询问：在那里为 Kroma 打开开关，然后返回。"
+
+msgid "Use this folder ({n} photo)"
+msgid_plural "Use this folder ({n} photos)"
+msgstr[0] "使用此文件夹（{n} 张照片）"

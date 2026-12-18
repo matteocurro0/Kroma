@@ -443,3 +443,23 @@ msgid "{n} photo"
 msgid_plural "{n} photos"
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "Allow access"
+msgstr ""
+
+msgid "Cancel"
+msgstr ""
+
+msgid "Up"
+msgstr ""
+
+msgid "Use this folder"
+msgstr ""
+
+msgid "To show your photos and save each edit beside its photo, Kroma needs access to all your files. Android asks for it on a system page: switch on Kroma there, then come back."
+msgstr ""
+
+msgid "Use this folder ({n} photo)"
+msgid_plural "Use this folder ({n} photos)"
+msgstr[0] ""
+msgstr[1] ""

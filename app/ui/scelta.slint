@@ -1,0 +1,142 @@
+// Picking a folder inside the app (Android: there is no system picker a native app can use).
+// When Kroma has no access to the shared storage yet, it explains why and opens the system
+// page where the user grants it.
+
+import { Tema, Aptica, TipoAptico } from "tema.slint";
+import { Vetro, IconaPulsante } from "componenti/vetro.slint";
+import { Chip } from "pannello.slint";
+
+export component SceltaCartella {
+    in property <bool> accesso;
+    in property <string> percorso;
+    in property <[string]> sottocartelle;
+    in property <int> foto;
+    callback entra(int);
+    callback su();
+    callback usa();
+    callback chiudi();
+    callback chiedi-accesso();
+
+    // Dims what is behind.
+    Rectangle {
+        background: #000000a0;
+        TouchArea { clicked => { root.chiudi(); } }
+    }
+
+    Vetro {
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        width: min(root.width - 24px, 520px);
+        height: min(root.height - 48px, 640px);
+        border-radius: Tema.raggio-l;
+
+        VerticalLayout {
+            padding: 16px;
+            spacing: 10px;
+
+            Text {
+                text: @tr("Add folder");
+                font-family: Tema.font-ui;
+                font-size: 17px;
+                font-weight: 700;
+                color: Tema.testo;
+            }
+
+            // No access yet: why, and the button that opens the system page.
+            if !root.accesso: Rectangle {
+                vertical-stretch: 1;
+                spiega := Text {
+                    x: 0;
+                    y: 0;
+                    width: parent.width;
+                    height: self.preferred-height;
+                    text: @tr("To show your photos and save each edit beside its photo, Kroma needs access to all your files. Android asks for it on a system page: switch on Kroma there, then come back.");
+                    wrap: word-wrap;
+                    font-family: Tema.font-ui;
+                    font-size: 14px;
+                    color: Tema.testo-secondario;
+                }
+                Chip {
+                    x: 0;
+                    y: spiega.height + 16px;
+                    testo: @tr("Allow access");
+                    scelta: true;
+                    cliccato => { Aptica.vibra(TipoAptico.tocco); root.chiedi-accesso(); }
+                }
+            }
+
+            if root.accesso: HorizontalLayout {
+                spacing: 6px;
+                height: 40px;
+                IconaPulsante {
+                    descrizione: @tr("Up");
+                    icona: "M 12 19 L 12 5 M 6 11 L 12 5 L 18 11";
+                    cliccato => { root.su(); }
+                }
+                Text {
+                    text: root.percorso;
+                    font-family: Tema.font-mono;
+                    font-size: 12px;
+                    color: Tema.testo-secondario;
+                    overflow: elide;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+            }
+
+            if root.accesso: Flickable {
+                vertical-stretch: 1;
+                content-height: elenco.preferred-height;
+                elenco := VerticalLayout {
+                    alignment: start;
+                    for c[i] in root.sottocartelle: Rectangle {
+                        height: Tema.android ? 48px : 36px;
+                        border-radius: Tema.raggio-m;
+                        background: ta.pressed ? Tema.vetro-divisore : (ta.has-hover ? Tema.vetro-tasto : transparent);
+                        Path {
+                            x: 10px;
+                            y: (parent.height - 14px) / 2;
+                            width: 14px;
+                            height: 14px;
+                            viewbox-width: 24;
+                            viewbox-height: 24;
+                            stroke: Tema.testo-secondario;
+                            stroke-width: 1.6px;
+                            commands: "M 3 6 L 9 6 L 11 8 L 21 8 L 21 19 L 3 19 Z";
+                        }
+                        Text {
+                            x: 34px;
+                            width: parent.width - 46px;
+                            text: c;
+                            font-family: Tema.font-ui;
+                            font-size: 14px;
+                            color: Tema.testo;
+                            overflow: elide;
+                            vertical-alignment: center;
+                        }
+                        ta := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { Aptica.vibra(TipoAptico.tocco); root.entra(i); }
+                        }
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: end;
+                height: 44px;
+                Chip {
+                    testo: @tr("Cancel");
+                    scelta: false;
+                    cliccato => { root.chiudi(); }
+                }
+                if root.accesso: Chip {
+                    testo: root.foto > 0 ? @tr("Use this folder ({n} photo)" | "Use this folder ({n} photos)" % root.foto) : @tr("Use this folder");
+                    scelta: true;
+                    cliccato => { Aptica.vibra(TipoAptico.conferma); root.usa(); }
+                }
+            }
+        }
+    }
+}

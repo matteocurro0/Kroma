@@ -12,6 +12,7 @@ mod i18n;
 mod libreria;
 mod modifiche;
 mod pannello;
+mod scelta_cartella;
 mod settings;
 mod sviluppo;
 mod window;

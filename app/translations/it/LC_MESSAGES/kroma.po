@@ -425,3 +425,23 @@ msgid "{n} photo"
 msgid_plural "{n} photos"
 msgstr[0] "{n} foto"
 msgstr[1] "{n} foto"
+
+msgid "Allow access"
+msgstr "Consenti accesso"
+
+msgid "Cancel"
+msgstr "Annulla"
+
+msgid "Up"
+msgstr "Su"
+
+msgid "Use this folder"
+msgstr "Usa questa cartella"
+
+msgid "To show your photos and save each edit beside its photo, Kroma needs access to all your files. Android asks for it on a system page: switch on Kroma there, then come back."
+msgstr "Per mostrare le tue foto e salvare ogni modifica accanto alla sua foto, Kroma ha bisogno di accedere a tutti i tuoi file. Android lo chiede in una pagina di sistema: attiva Kroma lì, poi torna qui."
+
+msgid "Use this folder ({n} photo)"
+msgid_plural "Use this folder ({n} photos)"
+msgstr[0] "Usa questa cartella ({n} foto)"
+msgstr[1] "Usa questa cartella ({n} foto)"

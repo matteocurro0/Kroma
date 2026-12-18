@@ -4010,6 +4010,7 @@ version = "0.0.1"
 dependencies = [
  "android_logger",
  "embed-resource",
+ "kroma-android",
  "kroma-aptica",
  "kroma-gpu",
  "kroma-motore",
@@ -4022,6 +4023,15 @@ dependencies = [
  "slint",
  "slint-build",
  "sys-locale",
+]
+
+[[package]]
+name = "kroma-android"
+version = "0.0.1"
+dependencies = [
+ "jni 0.21.1",
+ "log",
+ "ndk-context",
 ]
 
 [[package]]

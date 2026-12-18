@@ -89,7 +89,7 @@ fn con<R>(f: impl FnOnce(&mut Stato) -> R) -> Option<R> {
 }
 
 /// Whether `path` names a photo, by its extension (reading every file would be slow).
-fn e_foto(path: &Path) -> bool {
+pub fn e_foto(path: &Path) -> bool {
     let Some(ext) = path.extension().and_then(|e| e.to_str()) else {
         return false;
     };

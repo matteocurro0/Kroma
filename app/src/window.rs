@@ -351,6 +351,35 @@ pub fn run_with_config(config_dir: Option<std::path::PathBuf>) -> Result<(), sli
     ));
     curva!(on_torna_libreria, |app| crate::libreria::torna(&app));
     curva!(on_foto_vicina, |app, p| crate::libreria::vicina(&app, p));
+    curva!(on_scelta_entra, |app, i| crate::scelta_cartella::entra(
+        &app,
+        usize::try_from(i).unwrap_or(0)
+    ));
+    curva!(on_scelta_su, |app| crate::scelta_cartella::su(&app));
+    curva!(on_scelta_usa, |app| crate::scelta_cartella::usa(&app));
+    curva!(on_chiedi_accesso, |_app| {
+        std::thread::spawn(kroma_android::chiedi_accesso);
+    });
+    // Back from the system settings: the access page notices the permission.
+    let timer_accesso = slint::Timer::default();
+    let weak = app.as_weak();
+    timer_accesso.start(
+        slint::TimerMode::Repeated,
+        Duration::from_millis(800),
+        move || {
+            if let Some(app) = weak.upgrade() {
+                crate::scelta_cartella::controlla(&app);
+            }
+        },
+    );
+    #[cfg(target_os = "android")]
+    curva!(on_aggiungi_cartella, |app| crate::scelta_cartella::apri(
+        &app
+    ));
+    // Test hook: KROMA_SCELTA=1 opens the in-app folder picker (Android's) on desktop.
+    if std::env::var("KROMA_SCELTA").is_ok_and(|v| v == "1") {
+        crate::scelta_cartella::apri(&app);
+    }
     #[cfg(not(target_os = "android"))]
     {
         let weak = app.as_weak();
@@ -549,6 +578,21 @@ pub fn run_with_config(config_dir: Option<std::path::PathBuf>) -> Result<(), sli
         Duration::from_millis(500),
         move || {
             let Some(app) = weak.upgrade() else { return };
+            // Hidden counters must not change: every change redraws the window.
+            if !app.get_mostra_prestazioni() {
+                // Test hook: KROMA_CONTA_FOTOGRAMMI=1 reports the frames drawn (0 when idle).
+                if std::env::var_os("KROMA_CONTA_FOTOGRAMMI").is_some() {
+                    eprintln!(
+                        "kroma: {} frames in {:.1} s",
+                        fotogrammi.get(),
+                        da.elapsed().as_secs_f32()
+                    );
+                }
+                fotogrammi.set(0);
+                da = Instant::now();
+                STATO.with_borrow_mut(|s| s.sviluppi = 0);
+                return;
+            }
             let secs = da.elapsed().as_secs_f32();
             let fps = fotogrammi.get() as f32 / secs;
             let testo = STATO.with_borrow_mut(|s| {
