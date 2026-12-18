@@ -44,9 +44,10 @@ jobs:
         shell: bash
         working-directory: packaging/windows
         run: |
+          # Windows paths relative to the script: NSIS finds no file in a path mixing / and \.
           makensis -DVERSION="$VERSION" -DARCH=${{ matrix.arch }} \
-            -DEXE="$GITHUB_WORKSPACE/target/release/kroma.exe" \
-            -DOUT="$GITHUB_WORKSPACE/Kroma-$VERSION-windows-${{ matrix.arch }}-setup.exe" kroma.nsi
+            -DEXE='..\..\target\release\kroma.exe' \
+            -DOUT="..\\..\\Kroma-$VERSION-windows-${{ matrix.arch }}-setup.exe" kroma.nsi
       - uses: actions/upload-artifact@v4
         with:
           name: windows-${{ matrix.arch }}
