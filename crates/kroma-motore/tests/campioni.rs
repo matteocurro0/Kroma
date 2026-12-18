@@ -24,6 +24,11 @@ fn every_sample_opens_and_develops() {
             Err(e) => panic!("{}: {e}", path.display()),
         };
         let caricata = t.elapsed();
+        let piena = kroma_motore::dimensioni_piene(&foto, &foto.impostazioni_iniziali());
+        eprintln!(
+            "  full size {piena:?} from a {}x{} source ({:?})",
+            foto.sorgente.width, foto.sorgente.height, foto.info.native_size
+        );
         let s = foto.impostazioni_iniziali();
         let cache = StageCache::default();
         let t = std::time::Instant::now();

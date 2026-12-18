@@ -23,6 +23,20 @@ struct Lavoro {
     cache: Arc<StageCache>,
     /// Which photo this is for: results for a photo no longer open are dropped.
     generazione: u64,
+    /// Zoomed: the whole picture's size and the window (x, y, w, h) to develop of it.
+    finestra: Option<Finestra>,
+}
+
+/// The whole zoomed picture's size, and the window (x, y, w, h) of it to develop.
+type Finestra = ((u32, u32), (u32, u32, u32, u32));
+
+/// A zoomed view: `scala` output pixels per screen pixel of the full-size photo (1 = 100 %),
+/// centred on (`cx`, `cy`), fractions of the picture.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Vista {
+    pub scala: f64,
+    pub cx: f64,
+    pub cy: f64,
 }
 
 /// State of the open photo (UI thread only).
@@ -41,7 +55,15 @@ pub struct Stato {
     /// Its `.kroma` file and undo history.
     pub modifiche: Option<crate::modifiche::Modifiche>,
     /// What was last sent to the worker.
-    inviato: Option<(DevelopSettings, u32, u32)>,
+    inviato: Option<(DevelopSettings, u32, u32, Option<Vista>)>,
+    /// The zoomed view, if any.
+    pub vista: Option<Vista>,
+    /// The open photo at full resolution, loaded the first time it is zoomed.
+    pub piena: Option<Arc<Foto>>,
+    pub caricando_piena: bool,
+    pub cache_piena: Arc<StageCache>,
+    /// The last window's whole size, for panning.
+    pub intero: (u32, u32),
     halo: Option<HaloPipeline>,
     tagli: Option<TagliPipeline>,
     scelta_halo: Option<(HaloMode, f32)>,
@@ -72,19 +94,29 @@ pub fn avvia(app: &MainWindow) {
                     lavoro = nuovo;
                 }
                 let inizio = Instant::now();
-                let r = kroma_motore::sviluppa(
-                    &lavoro.foto,
-                    &lavoro.impostazioni,
-                    lavoro.w,
-                    lavoro.h,
-                    &lavoro.cache,
-                );
+                let r = match lavoro.finestra {
+                    Some((intero, f)) => kroma_motore::sviluppa_finestra(
+                        &lavoro.foto,
+                        &lavoro.impostazioni,
+                        intero,
+                        f,
+                        &lavoro.cache,
+                    ),
+                    None => kroma_motore::sviluppa(
+                        &lavoro.foto,
+                        &lavoro.impostazioni,
+                        lavoro.w,
+                        lavoro.h,
+                        &lavoro.cache,
+                    ),
+                };
+                let zoom = lavoro.finestra.is_some();
                 let ms = inizio.elapsed().as_secs_f64() * 1000.0;
                 let generazione = lavoro.generazione;
                 let weak = weak.clone();
                 let _ = slint::invoke_from_event_loop(move || {
                     if let Some(app) = weak.upgrade() {
-                        consegna(&app, r, ms, generazione);
+                        consegna(&app, r, ms, generazione, zoom);
                     }
                 });
             }
@@ -135,6 +167,10 @@ pub fn apri(foto: Foto, iniziali: DevelopSettings, modifiche: crate::modifiche::
         s.foto = Some(Arc::new(foto));
         s.cache = Arc::new(StageCache::default());
         s.impostazioni = modifiche.cronologia.attuale().clone();
+        s.vista = None;
+        s.piena = None;
+        s.caricando_piena = false;
+        s.cache_piena = Arc::new(StageCache::default());
         s.modifiche = Some(modifiche);
         s.iniziali = iniziali;
         s.inviato = None;
@@ -144,24 +180,57 @@ pub fn apri(foto: Foto, iniziali: DevelopSettings, modifiche: crate::modifiche::
 /// Asks for a new preview if the settings or the size changed since the last request.
 pub fn richiedi(impostazioni: &DevelopSettings, w: u32, h: u32) {
     STATO.with_borrow_mut(|s| {
-        let Some(foto) = s.foto.clone() else { return };
+        let Some(anteprima) = s.foto.clone() else {
+            return;
+        };
         let (w, h) = (w.max(64), h.max(64));
-        if let Some((ultime, uw, uh)) = &s.inviato {
-            // A resize under 10 % is not worth a render.
+        let vista = s.vista;
+        if let Some((ultime, uw, uh, uv)) = &s.inviato {
+            // A resize under 10 % is not worth a render (unless zoomed: the window must fit).
             let simile = |a: u32, b: u32| a.abs_diff(b) * 10 <= b;
-            if ultime == impostazioni && simile(w, *uw) && simile(h, *uh) {
+            let stessa_misura = if vista.is_some() {
+                (w, h) == (*uw, *uh)
+            } else {
+                simile(w, *uw) && simile(h, *uh)
+            };
+            if ultime == impostazioni && stessa_misura && *uv == vista {
                 return;
             }
         }
-        s.inviato = Some((impostazioni.clone(), w, h));
+        s.inviato = Some((impostazioni.clone(), w, h, vista));
+        let (foto, finestra, piena) = match vista {
+            None => (anteprima, None, false),
+            Some(v) => {
+                // The full-size photo once loaded, the preview scaled up until then.
+                let foto = s.piena.clone().unwrap_or(anteprima);
+                let piena = s.piena.is_some();
+                let (pw, ph) = kroma_motore::dimensioni_piene(&foto, impostazioni);
+                let intero = (
+                    (pw * v.scala).round().max(1.0) as u32,
+                    (ph * v.scala).round().max(1.0) as u32,
+                );
+                let (fw, fh) = (w.min(intero.0), h.min(intero.1));
+                let x = ((v.cx * f64::from(intero.0)) as i64 - i64::from(fw) / 2)
+                    .clamp(0, i64::from(intero.0 - fw)) as u32;
+                let y = ((v.cy * f64::from(intero.1)) as i64 - i64::from(fh) / 2)
+                    .clamp(0, i64::from(intero.1 - fh)) as u32;
+                s.intero = intero;
+                (foto, Some((intero, (x, y, fw, fh))), piena)
+            }
+        };
         if let Some(tx) = &s.lavori {
             let _ = tx.send(Lavoro {
                 foto,
                 impostazioni: impostazioni.clone(),
                 w,
                 h,
-                cache: s.cache.clone(),
+                cache: if piena {
+                    s.cache_piena.clone()
+                } else {
+                    s.cache.clone()
+                },
                 generazione: s.generazione,
+                finestra,
             });
         }
     });
@@ -191,7 +260,7 @@ pub fn aggiorna_halo(app: &MainWindow) {
 }
 
 /// A developed preview arrived: show it and recompute the halo.
-fn consegna(app: &MainWindow, r: Risultato, ms: f64, generazione: u64) {
+fn consegna(app: &MainWindow, r: Risultato, ms: f64, generazione: u64, zoom: bool) {
     let nuova = STATO.with_borrow_mut(|s| {
         if generazione != s.generazione {
             return false;
@@ -199,11 +268,14 @@ fn consegna(app: &MainWindow, r: Risultato, ms: f64, generazione: u64) {
         s.sviluppi += 1;
         s.ms_ultimo = ms;
         s.dimensioni = r.dimensioni();
-        s.luma = Some(r.istogramma().luma.clone());
-        let (img, ombre, luci) = crate::pannello::istogramma(r.istogramma());
-        app.set_istogramma(img);
-        app.set_taglio_ombre(ombre);
-        app.set_taglio_luci(luci);
+        // A zoomed window is not the photo: the histogram and the halo keep the whole one's.
+        if !zoom {
+            s.luma = Some(r.istogramma().luma.clone());
+            let (img, ombre, luci) = crate::pannello::istogramma(r.istogramma());
+            app.set_istogramma(img);
+            app.set_taglio_ombre(ombre);
+            app.set_taglio_luci(luci);
+        }
         let texture = match r {
             Risultato::Texture { texture, .. } => {
                 match slint::Image::try_from(texture.clone()) {
@@ -226,6 +298,11 @@ fn consegna(app: &MainWindow, r: Risultato, ms: f64, generazione: u64) {
         let (Some(texture), Some((device, queue))) = (texture, s.gpu.clone()) else {
             return true;
         };
+        if zoom {
+            s.ultima = Some(texture);
+            mostra_tagli(app, s);
+            return false;
+        }
         let riusata = s
             .halo
             .as_mut()

@@ -62,6 +62,12 @@ export component MainWindow inherits Window {
     in-out property <bool> mostra-tagli;
     in property <image> tagli;
     callback tagli-cambiati();
+    // Zoom: double click or Z toggles 100 %, Ctrl+wheel zooms, drag pans.
+    in property <bool> zoom-attivo;
+    in property <string> zoom-testo;
+    callback zoom-commuta(float, float);
+    callback zoom-rotella(float, float, float);
+    callback zoom-trascina(float, float);
     // The point curve editor (Rust draws it).
     in property <image> curva-immagine;
     in property <int> canale-curva;
@@ -229,6 +235,10 @@ export component MainWindow inherits Window {
                 root.foto-vicina(-1);
                 return accept;
             }
+            if ((event.text == "z" || event.text == "Z") && !event.modifiers.control && !event.modifiers.meta && !root.in-libreria) {
+                root.zoom-commuta(0.5, 0.5);
+                return accept;
+            }
             if (event.text == "j" || event.text == "J") {
                 root.mostra-tagli = !root.mostra-tagli;
                 root.tagli-cambiati();
@@ -293,9 +303,49 @@ export component MainWindow inherits Window {
             image-fit: contain;
         }
 
-        // A click on the photo gives the keyboard back to the window's shortcuts.
+        // A click gives the keyboard back to the window's shortcuts; a double click zooms,
+        // Ctrl+wheel zooms further, a drag pans the zoomed photo.
         TouchArea {
+            property <length> px;
+            property <length> py;
+            mouse-cursor: root.zoom-attivo ? (self.pressed ? grabbing : grab) : default;
             clicked => { tasti.focus(); }
+            double-clicked => { root.zoom-commuta(self.mouse-x / self.width, self.mouse-y / self.height); }
+            pointer-event(e) => {
+                if (e.kind == PointerEventKind.down) {
+                    self.px = self.mouse-x;
+                    self.py = self.mouse-y;
+                }
+            }
+            moved => {
+                if (self.pressed && root.zoom-attivo) {
+                    root.zoom-trascina((self.mouse-x - self.px) / 1px, (self.mouse-y - self.py) / 1px);
+                    self.px = self.mouse-x;
+                    self.py = self.mouse-y;
+                }
+            }
+            scroll-event(e) => {
+                if (e.modifiers.control || e.modifiers.meta) {
+                    root.zoom-rotella(e.delta-y > 0 ? 1 : -1, self.mouse-x / self.width, self.mouse-y / self.height);
+                    return accept;
+                }
+                reject
+            }
+        }
+
+        if root.zoom-attivo: Rectangle {
+            x: 8px;
+            y: 8px;
+            width: zt.preferred-width + 16px;
+            height: 24px;
+            border-radius: 12px;
+            background: #000000a0;
+            zt := Text {
+                text: root.zoom-testo;
+                font-family: Tema.font-mono;
+                font-size: 12px;
+                color: Tema.testo;
+            }
         }
     }
 

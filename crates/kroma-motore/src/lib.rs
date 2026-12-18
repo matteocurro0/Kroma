@@ -104,8 +104,22 @@ pub fn carica_byte(path: &Path, bytes: &[u8], lato_max: usize) -> Result<Foto, E
         return Err(ErroreCarica::NonImmagine);
     }
     let meta = lightcraft_meta::extract(bytes);
-    let (img, info) =
+    let (img, mut info) =
         lightcraft_engine::files::load_bytes(bytes, lato_max).map_err(ErroreCarica::Danneggiato)?;
+    // A reduced source still knows the photo's real size: 100 % zoom and the preview's
+    // spatial adjustments (sharpening, noise reduction) follow the full-size picture.
+    if info.native_size.is_none()
+        && let Ok(p) = lightcraft_engine::files::probe_bytes("", bytes)
+    {
+        let (mut w, mut h) = (p.width as usize, p.height as usize);
+        if (w > h) != (img.width > img.height) {
+            std::mem::swap(&mut w, &mut h);
+        }
+        if w.max(h) > img.width.max(img.height) {
+            info.native_size = Some((w, h));
+            info.native_long = Some(w.max(h));
+        }
+    }
     let nome = path.file_name().map_or_else(
         || path.display().to_string(),
         |n| n.to_string_lossy().into_owned(),
@@ -167,8 +181,49 @@ pub fn sviluppa(
     max_h: u32,
     cache: &StageCache,
 ) -> Risultato {
-    let req = RenderRequest::fit(max_w as usize, max_h as usize);
-    match lightcraft_gpu::render_display(&foto.sorgente, &foto.info, s, &req, Some(cache)) {
+    rendi(
+        foto,
+        s,
+        &RenderRequest::fit(max_w as usize, max_h as usize),
+        cache,
+    )
+}
+
+/// Width and height of `foto` developed with `s` at full resolution (after the crop): 100 %
+/// zoom, and a full-size export.
+#[must_use]
+pub fn dimensioni_piene(foto: &Foto, s: &DevelopSettings) -> (f64, f64) {
+    let src = &foto.sorgente;
+    let (w, h) = lightcraft_pipeline::native_output_size(src.width, src.height, s);
+    // The source may be a reduced copy: scale to the photo's real long edge.
+    let lungo = src.width.max(src.height).max(1) as f64;
+    let vero = foto.info.native_long.map_or(lungo, |n| n as f64);
+    let k = (vero / lungo).max(1.0);
+    ((w * k).round(), (h * k).round())
+}
+
+/// Develops the window `finestra` (x, y, w, h) of `foto` shown at `intero` for the whole
+/// picture (a zoomed view): only that part is developed.
+#[must_use]
+pub fn sviluppa_finestra(
+    foto: &Foto,
+    s: &DevelopSettings,
+    intero: (u32, u32),
+    finestra: (u32, u32, u32, u32),
+    cache: &StageCache,
+) -> Risultato {
+    let mut req = RenderRequest::exact(intero.0 as usize, intero.1 as usize);
+    req.window = Some(lightcraft_pipeline::PixelWindow {
+        x: finestra.0 as usize,
+        y: finestra.1 as usize,
+        w: finestra.2 as usize,
+        h: finestra.3 as usize,
+    });
+    rendi(foto, s, &req, cache)
+}
+
+fn rendi(foto: &Foto, s: &DevelopSettings, req: &RenderRequest, cache: &StageCache) -> Risultato {
+    match lightcraft_gpu::render_display(&foto.sorgente, &foto.info, s, req, Some(cache)) {
         Some(lightcraft_gpu::Output::Display { frame, histogram }) => Risultato::Texture {
             texture: frame.texture,
             istogramma: histogram,
@@ -178,7 +233,7 @@ pub fn sviluppa(
             istogramma: r.histogram,
         },
         None => {
-            let r = lightcraft_pipeline::render_cached(&foto.sorgente, &foto.info, s, &req, cache);
+            let r = lightcraft_pipeline::render_cached(&foto.sorgente, &foto.info, s, req, cache);
             Risultato::Pixel {
                 immagine: r.image,
                 istogramma: r.histogram,

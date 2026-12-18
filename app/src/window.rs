@@ -75,6 +75,7 @@ fn mostra(
     // The photo being left keeps its last change.
     crate::modifiche::registra(app, true);
     app.set_titolo_foto(crate::pannello::titolo(&foto));
+    crate::zoom::azzera(app);
     let iniziali = foto.impostazioni_iniziali();
     let modifiche = match file {
         Ok(f) => crate::modifiche::Modifiche::nuove(&foto.percorso, f, &iniziali),
@@ -333,6 +334,15 @@ pub fn run_with_config(config_dir: Option<std::path::PathBuf>) -> Result<(), sli
     ));
     curva!(on_curva_canale, |app, c| crate::curva::canale(&app, c));
     crate::libreria::avvia(&app, config_dir.clone());
+    curva!(on_zoom_commuta, |app, x, y| crate::zoom::commuta(
+        &app, x, y
+    ));
+    curva!(on_zoom_rotella, |app, p, x, y| crate::zoom::rotella(
+        &app, p, x, y
+    ));
+    curva!(on_zoom_trascina, |app, dx, dy| crate::zoom::trascina(
+        &app, dx, dy
+    ));
     curva!(on_griglia_scorsa, |_app, da, a| crate::libreria::visibili(
         usize::try_from(da).unwrap_or(0),
         usize::try_from(a).unwrap_or(0)

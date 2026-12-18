@@ -16,6 +16,7 @@ mod scelta_cartella;
 mod settings;
 mod sviluppo;
 mod window;
+mod zoom;
 
 pub use window::run;
 pub use window::run_with_config;
