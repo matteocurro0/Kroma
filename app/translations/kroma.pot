@@ -201,3 +201,210 @@ msgstr ""
 
 msgid "The graphics card could not process this photo."
 msgstr ""
+
+msgid "No photo open"
+msgstr ""
+
+msgid "Light"
+msgstr ""
+
+msgid "Tone curve"
+msgstr ""
+
+msgid "Colour mixer"
+msgstr ""
+
+msgid "Detail"
+msgstr ""
+
+msgid "Lens corrections"
+msgstr ""
+
+msgid "Effects"
+msgstr ""
+
+msgid "Whites"
+msgstr ""
+
+msgid "Blacks"
+msgstr ""
+
+msgid "Texture"
+msgstr ""
+
+msgid "Clarity"
+msgstr ""
+
+msgid "Dehaze"
+msgstr ""
+
+msgid "Vibrance"
+msgstr ""
+
+msgid "Lights"
+msgstr ""
+
+msgid "Darks"
+msgstr ""
+
+msgid "Hue"
+msgstr ""
+
+msgid "Luminance"
+msgstr ""
+
+msgid "Sharpening"
+msgstr ""
+
+msgid "Radius"
+msgstr ""
+
+msgid "Masking"
+msgstr ""
+
+msgid "Noise"
+msgstr ""
+
+msgid "Colour noise"
+msgstr ""
+
+msgid "Smoothness"
+msgstr ""
+
+msgid "Distortion"
+msgstr ""
+
+msgid "Vignetting"
+msgstr ""
+
+msgid "Midpoint"
+msgstr ""
+
+msgid "Lens profile"
+msgstr ""
+
+msgid "Remove chromatic aberration"
+msgstr ""
+
+msgid "Vignette"
+msgstr ""
+
+msgid "Roundness"
+msgstr ""
+
+msgid "Feather"
+msgstr ""
+
+msgid "Grain"
+msgstr ""
+
+msgid "Size"
+msgstr ""
+
+msgid "Roughness"
+msgstr ""
+
+msgid "Histogram"
+msgstr ""
+
+msgid "Black & white"
+msgstr ""
+
+msgid "Red"
+msgstr ""
+
+msgid "Orange"
+msgstr ""
+
+msgid "Yellow"
+msgstr ""
+
+msgid "Green"
+msgstr ""
+
+msgid "Aqua"
+msgstr ""
+
+msgid "Blue"
+msgstr ""
+
+msgid "Purple"
+msgstr ""
+
+msgid "Magenta"
+msgstr ""
+
+msgid "Red hue"
+msgstr ""
+
+msgid "Red saturation"
+msgstr ""
+
+msgid "Red luminance"
+msgstr ""
+
+msgid "Orange hue"
+msgstr ""
+
+msgid "Orange saturation"
+msgstr ""
+
+msgid "Orange luminance"
+msgstr ""
+
+msgid "Yellow hue"
+msgstr ""
+
+msgid "Yellow saturation"
+msgstr ""
+
+msgid "Yellow luminance"
+msgstr ""
+
+msgid "Green hue"
+msgstr ""
+
+msgid "Green saturation"
+msgstr ""
+
+msgid "Green luminance"
+msgstr ""
+
+msgid "Aqua hue"
+msgstr ""
+
+msgid "Aqua saturation"
+msgstr ""
+
+msgid "Aqua luminance"
+msgstr ""
+
+msgid "Blue hue"
+msgstr ""
+
+msgid "Blue saturation"
+msgstr ""
+
+msgid "Blue luminance"
+msgstr ""
+
+msgid "Purple hue"
+msgstr ""
+
+msgid "Purple saturation"
+msgstr ""
+
+msgid "Purple luminance"
+msgstr ""
+
+msgid "Magenta hue"
+msgstr ""
+
+msgid "Magenta saturation"
+msgstr ""
+
+msgid "Magenta luminance"
+msgstr ""
+
+msgid "Point curve"
+msgstr ""

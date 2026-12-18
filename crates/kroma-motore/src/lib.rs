@@ -5,6 +5,8 @@
 //! and look) and its scene-referred pipeline develops them, on the window's GPU when it can and
 //! on the CPU otherwise. This crate is the narrow surface the app uses.
 
+pub mod curva;
+
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -45,10 +47,14 @@ impl Foto {
     /// The settings a photo starts from: neutral, white balance as shot.
     #[must_use]
     pub fn impostazioni_iniziali(&self) -> DevelopSettings {
-        let mut s = DevelopSettings::default();
-        s.wb.temp = self.info.as_shot_temp;
-        s.wb.tint = self.info.as_shot_tint;
-        s
+        DevelopSettings::default()
+    }
+
+    /// Whether white balance is shown in Kelvin (a raw with a camera colour model) or on the
+    /// relative −100…+100 scale of rendered files, as LightCraft does.
+    #[must_use]
+    pub fn bianco_in_kelvin(&self) -> bool {
+        self.info.raw && !self.info.relative_wb
     }
 }
 
@@ -178,26 +184,117 @@ pub fn sviluppa(
     }
 }
 
-/// Sets control `id` to `valore`, the way LightCraft's own sliders do: moving the white balance
-/// leaves "as shot" for a custom white balance on the scale this photo uses.
-pub fn imposta(s: &mut DevelopSettings, info: &SourceInfo, id: &str, valore: f64) -> bool {
+/// Mired per step of the relative temperature (LightCraft's scale for rendered files).
+const MIRED_RELATIVI: f64 = 0.8;
+
+/// Sets control `id` to `valore` as the panel shows it, the way LightCraft's own sliders do:
+/// moving the white balance leaves "as shot" for a custom white balance; on rendered files the
+/// temperature is the relative −100…+100 value.
+pub fn imposta(s: &mut DevelopSettings, foto: &Foto, id: &str, valore: f64) -> bool {
+    let info = &foto.info;
     if id == "wb.temp" || id == "wb.tint" {
         lightcraft_pipeline::local::normalize_wb(s, info);
         if s.wb.mode == WbMode::AsShot {
-            s.wb.temp = info.as_shot_temp;
-            s.wb.tint = info.as_shot_tint;
+            let (t, k) = if foto.bianco_in_kelvin() {
+                lightcraft_pipeline::local::effective_wb(info, s)
+            } else {
+                (6500.0, 0.0)
+            };
+            s.wb.temp = t;
+            s.wb.tint = k;
         }
         s.wb.mode = WbMode::Custom;
+        if id == "wb.temp" && !foto.bianco_in_kelvin() {
+            let k = 1e6 / (1e6 / 6500.0 - valore.clamp(-100.0, 100.0) * MIRED_RELATIVI);
+            return controls::set(s, id, k);
+        }
+        if id == "wb.tint" && !foto.bianco_in_kelvin() {
+            return controls::set(s, id, valore.clamp(-100.0, 100.0));
+        }
     }
     controls::set(s, id, valore)
 }
 
-/// The value control `id` shows for `s` (white balance as shot shows the camera's).
+/// The value control `id` shows for `s`: the white balance in effect (as shot shows the
+/// camera's), on the scale [`Foto::bianco_in_kelvin`] says.
 #[must_use]
-pub fn valore(s: &DevelopSettings, info: &SourceInfo, id: &str) -> Option<f64> {
-    match (id, s.wb.mode) {
-        ("wb.temp", WbMode::AsShot) => Some(info.as_shot_temp),
-        ("wb.tint", WbMode::AsShot) => Some(info.as_shot_tint),
-        _ => controls::get(s, id),
+pub fn valore(s: &DevelopSettings, foto: &Foto, id: &str) -> Option<f64> {
+    if id == "wb.temp" || id == "wb.tint" {
+        let (t, k) = if foto.bianco_in_kelvin() {
+            lightcraft_pipeline::local::effective_wb(&foto.info, s)
+        } else if s.wb.mode == WbMode::AsShot {
+            (6500.0, 0.0)
+        } else {
+            (s.wb.temp, s.wb.tint)
+        };
+        return Some(match (id, foto.bianco_in_kelvin()) {
+            ("wb.temp", true) => t,
+            ("wb.temp", false) => ((1e6 / 6500.0 - 1e6 / t) / MIRED_RELATIVI).clamp(-100.0, 100.0),
+            (_, true) => k,
+            _ => k.clamp(-100.0, 100.0),
+        });
+    }
+    controls::get(s, id)
+}
+
+/// The range, default and step of control `id` as the panel shows it for `foto`.
+#[must_use]
+pub fn specifica(foto: &Foto, id: &str) -> Option<controls::ControlSpec> {
+    let spec = *controls::find(id)?;
+    Some(match id {
+        "wb.temp" if foto.bianco_in_kelvin() => controls::ControlSpec {
+            default: lightcraft_pipeline::local::effective_wb(
+                &foto.info,
+                &DevelopSettings::default(),
+            )
+            .0,
+            ..spec
+        },
+        "wb.temp" | "wb.tint" if !foto.bianco_in_kelvin() => controls::ControlSpec {
+            min: -100.0,
+            max: 100.0,
+            default: 0.0,
+            step: 1.0,
+            decimals: 0,
+            ..spec
+        },
+        "wb.tint" => controls::ControlSpec {
+            default: lightcraft_pipeline::local::effective_wb(
+                &foto.info,
+                &DevelopSettings::default(),
+            )
+            .1,
+            ..spec
+        },
+        _ => spec,
+    })
+}
+
+/// Turns an on/off option on or off (`optics.lensProfile`, `optics.removeCa`,
+/// `treatment.bw`). `false` for unknown ids.
+pub fn imposta_opzione(s: &mut DevelopSettings, id: &str, attiva: bool) -> bool {
+    match id {
+        "optics.lensProfile" => s.optics.lens_profile = attiva,
+        "optics.removeCa" => s.optics.remove_ca = attiva,
+        "treatment.bw" => {
+            s.treatment = if attiva {
+                develop::Treatment::Bw
+            } else {
+                develop::Treatment::Color
+            };
+        }
+        _ => return false,
+    }
+    true
+}
+
+/// Whether an on/off option is on.
+#[must_use]
+pub fn opzione(s: &DevelopSettings, id: &str) -> bool {
+    match id {
+        "optics.lensProfile" => s.optics.lens_profile,
+        "optics.removeCa" => s.optics.remove_ca,
+        "treatment.bw" => s.treatment == develop::Treatment::Bw,
+        _ => false,
     }
 }

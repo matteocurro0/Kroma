@@ -23,6 +23,8 @@ lightcraft-engine = { git = "https://github.com/storytold/lightcraft", rev = "c1
 lightcraft-gpu = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
 lightcraft-pipeline = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
 lightcraft-develop = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
+lightcraft-color = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
+lightcraft-geom = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
 lightcraft-raster = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
 lightcraft-raw = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
 lightcraft-codecs = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }

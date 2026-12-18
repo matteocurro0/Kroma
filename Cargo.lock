@@ -4051,8 +4051,10 @@ name = "kroma-motore"
 version = "0.0.1"
 dependencies = [
  "lightcraft-codecs",
+ "lightcraft-color",
  "lightcraft-develop",
  "lightcraft-engine",
+ "lightcraft-geom",
  "lightcraft-gpu",
  "lightcraft-meta",
  "lightcraft-pipeline",

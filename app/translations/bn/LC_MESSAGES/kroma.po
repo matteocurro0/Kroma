@@ -183,3 +183,210 @@ msgstr "ফাইলটি পড়া যায়নি।"
 
 msgid "The graphics card could not process this photo."
 msgstr "গ্রাফিক্স কার্ড এই ছবিটি প্রসেস করতে পারেনি।"
+
+msgid "No photo open"
+msgstr "কোনো ছবি খোলা নেই"
+
+msgid "Light"
+msgstr "আলো"
+
+msgid "Tone curve"
+msgstr "টোন কার্ভ"
+
+msgid "Colour mixer"
+msgstr "রঙ মিক্সার"
+
+msgid "Detail"
+msgstr "বিস্তারিত"
+
+msgid "Lens corrections"
+msgstr "লেন্স সংশোধন"
+
+msgid "Effects"
+msgstr "ইফেক্ট"
+
+msgid "Whites"
+msgstr "সাদা"
+
+msgid "Blacks"
+msgstr "কালো"
+
+msgid "Texture"
+msgstr "টেক্সচার"
+
+msgid "Clarity"
+msgstr "স্পষ্টতা"
+
+msgid "Dehaze"
+msgstr "কুয়াশা দূর"
+
+msgid "Vibrance"
+msgstr "ভাইব্রেন্স"
+
+msgid "Lights"
+msgstr "উজ্জ্বল"
+
+msgid "Darks"
+msgstr "গাঢ়"
+
+msgid "Hue"
+msgstr "হিউ"
+
+msgid "Luminance"
+msgstr "লুমিন্যান্স"
+
+msgid "Sharpening"
+msgstr "শার্পনিং"
+
+msgid "Radius"
+msgstr "ব্যাসার্ধ"
+
+msgid "Masking"
+msgstr "মাস্কিং"
+
+msgid "Noise"
+msgstr "নয়েজ"
+
+msgid "Colour noise"
+msgstr "রঙের নয়েজ"
+
+msgid "Smoothness"
+msgstr "মসৃণতা"
+
+msgid "Distortion"
+msgstr "বিকৃতি"
+
+msgid "Vignetting"
+msgstr "ভিনিয়েটিং"
+
+msgid "Midpoint"
+msgstr "মধ্যবিন্দু"
+
+msgid "Lens profile"
+msgstr "লেন্স প্রোফাইল"
+
+msgid "Remove chromatic aberration"
+msgstr "ক্রোম্যাটিক অ্যাবারেশন দূর করুন"
+
+msgid "Vignette"
+msgstr "ভিনিয়েট"
+
+msgid "Roundness"
+msgstr "গোলাকৃতি"
+
+msgid "Feather"
+msgstr "ফেদার"
+
+msgid "Grain"
+msgstr "গ্রেইন"
+
+msgid "Size"
+msgstr "আকার"
+
+msgid "Roughness"
+msgstr "রুক্ষতা"
+
+msgid "Histogram"
+msgstr "হিস্টোগ্রাম"
+
+msgid "Black & white"
+msgstr "সাদা-কালো"
+
+msgid "Red"
+msgstr "লাল"
+
+msgid "Orange"
+msgstr "কমলা"
+
+msgid "Yellow"
+msgstr "হলুদ"
+
+msgid "Green"
+msgstr "সবুজ"
+
+msgid "Aqua"
+msgstr "অ্যাকোয়া"
+
+msgid "Blue"
+msgstr "নীল"
+
+msgid "Purple"
+msgstr "বেগুনি"
+
+msgid "Magenta"
+msgstr "ম্যাজেন্টা"
+
+msgid "Red hue"
+msgstr "লাল · হিউ"
+
+msgid "Red saturation"
+msgstr "লাল · স্যাচুরেশন"
+
+msgid "Red luminance"
+msgstr "লাল · লুমিন্যান্স"
+
+msgid "Orange hue"
+msgstr "কমলা · হিউ"
+
+msgid "Orange saturation"
+msgstr "কমলা · স্যাচুরেশন"
+
+msgid "Orange luminance"
+msgstr "কমলা · লুমিন্যান্স"
+
+msgid "Yellow hue"
+msgstr "হলুদ · হিউ"
+
+msgid "Yellow saturation"
+msgstr "হলুদ · স্যাচুরেশন"
+
+msgid "Yellow luminance"
+msgstr "হলুদ · লুমিন্যান্স"
+
+msgid "Green hue"
+msgstr "সবুজ · হিউ"
+
+msgid "Green saturation"
+msgstr "সবুজ · স্যাচুরেশন"
+
+msgid "Green luminance"
+msgstr "সবুজ · লুমিন্যান্স"
+
+msgid "Aqua hue"
+msgstr "অ্যাকোয়া · হিউ"
+
+msgid "Aqua saturation"
+msgstr "অ্যাকোয়া · স্যাচুরেশন"
+
+msgid "Aqua luminance"
+msgstr "অ্যাকোয়া · লুমিন্যান্স"
+
+msgid "Blue hue"
+msgstr "নীল · হিউ"
+
+msgid "Blue saturation"
+msgstr "নীল · স্যাচুরেশন"
+
+msgid "Blue luminance"
+msgstr "নীল · লুমিন্যান্স"
+
+msgid "Purple hue"
+msgstr "বেগুনি · হিউ"
+
+msgid "Purple saturation"
+msgstr "বেগুনি · স্যাচুরেশন"
+
+msgid "Purple luminance"
+msgstr "বেগুনি · লুমিন্যান্স"
+
+msgid "Magenta hue"
+msgstr "ম্যাজেন্টা · হিউ"
+
+msgid "Magenta saturation"
+msgstr "ম্যাজেন্টা · স্যাচুরেশন"
+
+msgid "Magenta luminance"
+msgstr "ম্যাজেন্টা · লুমিন্যান্স"
+
+msgid "Point curve"
+msgstr "পয়েন্ট কার্ভ"

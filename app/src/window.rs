@@ -7,7 +7,7 @@ use crate::i18n;
 use crate::settings::{self, Settings};
 use crate::sviluppo::{self, STATO};
 use crate::ui::{Aptica, ErroreApertura, MainWindow, Tema};
-use kroma_motore::{DevelopSettings, ErroreCarica, Foto};
+use kroma_motore::{ErroreCarica, Foto};
 use slint::{ComponentHandle, Model};
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -66,23 +66,11 @@ fn carica(path: PathBuf, weak: slint::Weak<MainWindow>) {
 
 /// Makes `foto` the photo shown, from its initial settings.
 fn mostra(app: &MainWindow, foto: Foto) {
-    let fotocamera = foto.fotocamera();
-    let titolo = if fotocamera.is_empty() {
-        foto.nome.clone()
-    } else {
-        format!("{} · {fotocamera}", foto.nome)
-    };
+    app.set_titolo_foto(crate::pannello::titolo(&foto));
     let iniziali = foto.impostazioni_iniziali();
-    // A new photo starts from its own rendering (saved edits come with the sidecars).
-    app.set_exposure(0.0);
-    app.set_temperature(0.0);
-    app.set_tint(0.0);
-    app.set_contrast(0.0);
-    app.set_highlights(0.0);
-    app.set_shadows(0.0);
-    app.set_saturation(0.0);
-    app.set_titolo_foto(titolo.into());
     sviluppo::apri(foto, iniziali);
+    crate::pannello::ricostruisci(app);
+    crate::curva::disegna(app);
     app.window().request_redraw();
 }
 
@@ -112,54 +100,6 @@ fn window_icon() -> Option<slint::Image> {
         info.height,
     );
     Some(slint::Image::from_rgba8(pixels))
-}
-
-/// The develop settings the dials describe, on top of the photo's initial settings.
-/// (Provisional mapping of the seven dials; the full panel is built from LightCraft's controls.)
-fn impostazioni_da_ui(
-    app: &MainWindow,
-    foto: &Foto,
-    iniziali: &DevelopSettings,
-    t: f32,
-) -> DevelopSettings {
-    let mut s = iniziali.clone();
-    let mut esposizione = f64::from(app.get_exposure());
-    if app.get_stress() {
-        // Change every frame so each frame really re-develops.
-        esposizione += f64::from((t * 2.0).sin()) * 1.5;
-    }
-    let set = |s: &mut DevelopSettings, id: &str, v: f64| {
-        kroma_motore::imposta(s, &foto.info, id, v);
-    };
-    set(&mut s, "light.exposure", esposizione);
-    set(
-        &mut s,
-        "light.contrast",
-        f64::from(app.get_contrast()) * 100.0,
-    );
-    set(
-        &mut s,
-        "light.highlights",
-        f64::from(app.get_highlights()) * 100.0,
-    );
-    set(
-        &mut s,
-        "light.shadows",
-        f64::from(app.get_shadows()) * 100.0,
-    );
-    set(
-        &mut s,
-        "color.saturation",
-        f64::from(app.get_saturation()) * 100.0,
-    );
-    let (temp, tint) = (f64::from(app.get_temperature()), f64::from(app.get_tint()));
-    if temp != 0.0 || tint != 0.0 {
-        // ±1 on the dial: ±80 mired around the white balance as shot (warmer to the right).
-        let mired = 1e6 / foto.info.as_shot_temp.max(1000.0) - temp * 80.0;
-        set(&mut s, "wb.temp", 1e6 / mired.max(20.0));
-        set(&mut s, "wb.tint", foto.info.as_shot_tint + tint * 100.0);
-    }
-    s
 }
 
 /// Slint's renderer on a device we create with the adapter's full limits, so LightCraft's
@@ -341,6 +281,58 @@ pub fn run_with_config(config_dir: Option<std::path::PathBuf>) -> Result<(), sli
     let avvio = Instant::now();
     let fotogrammi = Rc::new(std::cell::Cell::new(0u32));
     sviluppo::avvia(&app);
+    let weak = app.as_weak();
+    app.on_controllo_cambiato(move |id, v| {
+        if let Some(app) = weak.upgrade() {
+            crate::pannello::cambia(&app, &id, v);
+        }
+    });
+    let weak = app.as_weak();
+    app.on_opzione_cambiata(move |id, v| {
+        if let Some(app) = weak.upgrade() {
+            crate::pannello::opzione(&app, &id, v);
+        }
+    });
+    macro_rules! curva {
+        ($on:ident, |$app:ident $(, $a:ident)*| $body:expr) => {{
+            let weak = app.as_weak();
+            app.$on(move |$($a),*| {
+                if let Some($app) = weak.upgrade() {
+                    $body;
+                }
+            });
+        }};
+    }
+    curva!(on_curva_premuta, |app, x, y| crate::curva::premuta(
+        &app, x, y
+    ));
+    curva!(on_curva_mossa, |app, x, y| crate::curva::mossa(&app, x, y));
+    curva!(on_curva_rilasciata, |app| crate::curva::rilasciata(&app));
+    curva!(on_curva_doppio, |app, x, y| crate::curva::doppio(
+        &app, x, y
+    ));
+    curva!(on_curva_canale, |app, c| crate::curva::canale(&app, c));
+    let weak = app.as_weak();
+    app.on_tagli_cambiati(move || {
+        if let Some(app) = weak.upgrade() {
+            sviluppo::tagli_cambiati(&app);
+        }
+    });
+    let weak = app.as_weak();
+    app.on_azzera_tutto(move || {
+        let Some(app) = weak.upgrade() else { return };
+        let cambiato = STATO.with_borrow_mut(|s| {
+            let cambiato = s.impostazioni != s.iniziali;
+            s.impostazioni = s.iniziali.clone();
+            cambiato
+        });
+        crate::curva::disegna(&app);
+        if cambiato {
+            crate::aptica::vibra(crate::ui::TipoAptico::Conferma);
+        }
+        crate::pannello::aggiorna(&app);
+        app.window().request_redraw();
+    });
 
     // Open: the system dialog runs on its own thread so the window keeps drawing.
     #[cfg(not(target_os = "android"))]
@@ -390,13 +382,14 @@ pub fn run_with_config(config_dir: Option<std::path::PathBuf>) -> Result<(), sli
                 slint::RenderingState::BeforeRendering => {
                     // Ask for a preview whenever the dials or the photo's zone changed.
                     let richiesta = STATO.with_borrow(|s| {
-                        s.foto.clone().map(|foto| {
-                            impostazioni_da_ui(
-                                &app,
-                                &foto,
-                                &s.iniziali,
-                                avvio.elapsed().as_secs_f32(),
-                            )
+                        s.foto.as_ref().map(|_| {
+                            let mut impostazioni = s.impostazioni.clone();
+                            if app.get_stress() {
+                                // Change every frame so each frame really re-develops.
+                                let t = avvio.elapsed().as_secs_f64();
+                                impostazioni.light.exposure += (t * 2.0).sin() * 1.5;
+                            }
+                            impostazioni
                         })
                     });
                     if let Some(impostazioni) = richiesta {

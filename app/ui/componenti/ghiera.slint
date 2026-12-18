@@ -23,8 +23,13 @@ export component Ghiera {
     // True while dragging, so a precision ruler can be shown next to the dial.
     out property <bool> trascinando: ta.pressed;
     // Value text: sign (true minus), integer part, separator, padded decimals.
-    out property <string> testo-valore: root.minimo >= 0 ? Formato.assoluto(root.value * root.scala, root.decimali) : Formato.valore(root.value * root.scala, root.decimali);
+    out property <string> testo-valore: root.testo != "" ? root.testo : root.minimo >= 0 ? Formato.assoluto(root.value * root.scala, root.decimali) : Formato.valore(root.value * root.scala, root.decimali);
     callback modificata();
+    // Controlled: the dial never writes `value` itself, it asks with `cambia` and shows what
+    // it is given (the panel's values live in Rust). `testo`, when set, replaces the shown value.
+    in property <bool> controllata;
+    in property <string> testo;
+    callback cambia(float);
 
     property <bool> attiva: ta.pressed || (fs.has-focus && root.da-tastiera);
     property <float> u: root.size / 100px;
@@ -48,7 +53,11 @@ export component Ghiera {
         }
         let prima = floor(root.value / root.tacca + 0.0001);
         let dopo = floor(nuovo / root.tacca + 0.0001);
-        root.value = nuovo;
+        if (root.controllata) {
+            root.cambia(nuovo);
+        } else {
+            root.value = nuovo;
+        }
         if (nuovo == root.minimo || nuovo == root.massimo) {
             Aptica.vibra(TipoAptico.limite);
         } else if (abs(nuovo - root.partenza) < root.passo / 2) {
@@ -61,7 +70,11 @@ export component Ghiera {
 
     function azzera() {
         if (root.value != root.partenza) {
-            root.value = root.partenza;
+            if (root.controllata) {
+                root.cambia(root.partenza);
+            } else {
+                root.value = root.partenza;
+            }
             Aptica.vibra(TipoAptico.conferma);
             root.modificata();
         }
@@ -124,7 +137,9 @@ export component Ghiera {
                 root.azzera();
             }
             scroll-event(event) => {
-                if (event.delta-y == 0) {
+                // Only a dial picked with a click turns with the wheel; otherwise the wheel
+                // scrolls the panel (a grid of dials would leave no room to scroll).
+                if (event.delta-y == 0 || !fs.has-focus) {
                     return reject;
                 }
                 root.imposta(root.value + (event.delta-y > 0 ? 1 : -1) * root.passo * (event.modifiers.shift ? 0.25 : 1));

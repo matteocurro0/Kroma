@@ -183,3 +183,210 @@ msgstr "无法读取该文件。"
 
 msgid "The graphics card could not process this photo."
 msgstr "显卡无法处理这张照片。"
+
+msgid "No photo open"
+msgstr "未打开照片"
+
+msgid "Light"
+msgstr "光线"
+
+msgid "Tone curve"
+msgstr "色调曲线"
+
+msgid "Colour mixer"
+msgstr "混色器"
+
+msgid "Detail"
+msgstr "细节"
+
+msgid "Lens corrections"
+msgstr "镜头校正"
+
+msgid "Effects"
+msgstr "效果"
+
+msgid "Whites"
+msgstr "白色色阶"
+
+msgid "Blacks"
+msgstr "黑色色阶"
+
+msgid "Texture"
+msgstr "纹理"
+
+msgid "Clarity"
+msgstr "清晰度"
+
+msgid "Dehaze"
+msgstr "去朦胧"
+
+msgid "Vibrance"
+msgstr "自然饱和度"
+
+msgid "Lights"
+msgstr "亮色调"
+
+msgid "Darks"
+msgstr "暗色调"
+
+msgid "Hue"
+msgstr "色相"
+
+msgid "Luminance"
+msgstr "明亮度"
+
+msgid "Sharpening"
+msgstr "锐化"
+
+msgid "Radius"
+msgstr "半径"
+
+msgid "Masking"
+msgstr "蒙版"
+
+msgid "Noise"
+msgstr "杂色"
+
+msgid "Colour noise"
+msgstr "颜色杂色"
+
+msgid "Smoothness"
+msgstr "平滑度"
+
+msgid "Distortion"
+msgstr "扭曲度"
+
+msgid "Vignetting"
+msgstr "暗角"
+
+msgid "Midpoint"
+msgstr "中点"
+
+msgid "Lens profile"
+msgstr "镜头配置文件"
+
+msgid "Remove chromatic aberration"
+msgstr "删除色差"
+
+msgid "Vignette"
+msgstr "晕影"
+
+msgid "Roundness"
+msgstr "圆度"
+
+msgid "Feather"
+msgstr "羽化"
+
+msgid "Grain"
+msgstr "颗粒"
+
+msgid "Size"
+msgstr "大小"
+
+msgid "Roughness"
+msgstr "粗糙度"
+
+msgid "Histogram"
+msgstr "直方图"
+
+msgid "Black & white"
+msgstr "黑白"
+
+msgid "Red"
+msgstr "红色"
+
+msgid "Orange"
+msgstr "橙色"
+
+msgid "Yellow"
+msgstr "黄色"
+
+msgid "Green"
+msgstr "绿色"
+
+msgid "Aqua"
+msgstr "浅绿色"
+
+msgid "Blue"
+msgstr "蓝色"
+
+msgid "Purple"
+msgstr "紫色"
+
+msgid "Magenta"
+msgstr "洋红"
+
+msgid "Red hue"
+msgstr "红色色相"
+
+msgid "Red saturation"
+msgstr "红色饱和度"
+
+msgid "Red luminance"
+msgstr "红色明亮度"
+
+msgid "Orange hue"
+msgstr "橙色色相"
+
+msgid "Orange saturation"
+msgstr "橙色饱和度"
+
+msgid "Orange luminance"
+msgstr "橙色明亮度"
+
+msgid "Yellow hue"
+msgstr "黄色色相"
+
+msgid "Yellow saturation"
+msgstr "黄色饱和度"
+
+msgid "Yellow luminance"
+msgstr "黄色明亮度"
+
+msgid "Green hue"
+msgstr "绿色色相"
+
+msgid "Green saturation"
+msgstr "绿色饱和度"
+
+msgid "Green luminance"
+msgstr "绿色明亮度"
+
+msgid "Aqua hue"
+msgstr "浅绿色色相"
+
+msgid "Aqua saturation"
+msgstr "浅绿色饱和度"
+
+msgid "Aqua luminance"
+msgstr "浅绿色明亮度"
+
+msgid "Blue hue"
+msgstr "蓝色色相"
+
+msgid "Blue saturation"
+msgstr "蓝色饱和度"
+
+msgid "Blue luminance"
+msgstr "蓝色明亮度"
+
+msgid "Purple hue"
+msgstr "紫色色相"
+
+msgid "Purple saturation"
+msgstr "紫色饱和度"
+
+msgid "Purple luminance"
+msgstr "紫色明亮度"
+
+msgid "Magenta hue"
+msgstr "洋红色相"
+
+msgid "Magenta saturation"
+msgstr "洋红饱和度"
+
+msgid "Magenta luminance"
+msgstr "洋红明亮度"
+
+msgid "Point curve"
+msgstr "点曲线"

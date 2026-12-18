@@ -7,7 +7,9 @@ mod ui {
 }
 
 mod aptica;
+mod curva;
 mod i18n;
+mod pannello;
 mod settings;
 mod sviluppo;
 mod window;

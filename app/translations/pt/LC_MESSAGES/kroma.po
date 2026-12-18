@@ -183,3 +183,210 @@ msgstr "Não foi possível ler o arquivo."
 
 msgid "The graphics card could not process this photo."
 msgstr "A placa de vídeo não conseguiu processar esta foto."
+
+msgid "No photo open"
+msgstr "Nenhuma foto aberta"
+
+msgid "Light"
+msgstr "Luz"
+
+msgid "Tone curve"
+msgstr "Curva de tons"
+
+msgid "Colour mixer"
+msgstr "Mixer de cores"
+
+msgid "Detail"
+msgstr "Detalhe"
+
+msgid "Lens corrections"
+msgstr "Correções de lente"
+
+msgid "Effects"
+msgstr "Efeitos"
+
+msgid "Whites"
+msgstr "Brancos"
+
+msgid "Blacks"
+msgstr "Pretos"
+
+msgid "Texture"
+msgstr "Textura"
+
+msgid "Clarity"
+msgstr "Claridade"
+
+msgid "Dehaze"
+msgstr "Remover névoa"
+
+msgid "Vibrance"
+msgstr "Vibração"
+
+msgid "Lights"
+msgstr "Claros"
+
+msgid "Darks"
+msgstr "Escuros"
+
+msgid "Hue"
+msgstr "Matiz"
+
+msgid "Luminance"
+msgstr "Luminância"
+
+msgid "Sharpening"
+msgstr "Nitidez"
+
+msgid "Radius"
+msgstr "Raio"
+
+msgid "Masking"
+msgstr "Mascaramento"
+
+msgid "Noise"
+msgstr "Ruído"
+
+msgid "Colour noise"
+msgstr "Ruído de cor"
+
+msgid "Smoothness"
+msgstr "Suavidade"
+
+msgid "Distortion"
+msgstr "Distorção"
+
+msgid "Vignetting"
+msgstr "Vinhetagem"
+
+msgid "Midpoint"
+msgstr "Ponto médio"
+
+msgid "Lens profile"
+msgstr "Perfil da lente"
+
+msgid "Remove chromatic aberration"
+msgstr "Remover aberração cromática"
+
+msgid "Vignette"
+msgstr "Vinheta"
+
+msgid "Roundness"
+msgstr "Arredondamento"
+
+msgid "Feather"
+msgstr "Difusão"
+
+msgid "Grain"
+msgstr "Granulação"
+
+msgid "Size"
+msgstr "Tamanho"
+
+msgid "Roughness"
+msgstr "Aspereza"
+
+msgid "Histogram"
+msgstr "Histograma"
+
+msgid "Black & white"
+msgstr "Preto e branco"
+
+msgid "Red"
+msgstr "Vermelho"
+
+msgid "Orange"
+msgstr "Laranja"
+
+msgid "Yellow"
+msgstr "Amarelo"
+
+msgid "Green"
+msgstr "Verde"
+
+msgid "Aqua"
+msgstr "Água"
+
+msgid "Blue"
+msgstr "Azul"
+
+msgid "Purple"
+msgstr "Roxo"
+
+msgid "Magenta"
+msgstr "Magenta"
+
+msgid "Red hue"
+msgstr "Vermelho · matiz"
+
+msgid "Red saturation"
+msgstr "Vermelho · saturação"
+
+msgid "Red luminance"
+msgstr "Vermelho · luminância"
+
+msgid "Orange hue"
+msgstr "Laranja · matiz"
+
+msgid "Orange saturation"
+msgstr "Laranja · saturação"
+
+msgid "Orange luminance"
+msgstr "Laranja · luminância"
+
+msgid "Yellow hue"
+msgstr "Amarelo · matiz"
+
+msgid "Yellow saturation"
+msgstr "Amarelo · saturação"
+
+msgid "Yellow luminance"
+msgstr "Amarelo · luminância"
+
+msgid "Green hue"
+msgstr "Verde · matiz"
+
+msgid "Green saturation"
+msgstr "Verde · saturação"
+
+msgid "Green luminance"
+msgstr "Verde · luminância"
+
+msgid "Aqua hue"
+msgstr "Água · matiz"
+
+msgid "Aqua saturation"
+msgstr "Água · saturação"
+
+msgid "Aqua luminance"
+msgstr "Água · luminância"
+
+msgid "Blue hue"
+msgstr "Azul · matiz"
+
+msgid "Blue saturation"
+msgstr "Azul · saturação"
+
+msgid "Blue luminance"
+msgstr "Azul · luminância"
+
+msgid "Purple hue"
+msgstr "Roxo · matiz"
+
+msgid "Purple saturation"
+msgstr "Roxo · saturação"
+
+msgid "Purple luminance"
+msgstr "Roxo · luminância"
+
+msgid "Magenta hue"
+msgstr "Magenta · matiz"
+
+msgid "Magenta saturation"
+msgstr "Magenta · saturação"
+
+msgid "Magenta luminance"
+msgstr "Magenta · luminância"
+
+msgid "Point curve"
+msgstr "Curva de pontos"

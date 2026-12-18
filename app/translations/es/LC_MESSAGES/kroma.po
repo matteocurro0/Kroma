@@ -183,3 +183,210 @@ msgstr "No se pudo leer el archivo."
 
 msgid "The graphics card could not process this photo."
 msgstr "La tarjeta gráfica no pudo procesar esta foto."
+
+msgid "No photo open"
+msgstr "Ninguna foto abierta"
+
+msgid "Light"
+msgstr "Luz"
+
+msgid "Tone curve"
+msgstr "Curva de tonos"
+
+msgid "Colour mixer"
+msgstr "Mezclador de color"
+
+msgid "Detail"
+msgstr "Detalle"
+
+msgid "Lens corrections"
+msgstr "Corrección de objetivo"
+
+msgid "Effects"
+msgstr "Efectos"
+
+msgid "Whites"
+msgstr "Blancos"
+
+msgid "Blacks"
+msgstr "Negros"
+
+msgid "Texture"
+msgstr "Textura"
+
+msgid "Clarity"
+msgstr "Claridad"
+
+msgid "Dehaze"
+msgstr "Neblina"
+
+msgid "Vibrance"
+msgstr "Intensidad"
+
+msgid "Lights"
+msgstr "Claros"
+
+msgid "Darks"
+msgstr "Oscuros"
+
+msgid "Hue"
+msgstr "Tono"
+
+msgid "Luminance"
+msgstr "Luminancia"
+
+msgid "Sharpening"
+msgstr "Enfoque"
+
+msgid "Radius"
+msgstr "Radio"
+
+msgid "Masking"
+msgstr "Máscara"
+
+msgid "Noise"
+msgstr "Ruido"
+
+msgid "Colour noise"
+msgstr "Ruido de color"
+
+msgid "Smoothness"
+msgstr "Suavidad"
+
+msgid "Distortion"
+msgstr "Distorsión"
+
+msgid "Vignetting"
+msgstr "Viñeteado"
+
+msgid "Midpoint"
+msgstr "Punto medio"
+
+msgid "Lens profile"
+msgstr "Perfil de objetivo"
+
+msgid "Remove chromatic aberration"
+msgstr "Eliminar aberración cromática"
+
+msgid "Vignette"
+msgstr "Viñeta"
+
+msgid "Roundness"
+msgstr "Redondez"
+
+msgid "Feather"
+msgstr "Desvanecer"
+
+msgid "Grain"
+msgstr "Grano"
+
+msgid "Size"
+msgstr "Tamaño"
+
+msgid "Roughness"
+msgstr "Aspereza"
+
+msgid "Histogram"
+msgstr "Histograma"
+
+msgid "Black & white"
+msgstr "Blanco y negro"
+
+msgid "Red"
+msgstr "Rojo"
+
+msgid "Orange"
+msgstr "Naranja"
+
+msgid "Yellow"
+msgstr "Amarillo"
+
+msgid "Green"
+msgstr "Verde"
+
+msgid "Aqua"
+msgstr "Aguamarina"
+
+msgid "Blue"
+msgstr "Azul"
+
+msgid "Purple"
+msgstr "Púrpura"
+
+msgid "Magenta"
+msgstr "Magenta"
+
+msgid "Red hue"
+msgstr "Rojo · tono"
+
+msgid "Red saturation"
+msgstr "Rojo · saturación"
+
+msgid "Red luminance"
+msgstr "Rojo · luminancia"
+
+msgid "Orange hue"
+msgstr "Naranja · tono"
+
+msgid "Orange saturation"
+msgstr "Naranja · saturación"
+
+msgid "Orange luminance"
+msgstr "Naranja · luminancia"
+
+msgid "Yellow hue"
+msgstr "Amarillo · tono"
+
+msgid "Yellow saturation"
+msgstr "Amarillo · saturación"
+
+msgid "Yellow luminance"
+msgstr "Amarillo · luminancia"
+
+msgid "Green hue"
+msgstr "Verde · tono"
+
+msgid "Green saturation"
+msgstr "Verde · saturación"
+
+msgid "Green luminance"
+msgstr "Verde · luminancia"
+
+msgid "Aqua hue"
+msgstr "Aguamarina · tono"
+
+msgid "Aqua saturation"
+msgstr "Aguamarina · saturación"
+
+msgid "Aqua luminance"
+msgstr "Aguamarina · luminancia"
+
+msgid "Blue hue"
+msgstr "Azul · tono"
+
+msgid "Blue saturation"
+msgstr "Azul · saturación"
+
+msgid "Blue luminance"
+msgstr "Azul · luminancia"
+
+msgid "Purple hue"
+msgstr "Púrpura · tono"
+
+msgid "Purple saturation"
+msgstr "Púrpura · saturación"
+
+msgid "Purple luminance"
+msgstr "Púrpura · luminancia"
+
+msgid "Magenta hue"
+msgstr "Magenta · tono"
+
+msgid "Magenta saturation"
+msgstr "Magenta · saturación"
+
+msgid "Magenta luminance"
+msgstr "Magenta · luminancia"
+
+msgid "Point curve"
+msgstr "Curva de puntos"

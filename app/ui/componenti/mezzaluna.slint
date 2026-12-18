@@ -21,7 +21,9 @@ export component Mezzaluna {
     in property <string> sottotitolo;
     callback cambia(float);
 
-    property <string> testo: Formato.valore(root.value * root.scala, root.decimali);
+    // When set, replaces the shown value (e.g. "5300 K").
+    in property <string> testo-forzato;
+    property <string> testo: root.testo-forzato != "" ? root.testo-forzato : Formato.valore(root.value * root.scala, root.decimali);
     // The scale follows the finger directly; when released it springs to the snapped value.
     property <float> vista: root.value;
     animate vista { duration: toccato.pressed ? 0ms : Tema.d-media; easing: spring(0.3); }

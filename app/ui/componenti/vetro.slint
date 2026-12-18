@@ -747,6 +747,8 @@ export component Scorrimento {
     fl := Flickable {
         width: root.width;
         height: root.height;
+        // Desktop: the wheel scrolls, a mouse drag never does (it belongs to the dials).
+        interactive: Tema.android;
         content-height: max(root.height, root.contenuto-h + root.margine-basso);
         @children
     }

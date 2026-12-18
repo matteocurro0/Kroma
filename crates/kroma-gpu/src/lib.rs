@@ -1,9 +1,12 @@
 //! Kroma's own GPU passes, beside LightCraft's develop pipeline: the soft halo the UI shows
-//! around the photo ([`HaloPipeline`]), computed from the developed preview texture.
+//! around the photo ([`HaloPipeline`]) and the clipping warning ([`TagliPipeline`]), both
+//! computed from the developed preview texture.
 
 mod halo;
+mod tagli;
 
 pub use halo::{HALO_WIDTH, HaloMode, HaloPipeline};
+pub use tagli::TagliPipeline;
 
 pub use wgpu;
 
@@ -174,5 +177,49 @@ mod tests {
             view_formats: &[],
         });
         assert!(!halo.cambia_sorgente(&device, &quadrata));
+    }
+
+    /// Clipped highlights turn red, clipped shadows blue, the rest stays transparent.
+    #[test]
+    fn clipping_marks_only_the_clipped_pixels() {
+        let Ok((_, device, queue)) = headless_device() else {
+            eprintln!("no wgpu adapter available, skipping GPU test");
+            return;
+        };
+        let px: [u8; 12] = [255, 128, 20, 255, 0, 0, 0, 255, 120, 120, 120, 255];
+        let size = wgpu::Extent3d {
+            width: 3,
+            height: 1,
+            depth_or_array_layers: 1,
+        };
+        let t = device.create_texture(&wgpu::TextureDescriptor {
+            label: None,
+            size,
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba8Unorm,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        });
+        queue.write_texture(
+            t.as_image_copy(),
+            &px,
+            wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(12),
+                rows_per_image: Some(1),
+            },
+            size,
+        );
+        let out = TagliPipeline::new(&device).run(&device, &queue, &t);
+        let o = read_texture_rgba8(&device, &queue, &out).expect("readback");
+        assert!(
+            o[0] > 200 && o[3] == 255,
+            "highlight not red: {:?}",
+            &o[..4]
+        );
+        assert!(o[6] > 200 && o[7] == 255, "shadow not blue: {:?}", &o[4..8]);
+        assert_eq!(o[11], 0, "mid grey marked: {:?}", &o[8..12]);
     }
 }

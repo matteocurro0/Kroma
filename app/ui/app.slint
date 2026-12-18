@@ -6,350 +6,15 @@
 // Every user-visible string goes through @tr(); translations live in ../translations.
 
 import { Tema, Aptica, TipoAptico } from "tema.slint";
-import { Ghiera } from "componenti/ghiera.slint";
 import { Marchio } from "componenti/marchio.slint";
 import { Vetro, Tasto, Righello, IconaPulsante, Scorrimento } from "componenti/vetro.slint";
 import { Impostazioni } from "impostazioni.slint";
-import { Mezzaluna } from "componenti/mezzaluna.slint";
+import { Strumenti, StrumentiTelefono, Icone, SezioneDati, Controllo, Opzione } from "pannello.slint";
 
-export { Tema, Aptica, TipoAptico }
+export { Tema, Aptica, TipoAptico, SezioneDati, Controllo, Opzione }
 
 // Why a photo could not be opened (the detail text comes from Rust, in English).
 export enum ErroreApertura { nessuno, non-raw, formato, danneggiato, lettura, gpu }
-
-// Icons (24 grid, stroke).
-global Icone {
-    out property <string> ripristina: "M 4 12 A 8 8 0 1 0 6.3 6.3 M 4 4 L 4 9 L 9 9";
-    out property <string> apri: "M 3 7 L 3 19 L 21 19 L 21 9 L 11 9 L 9 7 Z M 12 17 L 12 11 M 9 14 L 12 11 L 15 14";
-    out property <string> pannello: "M 4 5 L 20 5 L 20 19 L 4 19 Z M 15 5 L 15 19";
-    out property <string> impostazioni: "M 12 9 A 3 3 0 1 0 12 15 A 3 3 0 1 0 12 9 Z M 12 2 L 12 5 M 12 19 L 12 22 M 2 12 L 5 12 M 19 12 L 22 12 M 4.9 4.9 L 7 7 M 17 17 L 19.1 19.1 M 4.9 19.1 L 7 17 M 17 7 L 19.1 4.9";
-}
-
-// A collapsible group of tools: the header toggles it, the body springs open and closed.
-component Sezione inherits Rectangle {
-    in property <string> titolo;
-    in-out property <bool> aperta: true;
-
-    property <float> apertura: root.aperta ? 1 : 0;
-    animate apertura { duration: Tema.d-media; easing: spring(0.15); }
-
-    min-height: intestazione.height + corpo.preferred-height * root.apertura;
-    max-height: self.min-height;
-    clip: true;
-
-    intestazione := Rectangle {
-        y: 0;
-        height: Tema.android ? 48px : 40px;
-        accessible-role: button;
-        accessible-label: root.titolo;
-        accessible-expandable: true;
-        accessible-expanded: root.aperta;
-        accessible-action-default => { root.aperta = !root.aperta; }
-
-        Rectangle {
-            x: -8px;
-            width: parent.width + 16px;
-            border-radius: Tema.raggio-m;
-            background: ta.has-hover ? Tema.vetro-tasto : transparent;
-            animate background { duration: Tema.d-rapida; }
-        }
-
-        Text {
-            x: 0;
-            text: root.titolo;
-            font-family: Tema.font-ui;
-            font-size: 15px;
-            font-weight: 600;
-            color: Tema.testo;
-            vertical-alignment: center;
-        }
-
-        Path {
-            x: parent.width - 18px;
-            y: (parent.height - 14px) / 2;
-            width: 14px;
-            height: 14px;
-            viewbox-width: 24;
-            viewbox-height: 24;
-            stroke: Tema.testo-secondario;
-            stroke-width: 1.6px;
-            commands: "M 6 9 L 12 15 L 18 9";
-            transform-rotation: root.apertura * 180deg - 180deg;
-        }
-
-        ta := TouchArea {
-            mouse-cursor: pointer;
-            clicked => {
-                Aptica.vibra(TipoAptico.tocco);
-                root.aperta = !root.aperta;
-            }
-        }
-    }
-
-    corpo := VerticalLayout {
-        y: intestazione.height;
-        height: self.preferred-height;
-        opacity: root.apertura;
-        padding-bottom: 8px;
-        @children
-    }
-}
-
-// Three dials per row, aligned to the panel's columns.
-component Riga inherits HorizontalLayout {
-    alignment: space-between;
-}
-
-// The develop tools for the desktop panel.
-component Strumenti {
-    in-out property <float> exposure;
-    in-out property <float> temperature;
-    in-out property <float> tint;
-    in-out property <float> contrast;
-    in-out property <float> highlights;
-    in-out property <float> shadows;
-    in-out property <float> saturation;
-    callback ripristina();
-
-    // The dial being dragged, for the precision ruler.
-    property <bool> trascina: g-temp.trascinando || g-tint.trascinando || g-exp.trascinando || g-con.trascinando || g-hl.trascinando || g-sh.trascinando || g-sat.trascinando;
-
-    VerticalLayout {
-        padding: Tema.spazio-4;
-        padding-top: 10px;
-        spacing: 4px;
-
-        HorizontalLayout {
-            height: 44px;
-            Text {
-                text: @tr("Develop");
-                font-family: Tema.font-ui;
-                font-size: 17px;
-                font-weight: 700;
-                color: Tema.testo;
-                vertical-alignment: center;
-                horizontal-stretch: 1;
-            }
-            IconaPulsante {
-                descrizione: @tr("Reset all");
-                icona: Icone.ripristina;
-                cliccato => { root.ripristina(); }
-            }
-        }
-
-        Scorrimento {
-            vertical-stretch: 1;
-            contenuto-h: sezioni.preferred-height;
-
-            sezioni := VerticalLayout {
-                spacing: 2px;
-                alignment: start;
-
-                Sezione {
-                    titolo: @tr("Tone");
-                    Riga {
-                        g-exp := Ghiera {
-                            nome: @tr("Exposure");
-                            value <=> root.exposure;
-                            minimo: -5;
-                            massimo: 5;
-                            passo: 0.05;
-                            tacca: 1 / 3;
-                            scala: 1;
-                            decimali: 2;
-                        }
-                        g-con := Ghiera { nome: @tr("Contrast"); value <=> root.contrast; }
-                        g-hl := Ghiera { nome: @tr("Highlights"); value <=> root.highlights; }
-                    }
-                    Riga {
-                        g-sh := Ghiera { nome: @tr("Shadows"); value <=> root.shadows; }
-                        Rectangle { width: g-sh.width; }
-                        Rectangle { width: g-sh.width; }
-                    }
-                }
-
-                Rectangle { height: 1px; background: Tema.vetro-divisore; }
-
-                Sezione {
-                    titolo: @tr("White balance");
-                    Riga {
-                        g-temp := Ghiera { nome: @tr("Temperature"); value <=> root.temperature; }
-                        g-tint := Ghiera { nome: @tr("Tint"); value <=> root.tint; }
-                        Rectangle { width: g-temp.width; }
-                    }
-                }
-
-                Rectangle { height: 1px; background: Tema.vetro-divisore; }
-
-                Sezione {
-                    titolo: @tr("Presence");
-                    Riga {
-                        g-sat := Ghiera { nome: @tr("Saturation"); value <=> root.saturation; }
-                        Rectangle { width: g-sat.width; }
-                        Rectangle { width: g-sat.width; }
-                    }
-                }
-            }
-        }
-
-        // The precision ruler, shown only while a dial is dragged.
-        Righello {
-            visibile: root.trascina;
-            nome: g-exp.trascinando ? g-exp.nome : g-con.trascinando ? g-con.nome : g-hl.trascinando ? g-hl.nome
-                : g-sh.trascinando ? g-sh.nome : g-temp.trascinando ? g-temp.nome : g-tint.trascinando ? g-tint.nome : g-sat.nome;
-            valore: g-exp.trascinando ? g-exp.testo-valore : g-con.trascinando ? g-con.testo-valore : g-hl.trascinando ? g-hl.testo-valore
-                : g-sh.trascinando ? g-sh.testo-valore : g-temp.trascinando ? g-temp.testo-valore : g-tint.trascinando ? g-tint.testo-valore : g-sat.testo-valore;
-            frazione: g-exp.trascinando ? root.exposure / 5 : g-con.trascinando ? root.contrast : g-hl.trascinando ? root.highlights
-                : g-sh.trascinando ? root.shadows : g-temp.trascinando ? root.temperature : g-tint.trascinando ? root.tint : root.saturation;
-        }
-    }
-}
-
-// A chip of the phone's adjustment row.
-component Chip {
-    in property <string> testo;
-    in property <bool> scelta;
-    callback cliccato();
-
-    accessible-role: tab;
-    accessible-label: root.testo;
-    accessible-item-selected: root.scelta;
-    accessible-action-default => { root.cliccato(); }
-    width: t.preferred-width + 24px;
-    height: 36px;
-
-    Rectangle {
-        y: 2px;
-        height: 32px;
-        border-radius: Tema.raggio-pillola;
-        background: root.scelta ? Tema.rosso-pieno : (ta.pressed ? Tema.vetro-divisore : Tema.vetro-tasto);
-        transform-scale-x: ta.pressed ? 92% : 100%;
-        transform-scale-y: self.transform-scale-x;
-        animate background { duration: Tema.d-rapida; }
-        animate transform-scale-x { duration: Tema.d-media; easing: spring(0.5); }
-
-        t := Text {
-            text: root.testo;
-            font-family: Tema.font-ui;
-            font-size: 13px;
-            font-weight: root.scelta ? 600 : 500;
-            color: root.scelta ? Tema.su-rosso : Tema.testo;
-            animate color { duration: Tema.d-rapida; }
-        }
-    }
-
-    ta := TouchArea {
-        clicked => { root.cliccato(); }
-    }
-}
-
-// Phone tools: a row of chips picks the adjustment, the half-dial turns it.
-component StrumentiTelefono {
-    in-out property <float> exposure;
-    in-out property <float> temperature;
-    in-out property <float> tint;
-    in-out property <float> contrast;
-    in-out property <float> highlights;
-    in-out property <float> shadows;
-    in-out property <float> saturation;
-    in-out property <bool> aperto: true;
-    callback ripristina();
-
-    property <int> scelta: 0;
-    property <[string]> nomi: [@tr("Exposure"), @tr("Contrast"), @tr("Highlights"), @tr("Shadows"), @tr("Temperature"), @tr("Tint"), @tr("Saturation")];
-    property <float> valore: root.scelta == 0 ? root.exposure : root.scelta == 1 ? root.contrast : root.scelta == 2 ? root.highlights
-        : root.scelta == 3 ? root.shadows : root.scelta == 4 ? root.temperature : root.scelta == 5 ? root.tint : root.saturation;
-
-    // Grab handle: tap to fold the sheet down to its chips, tap again to open it.
-    maniglia := Rectangle {
-        y: 0;
-        height: 24px;
-        accessible-role: button;
-        accessible-label: root.aperto ? @tr("Fold tools") : @tr("Unfold tools");
-        accessible-action-default => { root.aperto = !root.aperto; }
-
-        Rectangle {
-            y: 10px;
-            width: ta-maniglia.pressed ? 48px : 36px;
-            height: 4px;
-            border-radius: 2px;
-            background: ta-maniglia.pressed ? Tema.testo : Tema.ghiera-tacche-attive;
-            animate width { duration: Tema.d-media; easing: spring(0.5); }
-            animate background { duration: Tema.d-rapida; }
-        }
-
-        ta-maniglia := TouchArea {
-            clicked => {
-                Aptica.vibra(TipoAptico.tocco);
-                root.aperto = !root.aperto;
-            }
-        }
-    }
-
-    riga := HorizontalLayout {
-        y: maniglia.height;
-        height: 44px;
-        padding-left: Tema.spazio-4;
-        padding-right: 8px;
-        spacing: 6px;
-
-        Flickable {
-            horizontal-stretch: 1;
-            content-width: chips.preferred-width + 8px;
-            chips := HorizontalLayout {
-                spacing: 6px;
-                alignment: start;
-                for n[i] in root.nomi: Chip {
-                    testo: n;
-                    scelta: i == root.scelta;
-                    cliccato => {
-                        if (root.scelta != i) {
-                            Aptica.vibra(TipoAptico.tocco);
-                            root.scelta = i;
-                        }
-                        if (!root.aperto) {
-                            root.aperto = true;
-                        }
-                    }
-                }
-            }
-        }
-
-        IconaPulsante {
-            descrizione: @tr("Reset all");
-            icona: Icone.ripristina;
-            cliccato => { root.ripristina(); }
-        }
-    }
-
-    Mezzaluna {
-        y: riga.y + riga.height + 4px;
-        x: Tema.spazio-4;
-        width: root.width - 2 * Tema.spazio-4;
-        opacity: root.aperto ? 1 : 0;
-        animate opacity { duration: Tema.d-rapida; }
-        // Folded: no longer drawn nor touchable once faded out.
-        visible: self.opacity > 0.01;
-        nome: root.nomi[root.scelta];
-        value: root.valore;
-        minimo: root.scelta == 0 ? -5 : -1;
-        massimo: root.scelta == 0 ? 5 : 1;
-        campo: root.scelta == 0 ? 3 : 0.6;
-        tacca: root.scelta == 0 ? 1 / 3 : 0.05;
-        scala: root.scelta == 0 ? 1 : 100;
-        decimali: root.scelta == 0 ? 2 : 0;
-        sottotitolo: root.scelta == 0 ? "EV · 1/3" : root.nomi[root.scelta];
-        cambia(v) => {
-            if (root.scelta == 0) { root.exposure = v; }
-            if (root.scelta == 1) { root.contrast = v; }
-            if (root.scelta == 2) { root.highlights = v; }
-            if (root.scelta == 3) { root.shadows = v; }
-            if (root.scelta == 4) { root.temperature = v; }
-            if (root.scelta == 5) { root.tint = v; }
-            if (root.scelta == 6) { root.saturation = v; }
-        }
-    }
-}
 
 export component MainWindow inherits Window {
     title: "Kroma";
@@ -386,13 +51,26 @@ export component MainWindow inherits Window {
     in property <bool> puo-aprire: !Tema.android;
     // Asks for the system file dialog; the strings are its title and filter names.
     callback apri-file(/* titolo */ string, /* filtro RAW */ string, /* tutti i file */ string);
-    in-out property <float> exposure;
-    in-out property <float> temperature;
-    in-out property <float> tint;
-    in-out property <float> contrast;
-    in-out property <float> highlights;
-    in-out property <float> shadows;
-    in-out property <float> saturation;
+    // The develop panel's sections and controls (Rust builds them from LightCraft's table).
+    in property <[SezioneDati]> sezioni;
+    in property <image> istogramma;
+    in property <bool> taglio-luci;
+    in property <bool> taglio-ombre;
+    // The clipping warning over the photo (key J, or the histogram's dots).
+    in-out property <bool> mostra-tagli;
+    in property <image> tagli;
+    callback tagli-cambiati();
+    // The point curve editor (Rust draws it).
+    in property <image> curva-immagine;
+    in property <int> canale-curva;
+    callback curva-premuta(float, float);
+    callback curva-mossa(float, float);
+    callback curva-rilasciata();
+    callback curva-doppio(float, float);
+    callback curva-canale(int);
+    callback controllo-cambiato(string, float);
+    callback opzione-cambiata(string, bool);
+    callback azzera-tutto();
     in-out property <bool> stress;
     in-out property <bool> panel-open: true;
     // Neutral grey for a moment (key N), whatever the chosen mode.
@@ -450,19 +128,6 @@ export component MainWindow inherits Window {
     property <length> foto-w: min(root.zona-w, root.zona-h * root.img-ratio);
     property <length> foto-h: root.foto-w / root.img-ratio;
 
-    function azzera() {
-        if (root.exposure != 0 || root.temperature != 0 || root.tint != 0 || root.contrast != 0 || root.highlights != 0 || root.shadows != 0 || root.saturation != 0) {
-            Aptica.vibra(TipoAptico.conferma);
-        }
-        root.exposure = 0;
-        root.temperature = 0;
-        root.tint = 0;
-        root.contrast = 0;
-        root.highlights = 0;
-        root.shadows = 0;
-        root.saturation = 0;
-    }
-
     function apri() {
         if (root.puo-aprire && !root.apertura-in-corso) {
             root.apri-file(@tr("Open a RAW photo"), @tr("Camera RAW files"), @tr("All files"));
@@ -500,6 +165,11 @@ export component MainWindow inherits Window {
             }
             if (root.impostazioni-aperte) {
                 return reject;
+            }
+            if (event.text == "j" || event.text == "J") {
+                root.mostra-tagli = !root.mostra-tagli;
+                root.tagli-cambiati();
+                return accept;
             }
             if (event.text == "n" || event.text == "N") {
                 root.neutro = !root.neutro;
@@ -551,6 +221,18 @@ export component MainWindow inherits Window {
             accessible-role: image;
             accessible-label: @tr("Photo");
         }
+
+        if root.mostra-tagli: Image {
+            width: parent.width;
+            height: parent.height;
+            source: root.tagli;
+            image-fit: contain;
+        }
+
+        // A click on the photo gives the keyboard back to the window's shortcuts.
+        TouchArea {
+            clicked => { tasti.focus(); }
+        }
     }
 
     // Desktop: the tools panel on the right.
@@ -565,14 +247,25 @@ export component MainWindow inherits Window {
         Strumenti {
             width: parent.width;
             height: parent.height;
-            exposure <=> root.exposure;
-            temperature <=> root.temperature;
-            tint <=> root.tint;
-            contrast <=> root.contrast;
-            highlights <=> root.highlights;
-            shadows <=> root.shadows;
-            saturation <=> root.saturation;
-            ripristina => { root.azzera(); }
+            sezioni: root.sezioni;
+            istogramma: root.istogramma;
+            taglio-luci: root.taglio-luci;
+            taglio-ombre: root.taglio-ombre;
+            mostra-tagli: root.mostra-tagli;
+            tagli-premuto => {
+                root.mostra-tagli = !root.mostra-tagli;
+                root.tagli-cambiati();
+            }
+            curva: root.curva-immagine;
+            canale-curva: root.canale-curva;
+            curva-premuta(x, y) => { root.curva-premuta(x, y); }
+            curva-mossa(x, y) => { root.curva-mossa(x, y); }
+            curva-rilasciata => { root.curva-rilasciata(); }
+            curva-doppio(x, y) => { root.curva-doppio(x, y); }
+            curva-canale(c) => { root.curva-canale(c); }
+            cambia(id, v) => { root.controllo-cambiato(id, v); }
+            opzione(id, v) => { root.opzione-cambiata(id, v); }
+            ripristina => { root.azzera-tutto(); }
         }
     }
 
@@ -588,14 +281,17 @@ export component MainWindow inherits Window {
             width: parent.width;
             height: parent.height;
             aperto <=> root.foglio-aperto;
-            exposure <=> root.exposure;
-            temperature <=> root.temperature;
-            tint <=> root.tint;
-            contrast <=> root.contrast;
-            highlights <=> root.highlights;
-            shadows <=> root.shadows;
-            saturation <=> root.saturation;
-            ripristina => { root.azzera(); }
+            sezioni: root.sezioni;
+            curva: root.curva-immagine;
+            canale-curva: root.canale-curva;
+            curva-premuta(x, y) => { root.curva-premuta(x, y); }
+            curva-mossa(x, y) => { root.curva-mossa(x, y); }
+            curva-rilasciata => { root.curva-rilasciata(); }
+            curva-doppio(x, y) => { root.curva-doppio(x, y); }
+            curva-canale(c) => { root.curva-canale(c); }
+            cambia(id, v) => { root.controllo-cambiato(id, v); }
+            opzione(id, v) => { root.opzione-cambiata(id, v); }
+            ripristina => { root.azzera-tutto(); }
         }
     }
 

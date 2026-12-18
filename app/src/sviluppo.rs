@@ -5,7 +5,7 @@
 //! Everything here except the worker runs on the UI thread and keeps its state in [`STATO`].
 
 use crate::ui::MainWindow;
-use kroma_gpu::{HaloMode, HaloPipeline};
+use kroma_gpu::{HaloMode, HaloPipeline, TagliPipeline};
 use kroma_motore::{DevelopSettings, Foto, Risultato, StageCache};
 use slint::ComponentHandle;
 use slint::wgpu_30::wgpu;
@@ -36,12 +36,17 @@ pub struct Stato {
     generazione: u64,
     /// The settings the open photo started from.
     pub iniziali: DevelopSettings,
+    /// The open photo's current settings (the panel edits them).
+    pub impostazioni: DevelopSettings,
     /// What was last sent to the worker.
     inviato: Option<(DevelopSettings, u32, u32)>,
     halo: Option<HaloPipeline>,
+    tagli: Option<TagliPipeline>,
     scelta_halo: Option<(HaloMode, f32)>,
     /// The last developed picture on the GPU, for re-running the halo.
     ultima: Option<wgpu::Texture>,
+    /// The last preview's luminance histogram, for the curve editor.
+    pub luma: Option<Vec<u32>>,
     pub sviluppi: u32,
     pub ms_ultimo: f64,
     pub dimensioni: (u32, u32),
@@ -115,6 +120,7 @@ pub fn dispositivo_perso() {
     STATO.with_borrow_mut(|s| {
         s.gpu = None;
         s.halo = None;
+        s.tagli = None;
         s.ultima = None;
     });
 }
@@ -125,6 +131,7 @@ pub fn apri(foto: Foto, iniziali: DevelopSettings) {
         s.generazione += 1;
         s.foto = Some(Arc::new(foto));
         s.cache = Arc::new(StageCache::default());
+        s.impostazioni = iniziali.clone();
         s.iniziali = iniziali;
         s.inviato = None;
     });
@@ -181,13 +188,18 @@ pub fn aggiorna_halo(app: &MainWindow) {
 
 /// A developed preview arrived: show it and recompute the halo.
 fn consegna(app: &MainWindow, r: Risultato, ms: f64, generazione: u64) {
-    STATO.with_borrow_mut(|s| {
+    let nuova = STATO.with_borrow_mut(|s| {
         if generazione != s.generazione {
-            return;
+            return false;
         }
         s.sviluppi += 1;
         s.ms_ultimo = ms;
         s.dimensioni = r.dimensioni();
+        s.luma = Some(r.istogramma().luma.clone());
+        let (img, ombre, luci) = crate::pannello::istogramma(r.istogramma());
+        app.set_istogramma(img);
+        app.set_taglio_ombre(ombre);
+        app.set_taglio_luci(luci);
         let texture = match r {
             Risultato::Texture { texture, .. } => {
                 match slint::Image::try_from(texture.clone()) {
@@ -208,7 +220,7 @@ fn consegna(app: &MainWindow, r: Risultato, ms: f64, generazione: u64) {
             }
         };
         let (Some(texture), Some((device, queue))) = (texture, s.gpu.clone()) else {
-            return;
+            return true;
         };
         let riusata = s
             .halo
@@ -228,7 +240,33 @@ fn consegna(app: &MainWindow, r: Risultato, ms: f64, generazione: u64) {
             halo.run(&device, &queue, scelta.0, scelta.1);
         }
         s.ultima = Some(texture);
+        mostra_tagli(app, s);
+        true
     });
+    // The curve editor shows this preview's luminance.
+    if nuova {
+        crate::curva::disegna(app);
+    }
+}
+
+/// Recomputes the clipping overlay of the last preview when it is shown.
+fn mostra_tagli(app: &MainWindow, s: &mut Stato) {
+    if !app.get_mostra_tagli() {
+        return;
+    }
+    let (Some(texture), Some((device, queue))) = (s.ultima.clone(), s.gpu.clone()) else {
+        return;
+    };
+    let pass = s.tagli.get_or_insert_with(|| TagliPipeline::new(&device));
+    match slint::Image::try_from(pass.run(&device, &queue, &texture)) {
+        Ok(img) => app.set_tagli(img),
+        Err(e) => eprintln!("kroma: clipping overlay import failed: {e:?}"),
+    }
+}
+
+/// The user turned the clipping warning on or off.
+pub fn tagli_cambiati(app: &MainWindow) {
+    STATO.with_borrow_mut(|s| mostra_tagli(app, s));
 }
 
 /// `[[u8; 4]]` as bytes.
