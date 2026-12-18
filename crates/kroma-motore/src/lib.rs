@@ -136,6 +136,30 @@ pub fn carica_byte(path: &Path, bytes: &[u8], lato_max: usize) -> Result<Foto, E
     })
 }
 
+/// Develops `foto` in HDR (linear Rec.709 floats, 1.0 = SDR white, highlights above) fitted
+/// to `max_w × max_h`, on the GPU when it can: (width, height, RGB samples, histogram).
+#[must_use]
+pub fn sviluppa_hdr(
+    foto: &Foto,
+    s: &DevelopSettings,
+    max_w: u32,
+    max_h: u32,
+    cache: &StageCache,
+) -> Option<(u32, u32, Vec<f32>, Histogram)> {
+    let mut req = RenderRequest::fit(max_w as usize, max_h as usize);
+    req.depth = lightcraft_pipeline::OutputDepth::F32Hdr;
+    req.space = lightcraft_pipeline::OutputSpace::Srgb;
+    let r = lightcraft_gpu::render(&foto.sorgente, &foto.info, s, &req, Some(cache))
+        .unwrap_or_else(|| {
+            lightcraft_pipeline::render_cached(&foto.sorgente, &foto.info, s, &req, cache)
+        });
+    let deep = r.deep?;
+    let lightcraft_pipeline::DeepSamples::F32(v) = deep.samples else {
+        return None;
+    };
+    Some((deep.width as u32, deep.height as u32, v, r.histogram))
+}
+
 /// A developed preview.
 pub enum Risultato {
     /// A texture on the window's device (`Rgba8Unorm`, sRGB-encoded): no copy through memory.
@@ -337,6 +361,7 @@ pub fn imposta_opzione(s: &mut DevelopSettings, id: &str, attiva: bool) -> bool 
     match id {
         "optics.lensProfile" => s.optics.lens_profile = attiva,
         "optics.removeCa" => s.optics.remove_ca = attiva,
+        "hdr.enabled" => s.hdr.enabled = attiva,
         "treatment.bw" => {
             s.treatment = if attiva {
                 develop::Treatment::Bw
@@ -356,6 +381,7 @@ pub fn opzione(s: &DevelopSettings, id: &str) -> bool {
         "optics.lensProfile" => s.optics.lens_profile,
         "optics.removeCa" => s.optics.remove_ca,
         "treatment.bw" => s.treatment == develop::Treatment::Bw,
+        "hdr.enabled" => s.hdr.enabled,
         _ => false,
     }
 }

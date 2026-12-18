@@ -29,7 +29,7 @@ export component MainWindow inherits Window {
     preferred-height: 800px;
     min-width: 360px;
     min-height: 480px;
-    background: Tema.fondo;
+    background: root.hdr-attivo ? transparent : Tema.fondo;
     default-font-family: Tema.font-ui;
     forward-focus: tasti;
 
@@ -45,6 +45,11 @@ export component MainWindow inherits Window {
     in property <string> titolo-foto;
     // The photo's zone, so the preview is developed at the size it is shown.
     out property <length> zona-larghezza: root.zona-w;
+    // The photo's rectangle (the HDR window draws the photo there).
+    out property <length> riquadro-x: foto-riquadro.x;
+    out property <length> riquadro-y: foto-riquadro.y;
+    out property <length> riquadro-w: foto-riquadro.width;
+    out property <length> riquadro-h: foto-riquadro.height;
     out property <length> zona-altezza: root.zona-h;
     // A photo is being read and decoded (its name in file-in-apertura).
     in property <bool> apertura-in-corso;
@@ -195,7 +200,7 @@ export component MainWindow inherits Window {
     in-out property <bool> panel-open: true;
     // Neutral grey for a moment (key N), whatever the chosen mode.
     in-out property <bool> neutro: false;
-    property <bool> mostra-neutro: root.neutro || root.modo-alone == 2;
+    out property <bool> mostra-neutro: root.neutro || root.modo-alone == 2;
     // Language names are shown in their own script and never translated.
     in property <[string]> languages;
     in-out property <int> language-index;
@@ -205,6 +210,10 @@ export component MainWindow inherits Window {
     in-out property <bool> impostazioni-aperte: false;
     in-out property <bool> mostra-prestazioni: false;
     in-out property <bool> aptica-attiva: true;
+    in-out property <bool> schermo-hdr;
+    // Running in Kroma's HDR window: the photo, the halo and the background are drawn under the
+    // UI by Kroma's own pass, so the UI leaves them transparent.
+    in property <bool> hdr-attivo;
     callback impostazioni-cambiate();
 
     // Landscape: tools on the right. Portrait (phones): tools in a sheet below the photo.
@@ -395,6 +404,7 @@ export component MainWindow inherits Window {
 
     // The halo, computed on the GPU once per edit and stretched behind everything.
     Image {
+        visible: !root.hdr-attivo;
         width: parent.width;
         height: parent.height;
         source: root.alone-immagine;
@@ -404,6 +414,7 @@ export component MainWindow inherits Window {
     }
 
     Rectangle {
+        visible: !root.hdr-attivo;
         background: Tema.fondo-neutro;
         opacity: root.mostra-neutro ? 1 : 0;
         animate opacity { duration: Tema.d-lenta; }
@@ -411,16 +422,16 @@ export component MainWindow inherits Window {
 
     // The photo in its zone: square corners, one shadow, never covered. Fades in once the
     // first develop pass has produced it.
-    Rectangle {
+    foto-riquadro := Rectangle {
         visible: !root.in-libreria;
         x: root.zona-x + (root.zona-w - root.foto-w) / 2;
         y: root.zona-y + (root.zona-h - root.foto-h) / 2;
         width: root.foto-w;
         height: root.foto-h;
-        drop-shadow-blur: 60px;
+        drop-shadow-blur: root.hdr-attivo ? 0px : 60px;
         drop-shadow-offset-y: 16px;
-        drop-shadow-color: #00000080;
-        background: Tema.fondo;
+        drop-shadow-color: root.hdr-attivo ? transparent : #00000080;
+        background: root.hdr-attivo ? transparent : Tema.fondo;
         opacity: root.preview.width > 0 ? 1 : 0;
         animate opacity { duration: Tema.d-lenta; }
 
@@ -429,6 +440,7 @@ export component MainWindow inherits Window {
             height: parent.height;
             source: root.preview;
             image-fit: contain;
+            visible: !root.hdr-attivo;
             accessible-role: image;
             accessible-label: @tr("Photo");
         }
@@ -901,6 +913,7 @@ export component MainWindow inherits Window {
         intensita-alone <=> root.intensita-alone;
         mostra-prestazioni <=> root.mostra-prestazioni;
         aptica-attiva <=> root.aptica-attiva;
+        schermo-hdr <=> root.schermo-hdr;
         stress <=> root.stress;
         versione: root.version;
         sicuro-alto: root.sicuro-alto;

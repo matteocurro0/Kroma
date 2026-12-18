@@ -19,6 +19,8 @@ pub struct Settings {
     pub reduce_motion: bool,
     /// Haptic feedback on Android (also subject to the system's touch feedback setting).
     pub haptics: bool,
+    /// Show photos in HDR: Kroma's own HDR window (desktop), applied at the next start.
+    pub hdr_display: bool,
 }
 
 impl Default for Settings {
@@ -30,6 +32,7 @@ impl Default for Settings {
             show_performance: false,
             reduce_motion: false,
             haptics: true,
+            hdr_display: false,
         }
     }
 }
@@ -94,6 +97,7 @@ mod tests {
             show_performance: true,
             reduce_motion: true,
             haptics: false,
+            hdr_display: true,
         };
         s.save(&dir).expect("save");
         assert_eq!(Settings::load(Some(&dir)), s);

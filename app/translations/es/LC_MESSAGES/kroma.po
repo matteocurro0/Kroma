@@ -566,3 +566,15 @@ msgstr "Ninguna foto coincide con el filtro."
 
 msgid "Picked"
 msgstr "Elegidas"
+
+msgid "HDR display"
+msgstr "Pantalla HDR"
+
+msgid "Photos edited in HDR show their highlights brighter than white on an HDR screen. Applied when Kroma starts again."
+msgstr "Las fotos editadas en HDR muestran sus luces más brillantes que el blanco en una pantalla HDR. Se aplica al volver a iniciar Kroma."
+
+msgid "HDR headroom"
+msgstr "Margen HDR"
+
+msgid "HDR"
+msgstr "HDR"

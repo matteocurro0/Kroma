@@ -1,0 +1,838 @@
+//! The HDR window (desktop): Slint 1.19 presents only 8-bit SDR surfaces, so in this mode
+//! Kroma owns the window and the surface through a custom Slint platform:
+//!
+//! 1. winit owns the window; its events are translated into Slint `WindowEvent`s.
+//! 2. Slint draws the UI into an offscreen `Rgba8Unorm` texture (FemtoVG's `render_to_texture`),
+//!    leaving the photo's rectangle and the background transparent.
+//! 3. `compose.wgsl` draws the halo, the photo (HDR when the photo is edited in HDR), and the UI
+//!    over them, encoded for the surface: PQ (HDR10), scRGB, or SDR when the screen has no HDR.
+//!
+//! Validated first in `prototype-hdr-ui` (PQ on Android, Linux and Windows test devices).
+//! Chosen in Settings ("HDR display", applied at the next start) or with `KROMA_HDR=1`.
+
+use crate::sviluppo::STATO;
+use crate::ui::MainWindow;
+use slint::platform::{Key as SlintKey, PointerEventButton, WindowAdapter, WindowEvent};
+use slint::wgpu_30::wgpu;
+use slint::{ComponentHandle, LogicalPosition, LogicalSize, SharedString};
+use std::cell::{Cell, RefCell};
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::atomic::Ordering;
+use std::time::Instant;
+use winit::application::ApplicationHandler;
+use winit::event::{ElementState, Ime, KeyEvent, MouseButton, MouseScrollDelta, TouchPhase};
+use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
+use winit::keyboard::{Key, ModifiersState, NamedKey};
+use winit::window::{Window as WinitWindow, WindowId};
+
+type UiRenderer = slint::platform::femtovg_renderer::FemtoVGWGPURenderer;
+
+/// Whether the HDR window is asked for (Settings, or `KROMA_HDR=1`).
+#[must_use]
+pub fn richiesto(config: Option<&Path>) -> bool {
+    if let Some(v) = std::env::var_os("KROMA_HDR") {
+        return v == "1";
+    }
+    crate::settings::Settings::load(config).hdr_display
+}
+
+struct Adattatore {
+    window: slint::Window,
+    renderer: UiRenderer,
+    size: Cell<slint::PhysicalSize>,
+    needs_redraw: Cell<bool>,
+    winit: RefCell<Option<Arc<WinitWindow>>>,
+}
+
+impl WindowAdapter for Adattatore {
+    fn window(&self) -> &slint::Window {
+        &self.window
+    }
+
+    fn size(&self) -> slint::PhysicalSize {
+        self.size.get()
+    }
+
+    fn renderer(&self) -> &dyn slint::platform::Renderer {
+        &self.renderer
+    }
+
+    fn request_redraw(&self) {
+        self.needs_redraw.set(true);
+        if let Some(w) = self.winit.borrow().as_ref() {
+            w.request_redraw();
+        }
+    }
+
+    fn set_size(&self, size: slint::WindowSize) {
+        if let Some(w) = self.winit.borrow().as_ref() {
+            let s = size.to_physical(w.scale_factor() as f32);
+            let _ = w.request_inner_size(winit::dpi::PhysicalSize::new(s.width, s.height));
+        }
+    }
+}
+
+/// What other threads send to the event loop: work to run on it (`slint::invoke_from_event_loop`),
+/// or the request to quit.
+enum Evento {
+    Esegui(Box<dyn FnOnce() + Send>),
+    Esci,
+}
+
+/// Lets `slint::invoke_from_event_loop` reach the winit loop: every worker's result arrives
+/// this way.
+struct Proxy(winit::event_loop::EventLoopProxy<Evento>);
+
+impl slint::platform::EventLoopProxy for Proxy {
+    fn quit_event_loop(&self) -> Result<(), slint::EventLoopError> {
+        self.0
+            .send_event(Evento::Esci)
+            .map_err(|_| slint::EventLoopError::EventLoopTerminated)
+    }
+
+    fn invoke_from_event_loop(
+        &self,
+        event: Box<dyn FnOnce() + Send>,
+    ) -> Result<(), slint::EventLoopError> {
+        self.0
+            .send_event(Evento::Esegui(event))
+            .map_err(|_| slint::EventLoopError::EventLoopTerminated)
+    }
+}
+
+struct Piattaforma {
+    adattatore: Rc<Adattatore>,
+    proxy: winit::event_loop::EventLoopProxy<Evento>,
+}
+
+impl slint::platform::Platform for Piattaforma {
+    fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, slint::PlatformError> {
+        Ok(self.adattatore.clone())
+    }
+
+    fn new_event_loop_proxy(&self) -> Option<Box<dyn slint::platform::EventLoopProxy>> {
+        Some(Box::new(Proxy(self.proxy.clone())))
+    }
+}
+
+/// A surface format and colour space, and how the shader encodes for it.
+#[derive(Clone, Copy, Debug)]
+struct Modo {
+    format: wgpu::TextureFormat,
+    color_space: wgpu::SurfaceColorSpace,
+    shader: u32,
+    nome: &'static str,
+}
+
+/// PQ first (the HDR mode that worked on every device tested), then scRGB, then SDR.
+fn modi(caps: &wgpu::SurfaceCapabilities) -> Vec<Modo> {
+    use wgpu::SurfaceColorSpace as Cs;
+    use wgpu::TextureFormat as F;
+    let voluti: &[(Cs, &[F], u32, &str)] = &[
+        (
+            Cs::Bt2100Pq,
+            &[F::Rgb10a2Unorm, F::Rgba16Float],
+            3,
+            "HDR10 / PQ",
+        ),
+        (Cs::ExtendedSrgbLinear, &[F::Rgba16Float], 1, "HDR scRGB"),
+        (Cs::Srgb, &[F::Bgra8Unorm, F::Rgba8Unorm], 0, "SDR"),
+        (Cs::Srgb, &[F::Bgra8UnormSrgb, F::Rgba8UnormSrgb], 5, "SDR"),
+    ];
+    let mut out: Vec<Modo> = Vec::new();
+    for &(cs, formati, shader, nome) in voluti {
+        if out.iter().any(|m| m.nome == nome) {
+            continue;
+        }
+        let Some(flag) = cs.to_color_spaces() else {
+            continue;
+        };
+        if let Some(&format) = formati
+            .iter()
+            .find(|f| caps.color_spaces(**f).contains(flag))
+        {
+            out.push(Modo {
+                format,
+                color_space: cs,
+                shader,
+                nome,
+            });
+        }
+    }
+    out
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
+struct Uniformi {
+    modo: u32,
+    ref_nits: f32,
+    headroom: f32,
+    photo_srgb: u32,
+    width: f32,
+    height: f32,
+    rx: f32,
+    ry: f32,
+    rw: f32,
+    rh: f32,
+    sfondo: u32,
+    _pad: u32,
+    neutro: [f32; 4],
+}
+
+fn texture_ui(device: &wgpu::Device, w: u32, h: u32) -> wgpu::Texture {
+    device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("kroma.ui"),
+        size: wgpu::Extent3d {
+            width: w.max(1),
+            height: h.max(1),
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: wgpu::TextureFormat::Rgba8Unorm,
+        usage: wgpu::TextureUsages::RENDER_ATTACHMENT
+            | wgpu::TextureUsages::TEXTURE_BINDING
+            | wgpu::TextureUsages::COPY_SRC
+            | wgpu::TextureUsages::COPY_DST,
+        view_formats: &[],
+    })
+}
+
+/// A 1×1 texture, while there is no photo or halo yet.
+fn texture_vuota(device: &wgpu::Device, queue: &wgpu::Queue) -> wgpu::Texture {
+    let t = device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("kroma.vuota"),
+        size: wgpu::Extent3d {
+            width: 1,
+            height: 1,
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: wgpu::TextureFormat::Rgba8Unorm,
+        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+        view_formats: &[],
+    });
+    queue.write_texture(
+        t.as_image_copy(),
+        &[20, 20, 23, 255],
+        wgpu::TexelCopyBufferLayout {
+            offset: 0,
+            bytes_per_row: Some(4),
+            rows_per_image: Some(1),
+        },
+        wgpu::Extent3d {
+            width: 1,
+            height: 1,
+            depth_or_array_layers: 1,
+        },
+    );
+    t
+}
+
+struct Grafica {
+    window: Arc<WinitWindow>,
+    instance: wgpu::Instance,
+    surface: Option<wgpu::Surface<'static>>,
+    adapter: wgpu::Adapter,
+    device: wgpu::Device,
+    queue: wgpu::Queue,
+    modi: Vec<Modo>,
+    config: wgpu::SurfaceConfiguration,
+    pipeline: wgpu::RenderPipeline,
+    layout: wgpu::BindGroupLayout,
+    sampler: wgpu::Sampler,
+    uniformi: wgpu::Buffer,
+    ui_tex: wgpu::Texture,
+    vuota: wgpu::Texture,
+    ref_nits: f32,
+    headroom: f32,
+    app: MainWindow,
+    slint: Rc<Adattatore>,
+    _tenuta: crate::window::Tenuta,
+    avvio: Instant,
+    cursore: LogicalPosition,
+    modificatori: ModifiersState,
+}
+
+impl Grafica {
+    fn new(
+        window: Arc<WinitWindow>,
+        config_dir: Option<PathBuf>,
+        proxy: winit::event_loop::EventLoopProxy<Evento>,
+    ) -> Result<Self, String> {
+        let mut desc = wgpu::InstanceDescriptor::new_without_display_handle_from_env();
+        // DX12 is the HDR path on Windows; Vulkan elsewhere. WGPU_BACKEND overrides.
+        if cfg!(windows) && std::env::var_os("WGPU_BACKEND").is_none() {
+            desc.backends = wgpu::Backends::DX12;
+        }
+        let instance = wgpu::Instance::new(desc);
+        let surface = instance
+            .create_surface(window.clone())
+            .map_err(|e| e.to_string())?;
+        let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
+            power_preference: wgpu::PowerPreference::HighPerformance,
+            compatible_surface: Some(&surface),
+            force_fallback_adapter: false,
+            apply_limit_buckets: false,
+        }))
+        .map_err(|e| e.to_string())?;
+        // The adapter's full limits: LightCraft's kernels run on this device too.
+        let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+            label: Some("kroma.hdr"),
+            required_features: adapter.features() - wgpu::Features::all_experimental_mask(),
+            required_limits: adapter.limits(),
+            ..Default::default()
+        }))
+        .map_err(|e| e.to_string())?;
+        let caps = surface.get_capabilities(&adapter);
+        let modi = modi(&caps);
+        if modi.is_empty() {
+            return Err(format!("no usable surface format: {caps:?}"));
+        }
+        let size = window.inner_size();
+        let mut config = surface
+            .get_default_config(&adapter, size.width.max(1), size.height.max(1))
+            .ok_or("surface not supported by the adapter")?;
+        config.format = modi[0].format;
+        config.color_space = modi[0].color_space;
+        config.view_formats = vec![];
+
+        let renderer = UiRenderer::new(instance.clone(), device.clone(), queue.clone())
+            .map_err(|e| e.to_string())?;
+        let slint = Rc::new_cyclic(|weak: &std::rc::Weak<Adattatore>| Adattatore {
+            window: slint::Window::new(weak.clone() as std::rc::Weak<dyn WindowAdapter>),
+            renderer,
+            size: Cell::new(slint::PhysicalSize::new(size.width, size.height)),
+            needs_redraw: Cell::new(true),
+            winit: RefCell::new(Some(window.clone())),
+        });
+        slint::platform::set_platform(Box::new(Piattaforma {
+            adattatore: slint.clone(),
+            proxy,
+        }))
+        .map_err(|e| format!("{e:?}"))?;
+        let app = MainWindow::new().map_err(|e| e.to_string())?;
+        app.set_hdr_attivo(true);
+        let tenuta = crate::window::prepara(&app, config_dir).map_err(|e| e.to_string())?;
+        let avvio = tenuta.avvio;
+        let scala = window.scale_factor() as f32;
+        app.window()
+            .dispatch_event(WindowEvent::ScaleFactorChanged {
+                scale_factor: scala,
+            });
+        app.window().dispatch_event(WindowEvent::Resized {
+            size: LogicalSize::new(size.width as f32 / scala, size.height as f32 / scala),
+        });
+        app.show().map_err(|e| e.to_string())?;
+        crate::sviluppo::HDR.store(true, Ordering::SeqCst);
+        crate::sviluppo::dispositivo_pronto(&device, &queue);
+
+        let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
+            mag_filter: wgpu::FilterMode::Linear,
+            min_filter: wgpu::FilterMode::Linear,
+            ..Default::default()
+        });
+        let uniformi = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("kroma.compose.uniformi"),
+            size: std::mem::size_of::<Uniformi>() as u64,
+            usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let tex = |binding, filterable| wgpu::BindGroupLayoutEntry {
+            binding,
+            visibility: wgpu::ShaderStages::FRAGMENT,
+            ty: wgpu::BindingType::Texture {
+                sample_type: wgpu::TextureSampleType::Float { filterable },
+                view_dimension: wgpu::TextureViewDimension::D2,
+                multisampled: false,
+            },
+            count: None,
+        };
+        let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("kroma.compose"),
+            entries: &[
+                wgpu::BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Uniform,
+                        has_dynamic_offset: false,
+                        min_binding_size: None,
+                    },
+                    count: None,
+                },
+                tex(1, true),
+                wgpu::BindGroupLayoutEntry {
+                    binding: 2,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+                    count: None,
+                },
+                tex(3, false),
+                tex(4, true),
+            ],
+        });
+        let pipeline = Self::pipeline(&device, &layout, config.format);
+        let ui_tex = texture_ui(&device, size.width, size.height);
+        let vuota = texture_vuota(&device, &queue);
+        let mut g = Self {
+            window,
+            instance,
+            surface: Some(surface),
+            adapter,
+            device,
+            queue,
+            modi,
+            config,
+            pipeline,
+            layout,
+            sampler,
+            uniformi,
+            ui_tex,
+            vuota,
+            ref_nits: 203.0,
+            headroom: 4.0,
+            app,
+            slint,
+            _tenuta: tenuta,
+            avvio,
+            cursore: LogicalPosition::new(0.0, 0.0),
+            modificatori: ModifiersState::empty(),
+        };
+        g.configura();
+        Ok(g)
+    }
+
+    fn pipeline(
+        device: &wgpu::Device,
+        layout: &wgpu::BindGroupLayout,
+        format: wgpu::TextureFormat,
+    ) -> wgpu::RenderPipeline {
+        let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("kroma.compose"),
+            source: wgpu::ShaderSource::Wgsl(include_str!("compose.wgsl").into()),
+        });
+        let pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("kroma.compose"),
+            bind_group_layouts: &[Some(layout)],
+            ..Default::default()
+        });
+        device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("kroma.compose"),
+            layout: Some(&pl),
+            vertex: wgpu::VertexState {
+                module: &shader,
+                entry_point: Some("vs"),
+                buffers: &[],
+                compilation_options: Default::default(),
+            },
+            fragment: Some(wgpu::FragmentState {
+                module: &shader,
+                entry_point: Some("fs"),
+                targets: &[Some(format.into())],
+                compilation_options: Default::default(),
+            }),
+            primitive: wgpu::PrimitiveState::default(),
+            depth_stencil: None,
+            multisample: wgpu::MultisampleState::default(),
+            multiview_mask: None,
+            cache: None,
+        })
+    }
+
+    /// (Re)configures the surface for the window's size and reads the display's HDR data.
+    fn configura(&mut self) {
+        let Some(surface) = self.surface.as_ref() else {
+            return;
+        };
+        let modo = self.modi[0];
+        let size = self.window.inner_size();
+        let (w, h) = (size.width.max(1), size.height.max(1));
+        self.config.width = w;
+        self.config.height = h;
+        surface.configure(&self.device, &self.config);
+        if self.ui_tex.width() != w || self.ui_tex.height() != h {
+            self.ui_tex = texture_ui(&self.device, w, h);
+        }
+        let hdr = surface.display_hdr_info(&self.adapter);
+        self.ref_nits = hdr
+            .luminance
+            .as_ref()
+            .and_then(|l| l.sdr_white_nits)
+            .unwrap_or(203.0);
+        self.headroom = if modo.color_space.is_hdr() {
+            hdr.tone_map_headroom().unwrap_or(4.0).max(1.0)
+        } else {
+            1.0
+        };
+        eprintln!(
+            "kroma: HDR window: {} ({:?}), SDR white {:.0} nits, headroom {:.1}x",
+            modo.nome, modo.format, self.ref_nits, self.headroom
+        );
+        self.window.request_redraw();
+    }
+
+    fn disegna(&mut self) {
+        slint::platform::update_timers_and_animations();
+        crate::window::prima_del_disegno(&self.app, self.avvio);
+        let Some(surface) = self.surface.as_ref() else {
+            return;
+        };
+        let frame = match surface.get_current_texture() {
+            wgpu::CurrentSurfaceTexture::Success(f)
+            | wgpu::CurrentSurfaceTexture::Suboptimal(f) => f,
+            wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
+                self.configura();
+                return;
+            }
+            _ => return,
+        };
+        // 1. Slint draws the UI into our texture.
+        self.slint.needs_redraw.set(false);
+        if let Err(e) = self.slint.renderer.render_to_texture(&self.ui_tex) {
+            eprintln!("kroma: UI render failed: {e}");
+        }
+        // 2. The photo and the halo, from the develop worker.
+        let (foto, srgb, halo) =
+            STATO.with_borrow(|s| (s.foto_hdr.clone(), s.foto_hdr_srgb, s.halo_texture()));
+        let scala = self.window.scale_factor() as f32;
+        let mostra_foto = !self.app.get_in_libreria() && foto.is_some();
+        let modo = self.modi[0];
+        let neutro = self.app.get_mostra_neutro();
+        let u = Uniformi {
+            modo: modo.shader,
+            ref_nits: self.ref_nits,
+            headroom: self.headroom,
+            photo_srgb: u32::from(srgb),
+            width: self.config.width as f32,
+            height: self.config.height as f32,
+            rx: self.app.get_riquadro_x() * scala,
+            ry: self.app.get_riquadro_y() * scala,
+            rw: if mostra_foto {
+                self.app.get_riquadro_w() * scala
+            } else {
+                0.0
+            },
+            rh: self.app.get_riquadro_h() * scala,
+            sfondo: u32::from(neutro || halo.is_none()),
+            _pad: 0,
+            neutro: [0.031, 0.031, 0.035, 1.0],
+        };
+        self.queue
+            .write_buffer(&self.uniformi, 0, bytemuck::bytes_of(&u));
+        let vista = |t: &wgpu::Texture| t.create_view(&wgpu::TextureViewDescriptor::default());
+        let (fv, uv, hv) = (
+            vista(foto.as_ref().unwrap_or(&self.vuota)),
+            vista(&self.ui_tex),
+            vista(halo.as_ref().unwrap_or(&self.vuota)),
+        );
+        let gruppo = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("kroma.compose"),
+            layout: &self.layout,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: self.uniformi.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::TextureView(&fv),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: wgpu::BindingResource::Sampler(&self.sampler),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 3,
+                    resource: wgpu::BindingResource::TextureView(&uv),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 4,
+                    resource: wgpu::BindingResource::TextureView(&hv),
+                },
+            ],
+        });
+        let view = vista(&frame.texture);
+        let mut enc = self
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+        {
+            let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("kroma.compose"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: &view,
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+                        store: wgpu::StoreOp::Store,
+                    },
+                })],
+                ..Default::default()
+            });
+            pass.set_pipeline(&self.pipeline);
+            pass.set_bind_group(0, &gruppo, &[]);
+            pass.draw(0..3, 0..1);
+        }
+        self.queue.submit(Some(enc.finish()));
+        self.queue.present(frame);
+        if self.app.window().has_active_animations() || self.app.get_stress() {
+            self.window.request_redraw();
+        }
+    }
+
+    fn invia(&self, e: WindowEvent) {
+        self.app.window().dispatch_event(e);
+    }
+
+    fn logica(&self, x: f64, y: f64) -> LogicalPosition {
+        let s = self.window.scale_factor();
+        LogicalPosition::new((x / s) as f32, (y / s) as f32)
+    }
+}
+
+/// The text Slint expects for a key.
+fn testo_tasto(event: &KeyEvent) -> Option<SharedString> {
+    let speciale = |k: SlintKey| -> Option<SharedString> {
+        let c: char = k.into();
+        Some(c.to_string().into())
+    };
+    match &event.logical_key {
+        Key::Named(n) => match n {
+            NamedKey::Backspace => speciale(SlintKey::Backspace),
+            NamedKey::Delete => speciale(SlintKey::Delete),
+            NamedKey::Enter => speciale(SlintKey::Return),
+            NamedKey::Tab => speciale(SlintKey::Tab),
+            NamedKey::Escape => speciale(SlintKey::Escape),
+            NamedKey::ArrowLeft => speciale(SlintKey::LeftArrow),
+            NamedKey::ArrowRight => speciale(SlintKey::RightArrow),
+            NamedKey::ArrowUp => speciale(SlintKey::UpArrow),
+            NamedKey::ArrowDown => speciale(SlintKey::DownArrow),
+            NamedKey::Home => speciale(SlintKey::Home),
+            NamedKey::End => speciale(SlintKey::End),
+            NamedKey::Shift => speciale(SlintKey::Shift),
+            NamedKey::Control => speciale(SlintKey::Control),
+            NamedKey::Alt => speciale(SlintKey::Alt),
+            NamedKey::Super => speciale(SlintKey::Meta),
+            NamedKey::Space => Some(" ".into()),
+            _ => None,
+        },
+        Key::Character(s) => Some(s.as_str().into()),
+        _ => event.text.as_ref().map(|t| t.as_str().into()),
+    }
+}
+
+struct Applicazione {
+    grafica: Option<Grafica>,
+    config: Option<PathBuf>,
+    errore: Option<String>,
+    proxy: winit::event_loop::EventLoopProxy<Evento>,
+}
+
+impl ApplicationHandler<Evento> for Applicazione {
+    fn user_event(&mut self, event_loop: &ActiveEventLoop, evento: Evento) {
+        match evento {
+            Evento::Esegui(f) => f(),
+            Evento::Esci => event_loop.exit(),
+        }
+        if let Some(g) = self.grafica.as_ref()
+            && g.slint.needs_redraw.get()
+        {
+            g.window.request_redraw();
+        }
+    }
+
+    fn resumed(&mut self, event_loop: &ActiveEventLoop) {
+        if let Some(g) = self.grafica.as_mut() {
+            match g.instance.create_surface(g.window.clone()) {
+                Ok(s) => {
+                    g.surface = Some(s);
+                    g.configura();
+                }
+                Err(e) => eprintln!("kroma: cannot recreate the surface: {e}"),
+            }
+            return;
+        }
+        let (w, h) = std::env::var("KROMA_WINDOW")
+            .ok()
+            .and_then(|s| {
+                let (w, h) = s.split_once('x')?;
+                Some((w.parse::<f64>().ok()?, h.parse::<f64>().ok()?))
+            })
+            .unwrap_or((1280.0, 800.0));
+        let attrs = WinitWindow::default_attributes()
+            .with_title("Kroma")
+            .with_inner_size(winit::dpi::LogicalSize::new(w, h));
+        let window = match event_loop.create_window(attrs) {
+            Ok(w) => Arc::new(w),
+            Err(e) => {
+                self.errore = Some(e.to_string());
+                event_loop.exit();
+                return;
+            }
+        };
+        match Grafica::new(window, self.config.take(), self.proxy.clone()) {
+            Ok(g) => self.grafica = Some(g),
+            Err(e) => {
+                self.errore = Some(e);
+                event_loop.exit();
+            }
+        }
+    }
+
+    fn suspended(&mut self, _event_loop: &ActiveEventLoop) {
+        if let Some(g) = self.grafica.as_mut() {
+            g.surface = None;
+        }
+    }
+
+    fn window_event(
+        &mut self,
+        event_loop: &ActiveEventLoop,
+        _id: WindowId,
+        event: winit::event::WindowEvent,
+    ) {
+        use winit::event::WindowEvent as W;
+        let Some(g) = self.grafica.as_mut() else {
+            return;
+        };
+        match event {
+            W::CloseRequested => event_loop.exit(),
+            W::Resized(size) => {
+                g.slint
+                    .size
+                    .set(slint::PhysicalSize::new(size.width, size.height));
+                let s = g.window.scale_factor() as f32;
+                g.invia(WindowEvent::Resized {
+                    size: LogicalSize::new(size.width as f32 / s, size.height as f32 / s),
+                });
+                g.configura();
+            }
+            W::ScaleFactorChanged { scale_factor, .. } => {
+                g.invia(WindowEvent::ScaleFactorChanged {
+                    scale_factor: scale_factor as f32,
+                });
+            }
+            W::RedrawRequested => g.disegna(),
+            W::Focused(f) => g.invia(WindowEvent::WindowActiveChanged(f)),
+            W::ModifiersChanged(m) => g.modificatori = m.state(),
+            W::CursorMoved { position, .. } => {
+                g.cursore = g.logica(position.x, position.y);
+                g.invia(WindowEvent::PointerMoved {
+                    position: g.cursore,
+                });
+            }
+            W::CursorLeft { .. } => g.invia(WindowEvent::PointerExited),
+            W::MouseInput { state, button, .. } => {
+                let button = match button {
+                    MouseButton::Left => PointerEventButton::Left,
+                    MouseButton::Right => PointerEventButton::Right,
+                    MouseButton::Middle => PointerEventButton::Middle,
+                    _ => PointerEventButton::Other,
+                };
+                let position = g.cursore;
+                g.invia(match state {
+                    ElementState::Pressed => WindowEvent::PointerPressed { position, button },
+                    ElementState::Released => WindowEvent::PointerReleased { position, button },
+                });
+            }
+            W::MouseWheel { delta, .. } => {
+                let (dx, dy) = match delta {
+                    MouseScrollDelta::LineDelta(x, y) => (x * 60.0, y * 60.0),
+                    MouseScrollDelta::PixelDelta(p) => {
+                        let s = g.window.scale_factor();
+                        ((p.x / s) as f32, (p.y / s) as f32)
+                    }
+                };
+                g.invia(WindowEvent::PointerScrolled {
+                    position: g.cursore,
+                    delta_x: dx,
+                    delta_y: dy,
+                });
+            }
+            W::Touch(t) => {
+                let position = g.logica(t.location.x, t.location.y);
+                g.cursore = position;
+                match t.phase {
+                    TouchPhase::Started => {
+                        g.invia(WindowEvent::PointerMoved { position });
+                        g.invia(WindowEvent::PointerPressed {
+                            position,
+                            button: PointerEventButton::Left,
+                        });
+                    }
+                    TouchPhase::Moved => g.invia(WindowEvent::PointerMoved { position }),
+                    TouchPhase::Ended | TouchPhase::Cancelled => {
+                        g.invia(WindowEvent::PointerReleased {
+                            position,
+                            button: PointerEventButton::Left,
+                        });
+                        g.invia(WindowEvent::PointerExited);
+                    }
+                }
+            }
+            W::KeyboardInput { event, .. } => {
+                if let Some(text) = testo_tasto(&event) {
+                    g.invia(match (event.state, event.repeat) {
+                        (ElementState::Pressed, false) => WindowEvent::KeyPressed { text },
+                        (ElementState::Pressed, true) => WindowEvent::KeyPressRepeated { text },
+                        (ElementState::Released, _) => WindowEvent::KeyReleased { text },
+                    });
+                }
+            }
+            W::Ime(Ime::Commit(s)) => {
+                let text: SharedString = s.as_str().into();
+                g.invia(WindowEvent::KeyPressed { text: text.clone() });
+                g.invia(WindowEvent::KeyReleased { text });
+            }
+            _ => {}
+        }
+        let _ = g.modificatori;
+        if g.slint.needs_redraw.get() {
+            g.window.request_redraw();
+        }
+    }
+
+    fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+        slint::platform::update_timers_and_animations();
+        let Some(g) = self.grafica.as_mut() else {
+            return;
+        };
+        if g.slint.needs_redraw.get() {
+            g.window.request_redraw();
+        }
+        event_loop.set_control_flow(match slint::platform::duration_until_next_timer_update() {
+            Some(d) => ControlFlow::WaitUntil(Instant::now() + d),
+            None => ControlFlow::Wait,
+        });
+    }
+}
+
+/// Runs Kroma in the HDR window until it closes.
+pub fn esegui(config: Option<PathBuf>) -> Result<(), slint::PlatformError> {
+    let event_loop = EventLoop::<Evento>::with_user_event()
+        .build()
+        .map_err(|e| slint::PlatformError::Other(e.to_string()))?;
+    let proxy = event_loop.create_proxy();
+    let mut app = Applicazione {
+        grafica: None,
+        config,
+        errore: None,
+        proxy,
+    };
+    event_loop
+        .run_app(&mut app)
+        .map_err(|e| slint::PlatformError::Other(e.to_string()))?;
+    crate::modifiche::salva_ora();
+    crate::sviluppo::HDR.store(false, Ordering::SeqCst);
+    match app.errore {
+        Some(e) => Err(slint::PlatformError::Other(format!("HDR window: {e}"))),
+        None => Ok(()),
+    }
+}

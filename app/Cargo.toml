@@ -22,6 +22,8 @@ kroma-android.workspace = true
 kroma-gpu.workspace = true
 kroma-motore.workspace = true
 pollster.workspace = true
+bytemuck.workspace = true
+half = "2"
 sys-locale.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -30,6 +32,8 @@ png = "0.18"
 [target.'cfg(not(target_os = "android"))'.dependencies]
 # The system file dialog (Windows IFileDialog, XDG portal on Linux).
 rfd = "0.18"
+# Kroma's own HDR window (Slint's surfaces are 8-bit): the same winit Slint uses.
+winit = "0.30"
 slint = { workspace = true, features = [
     "std",
     "compat-1-2",

@@ -47,6 +47,7 @@ export component Impostazioni {
     in-out property <float> intensita-alone;
     in-out property <bool> mostra-prestazioni;
     in-out property <bool> aptica-attiva;
+    in-out property <bool> schermo-hdr;
     in-out property <bool> stress;
     in property <string> versione;
     in property <length> sicuro-alto;
@@ -194,6 +195,12 @@ export component Impostazioni {
                             testo: @tr("Reduce motion");
                             dettaglio: @tr("Animations become instant changes.");
                             acceso <=> Tema.movimento-ridotto;
+                            cambiato => { root.cambiate(); }
+                        }
+                        if !Tema.android: Interruttore {
+                            testo: @tr("HDR display");
+                            dettaglio: @tr("Photos edited in HDR show their highlights brighter than white on an HDR screen. Applied when Kroma starts again.");
+                            acceso <=> root.schermo-hdr;
                             cambiato => { root.cambiate(); }
                         }
                         if Tema.android: Interruttore {

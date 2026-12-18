@@ -193,10 +193,13 @@ pub fn run() -> Result<(), slint::PlatformError> {
 
 /// Opens the main window, keeping settings in `config_dir`, and runs until it closes.
 pub fn run_with_config(config_dir: Option<std::path::PathBuf>) -> Result<(), slint::PlatformError> {
-    // Force a wgpu-backed renderer (femtovg on desktop, Skia on Android; on Android this
-    // must run after `slint::android::init`). Slint's default device asks for downlevel
-    // limits (no storage textures), which would make the compute kernel unusable:
-    // ask for the WebGPU baseline instead.
+    // The HDR display path owns the window itself (Slint's own surfaces are 8-bit).
+    #[cfg(not(target_os = "android"))]
+    if crate::hdr::richiesto(config_dir.as_deref()) {
+        return crate::hdr::esegui(config_dir);
+    }
+    // Force a wgpu-backed renderer on a device we create (see `configurazione_gpu`); on
+    // Android this must run after `slint::android::init`.
     slint::BackendSelector::new()
         .require_wgpu_30(configurazione_gpu())
         .select()?;
@@ -208,6 +211,26 @@ pub fn run_with_config(config_dir: Option<std::path::PathBuf>) -> Result<(), sli
     }
 
     let app = MainWindow::new()?;
+    let _tenuta = prepara(&app, config_dir)?;
+    let esito = app.run();
+    // The last change is saved before the process ends.
+    crate::modifiche::salva_ora();
+    esito
+}
+
+/// What must live as long as the window: its timers, and when it started.
+pub(crate) struct Tenuta {
+    _timer: Vec<slint::Timer>,
+    #[cfg_attr(target_os = "android", allow(dead_code))]
+    pub avvio: Instant,
+}
+
+/// Wires the window: settings, language, library, panels, callbacks and timers. Both window
+/// paths call it on a window that exists, before it runs.
+pub(crate) fn prepara(
+    app: &MainWindow,
+    config_dir: Option<std::path::PathBuf>,
+) -> Result<Tenuta, slint::PlatformError> {
     match window_icon() {
         Some(icon) => app.set_icona_finestra(icon),
         None => eprintln!("kroma: window icon could not be decoded"),
@@ -251,6 +274,7 @@ pub fn run_with_config(config_dir: Option<std::path::PathBuf>) -> Result<(), sli
     app.set_intensita_alone(saved.halo_intensity.clamp(0.0, 1.0));
     app.set_mostra_prestazioni(saved.show_performance);
     app.set_aptica_attiva(saved.haptics);
+    app.set_schermo_hdr(saved.hdr_display);
     let tema = app.global::<Tema>();
     tema.set_android(cfg!(target_os = "android"));
     tema.set_movimento_ridotto(saved.reduce_motion);
@@ -297,6 +321,7 @@ pub fn run_with_config(config_dir: Option<std::path::PathBuf>) -> Result<(), sli
             show_performance: app.get_mostra_prestazioni(),
             reduce_motion: app.global::<Tema>().get_movimento_ridotto(),
             haptics: app.get_aptica_attiva(),
+            hdr_display: app.get_schermo_hdr(),
         };
         if let Err(e) = s.save(dir) {
             eprintln!("kroma: cannot save settings in {}: {e}", dir.display());
@@ -305,7 +330,7 @@ pub fn run_with_config(config_dir: Option<std::path::PathBuf>) -> Result<(), sli
     debug_assert_eq!(app.get_languages().row_count(), i18n::LANGUAGES.len());
     let avvio = Instant::now();
     let fotogrammi = Rc::new(std::cell::Cell::new(0u32));
-    sviluppo::avvia(&app);
+    sviluppo::avvia(app);
     let weak = app.as_weak();
     app.on_controllo_cambiato(move |id, v| {
         if let Some(app) = weak.upgrade() {
@@ -337,9 +362,9 @@ pub fn run_with_config(config_dir: Option<std::path::PathBuf>) -> Result<(), sli
         &app, x, y
     ));
     curva!(on_curva_canale, |app, c| crate::curva::canale(&app, c));
-    crate::libreria::avvia(&app, config_dir.clone());
-    crate::esportazione::avvia(&app, config_dir.clone());
-    crate::preset_sviluppo::avvia(&app, config_dir.clone());
+    crate::libreria::avvia(app, config_dir.clone());
+    crate::esportazione::avvia(app, config_dir.clone());
+    crate::preset_sviluppo::avvia(app, config_dir.clone());
     curva!(on_applica_preset, |app, i| crate::preset_sviluppo::applica(
         &app, i
     ));
@@ -498,7 +523,7 @@ pub fn run_with_config(config_dir: Option<std::path::PathBuf>) -> Result<(), sli
     ));
     // Test hook: KROMA_SCELTA=1 opens the in-app folder picker (Android's) on desktop.
     if std::env::var("KROMA_SCELTA").is_ok_and(|v| v == "1") {
-        crate::scelta_cartella::apri(&app);
+        crate::scelta_cartella::apri(app);
     }
     #[cfg(not(target_os = "android"))]
     {
@@ -593,7 +618,7 @@ pub fn run_with_config(config_dir: Option<std::path::PathBuf>) -> Result<(), sli
     // develop view; a folder is added to the library.
     if let Some(path) = std::env::args_os().nth(1).map(PathBuf::from) {
         if path.is_dir() {
-            crate::libreria::aggiungi(&app, path);
+            crate::libreria::aggiungi(app, path);
         } else {
             app.set_in_libreria(false);
             let weak = app.as_weak();
@@ -614,35 +639,7 @@ pub fn run_with_config(config_dir: Option<std::path::PathBuf>) -> Result<(), sli
                 slint::RenderingState::RenderingSetup => {
                     sviluppo::dispositivo_pronto(device, queue)
                 }
-                slint::RenderingState::BeforeRendering => {
-                    // Ask for a preview whenever the dials or the photo's zone changed.
-                    let richiesta = STATO.with_borrow(|s| {
-                        s.foto.as_ref().map(|_| {
-                            // While cropping, the whole straightened frame is shown under the box.
-                            let mut impostazioni = if app.get_prima_dopo() {
-                                // Before: the photo as it was opened, before any edit.
-                                s.iniziali.clone()
-                            } else if app.get_ritaglio_attivo() {
-                                kroma_motore::ritaglio::per_strumento(&s.impostazioni)
-                            } else {
-                                s.impostazioni.clone()
-                            };
-                            if app.get_stress() {
-                                // Change every frame so each frame really re-develops.
-                                let t = avvio.elapsed().as_secs_f64();
-                                impostazioni.light.exposure += (t * 2.0).sin() * 1.5;
-                            }
-                            impostazioni
-                        })
-                    });
-                    if let Some(impostazioni) = richiesta {
-                        let scala = app.window().scale_factor();
-                        let w = (app.get_zona_larghezza() * scala).round() as u32;
-                        let h = (app.get_zona_altezza() * scala).round() as u32;
-                        sviluppo::richiedi(&impostazioni, w, h);
-                    }
-                    sviluppo::aggiorna_halo(&app);
-                }
+                slint::RenderingState::BeforeRendering => prima_del_disegno(&app, avvio),
                 slint::RenderingState::AfterRendering => {
                     conta.set(conta.get() + 1);
                     if app.get_stress() {
@@ -743,8 +740,44 @@ pub fn run_with_config(config_dir: Option<std::path::PathBuf>) -> Result<(), sli
         },
     );
 
-    let esito = app.run();
-    // The last change is saved before the process ends.
-    crate::modifiche::salva_ora();
-    esito
+    #[allow(unused_mut)]
+    let mut timer = vec![timer_accesso, timer_modifiche, stats_timer];
+    #[cfg(target_os = "android")]
+    timer.push(_prova_aptica);
+    Ok(Tenuta {
+        _timer: timer,
+        avvio,
+    })
+}
+
+/// Before each frame: asks for a new preview when the settings or the photo's zone changed,
+/// and keeps the halo up to date. Both window paths (Slint's, and the HDR one) call it.
+pub(crate) fn prima_del_disegno(app: &MainWindow, avvio: Instant) {
+    // Ask for a preview whenever the dials or the photo's zone changed.
+    let richiesta = STATO.with_borrow(|s| {
+        s.foto.as_ref().map(|_| {
+            // While cropping, the whole straightened frame is shown under the box.
+            let mut impostazioni = if app.get_prima_dopo() {
+                // Before: the photo as it was opened, before any edit.
+                s.iniziali.clone()
+            } else if app.get_ritaglio_attivo() {
+                kroma_motore::ritaglio::per_strumento(&s.impostazioni)
+            } else {
+                s.impostazioni.clone()
+            };
+            if app.get_stress() {
+                // Change every frame so each frame really re-develops.
+                let t = avvio.elapsed().as_secs_f64();
+                impostazioni.light.exposure += (t * 2.0).sin() * 1.5;
+            }
+            impostazioni
+        })
+    });
+    if let Some(impostazioni) = richiesta {
+        let scala = app.window().scale_factor();
+        let w = (app.get_zona_larghezza() * scala).round() as u32;
+        let h = (app.get_zona_altezza() * scala).round() as u32;
+        sviluppo::richiedi(&impostazioni, w, h);
+    }
+    sviluppo::aggiorna_halo(app);
 }

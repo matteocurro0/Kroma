@@ -562,3 +562,15 @@ msgstr "没有符合筛选条件的照片。"
 
 msgid "Picked"
 msgstr "已选"
+
+msgid "HDR display"
+msgstr "HDR 显示"
+
+msgid "Photos edited in HDR show their highlights brighter than white on an HDR screen. Applied when Kroma starts again."
+msgstr "在 HDR 屏幕上，以 HDR 编辑的照片的高光会比白色更亮。重新启动 Kroma 后生效。"
+
+msgid "HDR headroom"
+msgstr "HDR 余量"
+
+msgid "HDR"
+msgstr "HDR"

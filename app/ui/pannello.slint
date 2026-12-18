@@ -63,6 +63,7 @@ export global Etichette {
         if (id == "mixer.blue.hue" || id == "mixer.blue.sat" || id == "mixer.blue.lum") { return @tr("Blue"); }
         if (id == "mixer.purple.hue" || id == "mixer.purple.sat" || id == "mixer.purple.lum") { return @tr("Purple"); }
         if (id == "mixer.magenta.hue" || id == "mixer.magenta.sat" || id == "mixer.magenta.lum") { return @tr("Magenta"); }
+        if (id == "hdr.maxEv") { return @tr("HDR headroom"); }
         if (id == "light.exposure") { return @tr("Exposure"); }
         if (id == "light.contrast") { return @tr("Contrast"); }
         if (id == "light.highlights") { return @tr("Highlights"); }
@@ -134,6 +135,7 @@ export global Etichette {
     }
 
     public pure function opzione(id: string) -> string {
+        if (id == "hdr.enabled") { return @tr("HDR"); }
         if (id == "optics.lensProfile") { return @tr("Lens profile"); }
         if (id == "optics.removeCa") { return @tr("Remove chromatic aberration"); }
         if (id == "treatment.bw") { return @tr("Black & white"); }

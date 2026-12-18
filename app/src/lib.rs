@@ -9,6 +9,8 @@ mod ui {
 mod aptica;
 mod curva;
 mod esportazione;
+#[cfg(not(target_os = "android"))]
+mod hdr;
 mod i18n;
 mod libreria;
 mod modifiche;

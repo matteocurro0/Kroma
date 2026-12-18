@@ -11,8 +11,12 @@ use slint::ComponentHandle;
 use slint::wgpu_30::wgpu;
 use std::cell::RefCell;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::time::Instant;
+
+/// Set while Kroma's HDR window runs: photos edited in HDR are then developed in float.
+pub static HDR: AtomicBool = AtomicBool::new(false);
 
 /// One develop request; the worker keeps only the newest.
 struct Lavoro {
@@ -65,6 +69,10 @@ pub struct Stato {
     /// The last window's whole size, for panning.
     pub intero: (u32, u32),
     halo: Option<HaloPipeline>,
+    /// The HDR window's photo: the last preview as a texture, and whether it is 8-bit sRGB
+    /// (else linear float).
+    pub foto_hdr: Option<wgpu::Texture>,
+    pub foto_hdr_srgb: bool,
     tagli: Option<TagliPipeline>,
     scelta_halo: Option<(HaloMode, f32)>,
     /// The last developed picture on the GPU, for re-running the halo.
@@ -111,11 +119,27 @@ pub fn avvia(app: &MainWindow) {
                     ),
                 };
                 let zoom = lavoro.finestra.is_some();
+                // The HDR window shows photos edited in HDR in float.
+                let float =
+                    (HDR.load(Ordering::Relaxed) && lavoro.impostazioni.hdr.enabled && !zoom)
+                        .then(|| {
+                            kroma_motore::sviluppa_hdr(
+                                &lavoro.foto,
+                                &lavoro.impostazioni,
+                                lavoro.w,
+                                lavoro.h,
+                                &lavoro.cache,
+                            )
+                        })
+                        .flatten();
                 let ms = inizio.elapsed().as_secs_f64() * 1000.0;
                 let generazione = lavoro.generazione;
                 let weak = weak.clone();
                 let _ = slint::invoke_from_event_loop(move || {
                     if let Some(app) = weak.upgrade() {
+                        if let Some(f) = float {
+                            consegna_float(&app, f);
+                        }
                         consegna(&app, r, ms, generazione, zoom);
                     }
                 });
@@ -298,6 +322,12 @@ fn consegna(app: &MainWindow, r: Risultato, ms: f64, generazione: u64, zoom: boo
         let (Some(texture), Some((device, queue))) = (texture, s.gpu.clone()) else {
             return true;
         };
+        // The HDR window draws the photo itself: the SDR preview, unless the photo is edited in
+        // HDR (its float preview arrived just before this).
+        if HDR.load(Ordering::Relaxed) && !s.impostazioni.hdr.enabled {
+            s.foto_hdr = Some(texture.clone());
+            s.foto_hdr_srgb = true;
+        }
         if zoom {
             s.ultima = Some(texture);
             mostra_tagli(app, s);
@@ -348,6 +378,62 @@ fn mostra_tagli(app: &MainWindow, s: &mut Stato) {
 /// The user turned the clipping warning on or off.
 pub fn tagli_cambiati(app: &MainWindow) {
     STATO.with_borrow_mut(|s| mostra_tagli(app, s));
+}
+
+impl Stato {
+    /// The halo's texture, for the HDR window.
+    #[must_use]
+    #[cfg_attr(target_os = "android", allow(dead_code))]
+    pub fn halo_texture(&self) -> Option<wgpu::Texture> {
+        self.halo.as_ref().map(|h| h.output().clone())
+    }
+}
+
+/// An HDR preview arrived (linear float RGB): uploaded as the HDR window's photo.
+fn consegna_float(
+    _app: &MainWindow,
+    (w, h, rgb, _isto): (u32, u32, Vec<f32>, kroma_motore::Histogram),
+) {
+    STATO.with_borrow_mut(|s| {
+        let Some((device, queue)) = s.gpu.clone() else {
+            return;
+        };
+        let dati: Vec<u16> = rgb
+            .chunks_exact(3)
+            .flat_map(|p| [p[0], p[1], p[2], 1.0].map(|v| half::f16::from_f32(v).to_bits()))
+            .collect();
+        let size = wgpu::Extent3d {
+            width: w,
+            height: h,
+            depth_or_array_layers: 1,
+        };
+        let t = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("kroma.foto_hdr"),
+            size,
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba16Float,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        });
+        queue.write_texture(
+            t.as_image_copy(),
+            bytemuck_u16(&dati),
+            wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(8 * w),
+                rows_per_image: Some(h),
+            },
+            size,
+        );
+        s.foto_hdr = Some(t);
+        s.foto_hdr_srgb = false;
+    });
+}
+
+fn bytemuck_u16(v: &[u16]) -> &[u8] {
+    bytemuck::cast_slice(v)
 }
 
 /// `[[u8; 4]]` as bytes.

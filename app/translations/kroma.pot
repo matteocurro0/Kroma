@@ -584,3 +584,15 @@ msgstr ""
 
 msgid "Picked"
 msgstr ""
+
+msgid "HDR display"
+msgstr ""
+
+msgid "Photos edited in HDR show their highlights brighter than white on an HDR screen. Applied when Kroma starts again."
+msgstr ""
+
+msgid "HDR headroom"
+msgstr ""
+
+msgid "HDR"
+msgstr ""

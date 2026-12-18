@@ -566,3 +566,15 @@ msgstr "ফিল্টারের সাথে কোনো ছবি মে�
 
 msgid "Picked"
 msgstr "বাছাই করা"
+
+msgid "HDR display"
+msgstr "HDR ডিসপ্লে"
+
+msgid "Photos edited in HDR show their highlights brighter than white on an HDR screen. Applied when Kroma starts again."
+msgstr "HDR-এ সম্পাদিত ছবিগুলো HDR স্ক্রিনে হাইলাইটগুলো সাদার চেয়েও উজ্জ্বল দেখায়। Kroma আবার চালু হলে প্রযোজ্য হবে।"
+
+msgid "HDR headroom"
+msgstr "HDR হেডরুম"
+
+msgid "HDR"
+msgstr "HDR"
