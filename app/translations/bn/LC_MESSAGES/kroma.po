@@ -548,3 +548,21 @@ msgid "{n} photo exported"
 msgid_plural "{n} photos exported"
 msgstr[0] "{n}টি ছবি এক্সপোর্ট হয়েছে"
 msgstr[1] "{n}টি ছবি এক্সপোর্ট হয়েছে"
+
+msgid "Before"
+msgstr "আগে"
+
+msgid "Before / after"
+msgstr "আগে / পরে"
+
+msgid "Edited"
+msgstr "সম্পাদিত"
+
+msgid "Hide rejected"
+msgstr "বাতিল লুকান"
+
+msgid "No photos match the filter."
+msgstr "ফিল্টারের সাথে কোনো ছবি মেলে না।"
+
+msgid "Picked"
+msgstr "বাছাই করা"

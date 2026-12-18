@@ -1,0 +1,121 @@
+//! Develop presets in the app (LightCraft's built-in looks and the user's own, saved in the
+//! config folder as `preset.json`), copy/paste of settings, and before/after.
+
+use crate::sviluppo::STATO;
+use crate::ui::MainWindow;
+use kroma_motore::preset::{self, Preset};
+use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
+use std::cell::RefCell;
+use std::path::PathBuf;
+
+thread_local! {
+    static CONFIG: RefCell<Option<PathBuf>> = const { RefCell::new(None) };
+    static MIEI: RefCell<Vec<Preset>> = const { RefCell::new(Vec::new()) };
+    /// What Copy took.
+    static APPUNTI: RefCell<Option<Preset>> = const { RefCell::new(None) };
+}
+
+fn tutti() -> Vec<Preset> {
+    let mut v = preset::predefiniti();
+    MIEI.with_borrow(|m| v.extend(m.iter().cloned()));
+    v
+}
+
+/// Reads the user's presets and shows every preset's name.
+pub fn avvia(app: &MainWindow, config: Option<PathBuf>) {
+    let miei: Vec<Preset> = config
+        .as_ref()
+        .and_then(|d| std::fs::read_to_string(d.join("preset.json")).ok())
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_default();
+    MIEI.with_borrow_mut(|m| *m = miei);
+    CONFIG.with_borrow_mut(|c| *c = config);
+    mostra(app);
+}
+
+fn mostra(app: &MainWindow) {
+    let nomi: Vec<SharedString> = tutti().iter().map(|p| p.name.as_str().into()).collect();
+    app.set_preset_sviluppo(ModelRc::new(VecModel::from(nomi)));
+}
+
+/// Applies `nuove` settings to the open photo as one undo step, and shows them.
+fn usa(
+    app: &MainWindow,
+    f: impl FnOnce(&kroma_motore::DevelopSettings, &kroma_motore::Foto) -> kroma_motore::DevelopSettings,
+) {
+    let cambiato = STATO.with_borrow_mut(|s| {
+        let Some(foto) = s.foto.clone() else {
+            return false;
+        };
+        let nuove = f(&s.impostazioni, &foto);
+        let cambiato = nuove != s.impostazioni;
+        s.impostazioni = nuove;
+        cambiato
+    });
+    if !cambiato {
+        return;
+    }
+    crate::modifiche::segna();
+    crate::modifiche::registra(app, true);
+    crate::pannello::aggiorna(app);
+    crate::curva::disegna(app);
+    crate::ritaglio::aggiorna(app);
+    crate::aptica::vibra(crate::ui::TipoAptico::Conferma);
+    app.window().request_redraw();
+}
+
+/// Applies preset `i` (built-ins first, then the user's).
+pub fn applica(app: &MainWindow, i: i32) {
+    let Some(p) = tutti()
+        .get(usize::try_from(i).unwrap_or(usize::MAX))
+        .cloned()
+    else {
+        return;
+    };
+    usa(app, |s, f| preset::applica(&p, s, f));
+}
+
+/// Saves the open photo's look as a preset called `nome`.
+pub fn salva(app: &MainWindow, nome: &str) {
+    let nome = nome.trim();
+    if nome.is_empty() {
+        return;
+    }
+    let Some(p) =
+        STATO.with_borrow(|s| s.foto.as_ref().map(|_| preset::crea(nome, &s.impostazioni)))
+    else {
+        return;
+    };
+    MIEI.with_borrow_mut(|m| {
+        m.retain(|x| x.name != nome);
+        m.push(p);
+    });
+    CONFIG.with_borrow(|c| {
+        if let Some(d) = c {
+            let _ = std::fs::create_dir_all(d);
+            if let Ok(t) = MIEI.with_borrow(serde_json::to_string_pretty)
+                && let Err(e) = std::fs::write(d.join("preset.json"), t)
+            {
+                eprintln!("kroma: cannot save the presets: {e}");
+            }
+        }
+    });
+    mostra(app);
+}
+
+/// Copies the open photo's settings (all but its crop, turns and retouching).
+pub fn copia() {
+    let p = STATO.with_borrow(|s| s.foto.as_ref().map(|_| preset::copia(&s.impostazioni)));
+    if p.is_some() {
+        crate::aptica::vibra(crate::ui::TipoAptico::Scatto);
+    }
+    APPUNTI.with_borrow_mut(|a| *a = p.or_else(|| a.take()));
+}
+
+/// Pastes the copied settings onto the open photo.
+pub fn incolla(app: &MainWindow) {
+    let Some(p) = APPUNTI.with_borrow(Clone::clone) else {
+        return;
+    };
+    usa(app, |s, f| preset::applica(&p, s, f));
+}

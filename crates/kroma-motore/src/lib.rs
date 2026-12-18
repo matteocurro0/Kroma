@@ -9,6 +9,7 @@ pub mod cronologia;
 pub mod curva;
 pub mod esporta;
 pub mod miniature;
+pub mod preset;
 pub mod ritaglio;
 pub mod sidecar;
 

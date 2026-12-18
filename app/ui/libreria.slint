@@ -34,7 +34,9 @@ export global Etichetta {
 component Cella {
     in property <Miniatura> m;
     in property <bool> aperta;
+    in property <bool> selezionata;
     callback apri();
+    callback seleziona();
 
     accessible-role: button;
     accessible-label: root.m.nome;
@@ -47,8 +49,8 @@ component Cella {
         height: parent.height - 8px;
         border-radius: Tema.raggio-m;
         background: ta.has-hover ? Tema.vetro-tasto : #00000022;
-        border-width: root.aperta ? 2px : 0px;
-        border-color: Tema.rosso;
+        border-width: root.aperta || root.selezionata ? 2px : 0px;
+        border-color: root.selezionata ? Tema.testo : Tema.rosso;
         animate background { duration: Tema.d-rapida; }
 
         Image {
@@ -108,12 +110,18 @@ component Cella {
             }
         }
 
+        // Phones open with a tap; desktop selects with a click and opens with a double click.
         ta := TouchArea {
             mouse-cursor: pointer;
             clicked => {
                 Aptica.vibra(TipoAptico.tocco);
-                root.apri();
+                if (Tema.android) {
+                    root.apri();
+                } else {
+                    root.seleziona();
+                }
             }
+            double-clicked => { root.apri(); }
         }
     }
 }
@@ -124,6 +132,20 @@ export component Libreria {
     in property <[Miniatura]> miniature;
     in property <StatoLibreria> stato;
     in property <int> aperta: -1;
+    in property <int> selezionata: -1;
+    // The filter.
+    in property <int> filtro-stelle;
+    in property <bool> filtro-scelte;
+    in property <bool> filtro-nascondi;
+    in property <bool> filtro-modificate;
+    in property <string> filtro-etichetta;
+    callback filtro-stelle-cambiato(int);
+    callback filtro-scelte-cambiato(bool);
+    callback filtro-nascondi-cambiato(bool);
+    callback filtro-modificate-cambiato(bool);
+    callback filtro-etichetta-cambiata(string);
+    callback seleziona(int);
+    out property <int> colonne-griglia: root.colonne;
     callback aggiungi();
     callback scegli(int);
     callback rimuovi(int);
@@ -137,7 +159,8 @@ export component Libreria {
     property <int> colonne: max(2, floor(root.griglia-w / (root.wide ? 190px : 120px)));
     property <length> cella: root.griglia-w / root.colonne;
     property <length> cella-h: root.cella * 0.82 + 24px;
-    property <length> testa-h: root.wide ? 0px : 48px;
+    property <length> testa-h: (root.wide ? 0px : 48px) + root.filtri-h;
+    property <length> filtri-h: 44px;
 
     // Tells Rust which thumbnails are on screen.
     public function aggiorna() {
@@ -245,6 +268,48 @@ export component Libreria {
         }
     }
 
+    // The filter: minimum stars, picked, hide rejected, edited, colour label.
+    filtri := Flickable {
+        x: root.wide ? root.colonna-w + Tema.spazio-3 : 0px;
+        y: root.testa-h - root.filtri-h;
+        width: root.griglia-w;
+        height: root.filtri-h;
+        content-width: riga-filtri.preferred-width + 8px;
+        riga-filtri := HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+            padding-top: 4px;
+            for n in [1, 2, 3, 4, 5]: Chip {
+                testo: "★" + n + (n < 5 ? "+" : "");
+                scelta: root.filtro-stelle == n;
+                cliccato => { root.filtro-stelle-cambiato(root.filtro-stelle == n ? 0 : n); }
+            }
+            Chip { testo: @tr("Picked"); scelta: root.filtro-scelte; cliccato => { root.filtro-scelte-cambiato(!root.filtro-scelte); } }
+            Chip { testo: @tr("Hide rejected"); scelta: root.filtro-nascondi; cliccato => { root.filtro-nascondi-cambiato(!root.filtro-nascondi); } }
+            Chip { testo: @tr("Edited"); scelta: root.filtro-modificate; cliccato => { root.filtro-modificate-cambiato(!root.filtro-modificate); } }
+            for e in ["red", "yellow", "green", "blue", "purple"]: Rectangle {
+                width: 30px;
+                height: 32px;
+                Rectangle {
+                    width: root.filtro-etichetta == e ? 20px : 14px;
+                    height: self.width;
+                    border-radius: self.width / 2;
+                    background: Etichetta.colore(e);
+                    border-width: root.filtro-etichetta == e ? 2px : 0px;
+                    border-color: Tema.testo;
+                    animate width { duration: Tema.d-rapida; }
+                }
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        Aptica.vibra(TipoAptico.tocco);
+                        root.filtro-etichetta-cambiata(root.filtro-etichetta == e ? "" : e);
+                    }
+                }
+            }
+        }
+    }
+
     // The grid.
     fl := Flickable {
         x: root.wide ? root.colonna-w + Tema.spazio-3 : 0px;
@@ -263,12 +328,14 @@ export component Libreria {
             height: root.cella-h;
             m: m;
             aperta: i == root.aperta;
+            selezionata: i == root.selezionata;
             apri => { root.apri(i); }
+            seleziona => { root.seleziona(i); }
         }
     }
 
     // What the grid shows when it has no photo.
-    if root.stato != StatoLibreria.pronta: Text {
+    if root.stato != StatoLibreria.pronta || root.miniature.length == 0: Text {
         x: fl.x;
         y: fl.y;
         width: fl.width;
@@ -282,6 +349,76 @@ export component Libreria {
         text: root.stato == StatoLibreria.nessuna-cartella ? @tr("Add a folder of photos to start.")
             : root.stato == StatoLibreria.lettura ? @tr("Reading the folder…")
             : root.stato == StatoLibreria.illeggibile ? @tr("Kroma cannot read this folder.")
-            : @tr("No photos in this folder.");
+            : root.stato == StatoLibreria.vuota ? @tr("No photos in this folder.")
+            : @tr("No photos match the filter.");
+    }
+}
+
+// Stars, pick/reject and colour label of a photo (keys 0–5, P, X, U, 6–9).
+export component BarraValutazione {
+    in property <int> stelle;
+    in property <int> bandiera;
+    in property <string> etichetta;
+    callback stelle-scelte(int);
+    callback bandiera-scelta(int);
+    callback etichetta-scelta(string);
+
+    Vetro {
+        border-radius: Tema.raggio-pillola;
+        HorizontalLayout {
+            padding-left: 10px;
+            padding-right: 10px;
+            spacing: 2px;
+            alignment: center;
+            for n in [1, 2, 3, 4, 5]: Rectangle {
+                width: Tema.android ? 32px : 26px;
+                Text {
+                    text: n <= root.stelle ? "★" : "☆";
+                    font-size: 17px;
+                    color: n <= root.stelle ? Tema.ambra-testo : Tema.testo-secondario;
+                }
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.stelle-scelte(root.stelle == n ? 0 : n); }
+                }
+            }
+            Rectangle { width: 10px; }
+            Rectangle {
+                width: Tema.android ? 36px : 30px;
+                border-radius: 8px;
+                background: root.bandiera > 0 ? Tema.rosso-velo : transparent;
+                Text { text: "⚑"; font-size: 15px; color: root.bandiera > 0 ? Tema.testo : Tema.testo-secondario; }
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.bandiera-scelta(root.bandiera > 0 ? 0 : 1); }
+                }
+            }
+            Rectangle {
+                width: Tema.android ? 36px : 30px;
+                border-radius: 8px;
+                background: root.bandiera < 0 ? Tema.rosso-velo : transparent;
+                Text { text: "✕"; font-size: 14px; color: root.bandiera < 0 ? Tema.testo : Tema.testo-secondario; }
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.bandiera-scelta(root.bandiera < 0 ? 0 : -1); }
+                }
+            }
+            Rectangle { width: 10px; }
+            for e in ["red", "yellow", "green", "blue", "purple"]: Rectangle {
+                width: Tema.android ? 30px : 24px;
+                Rectangle {
+                    width: root.etichetta == e ? 16px : 11px;
+                    height: self.width;
+                    border-radius: self.width / 2;
+                    background: Etichetta.colore(e);
+                    border-width: root.etichetta == e ? 2px : 0px;
+                    border-color: Tema.testo;
+                }
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.etichetta-scelta(e); }
+                }
+            }
+        }
     }
 }

@@ -10,7 +10,7 @@ import { Marchio } from "componenti/marchio.slint";
 import { Vetro, Tasto, Righello, IconaPulsante, Scorrimento } from "componenti/vetro.slint";
 import { Impostazioni } from "impostazioni.slint";
 import { Strumenti, StrumentiTelefono, Icone, SezioneDati, Controllo, Opzione } from "pannello.slint";
-import { Libreria, Miniatura, StatoLibreria } from "libreria.slint";
+import { Libreria, Miniatura, StatoLibreria, BarraValutazione } from "libreria.slint";
 import { SceltaCartella } from "scelta.slint";
 import { RiquadroRitaglio, StrumentiRitaglio } from "ritaglio.slint";
 import { DialogoEsporta, AvvisoEsporta } from "esporta.slint";
@@ -134,6 +134,38 @@ export component MainWindow inherits Window {
     in property <[Miniatura]> miniature;
     in property <StatoLibreria> stato-libreria;
     in property <int> indice-aperto: -1;
+    in property <int> indice-selezionato: -1;
+    callback seleziona-miniatura(int);
+    callback muovi-selezione(int);
+    callback apri-selezionata();
+    // The grid's filter.
+    in property <int> filtro-stelle;
+    in property <bool> filtro-scelte;
+    in property <bool> filtro-nascondi;
+    in property <bool> filtro-modificate;
+    in property <string> filtro-etichetta;
+    callback filtro-stelle-cambiato(int);
+    callback filtro-scelte-cambiato(bool);
+    callback filtro-nascondi-cambiato(bool);
+    callback filtro-modificate-cambiato(bool);
+    callback filtro-etichetta-cambiata(string);
+    // The open (or selected) photo's marks.
+    in property <int> val-stelle;
+    in property <int> val-bandiera;
+    in property <string> val-etichetta;
+    callback segna-stelle(int);
+    callback segna-bandiera(int);
+    callback segna-etichetta(string);
+    // Develop presets, copy/paste, before/after.
+    in property <[string]> preset-sviluppo;
+    callback applica-preset(int);
+    callback salva-preset-sviluppo(string);
+    callback copia-impostazioni();
+    callback incolla-impostazioni();
+    in-out property <bool> prima-dopo;
+    callback prima-dopo-cambiato();
+    callback pizzico(float, float, float);
+    callback pizzico-inizio();
     callback aggiungi-cartella();
     callback scegli-cartella(int);
     callback rimuovi-cartella(int);
@@ -302,6 +334,48 @@ export component MainWindow inherits Window {
                 root.zoom-commuta(0.5, 0.5);
                 return accept;
             }
+            if (!root.impostazioni-aperte && !root.esportazione-aperta && !root.scelta-aperta) {
+                if (event.text == "0" || event.text == "1" || event.text == "2" || event.text == "3" || event.text == "4" || event.text == "5") {
+                    root.segna-stelle(event.text.to-float());
+                    return accept;
+                }
+                if (event.text == "p" || event.text == "P") && !event.modifiers.control {
+                    root.segna-bandiera(1);
+                    return accept;
+                }
+                if (event.text == "x" || event.text == "X") && !root.ritaglio-attivo {
+                    root.segna-bandiera(-1);
+                    return accept;
+                }
+                if (event.text == "u" || event.text == "U") {
+                    root.segna-bandiera(0);
+                    return accept;
+                }
+                if (event.text == "6") { root.segna-etichetta("red"); return accept; }
+                if (event.text == "7") { root.segna-etichetta("yellow"); return accept; }
+                if (event.text == "8") { root.segna-etichetta("green"); return accept; }
+                if (event.text == "9") { root.segna-etichetta("blue"); return accept; }
+                if (event.text == "c" || event.text == "C") && (event.modifiers.control || event.modifiers.meta) && !root.in-libreria {
+                    root.copia-impostazioni();
+                    return accept;
+                }
+                if (event.text == "v" || event.text == "V") && (event.modifiers.control || event.modifiers.meta) && !root.in-libreria {
+                    root.incolla-impostazioni();
+                    return accept;
+                }
+                if event.text == "\\" && !root.in-libreria {
+                    root.prima-dopo = !root.prima-dopo;
+                    root.prima-dopo-cambiato();
+                    return accept;
+                }
+                if root.in-libreria {
+                    if (event.text == Key.RightArrow) { root.muovi-selezione(1); return accept; }
+                    if (event.text == Key.LeftArrow) { root.muovi-selezione(-1); return accept; }
+                    if (event.text == Key.DownArrow) { root.muovi-selezione(libreria.colonne-griglia); return accept; }
+                    if (event.text == Key.UpArrow) { root.muovi-selezione(-libreria.colonne-griglia); return accept; }
+                    if (event.text == Key.Return) { root.apri-selezionata(); return accept; }
+                }
+            }
             if (event.text == "j" || event.text == "J") {
                 root.mostra-tagli = !root.mostra-tagli;
                 root.tagli-cambiati();
@@ -408,6 +482,27 @@ export component MainWindow inherits Window {
             rilascia => { root.ritaglio-rilascia(); }
         }
 
+        if root.prima-dopo: Rectangle {
+            x: parent.width - self.width - 8px;
+            y: 8px;
+            width: pd.preferred-width + 16px;
+            height: 24px;
+            border-radius: 12px;
+            background: #000000a0;
+            pd := Text {
+                text: @tr("Before");
+                font-family: Tema.font-ui;
+                font-size: 12px;
+                color: Tema.testo;
+            }
+        }
+
+        // Pinch to zoom (phones and touchpads).
+        ScaleRotateGestureHandler {
+            started => { root.pizzico-inizio(); }
+            updated => { root.pizzico(self.scale, self.center.x / self.width, self.center.y / self.height); }
+        }
+
         if root.zoom-attivo: Rectangle {
             x: 8px;
             y: 8px;
@@ -435,6 +530,18 @@ export component MainWindow inherits Window {
         miniature: root.miniature;
         stato: root.stato-libreria;
         aperta: root.indice-aperto;
+        selezionata: root.indice-selezionato;
+        filtro-stelle: root.filtro-stelle;
+        filtro-scelte: root.filtro-scelte;
+        filtro-nascondi: root.filtro-nascondi;
+        filtro-modificate: root.filtro-modificate;
+        filtro-etichetta: root.filtro-etichetta;
+        filtro-stelle-cambiato(n) => { root.filtro-stelle-cambiato(n); }
+        filtro-scelte-cambiato(v) => { root.filtro-scelte-cambiato(v); }
+        filtro-nascondi-cambiato(v) => { root.filtro-nascondi-cambiato(v); }
+        filtro-modificate-cambiato(v) => { root.filtro-modificate-cambiato(v); }
+        filtro-etichetta-cambiata(e) => { root.filtro-etichetta-cambiata(e); }
+        seleziona(i) => { root.seleziona-miniatura(i); tasti.focus(); }
         aggiungi => { root.aggiungi-cartella(); }
         scegli(i) => { root.scegli-cartella(i); }
         rimuovi(i) => { root.rimuovi-cartella(i); }
@@ -470,6 +577,9 @@ export component MainWindow inherits Window {
             width: parent.width;
             height: parent.height;
             sezioni: root.sezioni;
+            preset: root.preset-sviluppo;
+            applica-preset(i) => { root.applica-preset(i); }
+            salva-preset(n) => { root.salva-preset-sviluppo(n); }
             istogramma: root.istogramma;
             taglio-luci: root.taglio-luci;
             taglio-ombre: root.taglio-ombre;
@@ -519,6 +629,9 @@ export component MainWindow inherits Window {
             height: parent.height;
             aperto <=> root.foglio-aperto;
             sezioni: root.sezioni;
+            preset: root.preset-sviluppo;
+            applica-preset(i) => { root.applica-preset(i); }
+            salva-preset(n) => { root.salva-preset-sviluppo(n); }
             curva: root.curva-immagine;
             canale-curva: root.canale-curva;
             curva-premuta(x, y) => { root.curva-premuta(x, y); }
@@ -586,6 +699,17 @@ export component MainWindow inherits Window {
                     overflow: elide;
                     opacity: root.mostra-prestazioni && root.wide ? 1 : 0;
                     animate opacity { duration: Tema.d-rapida; }
+                }
+            }
+
+            if !root.in-libreria && root.wide: IconaPulsante {
+                descrizione: @tr("Before / after");
+                scorciatoia: "\\";
+                icona: "M 12 3 L 12 21 M 4 5 L 20 5 L 20 19 L 4 19 Z";
+                premuto: root.prima-dopo;
+                cliccato => {
+                    root.prima-dopo = !root.prima-dopo;
+                    root.prima-dopo-cambiato();
                 }
             }
 
@@ -699,6 +823,20 @@ export component MainWindow inherits Window {
                 visible: root.errore-dettaglio != "";
             }
         }
+    }
+
+    // The marks of the open photo (develop view) or of the selected one (grid, desktop).
+    if (!root.in-libreria || (root.wide && root.indice-selezionato >= 0)) && !root.ritaglio-attivo: BarraValutazione {
+        width: Tema.android ? 340px : 300px;
+        height: Tema.android ? 44px : 36px;
+        x: root.in-libreria ? root.box-x + (root.box-w - self.width) / 2 : root.zona-x + (root.zona-w - self.width) / 2;
+        y: root.in-libreria ? root.box-y + root.box-h - self.height - 8px : root.zona-y + root.zona-h - self.height - 4px;
+        stelle: root.val-stelle;
+        bandiera: root.val-bandiera;
+        etichetta: root.val-etichetta;
+        stelle-scelte(n) => { root.segna-stelle(n); }
+        bandiera-scelta(b) => { root.segna-bandiera(b); }
+        etichetta-scelta(e) => { root.segna-etichetta(e); }
     }
 
     if root.esp-in-corso || root.esp-esito != "": AvvisoEsporta {

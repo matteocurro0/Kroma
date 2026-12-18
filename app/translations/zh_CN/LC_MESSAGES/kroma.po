@@ -544,3 +544,21 @@ msgstr[0] "导出 {n} 张照片"
 msgid "{n} photo exported"
 msgid_plural "{n} photos exported"
 msgstr[0] "已导出 {n} 张照片"
+
+msgid "Before"
+msgstr "之前"
+
+msgid "Before / after"
+msgstr "之前 / 之后"
+
+msgid "Edited"
+msgstr "已编辑"
+
+msgid "Hide rejected"
+msgstr "隐藏已拒绝"
+
+msgid "No photos match the filter."
+msgstr "没有符合筛选条件的照片。"
+
+msgid "Picked"
+msgstr "已选"

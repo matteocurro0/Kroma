@@ -7,6 +7,7 @@ import { Tema, Aptica, TipoAptico } from "tema.slint";
 import { Ghiera } from "componenti/ghiera.slint";
 import { Mezzaluna } from "componenti/mezzaluna.slint";
 import { Righello, IconaPulsante, Scorrimento } from "componenti/vetro.slint";
+import { LineEdit } from "std-widgets.slint";
 
 // One numeric control, as the dial shows it.
 export struct Controllo {
@@ -375,9 +376,52 @@ component CurvaPunti {
     }
 }
 
+// Preset chips (wrapped in rows of three) and the field that saves the current look.
+component ListaPreset {
+    in property <[string]> preset;
+    callback applica(int);
+    callback salva(string);
+
+    VerticalLayout {
+        spacing: 6px;
+        padding-bottom: 8px;
+        Rectangle {
+            property <int> righe: ceil(root.preset.length / 2);
+            height: self.righe * 40px;
+            for p[i] in root.preset: Chip {
+                x: mod(i, 2) * parent.width / 2;
+                y: floor(i / 2) * 40px;
+                testo: p;
+                scelta: false;
+                cliccato => { Aptica.vibra(TipoAptico.scatto); root.applica(i); }
+            }
+        }
+        HorizontalLayout {
+            spacing: 6px;
+            nome := LineEdit {
+                placeholder-text: @tr("Preset name");
+                horizontal-stretch: 1;
+            }
+            Chip {
+                testo: @tr("Save");
+                scelta: false;
+                cliccato => {
+                    Aptica.vibra(TipoAptico.conferma);
+                    root.salva(nome.text);
+                    nome.text = "";
+                }
+            }
+        }
+    }
+}
+
 // The develop tools for the desktop panel: every section, a grid of three dials per row.
 export component Strumenti {
     in property <[SezioneDati]> sezioni;
+    // Develop presets (built-in looks and the user's own).
+    in property <[string]> preset;
+    callback applica-preset(int);
+    callback salva-preset(string);
     // The histogram image (Rust draws it), shown at the top.
     in property <image> istogramma;
     in property <bool> taglio-luci;
@@ -480,6 +524,17 @@ export component Strumenti {
                 spacing: 2px;
                 alignment: start;
 
+                Sezione {
+                    titolo: @tr("Presets");
+                    aperta: false;
+                    ListaPreset {
+                        preset: root.preset;
+                        applica(i) => { root.applica-preset(i); }
+                        salva(n) => { root.salva-preset(n); }
+                    }
+                }
+                Rectangle { height: 1px; background: Tema.vetro-divisore; }
+
                 for s[si] in root.sezioni: VerticalLayout {
                     spacing: 0;
                     if si > 0: Rectangle { height: 1px; background: Tema.vetro-divisore; }
@@ -561,6 +616,9 @@ export component Strumenti {
 // Phone tools: section chips, control chips, and the half-dial turning the chosen control.
 export component StrumentiTelefono {
     in property <[SezioneDati]> sezioni;
+    in property <[string]> preset;
+    callback applica-preset(int);
+    callback salva-preset(string);
     // The point curve editor.
     in property <image> curva;
     in property <int> canale-curva;
@@ -577,7 +635,7 @@ export component StrumentiTelefono {
 
     property <int> sez: 0;
     property <int> ctl: 0;
-    property <SezioneDati> s: root.sezioni.length > 0 ? root.sezioni[min(root.sez, root.sezioni.length - 1)] : { };
+    property <SezioneDati> s: root.sezioni.length > 0 && root.sez >= 0 ? root.sezioni[min(root.sez, root.sezioni.length - 1)] : { };
     // The phone's curve section shows the point editor in place of the half-dial.
     property <bool> punti: root.s.id == "curva" && root.ctl >= root.s.controlli.length;
     property <Controllo> c: root.s.controlli.length > 0 ? root.s.controlli[min(root.ctl, root.s.controlli.length - 1)] : { };
@@ -622,6 +680,15 @@ export component StrumentiTelefono {
             chips-sez := HorizontalLayout {
                 spacing: 6px;
                 alignment: start;
+                Chip {
+                    testo: @tr("Presets");
+                    scelta: root.sez == -1;
+                    cliccato => {
+                        Aptica.vibra(TipoAptico.tocco);
+                        root.sez = -1;
+                        root.aperto = true;
+                    }
+                }
                 for x[i] in root.sezioni: Chip {
                     testo: Etichette.sezione(x.id);
                     scelta: i == root.sez;
@@ -723,5 +790,19 @@ export component StrumentiTelefono {
         rilasciata => { root.curva-rilasciata(); }
         doppio(x, y) => { root.curva-doppio(x, y); }
         scegli(c) => { root.curva-canale(c); }
+    }
+
+    if root.sez == -1 && root.aperto: Flickable {
+        x: Tema.spazio-4;
+        y: riga-sez.y + riga-sez.height + 4px;
+        width: root.width - 2 * Tema.spazio-4;
+        height: root.height - self.y - 8px;
+        content-height: lista.preferred-height;
+        lista := ListaPreset {
+            width: parent.width;
+            preset: root.preset;
+            applica(i) => { root.applica-preset(i); }
+            salva(n) => { root.salva-preset(n); }
+        }
     }
 }

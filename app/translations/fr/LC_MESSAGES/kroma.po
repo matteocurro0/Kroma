@@ -548,3 +548,21 @@ msgid "{n} photo exported"
 msgid_plural "{n} photos exported"
 msgstr[0] "{n} photo exportée"
 msgstr[1] "{n} photos exportées"
+
+msgid "Before"
+msgstr "Avant"
+
+msgid "Before / after"
+msgstr "Avant / après"
+
+msgid "Edited"
+msgstr "Modifiées"
+
+msgid "Hide rejected"
+msgstr "Masquer les rejetées"
+
+msgid "No photos match the filter."
+msgstr "Aucune photo ne correspond au filtre."
+
+msgid "Picked"
+msgstr "Retenues"

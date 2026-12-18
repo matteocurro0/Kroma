@@ -77,6 +77,7 @@ fn mostra(
     app.set_titolo_foto(crate::pannello::titolo(&foto));
     crate::zoom::azzera(app);
     app.set_ritaglio_attivo(false);
+    app.set_prima_dopo(false);
     let iniziali = foto.impostazioni_iniziali();
     let modifiche = match file {
         Ok(f) => crate::modifiche::Modifiche::nuove(&foto.percorso, f, &iniziali),
@@ -92,6 +93,7 @@ fn mostra(
     };
     sviluppo::apri(foto, iniziali, modifiche);
     crate::modifiche::aggiorna_pulsanti(app);
+    crate::libreria::mostra_valutazione(app);
     crate::pannello::ricostruisci(app);
     crate::curva::disegna(app);
     crate::ritaglio::aggiorna(app);
@@ -337,6 +339,68 @@ pub fn run_with_config(config_dir: Option<std::path::PathBuf>) -> Result<(), sli
     curva!(on_curva_canale, |app, c| crate::curva::canale(&app, c));
     crate::libreria::avvia(&app, config_dir.clone());
     crate::esportazione::avvia(&app, config_dir.clone());
+    crate::preset_sviluppo::avvia(&app, config_dir.clone());
+    curva!(on_applica_preset, |app, i| crate::preset_sviluppo::applica(
+        &app, i
+    ));
+    curva!(on_salva_preset_sviluppo, |app, n| {
+        crate::preset_sviluppo::salva(&app, &n)
+    });
+    curva!(on_copia_impostazioni, |_app| crate::preset_sviluppo::copia(
+    ));
+    curva!(on_incolla_impostazioni, |app| {
+        crate::preset_sviluppo::incolla(&app)
+    });
+    curva!(on_prima_dopo_cambiato, |app| app.window().request_redraw());
+    curva!(on_pizzico_inizio, |app| crate::zoom::pizzico_inizio(&app));
+    curva!(on_pizzico, |app, k, x, y| crate::zoom::pizzico(
+        &app, k, x, y
+    ));
+    curva!(on_seleziona_miniatura, |app, i| {
+        crate::libreria::seleziona(&app, usize::try_from(i).unwrap_or(0));
+        crate::libreria::mostra_valutazione(&app);
+    });
+    curva!(on_muovi_selezione, |app, p| {
+        crate::libreria::muovi_selezione(&app, p);
+        crate::libreria::mostra_valutazione(&app);
+    });
+    curva!(
+        on_apri_selezionata,
+        |app| crate::libreria::apri_selezionata(&app)
+    );
+    curva!(on_segna_stelle, |app, n| crate::libreria::segna(
+        &app,
+        crate::libreria::Segno::Stelle(u8::try_from(n).unwrap_or(0))
+    ));
+    curva!(on_segna_bandiera, |app, b| crate::libreria::segna(
+        &app,
+        crate::libreria::Segno::Bandiera(match b {
+            1 => kroma_motore::sidecar::Bandiera::Scelta,
+            -1 => kroma_motore::sidecar::Bandiera::Scartata,
+            _ => kroma_motore::sidecar::Bandiera::Nessuna,
+        })
+    ));
+    curva!(on_segna_etichetta, |app, e| crate::libreria::segna(
+        &app,
+        crate::libreria::Segno::Etichetta(e.to_string())
+    ));
+    curva!(on_filtro_stelle_cambiato, |app, n| crate::libreria::filtra(
+        &app,
+        |f| f.stelle = u8::try_from(n).unwrap_or(0)
+    ));
+    curva!(on_filtro_scelte_cambiato, |app, v| crate::libreria::filtra(
+        &app,
+        |f| f.scelte = v
+    ));
+    curva!(on_filtro_nascondi_cambiato, |app, v| {
+        crate::libreria::filtra(&app, |f| f.nascondi_scartate = v)
+    });
+    curva!(on_filtro_modificate_cambiato, |app, v| {
+        crate::libreria::filtra(&app, |f| f.modificate = v)
+    });
+    curva!(on_filtro_etichetta_cambiata, |app, e| {
+        crate::libreria::filtra(&app, |f| f.etichetta = e.to_string())
+    });
     curva!(on_esporta_apri, |app| if app.get_in_libreria() {
         crate::esportazione::apri_cartella(&app, app.get_esp_solo_scelte())
     } else {
@@ -555,7 +619,10 @@ pub fn run_with_config(config_dir: Option<std::path::PathBuf>) -> Result<(), sli
                     let richiesta = STATO.with_borrow(|s| {
                         s.foto.as_ref().map(|_| {
                             // While cropping, the whole straightened frame is shown under the box.
-                            let mut impostazioni = if app.get_ritaglio_attivo() {
+                            let mut impostazioni = if app.get_prima_dopo() {
+                                // Before: the photo as it was opened, before any edit.
+                                s.iniziali.clone()
+                            } else if app.get_ritaglio_attivo() {
                                 kroma_motore::ritaglio::per_strumento(&s.impostazioni)
                             } else {
                                 s.impostazioni.clone()

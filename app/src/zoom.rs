@@ -133,3 +133,39 @@ pub fn trascina(app: &MainWindow, dx: f32, dy: f32) {
 pub fn azzera(app: &MainWindow) {
     imposta(app, None);
 }
+
+thread_local! {
+    /// The scale when a pinch began.
+    static BASE: std::cell::Cell<f64> = const { std::cell::Cell::new(0.0) };
+}
+
+/// A pinch began: it scales from the present view.
+pub fn pizzico_inizio(app: &MainWindow) {
+    let base = STATO
+        .with_borrow(|s| s.vista.map(|v| v.scala))
+        .unwrap_or_else(|| adatta(app));
+    BASE.set(base);
+}
+
+/// The pinch is at `fattore` times its start, centred at (`x`, `y`), fractions of the photo.
+pub fn pizzico(app: &MainWindow, fattore: f32, x: f32, y: f32) {
+    let minima = adatta(app);
+    let base = if BASE.get() > 0.0 { BASE.get() } else { minima };
+    let nuova = (base * f64::from(fattore)).min(MASSIMA);
+    let attuale = STATO.with_borrow(|s| s.vista);
+    if nuova <= minima * 1.01 {
+        if attuale.is_some() {
+            imposta(app, None);
+        }
+        return;
+    }
+    let (cx, cy) = attuale.map_or((f64::from(x), f64::from(y)), |v| (v.cx, v.cy));
+    imposta(
+        app,
+        Some(Vista {
+            scala: nuova,
+            cx,
+            cy,
+        }),
+    );
+}
