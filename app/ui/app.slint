@@ -206,6 +206,8 @@ export component MainWindow inherits Window {
     in-out property <int> language-index;
     in property <string> version;
     in property <string> registro;
+    // Whether a text field has the focus: the HDR window on Android shows the keyboard then.
+    out property <bool> tastiera-voluta: TextInputInterface.text-input-focused;
     callback apri-registro();
     callback language-selected(int);
     // Settings page.

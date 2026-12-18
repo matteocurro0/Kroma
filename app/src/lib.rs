@@ -11,7 +11,6 @@ mod registro;
 mod aptica;
 mod curva;
 mod esportazione;
-#[cfg(not(target_os = "android"))]
 mod hdr;
 mod i18n;
 mod libreria;
@@ -38,7 +37,15 @@ fn android_main(android_app: slint::android::AndroidApp) {
             .with_max_level(log::LevelFilter::Info)
             .with_tag("kroma"),
     );
-    slint::android::init(android_app.clone()).expect("Slint Android init failed");
     let config = android_app.internal_data_path();
+    // The HDR window owns the activity's window itself (Settings > HDR display).
+    if hdr::richiesto(config.as_deref()) {
+        registro::avvia(config.as_deref());
+        if let Err(e) = hdr::esegui_android(android_app, config) {
+            avviso!("HDR window failed: {e}");
+        }
+        return;
+    }
+    slint::android::init(android_app.clone()).expect("Slint Android init failed");
     run_with_config(config).expect("Kroma failed");
 }

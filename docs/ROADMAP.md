@@ -14,7 +14,7 @@ ARW (A7 III) e NEF (D750).
 
 Da provare su hardware vero, prima di chiamarla 0.1:
 - lo sviluppo sulla GPU della finestra (nei test la GPU è software e Kroma passa alla CPU);
-- l'HDR nell'app sui tuoi schermi (il compositore è quello dei prototipi provati, ma nell'app è provato solo il ripiego SDR);
+- l'HDR nell'app sui tuoi schermi (il compositore è quello dei prototipi provati; nell'app è provato il ripiego SDR su Linux e il PQ sull'emulatore Android, che però non mostra la luminosità vera);
 - il pizzico per lo zoom su un telefono vero;
 - la finestra di scelta cartelle su Windows e il portale XDG su Linux;
 - l'installer di Windows (costruito e controllato nel contenuto, non eseguito);
@@ -41,8 +41,8 @@ libreria.
 8. ✅ **Flusso di lavoro:** stelle, bandierine, etichette colore, filtri; copia e incolla delle impostazioni; preset di sviluppo (quelli del motore e i tuoi); confronto prima/dopo (tasto `\`). Da fare: i nomi dei preset del motore sono solo in inglese.
 9. **Comandi:** ✅ scorciatoie da tastiera; ✅ vibrazione sugli scatti della mezzaluna; pizzico per lo zoom scritto ma provato solo sull'emulatore.
 10. **HDR nell'app**
-    - ✅ Desktop: finestra propria con superficie PQ o scRGB; la foto (sviluppata in virgola mobile quando ha l'HDR acceso) sta sotto l'interfaccia, che resta al bianco SDR. Si accende in Impostazioni > HDR display. Provato il ripiego SDR; da provare sugli schermi HDR.
-    - Da fare: Android. Il prototipo funziona, ma nell'app serve una piattaforma Slint propria anche lì.
+    - ✅ Desktop: finestra propria con superficie PQ o scRGB; la foto (sviluppata in virgola mobile quando ha l'HDR acceso) sta sotto l'interfaccia, che resta al bianco SDR. Si accende in Impostazioni > HDR display e vale dal riavvio. Provato il ripiego SDR su Linux; da provare sugli schermi HDR.
+    - ✅ Android: la stessa finestra, con l'interfaccia disegnata da Skia; margini di barre, notch e tastiera letti dal sistema. Provata sull'emulatore Android 15 in PQ (libreria, apertura del CR2, alone, mezzaluna, ritorno dall'app in pausa); da provare sul tuo telefono.
 11. **Rilascio**
     - ✅ Workflow **Release** su tag `v*`: installer Windows x64 e ARM64, AppImage Linux x86_64 e aarch64, APK firmato, checksum, release in bozza. Vedi `docs/RILASCIO.md`.
     - ✅ APK firmato con una chiave stabile: la chiave sta nei secret del repository e serve crearla una volta (`tools/crea_chiave_android.sh`).

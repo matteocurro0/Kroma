@@ -50,6 +50,34 @@ pub fn radice() -> PathBuf {
     }
 }
 
+/// The window's edges covered by the system bars, the camera cutout and the on-screen keyboard,
+/// in physical pixels: `[top, bottom, left, right]`. `None` off Android or before the window is
+/// laid out. Used by the HDR window, which has no Slint backend to tell it. `attivita` is the
+/// activity's `jobject` (`AndroidApp::activity_as_ptr`): the context `ndk-context` holds is the
+/// application, which has no window.
+#[must_use]
+pub fn margini(attivita: *mut std::ffi::c_void) -> Option<[i32; 4]> {
+    #[cfg(target_os = "android")]
+    {
+        if attivita.is_null() {
+            return None;
+        }
+        android::con_env(|env, _| {
+            // SAFETY: the activity reference stays valid while the activity lives, and the
+            // caller runs on the activity's own event loop.
+            let a = unsafe { jni::objects::JObject::from_raw(attivita.cast()) };
+            android::margini(env, &a)
+        })
+        .ok()
+        .flatten()
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = attivita;
+        None
+    }
+}
+
 #[cfg(target_os = "android")]
 mod android {
     use jni::objects::{JObject, JValue};
@@ -179,6 +207,55 @@ mod android {
             &[JValue::Object(&intento)],
         )?;
         Ok(())
+    }
+
+    pub fn margini(env: &mut JNIEnv, ctx: &JObject) -> jni::errors::Result<Option<[i32; 4]>> {
+        let finestra = env
+            .call_method(ctx, "getWindow", "()Landroid/view/Window;", &[])?
+            .l()?;
+        let vista = env
+            .call_method(&finestra, "getDecorView", "()Landroid/view/View;", &[])?
+            .l()?;
+        let insets = env
+            .call_method(
+                &vista,
+                "getRootWindowInsets",
+                "()Landroid/view/WindowInsets;",
+                &[],
+            )?
+            .l()?;
+        if insets.is_null() {
+            return Ok(None);
+        }
+        if sdk(env)? >= 30 {
+            let tipo = |env: &mut JNIEnv, nome: &str| -> jni::errors::Result<i32> {
+                env.call_static_method("android/view/WindowInsets$Type", nome, "()I", &[])?
+                    .i()
+            };
+            let tipi = tipo(env, "systemBars")? | tipo(env, "displayCutout")? | tipo(env, "ime")?;
+            let r = env
+                .call_method(
+                    &insets,
+                    "getInsets",
+                    "(I)Landroid/graphics/Insets;",
+                    &[JValue::Int(tipi)],
+                )?
+                .l()?;
+            let mut campo = |n: &str| env.get_field(&r, n, "I").and_then(|v| v.i());
+            return Ok(Some([
+                campo("top")?,
+                campo("bottom")?,
+                campo("left")?,
+                campo("right")?,
+            ]));
+        }
+        let mut lato = |n: &str| env.call_method(&insets, n, "()I", &[]).and_then(|v| v.i());
+        Ok(Some([
+            lato("getSystemWindowInsetTop")?,
+            lato("getSystemWindowInsetBottom")?,
+            lato("getSystemWindowInsetLeft")?,
+            lato("getSystemWindowInsetRight")?,
+        ]))
     }
 
     pub fn radice(env: &mut JNIEnv) -> jni::errors::Result<PathBuf> {

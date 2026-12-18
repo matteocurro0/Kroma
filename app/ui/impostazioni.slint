@@ -199,7 +199,7 @@ export component Impostazioni {
                             acceso <=> Tema.movimento-ridotto;
                             cambiato => { root.cambiate(); }
                         }
-                        if !Tema.android: Interruttore {
+                        Interruttore {
                             testo: @tr("HDR display");
                             dettaglio: @tr("Photos edited in HDR show their highlights brighter than white on an HDR screen. Applied when Kroma starts again.");
                             acceso <=> root.schermo-hdr;

@@ -1,8 +1,9 @@
-//! The HDR window (desktop): Slint 1.19 presents only 8-bit SDR surfaces, so in this mode
+//! The HDR window (desktop and Android): Slint 1.19 presents only 8-bit SDR surfaces, so in this mode
 //! Kroma owns the window and the surface through a custom Slint platform:
 //!
 //! 1. winit owns the window; its events are translated into Slint `WindowEvent`s.
-//! 2. Slint draws the UI into an offscreen `Rgba8Unorm` texture (FemtoVG's `render_to_texture`),
+//! 2. Slint draws the UI into an offscreen `Rgba8Unorm` texture (`render_to_texture` of FemtoVG on
+//!    desktop, of Skia on Android, where FemtoVG is not offered to custom platforms),
 //!    leaving the photo's rectangle and the background transparent.
 //! 3. `compose.wgsl` draws the halo, the photo (HDR when the photo is edited in HDR), and the UI
 //!    over them, encoded for the surface: PQ (HDR10), scRGB, or SDR when the screen has no HDR.
@@ -27,7 +28,10 @@ use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::{Key, ModifiersState, NamedKey};
 use winit::window::{Window as WinitWindow, WindowId};
 
+#[cfg(not(target_os = "android"))]
 type UiRenderer = slint::platform::femtovg_renderer::FemtoVGWGPURenderer;
+#[cfg(target_os = "android")]
+type UiRenderer = slint::platform::skia_renderer::SkiaWGPU30Renderer;
 
 /// Whether the HDR window is asked for (Settings, or `KROMA_HDR=1`).
 #[must_use]
@@ -258,6 +262,13 @@ struct Grafica {
     avvio: Instant,
     cursore: LogicalPosition,
     modificatori: ModifiersState,
+    /// Whether the on-screen keyboard was last asked for (Android).
+    tastiera: bool,
+    /// When the window's insets were last read (Android: they change with the keyboard).
+    margini_letti: Instant,
+    /// Failed reads of the insets; after a few, the content rectangle is used instead.
+    #[cfg_attr(not(target_os = "android"), allow(dead_code))]
+    margini_falliti: u32,
 }
 
 impl Grafica {
@@ -303,8 +314,17 @@ impl Grafica {
         config.color_space = modi[0].color_space;
         config.view_formats = vec![];
 
+        #[cfg(not(target_os = "android"))]
         let renderer = UiRenderer::new(instance.clone(), device.clone(), queue.clone())
             .map_err(|e| e.to_string())?;
+        #[cfg(target_os = "android")]
+        let renderer = UiRenderer::new(
+            instance.clone(),
+            adapter.clone(),
+            device.clone(),
+            queue.clone(),
+        )
+        .map_err(|e| e.to_string())?;
         let slint = Rc::new_cyclic(|weak: &std::rc::Weak<Adattatore>| Adattatore {
             window: slint::Window::new(weak.clone() as std::rc::Weak<dyn WindowAdapter>),
             renderer,
@@ -404,8 +424,12 @@ impl Grafica {
             avvio,
             cursore: LogicalPosition::new(0.0, 0.0),
             modificatori: ModifiersState::empty(),
+            tastiera: false,
+            margini_letti: Instant::now(),
+            margini_falliti: 0,
         };
         g.configura();
+        g.aggiorna_margini();
         Ok(g)
     }
 
@@ -590,6 +614,55 @@ impl Grafica {
         }
     }
 
+    /// Android: the system bars, the notch and the on-screen keyboard cover the window's edges;
+    /// the activity's content rectangle is the part left free. Desktop: nothing to do.
+    fn aggiorna_margini(&mut self) {
+        self.margini_letti = Instant::now();
+        #[cfg(target_os = "android")]
+        {
+            // The window's insets (system bars, cutout, keyboard); else the content rectangle.
+            let letti = if self.margini_falliti < 3 {
+                let attivita = ATTIVITA.with_borrow(|a| a.as_ref().map(|a| a.activity_as_ptr()));
+                let m = attivita.and_then(kroma_android::margini);
+                if m.is_none() {
+                    self.margini_falliti += 1;
+                }
+                m
+            } else {
+                None
+            };
+            let [alto, basso, sinistra, destra] = letti.unwrap_or_else(|| {
+                use winit::platform::android::WindowExtAndroid;
+                let r = self.window.content_rect();
+                let size = self.window.inner_size();
+                [
+                    r.top,
+                    size.height as i32 - r.bottom,
+                    r.left,
+                    size.width as i32 - r.right,
+                ]
+            });
+            let s = self.window.scale_factor() as f32;
+            let px = |v: i32| v.max(0) as f32 / s;
+            self.app.set_prova_alto(px(alto));
+            self.app.set_prova_basso(px(basso));
+            self.app.set_prova_sinistra(px(sinistra));
+            self.app.set_prova_destra(px(destra));
+        }
+    }
+
+    /// Android: shows or hides the on-screen keyboard as a text field gains or loses focus.
+    fn aggiorna_tastiera(&mut self) {
+        if !cfg!(target_os = "android") {
+            return;
+        }
+        let voluta = self.app.get_tastiera_voluta();
+        if voluta != self.tastiera {
+            self.tastiera = voluta;
+            self.window.set_ime_allowed(voluta);
+        }
+    }
+
     fn invia(&self, e: WindowEvent) {
         self.app.window().dispatch_event(e);
     }
@@ -613,6 +686,8 @@ fn testo_tasto(event: &KeyEvent) -> Option<SharedString> {
             NamedKey::Enter => speciale(SlintKey::Return),
             NamedKey::Tab => speciale(SlintKey::Tab),
             NamedKey::Escape => speciale(SlintKey::Escape),
+            // Android's Back key.
+            NamedKey::BrowserBack | NamedKey::GoBack => speciale(SlintKey::Back),
             NamedKey::ArrowLeft => speciale(SlintKey::LeftArrow),
             NamedKey::ArrowRight => speciale(SlintKey::RightArrow),
             NamedKey::ArrowUp => speciale(SlintKey::UpArrow),
@@ -657,6 +732,7 @@ impl ApplicationHandler<Evento> for Applicazione {
                 Ok(s) => {
                     g.surface = Some(s);
                     g.configura();
+                    g.aggiorna_margini();
                 }
                 Err(e) => avviso!("cannot recreate the surface: {e}"),
             }
@@ -669,9 +745,13 @@ impl ApplicationHandler<Evento> for Applicazione {
                 Some((w.parse::<f64>().ok()?, h.parse::<f64>().ok()?))
             })
             .unwrap_or((1280.0, 800.0));
-        let attrs = WinitWindow::default_attributes()
-            .with_title("Kroma")
-            .with_inner_size(winit::dpi::LogicalSize::new(w, h));
+        let attrs = WinitWindow::default_attributes().with_title("Kroma");
+        // Android: the activity's window is the whole screen.
+        let attrs = if cfg!(target_os = "android") {
+            attrs
+        } else {
+            attrs.with_inner_size(winit::dpi::LogicalSize::new(w, h))
+        };
         let window = match event_loop.create_window(attrs) {
             Ok(w) => Arc::new(w),
             Err(e) => {
@@ -716,6 +796,7 @@ impl ApplicationHandler<Evento> for Applicazione {
                     size: LogicalSize::new(size.width as f32 / s, size.height as f32 / s),
                 });
                 g.configura();
+                g.aggiorna_margini();
             }
             W::ScaleFactorChanged { scale_factor, .. } => {
                 g.invia(WindowEvent::ScaleFactorChanged {
@@ -797,6 +878,7 @@ impl ApplicationHandler<Evento> for Applicazione {
             _ => {}
         }
         let _ = g.modificatori;
+        g.aggiorna_tastiera();
         if g.slint.needs_redraw.get() {
             g.window.request_redraw();
         }
@@ -807,6 +889,10 @@ impl ApplicationHandler<Evento> for Applicazione {
         let Some(g) = self.grafica.as_mut() else {
             return;
         };
+        g.aggiorna_tastiera();
+        if cfg!(target_os = "android") && g.margini_letti.elapsed().as_millis() > 500 {
+            g.aggiorna_margini();
+        }
         if g.slint.needs_redraw.get() {
             g.window.request_redraw();
         }
@@ -818,10 +904,39 @@ impl ApplicationHandler<Evento> for Applicazione {
 }
 
 /// Runs Kroma in the HDR window until it closes.
+#[cfg(not(target_os = "android"))]
 pub fn esegui(config: Option<PathBuf>) -> Result<(), slint::PlatformError> {
     let event_loop = EventLoop::<Evento>::with_user_event()
         .build()
         .map_err(|e| slint::PlatformError::Other(e.to_string()))?;
+    esegui_con(event_loop, config)
+}
+
+#[cfg(target_os = "android")]
+thread_local! {
+    /// The activity, for the JNI calls that need it (the window's insets).
+    static ATTIVITA: RefCell<Option<slint::android::AndroidApp>> = const { RefCell::new(None) };
+}
+
+/// Runs Kroma in the HDR window on Android, in the activity `app`.
+#[cfg(target_os = "android")]
+pub fn esegui_android(
+    app: slint::android::AndroidApp,
+    config: Option<PathBuf>,
+) -> Result<(), slint::PlatformError> {
+    use winit::platform::android::EventLoopBuilderExtAndroid;
+    ATTIVITA.set(Some(app.clone()));
+    let event_loop = EventLoop::<Evento>::with_user_event()
+        .with_android_app(app)
+        .build()
+        .map_err(|e| slint::PlatformError::Other(e.to_string()))?;
+    esegui_con(event_loop, config)
+}
+
+fn esegui_con(
+    event_loop: EventLoop<Evento>,
+    config: Option<PathBuf>,
+) -> Result<(), slint::PlatformError> {
     let proxy = event_loop.create_proxy();
     let mut app = Applicazione {
         grafica: None,

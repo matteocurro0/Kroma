@@ -47,11 +47,15 @@ slint = { workspace = true, features = [
 # Logs (haptics, settings) go to logcat.
 android_logger = "0.15"
 log = "0.4"
+# The HDR window on Android: winit owns the native activity's window, and Skia draws the UI
+# into a texture (FemtoVG is not offered to custom platforms on Android).
+winit = { version = "0.30", features = ["android-native-activity"] }
 slint = { workspace = true, features = [
     "std",
     "compat-1-2",
     "backend-android-activity-06",
     "renderer-femtovg-wgpu",
+    "renderer-skia",
     "unstable-wgpu-30",
 ] }
 
