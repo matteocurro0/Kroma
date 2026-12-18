@@ -5,6 +5,7 @@
 import { Tema, Aptica, TipoAptico } from "tema.slint";
 import { Vetro, IconaPulsante } from "componenti/vetro.slint";
 import { Chip, Icone } from "pannello.slint";
+import { Simbolo } from "componenti/simbolo.slint";
 
 export struct Miniatura {
     nome: string,
@@ -88,18 +89,27 @@ component Cella {
                 vertical-alignment: center;
                 horizontal-stretch: 1;
             }
-            Text {
-                text: root.m.bandiera > 0 ? "⚑" : root.m.bandiera < 0 ? "✕" : "";
-                font-size: 11px;
-                color: root.m.bandiera > 0 ? Tema.testo : Tema.testo-secondario;
-                vertical-alignment: center;
+            if root.m.bandiera != 0: Rectangle {
+                width: 12px;
+                Simbolo {
+                    tipo: root.m.bandiera > 0 ? "bandiera" : "rifiuto";
+                    lato: 11px;
+                    colore: root.m.bandiera > 0 ? Tema.testo : Tema.testo-secondario;
+                }
             }
-            Text {
-                text: root.m.valutazione > 0 ? "★" + root.m.valutazione : "";
-                font-family: Tema.font-mono;
-                font-size: 11px;
-                color: Tema.ambra-testo;
-                vertical-alignment: center;
+            if root.m.valutazione > 0: HorizontalLayout {
+                spacing: 2px;
+                Rectangle {
+                    width: 11px;
+                    Simbolo { tipo: "stella"; lato: 10px; colore: Tema.ambra-testo; }
+                }
+                Text {
+                    text: root.m.valutazione;
+                    font-family: Tema.font-mono;
+                    font-size: 11px;
+                    color: Tema.ambra-testo;
+                    vertical-alignment: center;
+                }
             }
             Rectangle {
                 width: root.m.modificata ? 6px : 0px;
@@ -227,7 +237,7 @@ export component Libreria {
                     x: parent.width - 30px;
                     width: 26px;
                     visible: ta-c.has-hover || ta-x.has-hover;
-                    Text { text: "✕"; font-size: 11px; color: Tema.testo-secondario; }
+                    Simbolo { tipo: "rifiuto"; lato: 10px; colore: Tema.testo-secondario; }
                     ta-x := TouchArea {
                         mouse-cursor: pointer;
                         clicked => { root.rimuovi(i); }
@@ -280,7 +290,8 @@ export component Libreria {
             alignment: start;
             padding-top: 4px;
             for n in [1, 2, 3, 4, 5]: Chip {
-                testo: "★" + n + (n < 5 ? "+" : "");
+                simbolo: "stella";
+                testo: n + (n < 5 ? "+" : "");
                 scelta: root.filtro-stelle == n;
                 cliccato => { root.filtro-stelle-cambiato(root.filtro-stelle == n ? 0 : n); }
             }
@@ -372,10 +383,10 @@ export component BarraValutazione {
             alignment: center;
             for n in [1, 2, 3, 4, 5]: Rectangle {
                 width: Tema.android ? 32px : 26px;
-                Text {
-                    text: n <= root.stelle ? "★" : "☆";
-                    font-size: 17px;
-                    color: n <= root.stelle ? Tema.ambra-testo : Tema.testo-secondario;
+                Simbolo {
+                    tipo: n <= root.stelle ? "stella" : "stella-vuota";
+                    lato: Tema.android ? 20px : 17px;
+                    colore: n <= root.stelle ? Tema.ambra-testo : Tema.testo-secondario;
                 }
                 TouchArea {
                     mouse-cursor: pointer;
@@ -387,7 +398,11 @@ export component BarraValutazione {
                 width: Tema.android ? 36px : 30px;
                 border-radius: 8px;
                 background: root.bandiera > 0 ? Tema.rosso-velo : transparent;
-                Text { text: "⚑"; font-size: 15px; color: root.bandiera > 0 ? Tema.testo : Tema.testo-secondario; }
+                Simbolo {
+                    tipo: root.bandiera > 0 ? "bandiera" : "bandiera-vuota";
+                    lato: Tema.android ? 18px : 15px;
+                    colore: root.bandiera > 0 ? Tema.testo : Tema.testo-secondario;
+                }
                 TouchArea {
                     mouse-cursor: pointer;
                     clicked => { root.bandiera-scelta(root.bandiera > 0 ? 0 : 1); }
@@ -397,7 +412,11 @@ export component BarraValutazione {
                 width: Tema.android ? 36px : 30px;
                 border-radius: 8px;
                 background: root.bandiera < 0 ? Tema.rosso-velo : transparent;
-                Text { text: "✕"; font-size: 14px; color: root.bandiera < 0 ? Tema.testo : Tema.testo-secondario; }
+                Simbolo {
+                    tipo: "rifiuto";
+                    lato: Tema.android ? 15px : 13px;
+                    colore: root.bandiera < 0 ? Tema.testo : Tema.testo-secondario;
+                }
                 TouchArea {
                     mouse-cursor: pointer;
                     clicked => { root.bandiera-scelta(root.bandiera < 0 ? 0 : -1); }

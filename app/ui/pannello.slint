@@ -8,6 +8,7 @@ import { Ghiera } from "componenti/ghiera.slint";
 import { Mezzaluna } from "componenti/mezzaluna.slint";
 import { Righello, IconaPulsante, Scorrimento } from "componenti/vetro.slint";
 import { LineEdit } from "std-widgets.slint";
+import { Simbolo } from "componenti/simbolo.slint";
 
 // One numeric control, as the dial shows it.
 export struct Controllo {
@@ -231,13 +232,15 @@ component Sezione inherits Rectangle {
 export component Chip {
     in property <string> testo;
     in property <bool> scelta;
+    // A symbol before the text: "" for none, else a `Simbolo` type ("stella", "spunta"…).
+    in property <string> simbolo;
     callback cliccato();
 
     accessible-role: tab;
     accessible-label: root.testo;
     accessible-item-selected: root.scelta;
     accessible-action-default => { root.cliccato(); }
-    width: t.preferred-width + 24px;
+    width: riga.preferred-width + 24px;
     height: 36px;
 
     Rectangle {
@@ -250,13 +253,26 @@ export component Chip {
         animate background { duration: Tema.d-rapida; }
         animate transform-scale-x { duration: Tema.d-media; easing: spring(0.5); }
 
-        t := Text {
-            text: root.testo;
-            font-family: Tema.font-ui;
-            font-size: 13px;
-            font-weight: root.scelta ? 600 : 500;
-            color: root.scelta ? Tema.su-rosso : Tema.testo;
-            animate color { duration: Tema.d-rapida; }
+        riga := HorizontalLayout {
+            alignment: center;
+            spacing: 4px;
+            if root.simbolo != "": Rectangle {
+                width: 12px;
+                Simbolo {
+                    tipo: root.simbolo;
+                    lato: 12px;
+                    colore: root.scelta ? Tema.su-rosso : Tema.testo;
+                }
+            }
+            Text {
+                text: root.testo;
+                font-family: Tema.font-ui;
+                font-size: 13px;
+                font-weight: root.scelta ? 600 : 500;
+                color: root.scelta ? Tema.su-rosso : Tema.testo;
+                vertical-alignment: center;
+                animate color { duration: Tema.d-rapida; }
+            }
         }
     }
 
@@ -747,7 +763,8 @@ export component StrumentiTelefono {
                 }
             }
             for o in root.s.opzioni: Chip {
-                testo: (o.attiva ? "✓ " : "") + Etichette.opzione(o.id);
+                testo: Etichette.opzione(o.id);
+                simbolo: o.attiva ? "spunta" : "";
                 scelta: false;
                 cliccato => {
                     Aptica.vibra(o.attiva ? TipoAptico.interruttore-spento : TipoAptico.interruttore-acceso);

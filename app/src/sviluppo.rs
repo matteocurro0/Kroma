@@ -302,6 +302,12 @@ fn consegna(app: &MainWindow, r: Risultato, ms: f64, generazione: u64, zoom: boo
         }
         let texture = match r {
             Risultato::Texture { texture, .. } => {
+                // Slint shows only textures it may also render into; LightCraft's has no
+                // RENDER_ATTACHMENT, so it is copied (on the GPU) into one that does.
+                let texture = match s.gpu.as_ref() {
+                    Some((device, queue)) => per_slint(device, queue, texture),
+                    None => texture,
+                };
                 match slint::Image::try_from(texture.clone()) {
                     Ok(img) => app.set_preview(img),
                     Err(e) => avviso!("preview import failed: {e:?}"),
@@ -441,6 +447,30 @@ fn bytemuck_u16(v: &[u16]) -> &[u8] {
 /// `[[u8; 4]]` as bytes.
 fn bytemuck_bytes(px: &[[u8; 4]]) -> &[u8] {
     px.as_flattened()
+}
+
+/// `t`, or a copy of it that Slint accepts (`TEXTURE_BINDING` and `RENDER_ATTACHMENT`).
+fn per_slint(device: &wgpu::Device, queue: &wgpu::Queue, t: wgpu::Texture) -> wgpu::Texture {
+    let serve = wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::RENDER_ATTACHMENT;
+    if t.usage().contains(serve) || !t.usage().contains(wgpu::TextureUsages::COPY_SRC) {
+        return t;
+    }
+    let copia = device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("kroma.anteprima"),
+        size: t.size(),
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: t.format(),
+        usage: serve | wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::COPY_SRC,
+        view_formats: &[],
+    });
+    let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
+        label: Some("kroma.anteprima"),
+    });
+    enc.copy_texture_to_texture(t.as_image_copy(), copia.as_image_copy(), t.size());
+    queue.submit(Some(enc.finish()));
+    copia
 }
 
 /// An `Rgba8Unorm` texture holding `px`, readable by shaders.
