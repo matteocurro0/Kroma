@@ -399,3 +399,28 @@ msgstr "重做"
 
 msgid "Kroma cannot save the edits of this photo."
 msgstr "Kroma 无法保存这张照片的编辑。"
+
+msgid "Folders"
+msgstr "文件夹"
+
+msgid "Add folder"
+msgstr "添加文件夹"
+
+msgid "Library"
+msgstr "图库"
+
+msgid "Add a folder of photos to start."
+msgstr "添加一个照片文件夹即可开始。"
+
+msgid "Reading the folder…"
+msgstr "正在读取文件夹…"
+
+msgid "Kroma cannot read this folder."
+msgstr "Kroma 无法读取此文件夹。"
+
+msgid "No photos in this folder."
+msgstr "此文件夹中没有照片。"
+
+msgid "{n} photo"
+msgid_plural "{n} photos"
+msgstr[0] "{n} 张照片"

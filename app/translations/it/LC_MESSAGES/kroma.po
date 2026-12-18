@@ -399,3 +399,29 @@ msgstr "Ripristina"
 
 msgid "Kroma cannot save the edits of this photo."
 msgstr "Kroma non riesce a salvare le modifiche di questa foto."
+
+msgid "Folders"
+msgstr "Cartelle"
+
+msgid "Add folder"
+msgstr "Aggiungi cartella"
+
+msgid "Library"
+msgstr "Libreria"
+
+msgid "Add a folder of photos to start."
+msgstr "Aggiungi una cartella di foto per iniziare."
+
+msgid "Reading the folder…"
+msgstr "Lettura della cartella…"
+
+msgid "Kroma cannot read this folder."
+msgstr "Kroma non riesce a leggere questa cartella."
+
+msgid "No photos in this folder."
+msgstr "Nessuna foto in questa cartella."
+
+msgid "{n} photo"
+msgid_plural "{n} photos"
+msgstr[0] "{n} foto"
+msgstr[1] "{n} foto"

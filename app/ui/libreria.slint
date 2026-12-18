@@ -1,0 +1,287 @@
+// The library: the user's folders and the photos of the chosen one as a grid of thumbnails.
+// Desktop: folders in a glass column on the left; phone: folder chips above the grid.
+// Rust fills the thumbnails of the rows on screen (`scorsa` says which).
+
+import { Tema, Aptica, TipoAptico } from "tema.slint";
+import { Vetro, IconaPulsante } from "componenti/vetro.slint";
+import { Chip, Icone } from "pannello.slint";
+
+export struct Miniatura {
+    nome: string,
+    immagine: image,
+    pronta: bool,
+    // Stars 0–5; flag 1 picked, −1 rejected; colour label name; has saved edits.
+    valutazione: int,
+    bandiera: int,
+    etichetta: string,
+    modificata: bool,
+}
+
+export enum StatoLibreria { nessuna-cartella, lettura, vuota, illeggibile, pronta }
+
+// The colour of a label name.
+export global Etichetta {
+    public pure function colore(nome: string) -> color {
+        if (nome == "red") { return #e5483b; }
+        if (nome == "yellow") { return #e8c547; }
+        if (nome == "green") { return #5bbf6a; }
+        if (nome == "blue") { return #4f8cff; }
+        if (nome == "purple") { return #a46bd8; }
+        return transparent;
+    }
+}
+
+component Cella {
+    in property <Miniatura> m;
+    in property <bool> aperta;
+    callback apri();
+
+    accessible-role: button;
+    accessible-label: root.m.nome;
+    accessible-action-default => { root.apri(); }
+
+    Rectangle {
+        x: 4px;
+        y: 4px;
+        width: parent.width - 8px;
+        height: parent.height - 8px;
+        border-radius: Tema.raggio-m;
+        background: ta.has-hover ? Tema.vetro-tasto : #00000022;
+        border-width: root.aperta ? 2px : 0px;
+        border-color: Tema.rosso;
+        animate background { duration: Tema.d-rapida; }
+
+        Image {
+            x: 6px;
+            y: 6px;
+            width: parent.width - 12px;
+            height: parent.height - 30px;
+            source: root.m.immagine;
+            image-fit: contain;
+            opacity: root.m.pronta ? (root.m.bandiera < 0 ? 0.35 : 1) : 0;
+            animate opacity { duration: Tema.d-media; }
+        }
+
+        // Name, then the marks: flag, stars, edited.
+        HorizontalLayout {
+            x: 8px;
+            y: parent.height - 22px;
+            width: parent.width - 16px;
+            height: 18px;
+            spacing: 4px;
+
+            Rectangle {
+                width: root.m.etichetta != "" ? 8px : 0px;
+                height: 8px;
+                y: 5px;
+                border-radius: 4px;
+                background: Etichetta.colore(root.m.etichetta);
+            }
+            Text {
+                text: root.m.nome;
+                font-family: Tema.font-ui;
+                font-size: 11px;
+                color: Tema.testo-secondario;
+                overflow: elide;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            Text {
+                text: root.m.bandiera > 0 ? "⚑" : root.m.bandiera < 0 ? "✕" : "";
+                font-size: 11px;
+                color: root.m.bandiera > 0 ? Tema.testo : Tema.testo-secondario;
+                vertical-alignment: center;
+            }
+            Text {
+                text: root.m.valutazione > 0 ? "★" + root.m.valutazione : "";
+                font-family: Tema.font-mono;
+                font-size: 11px;
+                color: Tema.ambra-testo;
+                vertical-alignment: center;
+            }
+            Rectangle {
+                width: root.m.modificata ? 6px : 0px;
+                height: 6px;
+                y: 6px;
+                border-radius: 3px;
+                background: Tema.testo-secondario;
+            }
+        }
+
+        ta := TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                Aptica.vibra(TipoAptico.tocco);
+                root.apri();
+            }
+        }
+    }
+}
+
+export component Libreria {
+    in property <[string]> cartelle;
+    in property <int> cartella-scelta;
+    in property <[Miniatura]> miniature;
+    in property <StatoLibreria> stato;
+    in property <int> aperta: -1;
+    callback aggiungi();
+    callback scegli(int);
+    callback rimuovi(int);
+    callback apri(int);
+    // The thumbnails from `da` to `a` (excluded) are on screen.
+    callback scorsa(int, int);
+
+    property <bool> wide: root.width > 640px;
+    property <length> colonna-w: root.wide ? 230px : 0px;
+    property <length> griglia-w: root.width - root.colonna-w - (root.wide ? Tema.spazio-3 : 0px);
+    property <int> colonne: max(2, floor(root.griglia-w / (root.wide ? 190px : 120px)));
+    property <length> cella: root.griglia-w / root.colonne;
+    property <length> cella-h: root.cella * 0.82 + 24px;
+    property <length> testa-h: root.wide ? 0px : 48px;
+
+    // Tells Rust which thumbnails are on screen.
+    public function aggiorna() {
+        let primo = floor(-fl.content-y / root.cella-h);
+        let righe = ceil(fl.height / root.cella-h) + 1;
+        root.scorsa(max(0, primo) * root.colonne, min(root.miniature.length, (max(0, primo) + righe) * root.colonne));
+    }
+
+    // Desktop: the folders.
+    if root.wide: Vetro {
+        x: 0;
+        y: 0;
+        width: root.colonna-w;
+        height: root.height;
+        border-radius: Tema.raggio-l;
+
+        VerticalLayout {
+            padding: 12px;
+            spacing: 4px;
+            alignment: start;
+
+            HorizontalLayout {
+                height: 40px;
+                Text {
+                    text: @tr("Folders");
+                    font-family: Tema.font-ui;
+                    font-size: 15px;
+                    font-weight: 600;
+                    color: Tema.testo;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+                IconaPulsante {
+                    descrizione: @tr("Add folder");
+                    icona: Icone.aggiungi;
+                    cliccato => { root.aggiungi(); }
+                }
+            }
+
+            for c[i] in root.cartelle: Rectangle {
+                height: 36px;
+                border-radius: Tema.raggio-m;
+                background: i == root.cartella-scelta ? Tema.rosso-velo : (ta-c.has-hover ? Tema.vetro-tasto : transparent);
+                animate background { duration: Tema.d-rapida; }
+                Text {
+                    x: 10px;
+                    width: parent.width - 40px;
+                    text: c;
+                    font-family: Tema.font-ui;
+                    font-size: 13px;
+                    color: Tema.testo;
+                    overflow: elide;
+                    vertical-alignment: center;
+                }
+                ta-c := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        Aptica.vibra(TipoAptico.tocco);
+                        root.scegli(i);
+                    }
+                }
+                // Remove from the list (the folder itself stays on disk).
+                Rectangle {
+                    x: parent.width - 30px;
+                    width: 26px;
+                    visible: ta-c.has-hover || ta-x.has-hover;
+                    Text { text: "✕"; font-size: 11px; color: Tema.testo-secondario; }
+                    ta-x := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.rimuovi(i); }
+                    }
+                }
+            }
+        }
+    }
+
+    // Phone: folder chips and the add button.
+    if !root.wide: HorizontalLayout {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.testa-h;
+        spacing: 6px;
+        Flickable {
+            horizontal-stretch: 1;
+            content-width: chips.preferred-width + 8px;
+            chips := HorizontalLayout {
+                spacing: 6px;
+                alignment: start;
+                padding-top: 6px;
+                for c[i] in root.cartelle: Chip {
+                    testo: c;
+                    scelta: i == root.cartella-scelta;
+                    cliccato => {
+                        Aptica.vibra(TipoAptico.tocco);
+                        root.scegli(i);
+                    }
+                }
+            }
+        }
+        IconaPulsante {
+            descrizione: @tr("Add folder");
+            icona: Icone.aggiungi;
+            cliccato => { root.aggiungi(); }
+        }
+    }
+
+    // The grid.
+    fl := Flickable {
+        x: root.wide ? root.colonna-w + Tema.spazio-3 : 0px;
+        y: root.testa-h;
+        width: root.griglia-w;
+        height: root.height - root.testa-h;
+        content-height: ceil(root.miniature.length / root.colonne) * root.cella-h;
+        changed content-y => { root.aggiorna(); }
+        changed height => { root.aggiorna(); }
+        changed width => { root.aggiorna(); }
+
+        for m[i] in root.miniature: Cella {
+            x: mod(i, root.colonne) * root.cella;
+            y: floor(i / root.colonne) * root.cella-h;
+            width: root.cella;
+            height: root.cella-h;
+            m: m;
+            aperta: i == root.aperta;
+            apri => { root.apri(i); }
+        }
+    }
+
+    // What the grid shows when it has no photo.
+    if root.stato != StatoLibreria.pronta: Text {
+        x: fl.x;
+        y: fl.y;
+        width: fl.width;
+        height: fl.height;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        wrap: word-wrap;
+        font-family: Tema.font-ui;
+        font-size: 15px;
+        color: Tema.testo-secondario;
+        text: root.stato == StatoLibreria.nessuna-cartella ? @tr("Add a folder of photos to start.")
+            : root.stato == StatoLibreria.lettura ? @tr("Reading the folder…")
+            : root.stato == StatoLibreria.illeggibile ? @tr("Kroma cannot read this folder.")
+            : @tr("No photos in this folder.");
+    }
+}

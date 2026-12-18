@@ -417,3 +417,29 @@ msgstr ""
 
 msgid "Kroma cannot save the edits of this photo."
 msgstr ""
+
+msgid "Folders"
+msgstr ""
+
+msgid "Add folder"
+msgstr ""
+
+msgid "Library"
+msgstr ""
+
+msgid "Add a folder of photos to start."
+msgstr ""
+
+msgid "Reading the folder…"
+msgstr ""
+
+msgid "Kroma cannot read this folder."
+msgstr ""
+
+msgid "No photos in this folder."
+msgstr ""
+
+msgid "{n} photo"
+msgid_plural "{n} photos"
+msgstr[0] ""
+msgstr[1] ""

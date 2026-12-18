@@ -399,3 +399,29 @@ msgstr "Refazer"
 
 msgid "Kroma cannot save the edits of this photo."
 msgstr "O Kroma não consegue salvar as edições desta foto."
+
+msgid "Folders"
+msgstr "Pastas"
+
+msgid "Add folder"
+msgstr "Adicionar pasta"
+
+msgid "Library"
+msgstr "Biblioteca"
+
+msgid "Add a folder of photos to start."
+msgstr "Adicione uma pasta de fotos para começar."
+
+msgid "Reading the folder…"
+msgstr "Lendo a pasta…"
+
+msgid "Kroma cannot read this folder."
+msgstr "O Kroma não consegue ler esta pasta."
+
+msgid "No photos in this folder."
+msgstr "Nenhuma foto nesta pasta."
+
+msgid "{n} photo"
+msgid_plural "{n} photos"
+msgstr[0] "{n} foto"
+msgstr[1] "{n} fotos"

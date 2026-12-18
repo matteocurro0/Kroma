@@ -10,8 +10,9 @@ import { Marchio } from "componenti/marchio.slint";
 import { Vetro, Tasto, Righello, IconaPulsante, Scorrimento } from "componenti/vetro.slint";
 import { Impostazioni } from "impostazioni.slint";
 import { Strumenti, StrumentiTelefono, Icone, SezioneDati, Controllo, Opzione } from "pannello.slint";
+import { Libreria, Miniatura, StatoLibreria } from "libreria.slint";
 
-export { Tema, Aptica, TipoAptico, SezioneDati, Controllo, Opzione }
+export { Tema, Aptica, TipoAptico, SezioneDati, Controllo, Opzione, Miniatura, StatoLibreria }
 
 // Why a photo could not be opened (the detail text comes from Rust, in English).
 export enum ErroreApertura { nessuno, non-raw, formato, danneggiato, lettura, gpu, salvataggio }
@@ -71,6 +72,24 @@ export component MainWindow inherits Window {
     callback controllo-cambiato(string, float);
     callback opzione-cambiata(string, bool);
     callback azzera-tutto();
+    // The library: folders and the chosen one's thumbnails; the grid shows instead of the
+    // develop view while `in-libreria`.
+    in-out property <bool> in-libreria: true;
+    in property <[string]> cartelle;
+    in property <int> cartella-scelta: -1;
+    in property <[Miniatura]> miniature;
+    in property <StatoLibreria> stato-libreria;
+    in property <int> indice-aperto: -1;
+    callback aggiungi-cartella();
+    callback scegli-cartella(int);
+    callback rimuovi-cartella(int);
+    callback apri-miniatura(int);
+    callback torna-libreria();
+    callback foto-vicina(int);
+    callback griglia-scorsa(int, int);
+    // Rust asks the grid to report what is on screen (after a folder was read).
+    callback richiedi-visibili();
+    richiedi-visibili => { libreria.aggiorna(); }
     // Undo and redo (Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y, and the top bar's buttons).
     in property <bool> puo-annullare;
     in property <bool> puo-ripristinare;
@@ -183,6 +202,18 @@ export component MainWindow inherits Window {
             if (root.impostazioni-aperte) {
                 return reject;
             }
+            if ((event.text == "g" || event.text == "G" || event.text == Key.Escape || event.text == Key.Back) && !root.in-libreria) {
+                root.torna-libreria();
+                return accept;
+            }
+            if (event.text == Key.RightArrow && !root.in-libreria) {
+                root.foto-vicina(1);
+                return accept;
+            }
+            if (event.text == Key.LeftArrow && !root.in-libreria) {
+                root.foto-vicina(-1);
+                return accept;
+            }
             if (event.text == "j" || event.text == "J") {
                 root.mostra-tagli = !root.mostra-tagli;
                 root.tagli-cambiati();
@@ -219,6 +250,7 @@ export component MainWindow inherits Window {
     // The photo in its zone: square corners, one shadow, never covered. Fades in once the
     // first develop pass has produced it.
     Rectangle {
+        visible: !root.in-libreria;
         x: root.zona-x + (root.zona-w - root.foto-w) / 2;
         y: root.zona-y + (root.zona-h - root.foto-h) / 2;
         width: root.foto-w;
@@ -252,8 +284,26 @@ export component MainWindow inherits Window {
         }
     }
 
+    libreria := Libreria {
+        x: root.box-x;
+        y: root.box-y + root.barra-h + root.margine;
+        width: root.box-w;
+        height: root.box-y + root.box-h - self.y;
+        visible: root.in-libreria;
+        cartelle: root.cartelle;
+        cartella-scelta: root.cartella-scelta;
+        miniature: root.miniature;
+        stato: root.stato-libreria;
+        aperta: root.indice-aperto;
+        aggiungi => { root.aggiungi-cartella(); }
+        scegli(i) => { root.scegli-cartella(i); }
+        rimuovi(i) => { root.rimuovi-cartella(i); }
+        apri(i) => { root.apri-miniatura(i); }
+        scorsa(da, a) => { root.griglia-scorsa(da, a); }
+    }
+
     // Desktop: the tools panel on the right.
-    if root.wide: Vetro {
+    if root.wide && !root.in-libreria: Vetro {
         x: root.box-x + root.box-w - root.pannello-w + (root.pannello-w + root.margine + root.sicuro-destra + root.margine) * (1 - root.pannello);
         y: root.zona-y;
         width: root.pannello-w;
@@ -287,7 +337,7 @@ export component MainWindow inherits Window {
     }
 
     // Phone: the tools sheet under the photo.
-    if !root.wide: Vetro {
+    if !root.wide && !root.in-libreria: Vetro {
         x: root.box-x;
         y: root.box-y + root.box-h - root.foglio-h;
         width: root.box-w;
@@ -328,6 +378,13 @@ export component MainWindow inherits Window {
 
             Marchio { font-size: 17px; }
 
+            if !root.in-libreria: IconaPulsante {
+                descrizione: @tr("Library");
+                scorciatoia: Tema.android ? "" : "G";
+                icona: Icone.griglia;
+                cliccato => { root.torna-libreria(); }
+            }
+
             Rectangle {
                 horizontal-stretch: 1;
                 height: 20px;
@@ -335,7 +392,9 @@ export component MainWindow inherits Window {
                 Text {
                     x: 10px;
                     width: parent.width - 10px;
-                    text: root.apertura-in-corso ? @tr("Opening {}…", root.file-in-apertura) : root.titolo-foto != "" ? root.titolo-foto : @tr("No photo open");
+                    text: root.apertura-in-corso ? @tr("Opening {}…", root.file-in-apertura)
+                        : root.in-libreria ? (root.cartella-scelta >= 0 && root.cartella-scelta < root.cartelle.length ? root.cartelle[root.cartella-scelta] + " · " + @tr("{n} photo" | "{n} photos" % root.miniature.length) : @tr("Library"))
+                        : root.titolo-foto != "" ? root.titolo-foto : @tr("No photo open");
                     font-family: Tema.font-ui;
                     font-size: 13px;
                     color: Tema.testo-secondario;
@@ -359,7 +418,7 @@ export component MainWindow inherits Window {
                 }
             }
 
-            IconaPulsante {
+            if !root.in-libreria: IconaPulsante {
                 descrizione: @tr("Undo");
                 scorciatoia: Tema.android ? "" : "Ctrl+Z";
                 icona: Icone.annulla;
@@ -367,7 +426,7 @@ export component MainWindow inherits Window {
                 cliccato => { root.annulla(); }
             }
 
-            IconaPulsante {
+            if !root.in-libreria: IconaPulsante {
                 descrizione: @tr("Redo");
                 scorciatoia: Tema.android ? "" : "Ctrl+Shift+Z";
                 icona: Icone.ripristina-passo;
@@ -390,7 +449,7 @@ export component MainWindow inherits Window {
                 cliccato => { root.neutro = !root.neutro; }
             }
 
-            if root.wide: IconaPulsante {
+            if root.wide && !root.in-libreria: IconaPulsante {
                 descrizione: root.panel-open ? @tr("Hide panel") : @tr("Show panel");
                 scorciatoia: "P";
                 icona: Icone.pannello;

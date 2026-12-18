@@ -399,3 +399,29 @@ msgstr "পুনরায় করুন"
 
 msgid "Kroma cannot save the edits of this photo."
 msgstr "Kroma এই ছবির সম্পাদনা সংরক্ষণ করতে পারছে না।"
+
+msgid "Folders"
+msgstr "ফোল্ডার"
+
+msgid "Add folder"
+msgstr "ফোল্ডার যোগ করুন"
+
+msgid "Library"
+msgstr "লাইব্রেরি"
+
+msgid "Add a folder of photos to start."
+msgstr "শুরু করতে ছবির একটি ফোল্ডার যোগ করুন।"
+
+msgid "Reading the folder…"
+msgstr "ফোল্ডার পড়া হচ্ছে…"
+
+msgid "Kroma cannot read this folder."
+msgstr "Kroma এই ফোল্ডারটি পড়তে পারছে না।"
+
+msgid "No photos in this folder."
+msgstr "এই ফোল্ডারে কোনো ছবি নেই।"
+
+msgid "{n} photo"
+msgid_plural "{n} photos"
+msgstr[0] "{n}টি ছবি"
+msgstr[1] "{n}টি ছবি"

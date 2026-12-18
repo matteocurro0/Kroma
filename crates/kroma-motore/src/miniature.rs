@@ -1,0 +1,85 @@
+//! Thumbnails for the library grid: the camera's own embedded JPEG for photos never edited
+//! (a few milliseconds), a small real development for edited ones. Both oriented, sRGB.
+
+use crate::{DevelopSettings, RenderRequest, Rgba8, StageCache};
+use std::hash::{Hash, Hasher};
+use std::path::Path;
+
+/// The embedded preview of a raw file, fitted within `lato`; `None` for other files or raws
+/// without one.
+#[must_use]
+pub fn rapida(bytes: &[u8], lato: u32) -> Option<Rgba8> {
+    lightcraft_raw::probe(bytes)?;
+    let img = lightcraft_engine::files::embedded_preview_srgb(bytes, lato as usize)?;
+    Some(adatta(img, lato))
+}
+
+/// The photo developed with `s`, fitted within `lato` (from a reduced source when the file has
+/// one). Slow for raws (the mosaic is decoded): call it on a worker.
+pub fn sviluppata(bytes: Vec<u8>, s: &DevelopSettings, lato: u32) -> Result<Rgba8, String> {
+    let (img, info, _) = lightcraft_engine::files::load_vec_reduced(
+        bytes,
+        (lato as usize) * 2,
+        lightcraft_engine::media::RawDecode::default(),
+    )?;
+    let req = RenderRequest::fit(lato as usize, lato as usize);
+    Ok(lightcraft_pipeline::render_cached(
+        &std::sync::Arc::new(img),
+        &info,
+        s,
+        &req,
+        &StageCache::default(),
+    )
+    .image)
+}
+
+/// Downscales `img` (box filter) so its long edge is at most `lato`.
+fn adatta(img: Rgba8, lato: u32) -> Rgba8 {
+    let lato = lato as usize;
+    let lungo = img.width.max(img.height);
+    if lungo <= lato || lungo == 0 {
+        return img;
+    }
+    let f = lungo.div_ceil(lato);
+    let (w, h) = (img.width / f, img.height / f);
+    let mut data = Vec::with_capacity(w * h);
+    for y in 0..h {
+        for x in 0..w {
+            let mut s = [0u32; 4];
+            for yy in 0..f {
+                for xx in 0..f {
+                    let p = img.data[(y * f + yy) * img.width + x * f + xx];
+                    for k in 0..4 {
+                        s[k] += u32::from(p[k]);
+                    }
+                }
+            }
+            let n = (f * f) as u32;
+            data.push(s.map(|v| (v / n) as u8));
+        }
+    }
+    Rgba8 {
+        width: w,
+        height: h,
+        data,
+    }
+}
+
+/// A key that changes when the file or its settings change: names a cached thumbnail.
+#[must_use]
+pub fn chiave(percorso: &Path, s: Option<&DevelopSettings>) -> u64 {
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    percorso.hash(&mut h);
+    if let Ok(m) = std::fs::metadata(percorso) {
+        m.len().hash(&mut h);
+        if let Ok(t) = m.modified()
+            && let Ok(d) = t.duration_since(std::time::UNIX_EPOCH)
+        {
+            d.as_nanos().hash(&mut h);
+        }
+    }
+    if let Some(s) = s {
+        serde_json::to_string(s).unwrap_or_default().hash(&mut h);
+    }
+    h.finish()
+}

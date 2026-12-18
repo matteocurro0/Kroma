@@ -24,7 +24,7 @@ fn lato_sorgente() -> usize {
 
 /// Reads and develops `path` on the calling (worker) thread, then hands the photo to the UI
 /// thread, or shows why it failed.
-fn carica(path: PathBuf, weak: slint::Weak<MainWindow>) {
+pub(crate) fn carica(path: PathBuf, weak: slint::Weak<MainWindow>) {
     let nome = path.file_name().map_or_else(
         || path.display().to_string(),
         |n| n.to_string_lossy().into_owned(),
@@ -95,9 +95,8 @@ fn mostra(
     app.window().request_redraw();
 }
 
-/// Every extension the engine reads, for the file dialog's filter.
-#[cfg(not(target_os = "android"))]
-const ESTENSIONI: &[&str] = &[
+/// Every extension the engine reads (the file dialog's filter, the library's listing).
+pub(crate) const ESTENSIONI: &[&str] = &[
     "dng", "cr2", "cr3", "crw", "nef", "nrw", "arw", "srf", "sr2", "raf", "orf", "rw2", "rwl",
     "raw", "pef", "srw", "mrw", "x3f", "3fr", "fff", "erf", "mef", "kdc", "dcr", "dcs", "iiq",
     "mos", "jpg", "jpeg", "png", "tif", "tiff", "heic", "heif", "avif", "jxl", "webp",
@@ -333,6 +332,41 @@ pub fn run_with_config(config_dir: Option<std::path::PathBuf>) -> Result<(), sli
         &app, x, y
     ));
     curva!(on_curva_canale, |app, c| crate::curva::canale(&app, c));
+    crate::libreria::avvia(&app, config_dir.clone());
+    curva!(on_griglia_scorsa, |_app, da, a| crate::libreria::visibili(
+        usize::try_from(da).unwrap_or(0),
+        usize::try_from(a).unwrap_or(0)
+    ));
+    curva!(on_scegli_cartella, |app, i| crate::libreria::scegli(
+        &app,
+        usize::try_from(i).unwrap_or(0)
+    ));
+    curva!(on_rimuovi_cartella, |app, i| crate::libreria::rimuovi(
+        &app,
+        usize::try_from(i).unwrap_or(0)
+    ));
+    curva!(on_apri_miniatura, |app, i| crate::libreria::apri(
+        &app,
+        usize::try_from(i).unwrap_or(0)
+    ));
+    curva!(on_torna_libreria, |app| crate::libreria::torna(&app));
+    curva!(on_foto_vicina, |app, p| crate::libreria::vicina(&app, p));
+    #[cfg(not(target_os = "android"))]
+    {
+        let weak = app.as_weak();
+        app.on_aggiungi_cartella(move || {
+            let weak = weak.clone();
+            std::thread::spawn(move || {
+                if let Some(cartella) = rfd::FileDialog::new().pick_folder() {
+                    let _ = slint::invoke_from_event_loop(move || {
+                        if let Some(app) = weak.upgrade() {
+                            crate::libreria::aggiungi(&app, cartella);
+                        }
+                    });
+                }
+            });
+        });
+    }
     let weak = app.as_weak();
     app.on_annulla(move || {
         if let Some(app) = weak.upgrade() {
@@ -406,10 +440,16 @@ pub fn run_with_config(config_dir: Option<std::path::PathBuf>) -> Result<(), sli
             });
         });
     }
-    // A photo named on the command line (`kroma photo.cr2`, or "Open with").
+    // A photo named on the command line (`kroma photo.cr2`, or "Open with") opens in the
+    // develop view; a folder is added to the library.
     if let Some(path) = std::env::args_os().nth(1).map(PathBuf::from) {
-        let weak = app.as_weak();
-        std::thread::spawn(move || carica(path, weak));
+        if path.is_dir() {
+            crate::libreria::aggiungi(&app, path);
+        } else {
+            app.set_in_libreria(false);
+            let weak = app.as_weak();
+            std::thread::spawn(move || carica(path, weak));
+        }
     }
 
     let weak = app.as_weak();

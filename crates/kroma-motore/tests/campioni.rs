@@ -73,3 +73,43 @@ fn every_sample_opens_and_develops() {
     }
     assert!(aperti > 0, "no photo in the folder");
 }
+
+/// Every raw sample has a quick thumbnail (its embedded JPEG), and a developed one.
+#[test]
+fn every_sample_has_thumbnails() {
+    let Some(dir) = std::env::var_os("KROMA_RAW_SAMPLES") else {
+        return;
+    };
+    for e in std::fs::read_dir(&dir).expect("dir").filter_map(Result::ok) {
+        let bytes = std::fs::read(e.path()).expect("read");
+        if !kroma_motore::e_foto(&bytes) {
+            continue;
+        }
+        let t = std::time::Instant::now();
+        let r = kroma_motore::miniature::rapida(&bytes, 320).expect("embedded preview");
+        let tr = t.elapsed();
+        assert!(
+            r.width.max(r.height) <= 320 && r.width > 100,
+            "{}x{}",
+            r.width,
+            r.height
+        );
+        let t = std::time::Instant::now();
+        let s = kroma_motore::miniature::sviluppata(
+            bytes,
+            &kroma_motore::DevelopSettings::default(),
+            320,
+        )
+        .expect("developed");
+        eprintln!(
+            "{:?}: quick {}x{} in {tr:?}, developed {}x{} in {:?}",
+            e.file_name(),
+            r.width,
+            r.height,
+            s.width,
+            s.height,
+            t.elapsed()
+        );
+        assert!(s.width.max(s.height) <= 320 && s.width > 100);
+    }
+}

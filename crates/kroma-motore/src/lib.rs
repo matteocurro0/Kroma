@@ -7,6 +7,7 @@
 
 pub mod cronologia;
 pub mod curva;
+pub mod miniature;
 pub mod sidecar;
 
 use std::path::{Path, PathBuf};
