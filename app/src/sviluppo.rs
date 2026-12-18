@@ -399,7 +399,9 @@ fn consegna_float(
             return;
         };
         let dati: Vec<u16> = rgb
-            .chunks_exact(3)
+            .as_chunks::<3>()
+            .0
+            .iter()
             .flat_map(|p| [p[0], p[1], p[2], 1.0].map(|v| half::f16::from_f32(v).to_bits()))
             .collect();
         let size = wgpu::Extent3d {

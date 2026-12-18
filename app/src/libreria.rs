@@ -515,10 +515,7 @@ fn leggi_png(f: &Path) -> Option<kroma_motore::Rgba8> {
         return None;
     }
     buf.truncate(info.buffer_size());
-    let data = buf
-        .chunks_exact(4)
-        .map(|p| [p[0], p[1], p[2], p[3]])
-        .collect();
+    let data = buf.as_chunks::<4>().0.to_vec();
     Some(kroma_motore::Rgba8 {
         width: info.width as usize,
         height: info.height as usize,
