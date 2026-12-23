@@ -31,3 +31,8 @@ Lens profiles (lensfun database)
   one commit and checked by SHA-256) into its configuration folder. That data is licensed
   under Creative Commons Attribution-ShareAlike 3.0
   (https://creativecommons.org/licenses/by-sa/3.0/), by the lensfun contributors.
+
+vendor/lightcraft-gpu
+  A copy of LightCraft's GPU crate (MIT OR Apache-2.0, same revision as the dependency),
+  changed so HDR previews stay on the GPU. Its changes are listed in
+  vendor/lightcraft-gpu/KROMA.md; its licences are beside it.

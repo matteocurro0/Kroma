@@ -19,6 +19,7 @@ use std::sync::Arc;
 
 pub use lightcraft_develop::{self as develop, DevelopSettings, WbMode, controls};
 pub use lightcraft_gpu as gpu;
+pub use lightcraft_pipeline::{DeepSamples as Campioni, OutputDepth as Profondita};
 pub use lightcraft_pipeline::{RenderRequest, SourceInfo, StageCache};
 pub use lightcraft_raster::{Histogram, Rgb32f, Rgba8};
 
@@ -137,28 +138,66 @@ pub fn carica_byte(path: &Path, bytes: &[u8], lato_max: usize) -> Result<Foto, E
     })
 }
 
-/// Develops `foto` in HDR (linear Rec.709 floats, 1.0 = SDR white, highlights above) fitted
-/// to `max_w × max_h`, on the GPU when it can: (width, height, RGB samples, histogram).
+/// An HDR picture: linear Rec.709, 1.0 = SDR white, highlights above.
+pub enum FotoHdr {
+    /// An `Rgba16Float` texture on the window's device: it never left the GPU.
+    Texture(gpu::wgpu::Texture),
+    /// RGB samples in memory (CPU pipeline, or a GPU render that had to read back).
+    Float {
+        /// Width in pixels.
+        w: u32,
+        /// Height in pixels.
+        h: u32,
+        /// Three samples per pixel.
+        rgb: Vec<f32>,
+    },
+}
+
+/// A window of the photo: the whole photo's size, then the window's x, y, width and height.
+pub type Finestra = ((u32, u32), (u32, u32, u32, u32));
+
+/// Develops `foto` in HDR, fitted to `max_w × max_h` or the `finestra` of it, in one render:
+/// its 8-bit copy (highlights clipped) with the histogram, and the HDR picture. On the window's
+/// GPU both stay there as textures. No HDR picture when the render gave no float samples.
 #[must_use]
 pub fn sviluppa_hdr(
     foto: &Foto,
     s: &DevelopSettings,
     max_w: u32,
     max_h: u32,
+    finestra: Option<Finestra>,
     cache: &StageCache,
-) -> Option<(u32, u32, Vec<f32>, Histogram)> {
-    let mut req = RenderRequest::fit(max_w as usize, max_h as usize);
+) -> (Risultato, Option<FotoHdr>) {
+    let mut req = match finestra {
+        Some((intero, f)) => richiesta_finestra(intero, f),
+        None => RenderRequest::fit(max_w as usize, max_h as usize),
+    };
     req.depth = lightcraft_pipeline::OutputDepth::F32Hdr;
     req.space = lightcraft_pipeline::OutputSpace::Srgb;
-    let r = lightcraft_gpu::render(&foto.sorgente, &foto.info, s, &req, Some(cache))
-        .unwrap_or_else(|| {
-            lightcraft_pipeline::render_cached(&foto.sorgente, &foto.info, s, &req, cache)
-        });
-    let deep = r.deep?;
-    let lightcraft_pipeline::DeepSamples::F32(v) = deep.samples else {
-        return None;
+    let r = match lightcraft_gpu::render_display(&foto.sorgente, &foto.info, s, &req, Some(cache)) {
+        Some(lightcraft_gpu::Output::Display { frame, histogram }) => {
+            let r = Risultato::Texture {
+                texture: frame.texture,
+                istogramma: histogram,
+            };
+            return (r, frame.hdr.map(FotoHdr::Texture));
+        }
+        Some(lightcraft_gpu::Output::Image(r)) => r,
+        None => lightcraft_pipeline::render_cached(&foto.sorgente, &foto.info, s, &req, cache),
     };
-    Some((deep.width as u32, deep.height as u32, v, r.histogram))
+    let hdr = r.deep.and_then(|d| match d.samples {
+        lightcraft_pipeline::DeepSamples::F32(rgb) => Some(FotoHdr::Float {
+            w: d.width as u32,
+            h: d.height as u32,
+            rgb,
+        }),
+        _ => None,
+    });
+    let r = Risultato::Pixel {
+        immagine: r.image,
+        istogramma: r.histogram,
+    };
+    (r, hdr)
 }
 
 /// A developed preview.
@@ -240,14 +279,18 @@ pub fn sviluppa_finestra(
     finestra: (u32, u32, u32, u32),
     cache: &StageCache,
 ) -> Risultato {
+    rendi(foto, s, &richiesta_finestra(intero, finestra), cache)
+}
+
+fn richiesta_finestra(intero: (u32, u32), f: (u32, u32, u32, u32)) -> RenderRequest {
     let mut req = RenderRequest::exact(intero.0 as usize, intero.1 as usize);
     req.window = Some(lightcraft_pipeline::PixelWindow {
-        x: finestra.0 as usize,
-        y: finestra.1 as usize,
-        w: finestra.2 as usize,
-        h: finestra.3 as usize,
+        x: f.0 as usize,
+        y: f.1 as usize,
+        w: f.2 as usize,
+        h: f.3 as usize,
     });
-    rendi(foto, s, &req, cache)
+    req
 }
 
 fn rendi(foto: &Foto, s: &DevelopSettings, req: &RenderRequest, cache: &StageCache) -> Risultato {

@@ -28,11 +28,10 @@ struct Lavoro {
     /// Which photo this is for: results for a photo no longer open are dropped.
     generazione: u64,
     /// Zoomed: the whole picture's size and the window (x, y, w, h) to develop of it.
-    finestra: Option<Finestra>,
+    finestra: Option<kroma_motore::Finestra>,
+    /// `w × h` is half the size wanted: a control is being dragged.
+    ridotta: bool,
 }
-
-/// The whole zoomed picture's size, and the window (x, y, w, h) of it to develop.
-type Finestra = ((u32, u32), (u32, u32, u32, u32));
 
 /// A zoomed view: `scala` output pixels per screen pixel of the full-size photo (1 = 100 %),
 /// centred on (`cx`, `cy`), fractions of the picture.
@@ -81,6 +80,11 @@ pub struct Stato {
     pub luma: Option<Vec<u32>>,
     pub sviluppi: u32,
     pub ms_ultimo: f64,
+    /// When the settings last changed: changes in quick succession (a control being dragged)
+    /// render at half size, and the full size follows when they stop.
+    ultima_modifica: Option<Instant>,
+    /// How long the last full-size preview took, in milliseconds.
+    ms_pieno: f64,
     pub dimensioni: (u32, u32),
 }
 
@@ -102,52 +106,55 @@ pub fn avvia(app: &MainWindow) {
                     lavoro = nuovo;
                 }
                 let inizio = Instant::now();
-                let r = match lavoro.finestra {
-                    Some((intero, f)) => kroma_motore::sviluppa_finestra(
-                        &lavoro.foto,
-                        &lavoro.impostazioni,
-                        intero,
-                        f,
-                        &lavoro.cache,
-                    ),
-                    None => kroma_motore::sviluppa(
+                let zoom = lavoro.finestra.is_some();
+                // The HDR window shows photos edited in HDR in float. One render gives both that
+                // picture and the 8-bit one the histogram, the halo and the overlay need, and on
+                // the window's GPU neither leaves it.
+                let (r, hdr) = if HDR.load(Ordering::Relaxed) && lavoro.impostazioni.hdr.enabled {
+                    let (r, hdr) = kroma_motore::sviluppa_hdr(
                         &lavoro.foto,
                         &lavoro.impostazioni,
                         lavoro.w,
                         lavoro.h,
+                        lavoro.finestra,
                         &lavoro.cache,
-                    ),
-                };
-                let zoom = lavoro.finestra.is_some();
-                // The HDR window shows photos edited in HDR in float.
-                let float = (HDR.load(Ordering::Relaxed)
-                    && lavoro.impostazioni.hdr.enabled
-                    && !zoom)
-                    .then(|| {
-                        kroma_motore::sviluppa_hdr(
+                    );
+                    if hdr.is_none() {
+                        avviso!("HDR render gave no float pixels: showing SDR");
+                    }
+                    (r, hdr.map(PerSchermo::from))
+                } else {
+                    let r = match lavoro.finestra {
+                        Some((intero, f)) => kroma_motore::sviluppa_finestra(
+                            &lavoro.foto,
+                            &lavoro.impostazioni,
+                            intero,
+                            f,
+                            &lavoro.cache,
+                        ),
+                        None => kroma_motore::sviluppa(
                             &lavoro.foto,
                             &lavoro.impostazioni,
                             lavoro.w,
                             lavoro.h,
                             &lavoro.cache,
-                        )
-                    })
-                    .flatten()
-                    .or_else(|| {
-                        if HDR.load(Ordering::Relaxed) && lavoro.impostazioni.hdr.enabled && !zoom {
-                            avviso!("HDR render gave no float pixels: showing SDR");
-                        }
-                        None
-                    });
+                        ),
+                    };
+                    (r, None)
+                };
                 let ms = inizio.elapsed().as_secs_f64() * 1000.0;
-                let generazione = lavoro.generazione;
+                let arrivo = Arrivo {
+                    r,
+                    hdr,
+                    ms,
+                    generazione: lavoro.generazione,
+                    zoom,
+                    ridotta: lavoro.ridotta,
+                };
                 let weak = weak.clone();
                 let _ = slint::invoke_from_event_loop(move || {
                     if let Some(app) = weak.upgrade() {
-                        if let Some(f) = float {
-                            consegna_float(&app, f);
-                        }
-                        consegna(&app, r, ms, generazione, zoom);
+                        consegna(&app, arrivo);
                     }
                 });
             }
@@ -209,13 +216,35 @@ pub fn apri(foto: Foto, iniziali: DevelopSettings, modifiche: crate::modifiche::
 }
 
 /// Asks for a new preview if the settings or the size changed since the last request.
-pub fn richiedi(impostazioni: &DevelopSettings, w: u32, h: u32) {
+/// A full-size preview slower than this (50 a second) is halved while a control is dragged.
+const MS_FLUIDO: f64 = 20.0;
+
+/// Changes closer than this are one drag: they render at half size.
+pub const TRASCINAMENTO: std::time::Duration = std::time::Duration::from_millis(250);
+
+/// Asks the worker for a preview of `impostazioni` fitting `w × h`, unless that is what it last
+/// asked for. Returns `true` when it asked for a reduced preview (a control is being dragged):
+/// the caller must draw again after [`TRASCINAMENTO`] so the full size follows.
+pub fn richiedi(impostazioni: &DevelopSettings, w: u32, h: u32) -> bool {
     STATO.with_borrow_mut(|s| {
         let Some(anteprima) = s.foto.clone() else {
-            return;
+            return false;
         };
-        let (w, h) = (w.max(64), h.max(64));
         let vista = s.vista;
+        let adesso = Instant::now();
+        let cambiate = s.inviato.as_ref().is_none_or(|(u, ..)| u != impostazioni);
+        // On a GPU that keeps up, the preview stays at full size even while dragging.
+        let ridotta = vista.is_none()
+            && cambiate
+            && s.ms_pieno > MS_FLUIDO
+            && s.ultima_modifica
+                .is_some_and(|t| adesso - t < TRASCINAMENTO);
+        if cambiate {
+            s.ultima_modifica = Some(adesso);
+        }
+        // A quarter of the pixels while dragging: four times the updates.
+        let (w, h) = if ridotta { (w / 2, h / 2) } else { (w, h) };
+        let (w, h) = (w.max(64), h.max(64));
         if let Some((ultime, uw, uh, uv)) = &s.inviato {
             // A resize under 10 % is not worth a render (unless zoomed: the window must fit).
             let simile = |a: u32, b: u32| a.abs_diff(b) * 10 <= b;
@@ -225,7 +254,7 @@ pub fn richiedi(impostazioni: &DevelopSettings, w: u32, h: u32) {
                 simile(w, *uw) && simile(h, *uh)
             };
             if ultime == impostazioni && stessa_misura && *uv == vista {
-                return;
+                return false;
             }
         }
         s.inviato = Some((impostazioni.clone(), w, h, vista));
@@ -262,9 +291,11 @@ pub fn richiedi(impostazioni: &DevelopSettings, w: u32, h: u32) {
                 },
                 generazione: s.generazione,
                 finestra,
+                ridotta,
             });
         }
-    });
+        ridotta
+    })
 }
 
 /// The halo the user chose. Neutral (2) needs no halo: keep the last one ready.
@@ -291,13 +322,24 @@ pub fn aggiorna_halo(app: &MainWindow) {
 }
 
 /// A developed preview arrived: show it and recompute the halo.
-fn consegna(app: &MainWindow, r: Risultato, ms: f64, generazione: u64, zoom: bool) {
+fn consegna(app: &MainWindow, arrivo: Arrivo) {
+    let Arrivo {
+        r,
+        hdr,
+        ms,
+        generazione,
+        zoom,
+        ridotta,
+    } = arrivo;
     let nuova = STATO.with_borrow_mut(|s| {
         if generazione != s.generazione {
             return false;
         }
         s.sviluppi += 1;
         s.ms_ultimo = ms;
+        if !ridotta && !zoom {
+            s.ms_pieno = ms;
+        }
         s.dimensioni = r.dimensioni();
         // A zoomed window is not the photo: the histogram and the halo keep the whole one's.
         if !zoom {
@@ -335,11 +377,14 @@ fn consegna(app: &MainWindow, r: Risultato, ms: f64, generazione: u64, zoom: boo
         let (Some(texture), Some((device, queue))) = (texture, s.gpu.clone()) else {
             return true;
         };
-        // The HDR window draws the photo itself: the SDR preview, unless the photo is edited in
-        // HDR (its float preview arrived just before this).
-        if HDR.load(Ordering::Relaxed) && !s.impostazioni.hdr.enabled {
-            s.foto_hdr = Some(texture.clone());
-            s.foto_hdr_srgb = true;
+        // The HDR window draws the photo itself: its HDR picture when edited in HDR, else this.
+        if HDR.load(Ordering::Relaxed) {
+            s.foto_hdr_srgb = hdr.is_none();
+            s.foto_hdr = Some(match hdr {
+                Some(PerSchermo::Texture(t)) => t,
+                Some(PerSchermo::F16 { w, h, dati }) => carica_f16(&device, &queue, w, h, &dati),
+                None => texture.clone(),
+            });
         }
         if zoom {
             s.ultima = Some(texture);
@@ -402,49 +447,96 @@ impl Stato {
     }
 }
 
-/// An HDR preview arrived (linear float RGB): uploaded as the HDR window's photo.
-fn consegna_float(
-    _app: &MainWindow,
-    (w, h, rgb, _isto): (u32, u32, Vec<f32>, kroma_motore::Histogram),
-) {
-    STATO.with_borrow_mut(|s| {
-        let Some((device, queue)) = s.gpu.clone() else {
-            return;
-        };
-        let dati: Vec<u16> = rgb
-            .as_chunks::<3>()
-            .0
-            .iter()
-            .flat_map(|p| [p[0], p[1], p[2], 1.0].map(|v| half::f16::from_f32(v).to_bits()))
-            .collect();
-        let size = wgpu::Extent3d {
-            width: w,
-            height: h,
-            depth_or_array_layers: 1,
-        };
-        let t = device.create_texture(&wgpu::TextureDescriptor {
-            label: Some("kroma.foto_hdr"),
-            size,
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: wgpu::TextureDimension::D2,
-            format: wgpu::TextureFormat::Rgba16Float,
-            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
-            view_formats: &[],
-        });
-        queue.write_texture(
-            t.as_image_copy(),
-            bytemuck_u16(&dati),
-            wgpu::TexelCopyBufferLayout {
-                offset: 0,
-                bytes_per_row: Some(8 * w),
-                rows_per_image: Some(h),
+/// A developed preview on its way from the worker to the UI thread.
+struct Arrivo {
+    r: Risultato,
+    /// The HDR picture, for the HDR window.
+    hdr: Option<PerSchermo>,
+    ms: f64,
+    generazione: u64,
+    zoom: bool,
+    /// Rendered at half size, while a control is dragged.
+    ridotta: bool,
+}
+
+/// An HDR picture ready to show.
+enum PerSchermo {
+    /// Already on the window's GPU.
+    Texture(wgpu::Texture),
+    /// RGBA half floats to upload (the CPU pipeline).
+    F16 { w: u32, h: u32, dati: Vec<u16> },
+}
+
+impl From<kroma_motore::FotoHdr> for PerSchermo {
+    fn from(f: kroma_motore::FotoHdr) -> Self {
+        match f {
+            kroma_motore::FotoHdr::Texture(t) => Self::Texture(t),
+            kroma_motore::FotoHdr::Float { w, h, rgb } => Self::F16 {
+                w,
+                h,
+                dati: in_f16(&rgb),
             },
-            size,
-        );
-        s.foto_hdr = Some(t);
-        s.foto_hdr_srgb = false;
+        }
+    }
+}
+
+/// Uploads linear RGBA half floats.
+fn carica_f16(
+    device: &wgpu::Device,
+    queue: &wgpu::Queue,
+    w: u32,
+    h: u32,
+    f16: &[u16],
+) -> wgpu::Texture {
+    let size = wgpu::Extent3d {
+        width: w,
+        height: h,
+        depth_or_array_layers: 1,
+    };
+    let t = device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("kroma.foto_hdr"),
+        size,
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: wgpu::TextureFormat::Rgba16Float,
+        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+        view_formats: &[],
     });
+    queue.write_texture(
+        t.as_image_copy(),
+        bytemuck_u16(f16),
+        wgpu::TexelCopyBufferLayout {
+            offset: 0,
+            bytes_per_row: Some(8 * w),
+            rows_per_image: Some(h),
+        },
+        size,
+    );
+    t
+}
+
+/// Linear RGB floats to RGBA half floats, on every core (a 4K preview is millions of pixels).
+fn in_f16(rgb: &[f32]) -> Vec<u16> {
+    let px = rgb.len() / 3;
+    let mut out = vec![0u16; px * 4];
+    let fili = std::thread::available_parallelism().map_or(4, std::num::NonZero::get);
+    let per_filo = px.div_ceil(fili).max(1);
+    std::thread::scope(|scope| {
+        for (dst, src) in out.chunks_mut(per_filo * 4).zip(rgb.chunks(per_filo * 3)) {
+            scope.spawn(move || {
+                for (d, s) in dst
+                    .as_chunks_mut::<4>()
+                    .0
+                    .iter_mut()
+                    .zip(src.as_chunks::<3>().0)
+                {
+                    *d = [s[0], s[1], s[2], 1.0].map(|v| half::f16::from_f32(v).to_bits());
+                }
+            });
+        }
+    });
+    out
 }
 
 fn bytemuck_u16(v: &[u16]) -> &[u8] {
@@ -519,4 +611,19 @@ fn carica_texture(
         size,
     );
     t
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn floats_become_opaque_half_floats() {
+        let h = in_f16(&[0.0, 0.5, 4.0, 1.0, 0.25, 0.0625]);
+        let v: Vec<f32> = h
+            .iter()
+            .map(|&b| half::f16::from_bits(b).to_f32())
+            .collect();
+        assert_eq!(v, [0.0, 0.5, 4.0, 1.0, 1.0, 0.25, 0.0625, 1.0]);
+    }
 }

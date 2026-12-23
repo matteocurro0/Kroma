@@ -2,7 +2,7 @@
 resolver = "3"
 members = ["crates/*", "app"]
 # Spikes that validated the stack; kept as references, built on their own.
-exclude = ["prototype", "prototype-hdr", "prototype-hdr-ui"]
+exclude = ["prototype", "prototype-hdr", "prototype-hdr-ui", "vendor"]
 
 [workspace.package]
 version = "0.1.0"
@@ -52,3 +52,7 @@ todo = "warn"
 [profile.release]
 lto = "thin"
 codegen-units = 1
+
+# LightCraft's GPU crate with HDR previews that stay on the GPU (vendor/lightcraft-gpu/KROMA.md).
+[patch."https://github.com/storytold/lightcraft"]
+lightcraft-gpu = { path = "vendor/lightcraft-gpu" }

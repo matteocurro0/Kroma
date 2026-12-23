@@ -788,7 +788,15 @@ pub(crate) fn prima_del_disegno(app: &MainWindow, avvio: Instant) {
         let scala = app.window().scale_factor();
         let w = (app.get_zona_larghezza() * scala).round() as u32;
         let h = (app.get_zona_altezza() * scala).round() as u32;
-        sviluppo::richiedi(&impostazioni, w, h);
+        if sviluppo::richiedi(&impostazioni, w, h) {
+            // A reduced preview while dragging: draw again once the drag pauses, for the full one.
+            let weak = app.as_weak();
+            slint::Timer::single_shot(sviluppo::TRASCINAMENTO, move || {
+                if let Some(app) = weak.upgrade() {
+                    app.window().request_redraw();
+                }
+            });
+        }
     }
     sviluppo::aggiorna_halo(app);
 }

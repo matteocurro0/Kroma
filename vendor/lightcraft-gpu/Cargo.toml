@@ -1,0 +1,32 @@
+# LightCraft's GPU crate (MIT OR Apache-2.0, https://github.com/storytold/lightcraft, rev
+# c14ac339), copied from `crates/gpu` with Kroma's changes: see KROMA.md. Used in place of the
+# original through `[patch]` in the root manifest. Update it together with that revision.
+[package]
+name = "lightcraft-gpu"
+version = "0.23.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+description = "LightCraft GPU develop pipeline (Kroma's copy)"
+publish = false
+
+[dependencies]
+lightcraft-denoise = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8", default-features = false, optional = true }
+lightcraft-geom = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
+lightcraft-color = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
+lightcraft-raster = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
+lightcraft-develop = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
+lightcraft-faces = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
+lightcraft-pipeline = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
+log = "0.4"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+wgpu = { version = "30", default-features = false, features = ["std", "parking_lot", "metal", "vulkan", "dx12", "wgsl"] }
+pollster = "1"
+bytemuck = { version = "1", features = ["derive"] }
+lightcraft-segment = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8", optional = true }
+
+[features]
+default = []
+denoise = ["dep:lightcraft-denoise", "lightcraft-denoise/runtime"]
+sam = ["dep:lightcraft-segment"]
+test-support = []
