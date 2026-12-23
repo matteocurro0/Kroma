@@ -3,9 +3,8 @@
 
 import { Tema, Aptica, TipoAptico } from "tema.slint";
 import { Cursore } from "componenti/cursore.slint";
-import { Vetro, IconaPulsante } from "componenti/vetro.slint";
+import { Vetro, IconaPulsante, Scelta, Campo, Pulsante } from "componenti/vetro.slint";
 import { Chip, RigaOpzione } from "pannello.slint";
-import { LineEdit } from "std-widgets.slint";
 
 component Etichetta inherits Text {
     font-family: Tema.font-ui;
@@ -42,7 +41,8 @@ export component DialogoEsporta {
         x: (root.width - self.width) / 2;
         y: (root.height - self.height) / 2;
         width: min(root.width - 24px, 520px);
-        height: min(root.height - 48px, 700px);
+        // As tall as its content, while it fits.
+        height: min(root.height - 48px, corpo.preferred-height + 116px);
         border-radius: Tema.raggio-l;
         // Swallows clicks so they don't close the dialog.
         TouchArea { }
@@ -82,12 +82,10 @@ export component DialogoEsporta {
                     }
 
                     Etichetta { text: @tr("Format"); }
-                    HorizontalLayout {
-                        spacing: 6px;
-                        alignment: start;
-                        Chip { testo: "JPEG"; scelta: root.formato == 0; cliccato => { root.formato = 0; } }
-                        Chip { testo: "PNG"; scelta: root.formato == 1; cliccato => { root.formato = 1; } }
-                        Chip { testo: @tr("TIFF 16-bit"); scelta: root.formato == 2; cliccato => { root.formato = 2; } }
+                    Scelta {
+                        descrizione: @tr("Format");
+                        opzioni: ["JPEG", "PNG", @tr("TIFF 16-bit")];
+                        scelta <=> root.formato;
                     }
                     if root.formato == 0: Cursore {
                         nome: @tr("Quality");
@@ -101,22 +99,17 @@ export component DialogoEsporta {
                     }
 
                     Etichetta { text: @tr("Colour space"); }
-                    HorizontalLayout {
-                        spacing: 6px;
-                        alignment: start;
-                        Chip { testo: "sRGB"; scelta: root.spazio == 0; cliccato => { root.spazio = 0; } }
-                        Chip { testo: "Display P3"; scelta: root.spazio == 1; cliccato => { root.spazio = 1; } }
-                        Chip { testo: "Adobe RGB"; scelta: root.spazio == 2; cliccato => { root.spazio = 2; } }
+                    Scelta {
+                        descrizione: @tr("Colour space");
+                        opzioni: ["sRGB", "Display P3", "Adobe RGB"];
+                        scelta <=> root.spazio;
                     }
 
                     Etichetta { text: @tr("Size (long edge)"); }
-                    HorizontalLayout {
-                        spacing: 6px;
-                        alignment: start;
-                        Chip { testo: @tr("Full size"); scelta: root.lato == 0; cliccato => { root.lato = 0; } }
-                        Chip { testo: "4096 px"; scelta: root.lato == 1; cliccato => { root.lato = 1; } }
-                        Chip { testo: "2048 px"; scelta: root.lato == 2; cliccato => { root.lato = 2; } }
-                        Chip { testo: "1080 px"; scelta: root.lato == 3; cliccato => { root.lato = 3; } }
+                    Scelta {
+                        descrizione: @tr("Size (long edge)");
+                        opzioni: [@tr("Full"), "4096 px", "2048 px", "1080 px"];
+                        scelta <=> root.lato;
                     }
 
                     RigaOpzione {
@@ -152,8 +145,8 @@ export component DialogoEsporta {
                     Etichetta { text: @tr("Save these settings as a preset"); }
                     HorizontalLayout {
                         spacing: 6px;
-                        nome := LineEdit {
-                            placeholder-text: @tr("Preset name");
+                        nome := Campo {
+                            suggerimento: @tr("Preset name");
                             horizontal-stretch: 1;
                         }
                         Chip {
@@ -173,10 +166,11 @@ export component DialogoEsporta {
                 spacing: 8px;
                 alignment: end;
                 height: 44px;
-                Chip { testo: @tr("Cancel"); scelta: false; cliccato => { root.chiudi(); } }
-                Chip {
+                padding-top: 8px;
+                Pulsante { testo: @tr("Cancel"); cliccato => { root.chiudi(); } }
+                Pulsante {
                     testo: @tr("Export");
-                    scelta: true;
+                    tipo: "primario";
                     cliccato => { Aptica.vibra(TipoAptico.conferma); root.esporta(); }
                 }
             }

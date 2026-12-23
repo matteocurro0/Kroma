@@ -656,3 +656,168 @@ msgstr "গ্রেইনের রুক্ষতা"
 
 msgid "Reset {}"
 msgstr "{} রিসেট করুন"
+
+msgid "Warm Glow"
+msgstr "উষ্ণ আভা"
+
+msgid "Cool Morning"
+msgstr "শীতল সকাল"
+
+msgid "Teal & Orange"
+msgstr "টিল ও কমলা"
+
+msgid "Vivid Pop"
+msgstr "প্রাণবন্ত"
+
+msgid "Soft Pastel"
+msgstr "কোমল প্যাস্টেল"
+
+msgid "Faded Matte"
+msgstr "বিবর্ণ ম্যাট"
+
+msgid "Warm Film"
+msgstr "উষ্ণ ফিল্ম"
+
+msgid "Muted Film"
+msgstr "মৃদু ফিল্ম"
+
+msgid "High Contrast B&W"
+msgstr "উচ্চ কনট্রাস্ট B&W"
+
+msgid "Soft B&W"
+msgstr "কোমল B&W"
+
+msgid "Selenium Tone"
+msgstr "সেলেনিয়াম টোন"
+
+msgid "Crisp Landscape"
+msgstr "স্পষ্ট ল্যান্ডস্কেপ"
+
+msgid "Golden Hour"
+msgstr "সোনালি সময়"
+
+msgid "Blue Hour Boost"
+msgstr "নীল সময়"
+
+msgid "Soft Skin"
+msgstr "কোমল ত্বক"
+
+msgid "Bright & Airy"
+msgstr "উজ্জ্বল ও হালকা"
+
+msgid "Moody"
+msgstr "গাঢ় মেজাজ"
+
+msgid "Cinematic"
+msgstr "সিনেমাটিক"
+
+msgid "Moody Portrait"
+msgstr "গাঢ় পোর্ট্রেট"
+
+msgid "Golden Glow"
+msgstr "সোনালি আভা"
+
+msgid "Clean Studio"
+msgstr "পরিচ্ছন্ন স্টুডিও"
+
+msgid "Crisp Vista"
+msgstr "স্পষ্ট দৃশ্য"
+
+msgid "Deep Sky"
+msgstr "গভীর আকাশ"
+
+msgid "Lush Greens"
+msgstr "ঘন সবুজ"
+
+msgid "Desert Warmth"
+msgstr "মরুভূমির উষ্ণতা"
+
+msgid "Misty Morning"
+msgstr "কুয়াশার সকাল"
+
+msgid "Gritty Street"
+msgstr "রুক্ষ রাস্তা"
+
+msgid "Neon Night"
+msgstr "নিয়ন রাত"
+
+msgid "Concrete Cool"
+msgstr "শীতল কংক্রিট"
+
+msgid "Faded Urban"
+msgstr "বিবর্ণ শহর"
+
+msgid "Fresh & Bright"
+msgstr "সতেজ ও উজ্জ্বল"
+
+msgid "Warm Table"
+msgstr "উষ্ণ টেবিল"
+
+msgid "Dark & Moody"
+msgstr "অন্ধকার ও গাঢ়"
+
+msgid "Autumn Gold"
+msgstr "শরতের সোনা"
+
+msgid "Winter Blue"
+msgstr "শীতের নীল"
+
+msgid "Spring Fresh"
+msgstr "বসন্তের সতেজতা"
+
+msgid "Summer Haze"
+msgstr "গ্রীষ্মের কুয়াশা"
+
+msgid "Instant ’70s"
+msgstr "’৭০-এর ইনস্ট্যান্ট"
+
+msgid "Cross Process"
+msgstr "ক্রস প্রসেস"
+
+msgid "Bleach Bypass"
+msgstr "ব্লিচ বাইপাস"
+
+msgid "Sepia Tone"
+msgstr "সেপিয়া"
+
+msgid "Colour looks"
+msgstr "রঙ"
+
+msgid "Film"
+msgstr "ফিল্ম"
+
+msgid "Landscape"
+msgstr "ল্যান্ডস্কেপ"
+
+msgid "Portrait"
+msgstr "পোর্ট্রেট"
+
+msgid "Style"
+msgstr "স্টাইল"
+
+msgid "Urban"
+msgstr "শহর"
+
+msgid "Food"
+msgstr "খাবার"
+
+msgid "Seasons"
+msgstr "ঋতু"
+
+msgid "Vintage"
+msgstr "ভিন্টেজ"
+
+msgid "My presets"
+msgstr "আমার প্রিসেট"
+
+msgid "Delete preset"
+msgstr "প্রিসেট মুছুন"
+
+msgid "Thumbnail size"
+msgstr "থাম্বনেইলের আকার"
+
+msgid "Minimum stars"
+msgstr "ন্যূনতম তারা"
+
+msgid "Full"
+msgstr "পূর্ণ"

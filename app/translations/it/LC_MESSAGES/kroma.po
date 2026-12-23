@@ -656,3 +656,168 @@ msgstr "Ruvidità grana"
 
 msgid "Reset {}"
 msgstr "Azzera {}"
+
+msgid "Warm Glow"
+msgstr "Bagliore caldo"
+
+msgid "Cool Morning"
+msgstr "Mattino freddo"
+
+msgid "Teal & Orange"
+msgstr "Teal e arancio"
+
+msgid "Vivid Pop"
+msgstr "Vivace"
+
+msgid "Soft Pastel"
+msgstr "Pastello tenue"
+
+msgid "Faded Matte"
+msgstr "Opaco sbiadito"
+
+msgid "Warm Film"
+msgstr "Pellicola calda"
+
+msgid "Muted Film"
+msgstr "Pellicola smorzata"
+
+msgid "High Contrast B&W"
+msgstr "B/N ad alto contrasto"
+
+msgid "Soft B&W"
+msgstr "B/N morbido"
+
+msgid "Selenium Tone"
+msgstr "Viraggio al selenio"
+
+msgid "Crisp Landscape"
+msgstr "Paesaggio nitido"
+
+msgid "Golden Hour"
+msgstr "Ora d'oro"
+
+msgid "Blue Hour Boost"
+msgstr "Ora blu"
+
+msgid "Soft Skin"
+msgstr "Pelle morbida"
+
+msgid "Bright & Airy"
+msgstr "Luminoso e arioso"
+
+msgid "Moody"
+msgstr "Atmosfera cupa"
+
+msgid "Cinematic"
+msgstr "Cinematografico"
+
+msgid "Moody Portrait"
+msgstr "Ritratto cupo"
+
+msgid "Golden Glow"
+msgstr "Bagliore dorato"
+
+msgid "Clean Studio"
+msgstr "Studio pulito"
+
+msgid "Crisp Vista"
+msgstr "Panorama nitido"
+
+msgid "Deep Sky"
+msgstr "Cielo profondo"
+
+msgid "Lush Greens"
+msgstr "Verdi intensi"
+
+msgid "Desert Warmth"
+msgstr "Calore del deserto"
+
+msgid "Misty Morning"
+msgstr "Mattino nebbioso"
+
+msgid "Gritty Street"
+msgstr "Strada ruvida"
+
+msgid "Neon Night"
+msgstr "Notte al neon"
+
+msgid "Concrete Cool"
+msgstr "Cemento freddo"
+
+msgid "Faded Urban"
+msgstr "Città sbiadita"
+
+msgid "Fresh & Bright"
+msgstr "Fresco e luminoso"
+
+msgid "Warm Table"
+msgstr "Tavola calda"
+
+msgid "Dark & Moody"
+msgstr "Scuro e cupo"
+
+msgid "Autumn Gold"
+msgstr "Oro d'autunno"
+
+msgid "Winter Blue"
+msgstr "Blu d'inverno"
+
+msgid "Spring Fresh"
+msgstr "Fresco di primavera"
+
+msgid "Summer Haze"
+msgstr "Foschia estiva"
+
+msgid "Instant ’70s"
+msgstr "Istantanea anni ’70"
+
+msgid "Cross Process"
+msgstr "Cross process"
+
+msgid "Bleach Bypass"
+msgstr "Bleach bypass"
+
+msgid "Sepia Tone"
+msgstr "Seppia"
+
+msgid "Colour looks"
+msgstr "Colore"
+
+msgid "Film"
+msgstr "Pellicola"
+
+msgid "Landscape"
+msgstr "Paesaggio"
+
+msgid "Portrait"
+msgstr "Ritratto"
+
+msgid "Style"
+msgstr "Stile"
+
+msgid "Urban"
+msgstr "Città"
+
+msgid "Food"
+msgstr "Cibo"
+
+msgid "Seasons"
+msgstr "Stagioni"
+
+msgid "Vintage"
+msgstr "Vintage"
+
+msgid "My presets"
+msgstr "I miei preset"
+
+msgid "Delete preset"
+msgstr "Elimina preset"
+
+msgid "Thumbnail size"
+msgstr "Grandezza miniature"
+
+msgid "Minimum stars"
+msgstr "Stelle minime"
+
+msgid "Full"
+msgstr "Piena"

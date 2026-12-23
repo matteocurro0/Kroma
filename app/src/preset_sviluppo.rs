@@ -2,9 +2,9 @@
 //! config folder as `preset.json`), copy/paste of settings, and before/after.
 
 use crate::sviluppo::STATO;
-use crate::ui::MainWindow;
+use crate::ui::{MainWindow, PresetVoce};
 use kroma_motore::preset::{self, Preset};
-use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
+use slint::{ComponentHandle, ModelRc, VecModel};
 use std::cell::RefCell;
 use std::path::PathBuf;
 
@@ -34,8 +34,67 @@ pub fn avvia(app: &MainWindow, config: Option<PathBuf>) {
 }
 
 fn mostra(app: &MainWindow) {
-    let nomi: Vec<SharedString> = tutti().iter().map(|p| p.name.as_str().into()).collect();
-    app.set_preset_sviluppo(ModelRc::new(VecModel::from(nomi)));
+    let predefiniti = preset::predefiniti().len();
+    let tutti = tutti();
+    // The user's own first, then the built-in groups in their first appearance's order.
+    let mut gruppi: Vec<&str> = Vec::new();
+    for p in tutti[predefiniti..].iter().chain(&tutti[..predefiniti]) {
+        if !gruppi.contains(&p.group.as_str()) {
+            gruppi.push(&p.group);
+        }
+    }
+    let mut voci = Vec::with_capacity(tutti.len());
+    for g in gruppi {
+        let del_gruppo: Vec<_> = tutti
+            .iter()
+            .enumerate()
+            .filter(|(_, p)| p.group == g)
+            .collect();
+        for (k, (i, p)) in del_gruppo.iter().enumerate() {
+            voci.push(PresetVoce {
+                nome: p.name.as_str().into(),
+                gruppo: g.into(),
+                primo: k == 0,
+                quanti: i32::try_from(del_gruppo.len()).unwrap_or(i32::MAX),
+                indice: i32::try_from(*i).unwrap_or(-1),
+                mio: *i >= predefiniti,
+            });
+        }
+    }
+    app.set_preset_sviluppo(ModelRc::new(VecModel::from(voci)));
+}
+
+/// Shows preset `i` on the open photo without applying it; -1 goes back to the photo's edits.
+pub fn prova(app: &MainWindow, i: i32) {
+    let p = usize::try_from(i)
+        .ok()
+        .and_then(|i| tutti().get(i).cloned());
+    STATO.with_borrow_mut(|s| {
+        s.prova = match (p, s.foto.as_ref()) {
+            (Some(p), Some(foto)) => Some(preset::applica(&p, &s.impostazioni, foto)),
+            _ => None,
+        };
+    });
+    app.window().request_redraw();
+}
+
+/// Deletes one of the user's presets.
+pub fn elimina(app: &MainWindow, i: i32) {
+    let Some(k) = usize::try_from(i)
+        .ok()
+        .and_then(|i| i.checked_sub(preset::predefiniti().len()))
+    else {
+        return;
+    };
+    MIEI.with_borrow_mut(|m| {
+        if k < m.len() {
+            m.remove(k);
+        }
+    });
+    scrivi();
+    STATO.with_borrow_mut(|s| s.prova = None);
+    mostra(app);
+    app.window().request_redraw();
 }
 
 /// Applies `nuove` settings to the open photo as one undo step, and shows them.
@@ -47,6 +106,7 @@ fn usa(
         let Some(foto) = s.foto.clone() else {
             return false;
         };
+        s.prova = None;
         let nuove = f(&s.impostazioni, &foto);
         let cambiato = nuove != s.impostazioni;
         s.impostazioni = nuove;
@@ -90,6 +150,12 @@ pub fn salva(app: &MainWindow, nome: &str) {
         m.retain(|x| x.name != nome);
         m.push(p);
     });
+    scrivi();
+    mostra(app);
+}
+
+/// Writes the user's presets.
+fn scrivi() {
     CONFIG.with_borrow(|c| {
         if let Some(d) = c {
             let _ = std::fs::create_dir_all(d);
@@ -100,7 +166,6 @@ pub fn salva(app: &MainWindow, nome: &str) {
             }
         }
     });
-    mostra(app);
 }
 
 /// Copies the open photo's settings (all but its crop, turns and retouching).

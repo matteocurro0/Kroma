@@ -705,3 +705,46 @@ export component Scorrimento {
         background: Tema.ghiera-tacche;
     }
 }
+
+// A one-line text field.
+export component Campo {
+    in-out property <string> text <=> t.text;
+    in property <string> suggerimento;
+    callback accettato();
+    height: Tema.android ? 40px : 32px;
+    min-width: 80px;
+    forward-focus: t;
+    Rectangle {
+        border-radius: Tema.raggio-s;
+        background: #00000040;
+        border-width: 1px;
+        border-color: t.has-focus ? Tema.rosso : Tema.vetro-divisore;
+        animate border-color { duration: Tema.d-rapida; }
+        clip: true;
+        Text {
+            x: 10px;
+            width: parent.width - 20px;
+            visible: t.text == "" && !t.has-focus;
+            text: root.suggerimento;
+            font-family: Tema.font-ui;
+            font-size: 13px;
+            color: Tema.testo-terziario;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        t := TextInput {
+            x: 10px;
+            width: parent.width - 20px;
+            font-family: Tema.font-ui;
+            font-size: 13px;
+            color: Tema.testo;
+            selection-background-color: Tema.rosso-pieno;
+            selection-foreground-color: Tema.su-rosso;
+            vertical-alignment: center;
+            single-line: true;
+            accessible-role: text-input;
+            accessible-label: root.suggerimento;
+            accepted => { root.accettato(); }
+        }
+    }
+}

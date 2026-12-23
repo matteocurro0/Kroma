@@ -9,7 +9,7 @@ import { Tema, Aptica, TipoAptico } from "tema.slint";
 import { Marchio } from "componenti/marchio.slint";
 import { Vetro, Tasto, IconaPulsante, Scorrimento } from "componenti/vetro.slint";
 import { Impostazioni } from "impostazioni.slint";
-import { Strumenti, StrumentiTelefono, Icone, SezioneDati, Controllo, Opzione } from "pannello.slint";
+import { Strumenti, PresetVoce, StrumentiTelefono, Icone, SezioneDati, Controllo, Opzione } from "pannello.slint";
 import { Libreria, Miniatura, StatoLibreria, BarraValutazione } from "libreria.slint";
 import { SceltaCartella } from "scelta.slint";
 import { RiquadroRitaglio, StrumentiRitaglio } from "ritaglio.slint";
@@ -166,8 +166,13 @@ export component MainWindow inherits Window {
     callback segna-bandiera(int);
     callback segna-etichetta(string);
     // Develop presets, copy/paste, before/after.
-    in property <[string]> preset-sviluppo;
+    in property <[PresetVoce]> preset-sviluppo;
     callback applica-preset(int);
+    // Shows a preset on the photo without applying it (-1: no more), and deletes one of the user's.
+    callback prova-preset(int);
+    callback elimina-preset(int);
+    // Width of the library's thumbnails.
+    in-out property <float> misura-miniature: 190;
     callback salva-preset-sviluppo(string);
     callback copia-impostazioni();
     callback incolla-impostazioni();
@@ -558,6 +563,8 @@ export component MainWindow inherits Window {
         }
 
         libreria := Libreria {
+            misura <=> root.misura-miniature;
+            misura-cambiata => { root.impostazioni-cambiate(); }
             x: root.box-x;
             y: root.box-y + root.barra-h + root.margine;
             width: root.box-w;
@@ -618,6 +625,8 @@ export component MainWindow inherits Window {
                 sezioni: root.sezioni;
                 preset: root.preset-sviluppo;
                 applica-preset(i) => { root.applica-preset(i); }
+                prova-preset(i) => { root.prova-preset(i); }
+                elimina-preset(i) => { root.elimina-preset(i); }
                 salva-preset(n) => { root.salva-preset-sviluppo(n); }
                 istogramma: root.istogramma;
                 taglio-luci: root.taglio-luci;
@@ -673,6 +682,8 @@ export component MainWindow inherits Window {
                 sezioni: root.sezioni;
                 preset: root.preset-sviluppo;
                 applica-preset(i) => { root.applica-preset(i); }
+                prova-preset(i) => { root.prova-preset(i); }
+                elimina-preset(i) => { root.elimina-preset(i); }
                 salva-preset(n) => { root.salva-preset-sviluppo(n); }
                 curva: root.curva-immagine;
                 canale-curva: root.canale-curva;

@@ -78,6 +78,8 @@ pub struct Stato {
     ultima: Option<wgpu::Texture>,
     /// The last preview's luminance histogram, for the curve editor.
     pub luma: Option<Vec<u32>>,
+    /// A preset shown while the pointer rests on it, not applied.
+    pub prova: Option<DevelopSettings>,
     pub sviluppi: u32,
     pub ms_ultimo: f64,
     /// When the settings last changed: changes in quick succession (a control being dragged)
@@ -211,11 +213,11 @@ pub fn apri(foto: Foto, iniziali: DevelopSettings, modifiche: crate::modifiche::
         s.cache_piena = Arc::new(StageCache::default());
         s.modifiche = Some(modifiche);
         s.iniziali = iniziali;
+        s.prova = None;
         s.inviato = None;
     });
 }
 
-/// Asks for a new preview if the settings or the size changed since the last request.
 /// A full-size preview slower than this (50 a second) is halved while a control is dragged.
 const MS_FLUIDO: f64 = 20.0;
 

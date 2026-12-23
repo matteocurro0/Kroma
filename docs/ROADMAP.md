@@ -12,10 +12,10 @@ qui sotto, per ogni voce, cosa è provato e dove, e cosa no. Le prove senza nota
 Linux (finestra virtuale, sviluppo sulla CPU) e sui file di esempio CR2 (200D), RAF (X-T3),
 ARW (A7 III) e NEF (D750).
 
-Provato da te su Linux (23 dicembre): la foto sviluppata sulla GPU vera e l'HDR nell'app.
+Provato da te su Linux (23 dicembre): la foto sviluppata sulla GPU vera, l'HDR nell'app e la
+fluidità dell'esposizione in 4K HDR a schermo intero.
 
 Da provare su hardware vero, prima di chiamarla 0.1:
-- la fluidità in 4K HDR a schermo intero: l'anteprima ora resta sulla GPU, ma i fotogrammi al secondo si misurano solo su una scheda vera;
 - i controlli a barra sul telefono (provati in una finestra stretta, non con le dita);
 - Windows: sviluppo sulla GPU e HDR (scRGB o PQ);
 - Android sul tuo telefono: la versione con le correzioni (foto sulla GPU, simboli disegnati, interruttore HDR) e l'HDR;
@@ -45,7 +45,7 @@ libreria.
 5. ✅ **Regolazioni globali:** luce (esposizione, contrasto, luci, ombre, bianchi, neri), bilanciamento del bianco in Kelvin per i RAW, presenza (texture, chiarezza, foschia, vividezza, saturazione, bianco e nero), curva parametrica e a punti, colore per tinta (HSL, 8 tinte), dettaglio (nitidezza, riduzione rumore), ottica (profilo obiettivo, aberrazione cromatica, distorsione, vignettatura); istogramma dal vivo e avviso di luci e ombre tagliate (tasto J).
 6. ✅ **Ritaglio:** proporzioni (libera, originale, 1:1, 4:5, 3:2, 16:9…), scambio verticale/orizzontale, guide, raddrizzamento manuale e automatico, rotazione di 90°, rifletti.
 7. ✅ **Esportazione SDR:** JPEG, PNG, TIFF a 16 bit; sRGB, Display P3, Adobe RGB con profilo ICC; lato lungo; metadati; esportazione in blocco con coda, avanzamento e preset salvati.
-8. ✅ **Flusso di lavoro:** stelle, bandierine, etichette colore, filtri; copia e incolla delle impostazioni; preset di sviluppo (quelli del motore e i tuoi); confronto prima/dopo (tasto `\`). Da fare: i nomi dei preset del motore sono solo in inglese.
+8. ✅ **Flusso di lavoro:** stelle, bandierine, etichette colore, filtri; copia e incolla delle impostazioni; preset di sviluppo (quelli del motore e i tuoi); confronto prima/dopo (tasto `\`). I preset sono in gruppi, con i nomi tradotti e l'anteprima sulla foto passandoci sopra; i tuoi si possono eliminare.
 9. **Comandi:** ✅ scorciatoie da tastiera; ✅ vibrazione sugli scatti delle barre; pizzico per lo zoom scritto ma provato solo sull'emulatore.
 10. **HDR nell'app**
     - ✅ Desktop: finestra propria con superficie PQ o scRGB; la foto (sviluppata in virgola mobile quando ha l'HDR acceso, interruttore HDR nella sezione Luce) sta sotto l'interfaccia, che resta al bianco SDR. Si accende in Impostazioni > HDR display e vale dal riavvio. Provato sul tuo schermo HDR su Linux; Windows da provare.

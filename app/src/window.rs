@@ -286,6 +286,7 @@ pub(crate) fn prepara(
     app.set_mostra_prestazioni(saved.show_performance);
     app.set_aptica_attiva(saved.haptics);
     app.set_schermo_hdr(saved.hdr_display);
+    app.set_misura_miniature(saved.thumbnail_size.clamp(120.0, 400.0));
     let tema = app.global::<Tema>();
     tema.set_android(cfg!(target_os = "android"));
     tema.set_movimento_ridotto(saved.reduce_motion);
@@ -333,6 +334,7 @@ pub(crate) fn prepara(
             reduce_motion: app.global::<Tema>().get_movimento_ridotto(),
             haptics: app.get_aptica_attiva(),
             hdr_display: app.get_schermo_hdr(),
+            thumbnail_size: app.get_misura_miniature(),
         };
         if let Err(e) = s.save(dir) {
             avviso!("cannot save settings in {}: {e}", dir.display());
@@ -389,6 +391,12 @@ pub(crate) fn prepara(
     crate::esportazione::avvia(app, config_dir.clone());
     crate::preset_sviluppo::avvia(app, config_dir.clone());
     curva!(on_applica_preset, |app, i| crate::preset_sviluppo::applica(
+        &app, i
+    ));
+    curva!(on_prova_preset, |app, i| crate::preset_sviluppo::prova(
+        &app, i
+    ));
+    curva!(on_elimina_preset, |app, i| crate::preset_sviluppo::elimina(
         &app, i
     ));
     curva!(on_salva_preset_sviluppo, |app, n| {
@@ -785,7 +793,10 @@ pub(crate) fn prima_del_disegno(app: &MainWindow, avvio: Instant) {
     let richiesta = STATO.with_borrow(|s| {
         s.foto.as_ref().map(|_| {
             // While cropping, the whole straightened frame is shown under the box.
-            let mut impostazioni = if app.get_prima_dopo() {
+            let mut impostazioni = if let Some(prova) = &s.prova {
+                // A preset under the pointer, not applied yet.
+                prova.clone()
+            } else if app.get_prima_dopo() {
                 // Before: the photo as it was opened, before any edit.
                 s.iniziali.clone()
             } else if app.get_ritaglio_attivo() {

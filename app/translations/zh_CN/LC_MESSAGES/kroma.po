@@ -652,3 +652,168 @@ msgstr "颗粒粗糙度"
 
 msgid "Reset {}"
 msgstr "重置{}"
+
+msgid "Warm Glow"
+msgstr "暖光"
+
+msgid "Cool Morning"
+msgstr "清凉早晨"
+
+msgid "Teal & Orange"
+msgstr "青橙"
+
+msgid "Vivid Pop"
+msgstr "鲜艳"
+
+msgid "Soft Pastel"
+msgstr "柔和粉彩"
+
+msgid "Faded Matte"
+msgstr "褪色哑光"
+
+msgid "Warm Film"
+msgstr "暖调胶片"
+
+msgid "Muted Film"
+msgstr "低饱和胶片"
+
+msgid "High Contrast B&W"
+msgstr "高反差黑白"
+
+msgid "Soft B&W"
+msgstr "柔和黑白"
+
+msgid "Selenium Tone"
+msgstr "硒色调"
+
+msgid "Crisp Landscape"
+msgstr "清晰风光"
+
+msgid "Golden Hour"
+msgstr "黄金时刻"
+
+msgid "Blue Hour Boost"
+msgstr "蓝调时刻"
+
+msgid "Soft Skin"
+msgstr "柔肤"
+
+msgid "Bright & Airy"
+msgstr "明亮通透"
+
+msgid "Moody"
+msgstr "情绪"
+
+msgid "Cinematic"
+msgstr "电影感"
+
+msgid "Moody Portrait"
+msgstr "情绪人像"
+
+msgid "Golden Glow"
+msgstr "金色光辉"
+
+msgid "Clean Studio"
+msgstr "干净影棚"
+
+msgid "Crisp Vista"
+msgstr "清晰远景"
+
+msgid "Deep Sky"
+msgstr "深邃天空"
+
+msgid "Lush Greens"
+msgstr "葱郁绿色"
+
+msgid "Desert Warmth"
+msgstr "沙漠暖意"
+
+msgid "Misty Morning"
+msgstr "晨雾"
+
+msgid "Gritty Street"
+msgstr "粗粝街头"
+
+msgid "Neon Night"
+msgstr "霓虹之夜"
+
+msgid "Concrete Cool"
+msgstr "冷调水泥"
+
+msgid "Faded Urban"
+msgstr "褪色都市"
+
+msgid "Fresh & Bright"
+msgstr "清新明亮"
+
+msgid "Warm Table"
+msgstr "温暖餐桌"
+
+msgid "Dark & Moody"
+msgstr "暗调情绪"
+
+msgid "Autumn Gold"
+msgstr "金秋"
+
+msgid "Winter Blue"
+msgstr "冬日蓝"
+
+msgid "Spring Fresh"
+msgstr "春日清新"
+
+msgid "Summer Haze"
+msgstr "夏日薄雾"
+
+msgid "Instant ’70s"
+msgstr "70 年代拍立得"
+
+msgid "Cross Process"
+msgstr "交叉冲印"
+
+msgid "Bleach Bypass"
+msgstr "留银冲洗"
+
+msgid "Sepia Tone"
+msgstr "棕褐色调"
+
+msgid "Colour looks"
+msgstr "色彩"
+
+msgid "Film"
+msgstr "胶片"
+
+msgid "Landscape"
+msgstr "风光"
+
+msgid "Portrait"
+msgstr "人像"
+
+msgid "Style"
+msgstr "风格"
+
+msgid "Urban"
+msgstr "都市"
+
+msgid "Food"
+msgstr "美食"
+
+msgid "Seasons"
+msgstr "四季"
+
+msgid "Vintage"
+msgstr "复古"
+
+msgid "My presets"
+msgstr "我的预设"
+
+msgid "Delete preset"
+msgstr "删除预设"
+
+msgid "Thumbnail size"
+msgstr "缩略图大小"
+
+msgid "Minimum stars"
+msgstr "最低星级"
+
+msgid "Full"
+msgstr "原始"

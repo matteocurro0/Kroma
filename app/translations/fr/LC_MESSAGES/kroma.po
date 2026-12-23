@@ -656,3 +656,168 @@ msgstr "Rugosité du grain"
 
 msgid "Reset {}"
 msgstr "Réinitialiser {}"
+
+msgid "Warm Glow"
+msgstr "Lueur chaude"
+
+msgid "Cool Morning"
+msgstr "Matin frais"
+
+msgid "Teal & Orange"
+msgstr "Turquoise et orange"
+
+msgid "Vivid Pop"
+msgstr "Éclatant"
+
+msgid "Soft Pastel"
+msgstr "Pastel doux"
+
+msgid "Faded Matte"
+msgstr "Mat délavé"
+
+msgid "Warm Film"
+msgstr "Pellicule chaude"
+
+msgid "Muted Film"
+msgstr "Pellicule sourde"
+
+msgid "High Contrast B&W"
+msgstr "N&B très contrasté"
+
+msgid "Soft B&W"
+msgstr "N&B doux"
+
+msgid "Selenium Tone"
+msgstr "Virage sélénium"
+
+msgid "Crisp Landscape"
+msgstr "Paysage net"
+
+msgid "Golden Hour"
+msgstr "Heure dorée"
+
+msgid "Blue Hour Boost"
+msgstr "Heure bleue"
+
+msgid "Soft Skin"
+msgstr "Peau douce"
+
+msgid "Bright & Airy"
+msgstr "Clair et aérien"
+
+msgid "Moody"
+msgstr "Ambiance sombre"
+
+msgid "Cinematic"
+msgstr "Cinématographique"
+
+msgid "Moody Portrait"
+msgstr "Portrait sombre"
+
+msgid "Golden Glow"
+msgstr "Lueur dorée"
+
+msgid "Clean Studio"
+msgstr "Studio net"
+
+msgid "Crisp Vista"
+msgstr "Panorama net"
+
+msgid "Deep Sky"
+msgstr "Ciel profond"
+
+msgid "Lush Greens"
+msgstr "Verts intenses"
+
+msgid "Desert Warmth"
+msgstr "Chaleur du désert"
+
+msgid "Misty Morning"
+msgstr "Matin brumeux"
+
+msgid "Gritty Street"
+msgstr "Rue brute"
+
+msgid "Neon Night"
+msgstr "Nuit néon"
+
+msgid "Concrete Cool"
+msgstr "Béton froid"
+
+msgid "Faded Urban"
+msgstr "Ville délavée"
+
+msgid "Fresh & Bright"
+msgstr "Frais et lumineux"
+
+msgid "Warm Table"
+msgstr "Table chaleureuse"
+
+msgid "Dark & Moody"
+msgstr "Sombre et intense"
+
+msgid "Autumn Gold"
+msgstr "Or d'automne"
+
+msgid "Winter Blue"
+msgstr "Bleu d'hiver"
+
+msgid "Spring Fresh"
+msgstr "Fraîcheur printanière"
+
+msgid "Summer Haze"
+msgstr "Brume d'été"
+
+msgid "Instant ’70s"
+msgstr "Instantané années 70"
+
+msgid "Cross Process"
+msgstr "Traitement croisé"
+
+msgid "Bleach Bypass"
+msgstr "Sans blanchiment"
+
+msgid "Sepia Tone"
+msgstr "Sépia"
+
+msgid "Colour looks"
+msgstr "Couleur"
+
+msgid "Film"
+msgstr "Pellicule"
+
+msgid "Landscape"
+msgstr "Paysage"
+
+msgid "Portrait"
+msgstr "Portrait"
+
+msgid "Style"
+msgstr "Style"
+
+msgid "Urban"
+msgstr "Ville"
+
+msgid "Food"
+msgstr "Cuisine"
+
+msgid "Seasons"
+msgstr "Saisons"
+
+msgid "Vintage"
+msgstr "Vintage"
+
+msgid "My presets"
+msgstr "Mes préréglages"
+
+msgid "Delete preset"
+msgstr "Supprimer le préréglage"
+
+msgid "Thumbnail size"
+msgstr "Taille des vignettes"
+
+msgid "Minimum stars"
+msgstr "Étoiles minimum"
+
+msgid "Full"
+msgstr "Pleine"

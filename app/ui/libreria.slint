@@ -4,6 +4,7 @@
 
 import { Tema, Aptica, TipoAptico } from "tema.slint";
 import { Vetro, IconaPulsante } from "componenti/vetro.slint";
+import { Cursore } from "componenti/cursore.slint";
 import { Chip, Icone } from "pannello.slint";
 import { Simbolo } from "componenti/simbolo.slint";
 
@@ -49,8 +50,8 @@ component Cella {
         width: parent.width - 8px;
         height: parent.height - 8px;
         border-radius: Tema.raggio-m;
-        background: ta.has-hover ? Tema.vetro-tasto : #00000022;
-        border-width: root.aperta || root.selezionata ? 2px : 0px;
+        background: root.selezionata ? Tema.vetro-divisore : ta.has-hover ? Tema.vetro-tasto : transparent;
+        border-width: root.aperta || root.selezionata ? 1.5px : 0px;
         border-color: root.selezionata ? Tema.testo : Tema.rosso;
         animate background { duration: Tema.d-rapida; }
 
@@ -163,10 +164,14 @@ export component Libreria {
     // The thumbnails from `da` to `a` (excluded) are on screen.
     callback scorsa(int, int);
 
+    // Width asked for a thumbnail (desktop): the columns are as many as fit.
+    in-out property <float> misura: 190;
+    callback misura-cambiata();
+
     property <bool> wide: root.width > 640px;
     property <length> colonna-w: root.wide ? 230px : 0px;
     property <length> griglia-w: root.width - root.colonna-w - (root.wide ? Tema.spazio-3 : 0px);
-    property <int> colonne: max(2, floor(root.griglia-w / (root.wide ? 190px : 120px)));
+    property <int> colonne: max(2, floor(root.griglia-w / (root.wide ? root.misura * 1px : 120px)));
     property <length> cella: root.griglia-w / root.colonne;
     property <length> cella-h: root.cella * 0.82 + 24px;
     property <length> testa-h: (root.wide ? 0px : 48px) + root.filtri-h;
@@ -282,18 +287,43 @@ export component Libreria {
     filtri := Flickable {
         x: root.wide ? root.colonna-w + Tema.spazio-3 : 0px;
         y: root.testa-h - root.filtri-h;
-        width: root.griglia-w;
+        width: root.griglia-w - (root.wide ? 150px : 0px);
         height: root.filtri-h;
         content-width: riga-filtri.preferred-width + 8px;
         riga-filtri := HorizontalLayout {
             spacing: 6px;
             alignment: start;
             padding-top: 4px;
-            for n in [1, 2, 3, 4, 5]: Chip {
-                simbolo: "stella";
-                testo: n + (n < 5 ? "+" : "");
-                scelta: root.filtro-stelle == n;
-                cliccato => { root.filtro-stelle-cambiato(root.filtro-stelle == n ? 0 : n); }
+            // Five stars in one control: at least this many; the same star again clears it.
+            Rectangle {
+                height: 36px;
+                width: 5 * 24px + 16px;
+                Rectangle {
+                    y: 2px;
+                    height: 32px;
+                    border-radius: Tema.raggio-pillola;
+                    background: root.filtro-stelle > 0 ? Tema.ambra-velo : Tema.vetro-tasto;
+                    animate background { duration: Tema.d-rapida; }
+                    accessible-role: slider;
+                    accessible-label: @tr("Minimum stars");
+                    accessible-value: root.filtro-stelle;
+                    for n in [1, 2, 3, 4, 5]: Rectangle {
+                        x: 8px + (n - 1) * 24px;
+                        width: 24px;
+                        Simbolo {
+                            tipo: n <= root.filtro-stelle ? "stella" : "stella-vuota";
+                            lato: 15px;
+                            colore: n <= root.filtro-stelle ? Tema.ambra-testo : ta-s.has-hover ? Tema.testo : Tema.testo-secondario;
+                        }
+                        ta-s := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                Aptica.vibra(TipoAptico.tocco);
+                                root.filtro-stelle-cambiato(root.filtro-stelle == n ? 0 : n);
+                            }
+                        }
+                    }
+                }
             }
             Chip { testo: @tr("Picked"); scelta: root.filtro-scelte; cliccato => { root.filtro-scelte-cambiato(!root.filtro-scelte); } }
             Chip { testo: @tr("Hide rejected"); scelta: root.filtro-nascondi; cliccato => { root.filtro-nascondi-cambiato(!root.filtro-nascondi); } }
@@ -321,6 +351,23 @@ export component Libreria {
         }
     }
 
+    // Desktop: how big the thumbnails are.
+    if root.wide: Cursore {
+        x: root.width - self.width;
+        y: root.testa-h - root.filtri-h + 10px;
+        width: 130px;
+        nudo: true;
+        nome: @tr("Thumbnail size");
+        value <=> root.misura;
+        minimo: 120;
+        massimo: 400;
+        passo: 5;
+        partenza: 190;
+        tacca: 20;
+        scala: 1;
+        modificata => { root.misura-cambiata(); }
+    }
+
     // The grid.
     fl := Flickable {
         x: root.wide ? root.colonna-w + Tema.spazio-3 : 0px;
@@ -331,6 +378,9 @@ export component Libreria {
         changed content-y => { root.aggiorna(); }
         changed height => { root.aggiorna(); }
         changed width => { root.aggiorna(); }
+        // Bigger or smaller thumbnails: other ones are on screen.
+        property <int> colonne: root.colonne;
+        changed colonne => { root.aggiorna(); }
 
         for m[i] in root.miniature: Cella {
             x: mod(i, root.colonne) * root.cella;

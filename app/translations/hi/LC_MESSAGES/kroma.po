@@ -656,3 +656,168 @@ msgstr "ग्रेन खुरदरापन"
 
 msgid "Reset {}"
 msgstr "{} रीसेट करें"
+
+msgid "Warm Glow"
+msgstr "गर्म चमक"
+
+msgid "Cool Morning"
+msgstr "ठंडी सुबह"
+
+msgid "Teal & Orange"
+msgstr "टील और नारंगी"
+
+msgid "Vivid Pop"
+msgstr "जीवंत"
+
+msgid "Soft Pastel"
+msgstr "कोमल पेस्टल"
+
+msgid "Faded Matte"
+msgstr "फीका मैट"
+
+msgid "Warm Film"
+msgstr "गर्म फ़िल्म"
+
+msgid "Muted Film"
+msgstr "हल्की फ़िल्म"
+
+msgid "High Contrast B&W"
+msgstr "उच्च कंट्रास्ट B&W"
+
+msgid "Soft B&W"
+msgstr "कोमल B&W"
+
+msgid "Selenium Tone"
+msgstr "सेलेनियम टोन"
+
+msgid "Crisp Landscape"
+msgstr "स्पष्ट लैंडस्केप"
+
+msgid "Golden Hour"
+msgstr "सुनहरा समय"
+
+msgid "Blue Hour Boost"
+msgstr "नीला समय"
+
+msgid "Soft Skin"
+msgstr "कोमल त्वचा"
+
+msgid "Bright & Airy"
+msgstr "उजला और हल्का"
+
+msgid "Moody"
+msgstr "गहरा मूड"
+
+msgid "Cinematic"
+msgstr "सिनेमाई"
+
+msgid "Moody Portrait"
+msgstr "गहरा पोर्ट्रेट"
+
+msgid "Golden Glow"
+msgstr "सुनहरी चमक"
+
+msgid "Clean Studio"
+msgstr "साफ़ स्टूडियो"
+
+msgid "Crisp Vista"
+msgstr "स्पष्ट दृश्य"
+
+msgid "Deep Sky"
+msgstr "गहरा आसमान"
+
+msgid "Lush Greens"
+msgstr "घनी हरियाली"
+
+msgid "Desert Warmth"
+msgstr "रेगिस्तानी गर्मी"
+
+msgid "Misty Morning"
+msgstr "धुंधली सुबह"
+
+msgid "Gritty Street"
+msgstr "खुरदरी सड़क"
+
+msgid "Neon Night"
+msgstr "नियॉन रात"
+
+msgid "Concrete Cool"
+msgstr "ठंडा कंक्रीट"
+
+msgid "Faded Urban"
+msgstr "फीका शहर"
+
+msgid "Fresh & Bright"
+msgstr "ताज़ा और उजला"
+
+msgid "Warm Table"
+msgstr "गर्म मेज़"
+
+msgid "Dark & Moody"
+msgstr "गहरा और भावपूर्ण"
+
+msgid "Autumn Gold"
+msgstr "पतझड़ का सोना"
+
+msgid "Winter Blue"
+msgstr "सर्दियों का नीला"
+
+msgid "Spring Fresh"
+msgstr "वसंत की ताज़गी"
+
+msgid "Summer Haze"
+msgstr "गर्मियों की धुंध"
+
+msgid "Instant ’70s"
+msgstr "’70 का इंस्टेंट"
+
+msgid "Cross Process"
+msgstr "क्रॉस प्रोसेस"
+
+msgid "Bleach Bypass"
+msgstr "ब्लीच बायपास"
+
+msgid "Sepia Tone"
+msgstr "सेपिया"
+
+msgid "Colour looks"
+msgstr "रंग"
+
+msgid "Film"
+msgstr "फ़िल्म"
+
+msgid "Landscape"
+msgstr "लैंडस्केप"
+
+msgid "Portrait"
+msgstr "पोर्ट्रेट"
+
+msgid "Style"
+msgstr "शैली"
+
+msgid "Urban"
+msgstr "शहर"
+
+msgid "Food"
+msgstr "भोजन"
+
+msgid "Seasons"
+msgstr "मौसम"
+
+msgid "Vintage"
+msgstr "विंटेज"
+
+msgid "My presets"
+msgstr "मेरे प्रीसेट"
+
+msgid "Delete preset"
+msgstr "प्रीसेट हटाएँ"
+
+msgid "Thumbnail size"
+msgstr "थंबनेल आकार"
+
+msgid "Minimum stars"
+msgstr "न्यूनतम सितारे"
+
+msgid "Full"
+msgstr "पूरा"

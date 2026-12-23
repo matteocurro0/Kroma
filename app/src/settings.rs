@@ -21,6 +21,8 @@ pub struct Settings {
     pub haptics: bool,
     /// Show photos in HDR: Kroma's own HDR window (desktop), applied at the next start.
     pub hdr_display: bool,
+    /// Width of the library's thumbnails, in logical pixels.
+    pub thumbnail_size: f32,
 }
 
 impl Default for Settings {
@@ -33,6 +35,7 @@ impl Default for Settings {
             reduce_motion: false,
             haptics: true,
             hdr_display: false,
+            thumbnail_size: 190.0,
         }
     }
 }
@@ -98,6 +101,7 @@ mod tests {
             reduce_motion: true,
             haptics: false,
             hdr_display: true,
+            thumbnail_size: 250.0,
         };
         s.save(&dir).expect("save");
         assert_eq!(Settings::load(Some(&dir)), s);

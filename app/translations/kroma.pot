@@ -674,3 +674,168 @@ msgstr ""
 
 msgid "Reset {}"
 msgstr ""
+
+msgid "Warm Glow"
+msgstr ""
+
+msgid "Cool Morning"
+msgstr ""
+
+msgid "Teal & Orange"
+msgstr ""
+
+msgid "Vivid Pop"
+msgstr ""
+
+msgid "Soft Pastel"
+msgstr ""
+
+msgid "Faded Matte"
+msgstr ""
+
+msgid "Warm Film"
+msgstr ""
+
+msgid "Muted Film"
+msgstr ""
+
+msgid "High Contrast B&W"
+msgstr ""
+
+msgid "Soft B&W"
+msgstr ""
+
+msgid "Selenium Tone"
+msgstr ""
+
+msgid "Crisp Landscape"
+msgstr ""
+
+msgid "Golden Hour"
+msgstr ""
+
+msgid "Blue Hour Boost"
+msgstr ""
+
+msgid "Soft Skin"
+msgstr ""
+
+msgid "Bright & Airy"
+msgstr ""
+
+msgid "Moody"
+msgstr ""
+
+msgid "Cinematic"
+msgstr ""
+
+msgid "Moody Portrait"
+msgstr ""
+
+msgid "Golden Glow"
+msgstr ""
+
+msgid "Clean Studio"
+msgstr ""
+
+msgid "Crisp Vista"
+msgstr ""
+
+msgid "Deep Sky"
+msgstr ""
+
+msgid "Lush Greens"
+msgstr ""
+
+msgid "Desert Warmth"
+msgstr ""
+
+msgid "Misty Morning"
+msgstr ""
+
+msgid "Gritty Street"
+msgstr ""
+
+msgid "Neon Night"
+msgstr ""
+
+msgid "Concrete Cool"
+msgstr ""
+
+msgid "Faded Urban"
+msgstr ""
+
+msgid "Fresh & Bright"
+msgstr ""
+
+msgid "Warm Table"
+msgstr ""
+
+msgid "Dark & Moody"
+msgstr ""
+
+msgid "Autumn Gold"
+msgstr ""
+
+msgid "Winter Blue"
+msgstr ""
+
+msgid "Spring Fresh"
+msgstr ""
+
+msgid "Summer Haze"
+msgstr ""
+
+msgid "Instant ’70s"
+msgstr ""
+
+msgid "Cross Process"
+msgstr ""
+
+msgid "Bleach Bypass"
+msgstr ""
+
+msgid "Sepia Tone"
+msgstr ""
+
+msgid "Colour looks"
+msgstr ""
+
+msgid "Film"
+msgstr ""
+
+msgid "Landscape"
+msgstr ""
+
+msgid "Portrait"
+msgstr ""
+
+msgid "Style"
+msgstr ""
+
+msgid "Urban"
+msgstr ""
+
+msgid "Food"
+msgstr ""
+
+msgid "Seasons"
+msgstr ""
+
+msgid "Vintage"
+msgstr ""
+
+msgid "My presets"
+msgstr ""
+
+msgid "Delete preset"
+msgstr ""
+
+msgid "Thumbnail size"
+msgstr ""
+
+msgid "Minimum stars"
+msgstr ""
+
+msgid "Full"
+msgstr ""

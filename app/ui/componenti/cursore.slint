@@ -72,6 +72,8 @@ export component Cursore {
     // Shown value = value × scala, with this many decimals.
     in property <float> scala: 100;
     in property <int> decimali: 0;
+    // Only the track, for toolbars.
+    in property <bool> nudo;
     // Differs from its default: the name lights up.
     in property <bool> modificato;
     // A coloured track that shows what the slider does (white balance, colour mixer).
@@ -136,8 +138,8 @@ export component Cursore {
         }
     }
 
-    height: Tema.android ? 56px : 38px;
-    min-width: 120px;
+    height: root.nudo ? 24px : Tema.android ? 56px : 38px;
+    min-width: root.nudo ? 60px : 120px;
 
     accessible-role: slider;
     accessible-label: root.nome;
@@ -176,6 +178,7 @@ export component Cursore {
 
     // Name: double-click resets.
     Text {
+        visible: !root.nudo;
         x: 0;
         y: 0;
         width: root.width - valore.width - 6px;
@@ -195,6 +198,7 @@ export component Cursore {
 
     // Value: a click types it.
     valore := Rectangle {
+        visible: !root.nudo;
         x: root.width - self.width;
         y: Tema.android ? 2px : 1px;
         width: max(root.scrivendo ? 64px : 0px, cifra.preferred-width + 10px);
@@ -238,8 +242,8 @@ export component Cursore {
 
     // Track.
     binario := Rectangle {
-        y: Tema.android ? 26px : 20px;
-        height: root.height - self.y - (Tema.android ? 6px : 4px);
+        y: root.nudo ? 0px : Tema.android ? 26px : 20px;
+        height: root.height - self.y - (root.nudo ? 0px : Tema.android ? 6px : 4px);
 
         Rectangle {
             x: root.presa / 2;

@@ -5,8 +5,7 @@
 
 import { Tema, Aptica, TipoAptico } from "tema.slint";
 import { Cursore } from "componenti/cursore.slint";
-import { IconaPulsante, Scorrimento, Scelta } from "componenti/vetro.slint";
-import { LineEdit } from "std-widgets.slint";
+import { IconaPulsante, Scorrimento, Scelta, Campo } from "componenti/vetro.slint";
 import { Simbolo } from "componenti/simbolo.slint";
 
 // One numeric control, as its slider shows it.
@@ -478,41 +477,193 @@ component CurvaPunti {
     }
 }
 
-// Preset chips (wrapped in rows of three) and the field that saves the current look.
-component ListaPreset {
-    in property <[string]> preset;
-    callback applica(int);
-    callback salva(string);
+// A develop preset, in the list's order (its groups together).
+export struct PresetVoce {
+    nome: string,
+    gruppo: string,
+    // The first of its group: the group's heading goes above it.
+    primo: bool,
+    quanti: int,
+    // Its place in Rust's list.
+    indice: int,
+    // Made by the user: it can be deleted.
+    mio: bool,
+}
 
-    VerticalLayout {
-        spacing: 6px;
-        padding-bottom: 8px;
-        Rectangle {
-            property <int> righe: ceil(root.preset.length / 2);
-            height: self.righe * 40px;
-            for p[i] in root.preset: Chip {
-                x: mod(i, 2) * parent.width / 2;
-                y: floor(i / 2) * 40px;
-                testo: p;
-                scelta: false;
-                cliccato => { Aptica.vibra(TipoAptico.scatto); root.applica(i); }
-            }
+// Translated names of LightCraft's built-in presets and their groups.
+global NomiPreset {
+    public pure function gruppo(g: string) -> string {
+        if (g == "Color") { return @tr("Colour looks"); }
+        if (g == "Film") { return @tr("Film"); }
+        if (g == "B&W") { return @tr("Black & white"); }
+        if (g == "Landscape") { return @tr("Landscape"); }
+        if (g == "Portrait") { return @tr("Portrait"); }
+        if (g == "Style") { return @tr("Style"); }
+        if (g == "Urban") { return @tr("Urban"); }
+        if (g == "Food") { return @tr("Food"); }
+        if (g == "Seasons") { return @tr("Seasons"); }
+        if (g == "Vintage") { return @tr("Vintage"); }
+        if (g == "Kroma") { return @tr("My presets"); }
+        return g;
+    }
+    public pure function nome(n: string) -> string {
+        if (n == "Warm Glow") { return @tr("Warm Glow"); }
+        if (n == "Cool Morning") { return @tr("Cool Morning"); }
+        if (n == "Teal & Orange") { return @tr("Teal & Orange"); }
+        if (n == "Vivid Pop") { return @tr("Vivid Pop"); }
+        if (n == "Soft Pastel") { return @tr("Soft Pastel"); }
+        if (n == "Faded Matte") { return @tr("Faded Matte"); }
+        if (n == "Warm Film") { return @tr("Warm Film"); }
+        if (n == "Muted Film") { return @tr("Muted Film"); }
+        if (n == "High Contrast B&W") { return @tr("High Contrast B&W"); }
+        if (n == "Soft B&W") { return @tr("Soft B&W"); }
+        if (n == "Selenium Tone") { return @tr("Selenium Tone"); }
+        if (n == "Crisp Landscape") { return @tr("Crisp Landscape"); }
+        if (n == "Golden Hour") { return @tr("Golden Hour"); }
+        if (n == "Blue Hour Boost") { return @tr("Blue Hour Boost"); }
+        if (n == "Soft Skin") { return @tr("Soft Skin"); }
+        if (n == "Bright & Airy") { return @tr("Bright & Airy"); }
+        if (n == "Moody") { return @tr("Moody"); }
+        if (n == "Cinematic") { return @tr("Cinematic"); }
+        if (n == "Moody Portrait") { return @tr("Moody Portrait"); }
+        if (n == "Golden Glow") { return @tr("Golden Glow"); }
+        if (n == "Clean Studio") { return @tr("Clean Studio"); }
+        if (n == "Crisp Vista") { return @tr("Crisp Vista"); }
+        if (n == "Deep Sky") { return @tr("Deep Sky"); }
+        if (n == "Lush Greens") { return @tr("Lush Greens"); }
+        if (n == "Desert Warmth") { return @tr("Desert Warmth"); }
+        if (n == "Misty Morning") { return @tr("Misty Morning"); }
+        if (n == "Gritty Street") { return @tr("Gritty Street"); }
+        if (n == "Neon Night") { return @tr("Neon Night"); }
+        if (n == "Concrete Cool") { return @tr("Concrete Cool"); }
+        if (n == "Faded Urban") { return @tr("Faded Urban"); }
+        if (n == "Fresh & Bright") { return @tr("Fresh & Bright"); }
+        if (n == "Warm Table") { return @tr("Warm Table"); }
+        if (n == "Dark & Moody") { return @tr("Dark & Moody"); }
+        if (n == "Autumn Gold") { return @tr("Autumn Gold"); }
+        if (n == "Winter Blue") { return @tr("Winter Blue"); }
+        if (n == "Spring Fresh") { return @tr("Spring Fresh"); }
+        if (n == "Summer Haze") { return @tr("Summer Haze"); }
+        if (n == "Instant ’70s") { return @tr("Instant ’70s"); }
+        if (n == "Cross Process") { return @tr("Cross Process"); }
+        if (n == "Bleach Bypass") { return @tr("Bleach Bypass"); }
+        if (n == "Sepia Tone") { return @tr("Sepia Tone"); }
+        return n;
+    }
+}
+
+// The presets by group, one group open at a time. Resting the pointer on one shows it on the
+// photo; a click applies it. Below, the field that saves the current look.
+component ListaPreset inherits VerticalLayout {
+    in property <[PresetVoce]> preset;
+    callback applica(int);
+    callback prova(int);
+    callback elimina(int);
+    callback salva(string);
+    property <string> aperto;
+    property <length> riga: Tema.android ? 44px : 30px;
+
+    function salva-nome() {
+        if (nome.text != "") {
+            Aptica.vibra(TipoAptico.conferma);
+            root.salva(nome.text);
+            nome.text = "";
+            root.aperto = "Kroma";
         }
-        HorizontalLayout {
-            spacing: 6px;
-            nome := LineEdit {
-                placeholder-text: @tr("Preset name");
-                horizontal-stretch: 1;
+    }
+
+    padding-bottom: 12px;
+
+    for p in root.preset: VerticalLayout {
+        if p.primo: Rectangle {
+            height: root.riga;
+            border-radius: Tema.raggio-s;
+            background: ta-g.has-hover ? Tema.vetro-tasto : transparent;
+            Text {
+                x: 18px;
+                width: parent.width - 60px;
+                text: NomiPreset.gruppo(p.gruppo);
+                font-family: Tema.font-ui;
+                font-size: 13px;
+                font-weight: root.aperto == p.gruppo ? 600 : 500;
+                color: root.aperto == p.gruppo ? Tema.testo : Tema.testo-secondario;
+                vertical-alignment: center;
+                overflow: elide;
             }
-            Chip {
-                testo: @tr("Save");
-                scelta: false;
-                cliccato => {
-                    Aptica.vibra(TipoAptico.conferma);
-                    root.salva(nome.text);
-                    nome.text = "";
+            Text {
+                x: parent.width - self.width - 6px;
+                text: p.quanti;
+                font-family: Tema.font-mono;
+                font-size: 11px;
+                color: Tema.testo-terziario;
+                vertical-alignment: center;
+            }
+            ta-g := TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    Aptica.vibra(TipoAptico.tocco);
+                    root.aperto = root.aperto == p.gruppo ? "" : p.gruppo;
                 }
             }
+        }
+        if root.aperto == p.gruppo: Rectangle {
+            height: root.riga;
+            border-radius: Tema.raggio-s;
+            background: ta-p.has-hover ? Tema.rosso-velo : transparent;
+            accessible-role: button;
+            accessible-label: NomiPreset.nome(p.nome);
+            accessible-action-default => { root.applica(p.indice); }
+            Text {
+                x: 32px;
+                width: parent.width - 62px;
+                text: p.mio ? p.nome : NomiPreset.nome(p.nome);
+                font-family: Tema.font-ui;
+                font-size: 13px;
+                color: Tema.testo;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            ta-p := TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    Aptica.vibra(TipoAptico.scatto);
+                    root.applica(p.indice);
+                }
+                changed has-hover => {
+                    if (!Tema.android) {
+                        root.prova(self.has-hover ? p.indice : -1);
+                    }
+                }
+            }
+            if p.mio && (Tema.android || ta-p.has-hover || ta-x.has-hover): Rectangle {
+                x: parent.width - self.width;
+                width: 28px;
+                Simbolo { tipo: "rifiuto"; lato: 10px; colore: ta-x.has-hover ? Tema.testo : Tema.testo-secondario; }
+            }
+            // Over the row's own area, only where the cross is.
+            ta-x := TouchArea {
+                x: parent.width - self.width;
+                width: p.mio ? 28px : 0px;
+                accessible-role: button;
+                accessible-label: @tr("Delete preset");
+                mouse-cursor: pointer;
+                clicked => { root.elimina(p.indice); }
+            }
+        }
+    }
+
+    HorizontalLayout {
+        padding-top: 8px;
+        spacing: 6px;
+        nome := Campo {
+            suggerimento: @tr("Preset name");
+            horizontal-stretch: 1;
+            accettato => { root.salva-nome(); }
+        }
+        Chip {
+            testo: @tr("Save");
+            scelta: false;
+            cliccato => { root.salva-nome(); }
         }
     }
 }
@@ -627,8 +778,10 @@ component CorpoSezione inherits VerticalLayout {
 export component Strumenti {
     in property <[SezioneDati]> sezioni;
     // Develop presets (built-in looks and the user's own).
-    in property <[string]> preset;
+    in property <[PresetVoce]> preset;
     callback applica-preset(int);
+    callback prova-preset(int);
+    callback elimina-preset(int);
     callback salva-preset(string);
     // The histogram image (Rust draws it), shown at the top.
     in property <image> istogramma;
@@ -741,6 +894,8 @@ export component Strumenti {
                     if pre.mostra: ListaPreset {
                         preset: root.preset;
                         applica(i) => { root.applica-preset(i); }
+                        prova(i) => { root.prova-preset(i); }
+                        elimina(i) => { root.elimina-preset(i); }
                         salva(n) => { root.salva-preset(n); }
                     }
                 }
@@ -777,8 +932,10 @@ export component Strumenti {
 // Phone tools: a row of sections, then the chosen one's sliders in a list that scrolls.
 export component StrumentiTelefono {
     in property <[SezioneDati]> sezioni;
-    in property <[string]> preset;
+    in property <[PresetVoce]> preset;
     callback applica-preset(int);
+    callback prova-preset(int);
+    callback elimina-preset(int);
     callback salva-preset(string);
     // The point curve editor.
     in property <image> curva;
@@ -924,6 +1081,8 @@ export component StrumentiTelefono {
             width: parent.width;
             preset: root.preset;
             applica(i) => { root.applica-preset(i); }
+            prova(i) => { root.prova-preset(i); }
+            elimina(i) => { root.elimina-preset(i); }
             salva(n) => { root.salva-preset(n); }
         }
     }
