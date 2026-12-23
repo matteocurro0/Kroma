@@ -1,0 +1,115 @@
+// Pieces the groups share.
+
+import { Tema, Aptica, TipoAptico } from "../tema.slint";
+import { Controllo, Etichette, Pannello } from "../dati.slint";
+import { Cursore } from "../componenti/cursore.slint";
+
+export component Nome inherits Text {
+    font-family: Tema.font-ui;
+    font-size: 12px;
+    font-weight: 500;
+    color: Tema.testo-secondario;
+    vertical-alignment: center;
+}
+
+// A round button with an icon, lit while what it starts is active.
+export component Tondo {
+    in property <string> icona;
+    in property <string> descrizione;
+    in property <bool> acceso;
+    callback cliccato();
+    width: Tema.android ? 40px : 32px;
+    height: self.width;
+    accessible-role: button;
+    accessible-label: root.descrizione;
+    accessible-action-default => { root.cliccato(); }
+    Rectangle {
+        border-radius: self.width / 2;
+        background: root.acceso ? Tema.testo : ta.has-hover ? Tema.vetro-divisore : Tema.vetro-tasto;
+        animate background { duration: Tema.d-rapida; }
+        Path {
+            width: 16px;
+            height: 16px;
+            viewbox-width: 24;
+            viewbox-height: 24;
+            stroke: root.acceso ? Tema.fondo : Tema.testo;
+            stroke-width: 1.5px;
+            stroke-line-cap: round;
+            commands: root.icona;
+        }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            Aptica.vibra(TipoAptico.tocco);
+            root.cliccato();
+        }
+    }
+}
+
+// One adjustment as a slider.
+export component Regolazione inherits Rectangle {
+    in property <Controllo> c;
+    in property <string> nome: Etichette.completo(root.c.id);
+    height: cur.height;
+    cur := Cursore {
+        width: parent.width;
+        opacity: root.c.inerte ? 0.4 : 1;
+        animate opacity { duration: Tema.d-rapida; }
+        controllata: true;
+        nome: root.nome;
+        value: root.c.valore;
+        minimo: root.c.minimo;
+        massimo: root.c.massimo;
+        passo: root.c.passo;
+        partenza: root.c.partenza;
+        tacca: root.c.tacca;
+        testo: root.c.testo;
+        modificato: root.c.modificato;
+        cambia(v) => { Pannello.cambia(root.c.id, v); }
+        scrivi(t) => { Pannello.scrivi(root.c.id, t); }
+    }
+}
+
+// The finer controls of a group, folded under its main one.
+export component Fini inherits VerticalLayout {
+    in property <[Controllo]> controlli;
+    // Which of them, by position.
+    in property <[int]> quali;
+    in-out property <bool> aperti;
+    spacing: 2px;
+    Rectangle {
+        height: Tema.android ? 40px : 30px;
+        accessible-role: button;
+        accessible-label: @tr("Fine controls");
+        accessible-expandable: true;
+        accessible-expanded: root.aperti;
+        accessible-action-default => { root.aperti = !root.aperti; }
+        Nome {
+            x: 0;
+            text: @tr("Fine controls");
+            color: ta.has-hover || root.aperti ? Tema.testo : Tema.testo-terziario;
+        }
+        Path {
+            x: parent.width - 14px;
+            width: 9px;
+            height: 9px;
+            viewbox-width: 24;
+            viewbox-height: 24;
+            stroke: Tema.testo-terziario;
+            stroke-width: 1.5px;
+            commands: root.aperti ? "M 4 16 L 12 8 L 20 16" : "M 4 8 L 12 16 L 20 8";
+        }
+        ta := TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                Aptica.vibra(TipoAptico.tocco);
+                root.aperti = !root.aperti;
+            }
+        }
+    }
+    if root.aperti: VerticalLayout {
+        spacing: 2px;
+        for i in root.quali: Regolazione { c: root.controlli[i]; }
+    }
+}

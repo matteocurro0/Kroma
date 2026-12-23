@@ -1,0 +1,181 @@
+// Colour mixer: choose a colour (or take it from the photo), then a field of its hue and
+// saturation, and a column of its lightness. Only one colour at a time, seen as it becomes.
+// Controls: 0–7 hue, 8–15 saturation, 16–23 luminance, red to magenta.
+
+import { Tema, Aptica, TipoAptico } from "../tema.slint";
+import { Controllo, Etichette, Pannello, SezioneDati } from "../dati.slint";
+import { Valore } from "../componenti/valore.slint";
+import { Nome, Tondo } from "comune.slint";
+
+export component Mixer inherits VerticalLayout {
+    in property <SezioneDati> s;
+    property <[float]> tinte: [4, 28, 52, 120, 180, 218, 268, 318];
+    property <int> q: Pannello.colore;
+    property <Controllo> h: root.s.controlli[root.q];
+    property <Controllo> a: root.s.controlli[root.q + 8];
+    property <Controllo> l: root.s.controlli[root.q + 16];
+    spacing: 10px;
+
+    // A colour as the mixer turns it: hue shifted by up to 32°, saturation and lightness scaled.
+    pure function colore(i: int, dh: float, ds: float, dl: float) -> color {
+        return hsv(mod(root.tinte[i] + dh * 0.32 + 360, 360), max(0, min(1, (0.66 + ds * 0.0056) * (1 - max(0, dl) * 0.0045))), max(0.08, min(1, 0.80 + dl * 0.006)));
+    }
+
+    HorizontalLayout {
+        spacing: 4px;
+        for i in 8: Rectangle {
+            property <bool> scelto: i == root.q;
+            preferred-width: 0px;
+            horizontal-stretch: self.scelto ? 2 : 1;
+            height: Tema.android ? 44px : 38px;
+            border-radius: 9px;
+            background: root.colore(i, root.s.controlli[i].valore, root.s.controlli[i + 8].valore, root.s.controlli[i + 16].valore);
+            accessible-role: tab;
+            accessible-label: Etichette.controllo(root.s.controlli[i].id);
+            accessible-item-selected: self.scelto;
+            accessible-action-default => { Pannello.colore = i; }
+            Rectangle {
+                border-radius: 9px;
+                border-width: parent.scelto ? 2.5px : tc.has-hover ? 1.5px : 0px;
+                border-color: #ffffff;
+            }
+            // Changed: a dot, so an edited colour is found again.
+            if !self.scelto && (root.s.controlli[i].modificato || root.s.controlli[i + 8].modificato || root.s.controlli[i + 16].modificato): Rectangle {
+                y: parent.height - 9px;
+                width: 4px;
+                height: 4px;
+                border-radius: 2px;
+                background: #ffffff;
+            }
+            tc := TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    Aptica.vibra(TipoAptico.tocco);
+                    Pannello.colore = i;
+                }
+            }
+        }
+    }
+
+    HorizontalLayout {
+        spacing: 12px;
+        height: Pannello.compatto ? 170px : 164px;
+        // Hue across, saturation up.
+        Rectangle {
+            horizontal-stretch: 1;
+            border-radius: Tema.raggio-m;
+            clip: true;
+            background: @linear-gradient(90deg, root.colore(root.q, -100, 0, 0) 0%, root.colore(root.q, -50, 0, 0) 25%, root.colore(root.q, 0, 0, 0) 50%, root.colore(root.q, 50, 0, 0) 75%, root.colore(root.q, 100, 0, 0) 100%);
+            Rectangle { background: @linear-gradient(180deg, #85858800 0%, #858588 100%); }
+            Rectangle { x: parent.width / 2; width: 1px; background: #ffffff40; }
+            Rectangle { y: parent.height / 2; height: 1px; background: #ffffff40; }
+            Rectangle {
+                property <float> fx: Pannello.posto(root.h, root.h.valore);
+                property <float> fy: 1 - Pannello.posto(root.a, root.a.valore);
+                animate fx, fy { duration: tp.pressed ? 0ms : Tema.d-media; easing: ease-out; }
+                x: self.fx * parent.width - self.width / 2;
+                y: self.fy * parent.height - self.height / 2;
+                width: tp.pressed ? 30px : 24px;
+                height: self.width;
+                border-radius: self.width / 2;
+                background: root.colore(root.q, root.h.valore, root.a.valore, root.l.valore);
+                border-width: 3px;
+                border-color: #ffffff;
+                drop-shadow-blur: 8px;
+                drop-shadow-color: #000000a0;
+                animate width { duration: Tema.d-rapida; easing: ease-out; }
+            }
+            tp := TouchArea {
+                property <float> fine;
+                property <float> dx;
+                property <float> dy;
+                mouse-cursor: crosshair;
+                pointer-event(e) => {
+                    Tema.presa = e.kind == PointerEventKind.down || (e.kind == PointerEventKind.move && Tema.presa);
+                    if (e.kind == PointerEventKind.down) {
+                        self.fine = e.modifiers.shift ? 0.2 : 1;
+                        if (!e.modifiers.shift) {
+                            root.vai(self.mouse-x / self.width, self.mouse-y / self.height);
+                        }
+                        self.dx = Pannello.posto(root.h, root.h.valore);
+                        self.dy = 1 - Pannello.posto(root.a, root.a.valore);
+                    }
+                }
+                moved => {
+                    if (self.pressed) {
+                        root.vai(self.dx + (self.mouse-x - self.pressed-x) / self.width * self.fine, self.dy + (self.mouse-y - self.pressed-y) / self.height * self.fine);
+                    }
+                }
+                double-clicked => {
+                    Aptica.vibra(TipoAptico.conferma);
+                    Pannello.azzera(root.h.id);
+                    Pannello.azzera(root.a.id);
+                }
+            }
+        }
+        // Lightness.
+        Rectangle {
+            width: 34px;
+            border-radius: 17px;
+            background: @linear-gradient(180deg, root.colore(root.q, root.h.valore, -70, 100) 0%, root.colore(root.q, root.h.valore, 0, 0) 50%, root.colore(root.q, root.h.valore, 0, -100) 100%);
+            Rectangle {
+                property <float> f: 1 - Pannello.posto(root.l, root.l.valore);
+                animate f { duration: tl.pressed ? 0ms : Tema.d-media; easing: ease-out; }
+                y: 3px + self.f * (parent.height - 34px);
+                width: 28px;
+                height: 28px;
+                border-radius: 14px;
+                border-width: 3px;
+                border-color: #ffffff;
+                drop-shadow-blur: 6px;
+                drop-shadow-color: #000000a0;
+            }
+            tl := TouchArea {
+                property <float> da;
+                property <float> fine;
+                mouse-cursor: ns-resize;
+                pointer-event(e) => {
+                    Tema.presa = e.kind == PointerEventKind.down || (e.kind == PointerEventKind.move && Tema.presa);
+                    if (e.kind == PointerEventKind.down) {
+                        self.da = root.l.valore;
+                        self.fine = e.modifiers.shift ? 0.2 : 1;
+                    }
+                }
+                moved => {
+                    if (self.pressed) {
+                        let v = self.da - (self.mouse-y - self.pressed-y) / (self.height - 34px) * (root.l.massimo - root.l.minimo) * self.fine;
+                        Pannello.muovi(root.l, v, self.fine == 1 ? 3 : 0);
+                    }
+                }
+                double-clicked => {
+                    Aptica.vibra(TipoAptico.conferma);
+                    Pannello.azzera(root.l.id);
+                }
+            }
+        }
+    }
+    function vai(x: float, y: float) {
+        let vh = root.h.minimo + x * (root.h.massimo - root.h.minimo);
+        let va = root.a.minimo + (1 - y) * (root.a.massimo - root.a.minimo);
+        Pannello.muovi(root.h, vh, tp.fine == 1 ? 4 : 0);
+        Pannello.muovi(root.a, va, tp.fine == 1 ? 4 : 0);
+    }
+
+    HorizontalLayout {
+        spacing: 4px;
+        cross-axis-alignment: center;
+        for i in 3: HorizontalLayout {
+            property <Controllo> c: root.s.controlli[root.q + 8 * i];
+            cross-axis-alignment: center;
+            Nome { text: i == 0 ? @tr("Hue") : i == 1 ? @tr("Sat.") : @tr("Lum."); }
+            Valore { c: c; nome: Etichette.controllo(root.h.id) + " " + (i == 0 ? @tr("Hue") : i == 1 ? @tr("Saturation") : @tr("Luminance")); min-width: 40px; }
+        }
+        Rectangle { horizontal-stretch: 1; }
+        Tondo {
+            descrizione: @tr("Pick a colour in the photo");
+            icona: "M 14 6 L 18 10 M 19 3.5 A 2.2 2.2 0 0 1 20.5 7.5 L 17 11 L 13 7 L 16.5 3.5 A 2.2 2.2 0 0 1 19 3.5 M 14.5 8.5 L 6 17 L 4 20 L 7 18 L 15.5 9.5";
+            acceso: Pannello.contagocce == 2;
+            cliccato => { Pannello.contagocce = Pannello.contagocce == 2 ? 0 : 2; }
+        }
+    }
+}

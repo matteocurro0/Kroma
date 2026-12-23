@@ -1,0 +1,184 @@
+// Tone curve: free points and four tonal zones on the same graph. A click adds a point, a drag
+// moves it, a double click removes it; each zone under the graph is pulled up or down.
+// Controls: 0 highlights, 1 lights, 2 darks, 3 shadows (the parametric curve).
+
+import { Tema, Aptica, TipoAptico } from "../tema.slint";
+import { Controllo, Etichette, Pannello, SezioneDati } from "../dati.slint";
+import { Valore } from "../componenti/valore.slint";
+import { Nome } from "comune.slint";
+
+export component Curva inherits VerticalLayout {
+    in property <SezioneDati> s;
+    property <color> tinta: Pannello.curva-canale == 1 ? #ee6a5f : Pannello.curva-canale == 2 ? #6fcf7c : Pannello.curva-canale == 3 ? #6d9cff : #f4f2ee;
+    spacing: 8px;
+
+    // The channel: all three, or one.
+    HorizontalLayout {
+        alignment: start;
+        spacing: 8px;
+        for c[i] in [#f4f2ee, #e0483f, #55ad4b, #3f74dc]: Rectangle {
+            width: Tema.android ? 40px : 30px;
+            height: self.width;
+            accessible-role: tab;
+            accessible-label: i == 0 ? "RGB" : i == 1 ? @tr("Red") : i == 2 ? @tr("Green") : @tr("Blue");
+            accessible-item-selected: Pannello.curva-canale == i;
+            accessible-action-default => { Pannello.curva-scegli(i); }
+            Rectangle {
+                width: Pannello.curva-canale == i ? 22px : 16px;
+                height: self.width;
+                border-radius: self.width / 2;
+                background: c;
+                animate width { duration: Tema.d-rapida; easing: ease-out; }
+            }
+            if Pannello.curva-canale == i: Rectangle {
+                width: 30px;
+                height: 30px;
+                border-radius: 15px;
+                border-width: 1.5px;
+                border-color: c;
+            }
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    Aptica.vibra(TipoAptico.tocco);
+                    Pannello.curva-scegli(i);
+                }
+            }
+        }
+    }
+
+    // The graph. Its points can sit on the edges, so it is inset by their radius.
+    Rectangle {
+        height: Pannello.compatto ? 170px : self.width * 0.82;
+        accessible-role: image;
+        accessible-label: @tr("Point curve");
+        campo := Rectangle {
+            x: 7px;
+            y: 7px;
+            width: parent.width - 14px;
+            height: parent.height - 14px;
+            Rectangle {
+                border-radius: 8px;
+                clip: true;
+                background: #00000052;
+                for i in 3: Rectangle { x: parent.width * (i + 1) / 4; width: 1px; background: #ffffff14; }
+                for i in 3: Rectangle { y: parent.height * (i + 1) / 4; height: 1px; background: #ffffff14; }
+            }
+            Image {
+                width: parent.width;
+                height: parent.height;
+                source: Pannello.curva-isto;
+                image-fit: fill;
+                opacity: 0.5;
+            }
+            Path {
+                viewbox-width: Tema.dec(self.width);
+                viewbox-height: Tema.dec(self.height);
+                stroke: #ffffff3d;
+                stroke-width: 1px;
+                commands: "M 0 " + Tema.dec(self.height) + " L " + Tema.dec(self.width) + " 0";
+            }
+            for t[i] in Pannello.curva-tratti: Path {
+                viewbox-width: self.width / 1px;
+                viewbox-height: self.height / 1px;
+                stroke: root.tinta;
+                stroke-width: 2.5px;
+                stroke-line-cap: round;
+                MoveTo { x: t.x0 * campo.width / 1px; y: (1 - t.y0) * campo.height / 1px; }
+                CubicTo {
+                    control-1-x: (t.x0 + (t.x1 - t.x0) / 3) * campo.width / 1px;
+                    control-1-y: (1 - t.y0 - t.m0 * (t.x1 - t.x0) / 3) * campo.height / 1px;
+                    control-2-x: (t.x1 - (t.x1 - t.x0) / 3) * campo.width / 1px;
+                    control-2-y: (1 - t.y1 + t.m1 * (t.x1 - t.x0) / 3) * campo.height / 1px;
+                    x: t.x1 * campo.width / 1px;
+                    y: (1 - t.y1) * campo.height / 1px;
+                }
+            }
+            for p in Pannello.curva-punti: Rectangle {
+                x: p.x * parent.width - self.width / 2;
+                y: (1 - p.y) * parent.height - self.height / 2;
+                width: p.scelto ? 16px : 11px;
+                height: self.width;
+                border-radius: self.width / 2;
+                background: p.scelto ? Tema.rosso : #17171a;
+                border-width: 2px;
+                border-color: p.scelto ? #ffffff : root.tinta;
+                animate width { duration: Tema.d-rapida; easing: ease-out; }
+            }
+        }
+        TouchArea {
+            mouse-cursor: crosshair;
+            pure function fx() -> float { return (self.mouse-x - 7px) / campo.width; }
+            pure function fy() -> float { return 1 - (self.mouse-y - 7px) / campo.height; }
+            pointer-event(e) => {
+                Tema.presa = e.kind == PointerEventKind.down || (e.kind == PointerEventKind.move && Tema.presa);
+                if (e.kind == PointerEventKind.down) {
+                    Pannello.curva-premuta(self.fx(), self.fy());
+                } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
+                    Pannello.curva-rilasciata();
+                }
+            }
+            moved => {
+                if (self.pressed) {
+                    Pannello.curva-mossa(self.fx(), self.fy());
+                }
+            }
+            double-clicked => { Pannello.curva-doppio(self.fx(), self.fy()); }
+        }
+    }
+
+    // The zones, from shadows to highlights, each as light as its tones.
+    HorizontalLayout {
+        padding-left: 7px;
+        padding-right: 7px;
+        spacing: 3px;
+        for i in [3, 2, 1, 0]: VerticalLayout {
+            property <Controllo> c: root.s.controlli[i];
+            horizontal-stretch: 1;
+            preferred-width: 10px;
+            spacing: 2px;
+            Rectangle {
+                height: Pannello.compatto ? 34px : 42px;
+                border-radius: 7px;
+                clip: true;
+                background: #0000004d;
+                // It fills from its middle, up or down.
+                Rectangle {
+                    property <float> v: c.valore / max(1, c.massimo);
+                    animate v { duration: tz.pressed ? 0ms : Tema.d-media; easing: ease-out; }
+                    y: parent.height / 2 * (1 - max(0, self.v));
+                    height: max(2px, parent.height / 2 * abs(self.v));
+                    background: i == 3 ? #4a4a4e : i == 2 ? #77777b : i == 1 ? #ababad : #e6e4df;
+                }
+                Rectangle {
+                    border-radius: 7px;
+                    border-width: 1px;
+                    border-color: tz.pressed ? Tema.rosso : tz.has-hover ? #ffffff66 : #ffffff24;
+                }
+                tz := TouchArea {
+                    property <float> da;
+                    property <float> fine;
+                    mouse-cursor: ns-resize;
+                    pointer-event(e) => {
+                        Tema.presa = e.kind == PointerEventKind.down || (e.kind == PointerEventKind.move && Tema.presa);
+                        if (e.kind == PointerEventKind.down) {
+                            self.da = c.valore;
+                            self.fine = e.modifiers.shift ? 0.2 : 1;
+                        }
+                    }
+                    moved => {
+                        if (self.pressed) {
+                            Pannello.muovi(c, self.da - (self.mouse-y - self.pressed-y) / 90px * c.massimo * self.fine, self.fine == 1 ? 3 : 0);
+                        }
+                    }
+                    double-clicked => {
+                        Aptica.vibra(TipoAptico.conferma);
+                        Pannello.azzera(c.id);
+                    }
+                }
+            }
+            Nome { text: Etichette.controllo(c.id); font-size: 11px; horizontal-alignment: center; overflow: elide; }
+            Valore { c: c; nome: Etichette.controllo(c.id); attivo: tz.pressed; }
+        }
+    }
+}

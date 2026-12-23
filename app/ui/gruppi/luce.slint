@@ -1,0 +1,197 @@
+// Light: a console of five faders over the tones they move, from black to white, tied by one
+// line so the shape of the edit is seen at once. Contrast is a knob beside the HDR switch.
+// Controls: 0 HDR headroom, 1 exposure, 2 contrast, 3 highlights, 4 shadows, 5 whites, 6 blacks.
+
+import { Tema, Aptica, TipoAptico } from "../tema.slint";
+import { Controllo, Etichette, Pannello, SezioneDati } from "../dati.slint";
+import { Valore } from "../componenti/valore.slint";
+import { Manopola } from "../componenti/manopola.slint";
+import { Nome, Regolazione } from "comune.slint";
+import { RigaOpzione } from "../componenti/riga.slint";
+
+component Console {
+    in property <[Controllo]> k;
+    property <[int]> ordine: [6, 4, 1, 3, 5];
+    property <int> preso: -1;
+    property <int> sopra: -1;
+    property <float> da;
+    property <float> fine;
+    property <length> passo-x: root.width / 5;
+    property <length> meta: root.height / 2;
+    property <length> corsa: root.meta - 20px;
+
+    // Fader position −1…1. Exposure spreads the first stop over nearly half the travel: that is
+    // where the eye works.
+    pure function pos(c: Controllo) -> float {
+        return c.id == "light.exposure" ? (c.valore < 0 ? -1 : 1) * sqrt(abs(c.valore) / max(0.01, c.massimo)) : c.valore / max(0.01, c.massimo);
+    }
+    pure function valore(c: Controllo, p: float) -> float {
+        return c.id == "light.exposure" ? (p < 0 ? -1 : 1) * p * p * c.massimo : p * c.massimo;
+    }
+    property <float> p0: root.pos(root.k[6]);
+    property <float> p1: root.pos(root.k[4]);
+    property <float> p2: root.pos(root.k[1]);
+    property <float> p3: root.pos(root.k[3]);
+    property <float> p4: root.pos(root.k[5]);
+    animate p0, p1, p2, p3, p4 { duration: ta.pressed ? 0ms : Tema.d-media; easing: ease-out; }
+    pure function p(i: int) -> float {
+        return i == 0 ? root.p0 : i == 1 ? root.p1 : i == 2 ? root.p2 : i == 3 ? root.p3 : root.p4;
+    }
+    pure function colx(i: int) -> int { return Tema.dec(root.passo-x * (i + 0.5)); }
+    pure function m(i: int) -> int { return Tema.dec(root.passo-x * (i + 1)); }
+    pure function alt(v: float) -> int { return Tema.dec(root.meta - v * root.corsa); }
+    property <string> linea: "M 0 " + root.alt(root.p0) + " L " + root.colx(0) + " " + root.alt(root.p0)
+        + " C " + root.m(0) + " " + root.alt(root.p0) + " " + root.m(0) + " " + root.alt(root.p1) + " " + root.colx(1) + " " + root.alt(root.p1)
+        + " C " + root.m(1) + " " + root.alt(root.p1) + " " + root.m(1) + " " + root.alt(root.p2) + " " + root.colx(2) + " " + root.alt(root.p2)
+        + " C " + root.m(2) + " " + root.alt(root.p2) + " " + root.m(2) + " " + root.alt(root.p3) + " " + root.colx(3) + " " + root.alt(root.p3)
+        + " C " + root.m(3) + " " + root.alt(root.p3) + " " + root.m(3) + " " + root.alt(root.p4) + " " + root.colx(4) + " " + root.alt(root.p4)
+        + " L " + Tema.dec(root.width) + " " + root.alt(root.p4);
+
+    Rectangle {
+        border-radius: Tema.raggio-m;
+        clip: true;
+        background: @linear-gradient(90deg, #08080a 0%, #2b2b2e 50%, #5a5a5c 100%);
+
+        Path {
+            viewbox-width: Tema.dec(self.width);
+            viewbox-height: Tema.dec(self.height);
+            fill: @linear-gradient(90deg, #0c0c0e 0%, #77777a 50%, #f0eeea 100%);
+            commands: root.linea + " L " + Tema.dec(root.width) + " " + Tema.dec(root.height) + " L 0 " + Tema.dec(root.height) + " Z";
+        }
+        // Zero.
+        for i in 24: Rectangle {
+            x: parent.width * (i + 0.25) / 24;
+            y: root.meta;
+            width: parent.width / 48;
+            height: 1px;
+            background: #ffffff59;
+        }
+        Path {
+            viewbox-width: Tema.dec(self.width);
+            viewbox-height: Tema.dec(self.height);
+            stroke: #ffffff;
+            stroke-width: 2px;
+            commands: root.linea;
+        }
+        for i in 5: Rectangle {
+            property <bool> on: root.preso == i || (root.preso < 0 && root.sopra == i);
+            x: root.passo-x * i;
+            width: root.passo-x;
+            background: self.on ? #ffffff12 : transparent;
+            animate background { duration: Tema.d-rapida; }
+            // The fader's cap.
+            Rectangle {
+                y: root.meta - root.p(i) * root.corsa - self.height / 2;
+                width: 36px;
+                height: 16px;
+                border-radius: 5px;
+                background: @linear-gradient(180deg, #ffffff 0%, #d9d6cf 100%);
+                drop-shadow-blur: 6px;
+                drop-shadow-offset-y: 2px;
+                drop-shadow-color: #000000a0;
+                Rectangle {
+                    y: parent.height / 2 - 1px;
+                    width: 20px;
+                    height: 2px;
+                    background: root.preso == i ? Tema.rosso : #1a1a1c;
+                }
+            }
+        }
+    }
+
+    ta := TouchArea {
+        mouse-cursor: ns-resize;
+        changed mouse-x => { root.sopra = self.has-hover ? max(0, min(4, floor(self.mouse-x / root.passo-x))) : -1; }
+        changed has-hover => { if (!self.has-hover) { root.sopra = -1; } }
+        pointer-event(e) => {
+            Tema.presa = e.kind == PointerEventKind.down || (e.kind == PointerEventKind.move && Tema.presa);
+            if (e.kind == PointerEventKind.down) {
+                root.preso = max(0, min(4, floor(self.mouse-x / root.passo-x)));
+                root.da = root.pos(root.k[root.ordine[root.preso]]);
+                root.fine = e.modifiers.shift ? 0.2 : 1;
+            } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
+                root.preso = -1;
+            }
+        }
+        moved => {
+            if (self.pressed && root.preso >= 0) {
+                root.muovi(root.k[root.ordine[root.preso]], max(-1, min(1, root.da - (self.mouse-y - self.pressed-y) / root.corsa * root.fine)));
+            }
+        }
+        double-clicked => {
+            Aptica.vibra(TipoAptico.conferma);
+            Pannello.azzera(root.k[root.ordine[max(0, min(4, floor(self.mouse-x / root.passo-x)))]].id);
+        }
+    }
+    function muovi(c: Controllo, p: float) {
+        // A light catch at zero.
+        Pannello.muovi(c, root.fine == 1 && abs(p) < 0.03 ? 0 : root.valore(c, p), 0);
+    }
+}
+
+export component Luce inherits VerticalLayout {
+    in property <SezioneDati> s;
+    property <[int]> ordine: [6, 4, 1, 3, 5];
+    property <bool> hdr: root.s.opzioni.length > 0 && root.s.opzioni[0].attiva;
+    spacing: 6px;
+
+    Console {
+        height: Pannello.compatto ? 148px : 196px;
+        k: root.s.controlli;
+    }
+    HorizontalLayout {
+        for i in root.ordine: VerticalLayout {
+            width: root.width / 5;
+            // A little wider than its column: long names have short neighbours.
+            Rectangle {
+                height: n.preferred-height;
+                n := Nome {
+                    x: -5px;
+                    width: parent.width + 10px;
+                    text: Etichette.controllo(root.s.controlli[i].id);
+                    font-size: 11px;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                }
+            }
+            Valore {
+                c: root.s.controlli[i];
+                nome: Etichette.controllo(root.s.controlli[i].id);
+            }
+        }
+    }
+    Rectangle { height: 1px; background: Tema.vetro-divisore; }
+    HorizontalLayout {
+        padding-top: 6px;
+        spacing: 16px;
+        VerticalLayout {
+            width: 84px;
+            alignment: start;
+            Rectangle {
+                height: Pannello.compatto ? 64px : 76px;
+                Manopola { c: root.s.controlli[2]; }
+            }
+            Nome { text: Etichette.controllo("light.contrast"); horizontal-alignment: center; }
+            Valore { c: root.s.controlli[2]; nome: Etichette.controllo("light.contrast"); }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: start;
+            spacing: 4px;
+            RigaOpzione {
+                testo: Etichette.opzione("hdr.enabled");
+                attiva: root.hdr;
+                cambia(v) => { Pannello.opzione("hdr.enabled", v); }
+            }
+            if root.hdr: Regolazione { c: root.s.controlli[0]; }
+            if !root.hdr: Nome {
+                height: 40px;
+                text: @tr("Highlights brighter than white, on an HDR screen.");
+                font-size: 11.5px;
+                color: Tema.testo-terziario;
+                wrap: word-wrap;
+                vertical-alignment: top;
+            }
+        }
+    }
+}

@@ -821,3 +821,60 @@ msgstr "Estrelas mínimas"
 
 msgid "Full"
 msgstr "Completo"
+
+msgid "Appearance"
+msgstr "Aparência"
+
+msgid "Display"
+msgstr "Tela"
+
+msgid "As shot"
+msgstr "Original"
+
+msgid "Daylight"
+msgstr "Sol"
+
+msgid "Cloudy"
+msgstr "Nublado"
+
+msgid "Shade"
+msgstr "Sombra"
+
+msgid "Tungsten"
+msgstr "Tungstênio"
+
+msgid "Fluorescent"
+msgstr "Fluorescente"
+
+msgid "Fine controls"
+msgstr "Ajustes finos"
+
+msgid "Highlights brighter than white, on an HDR screen."
+msgstr "Luzes mais brilhantes que o branco, em uma tela HDR."
+
+msgid "Lens not named in the file"
+msgstr "Lente não indicada no arquivo"
+
+msgid "Loading the pixels…"
+msgstr "Carregando os pixels…"
+
+msgid "Loupe, actual pixels"
+msgstr "Lupa, pixels reais"
+
+msgid "Sat."
+msgstr "Sat."
+
+msgid "Lum."
+msgstr "Lum."
+
+msgid "Pick a colour in the photo"
+msgstr "Escolher uma cor na foto"
+
+msgid "Pick a neutral grey in the photo"
+msgstr "Escolher um cinza neutro na foto"
+
+msgid "Profile found"
+msgstr "Perfil encontrado"
+
+msgid "Ticks and clicks when you move and tap controls. Follows the phone's touch feedback setting."
+msgstr "Pequenos toques ao mover e tocar nos controles. Segue a configuração de resposta tátil do telefone."

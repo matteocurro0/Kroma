@@ -1,0 +1,233 @@
+// What the develop panel is made of: the controls Rust sends (LightCraft's control table), their
+// names, and the actions every group shares. Values live in Rust: the groups show them and ask
+// for changes through `Pannello`.
+
+import { Aptica, TipoAptico } from "tema.slint";
+
+// One numeric control, as its slider shows it.
+export struct Controllo {
+    id: string,
+    valore: float,
+    minimo: float,
+    massimo: float,
+    passo: float,
+    partenza: float,
+    // Haptic tick spacing.
+    tacca: float,
+    decimali: int,
+    // The shown value, formatted by Rust (decimal separator, sign, units).
+    testo: string,
+    // Differs from its default.
+    modificato: bool,
+    // Refines an amount that is at zero: shown faded, it would change nothing.
+    inerte: bool,
+}
+
+// An on/off option.
+export struct Opzione {
+    id: string,
+    attiva: bool,
+    // Why it can't act on this photo: 0 nothing to say, 1 its lens is not in the lens database,
+    // 2 the lens database is not downloaded.
+    nota: int,
+}
+
+export struct SezioneDati {
+    id: string,
+    controlli: [Controllo],
+    opzioni: [Opzione],
+    // Something in it differs from the photo's starting settings.
+    modificata: bool,
+}
+
+// Translated names of sections, controls and options (ids from LightCraft's control table).
+export global Etichette {
+    public pure function sezione(id: string) -> string {
+        if (id == "luce") { return @tr("Light"); }
+        if (id == "bianco") { return @tr("White balance"); }
+        if (id == "presenza") { return @tr("Presence"); }
+        if (id == "curva") { return @tr("Tone curve"); }
+        if (id == "hsl") { return @tr("Colour mixer"); }
+        if (id == "dettaglio") { return @tr("Detail"); }
+        if (id == "ottica") { return @tr("Lens corrections"); }
+        if (id == "effetti") { return @tr("Effects"); }
+        return id;
+    }
+
+    // A control's name (mixer bands go by colour: the mode says the rest).
+    public pure function controllo(id: string) -> string {
+        if (id == "mixer.red.hue" || id == "mixer.red.sat" || id == "mixer.red.lum") { return @tr("Red"); }
+        if (id == "mixer.orange.hue" || id == "mixer.orange.sat" || id == "mixer.orange.lum") { return @tr("Orange"); }
+        if (id == "mixer.yellow.hue" || id == "mixer.yellow.sat" || id == "mixer.yellow.lum") { return @tr("Yellow"); }
+        if (id == "mixer.green.hue" || id == "mixer.green.sat" || id == "mixer.green.lum") { return @tr("Green"); }
+        if (id == "mixer.aqua.hue" || id == "mixer.aqua.sat" || id == "mixer.aqua.lum") { return @tr("Aqua"); }
+        if (id == "mixer.blue.hue" || id == "mixer.blue.sat" || id == "mixer.blue.lum") { return @tr("Blue"); }
+        if (id == "mixer.purple.hue" || id == "mixer.purple.sat" || id == "mixer.purple.lum") { return @tr("Purple"); }
+        if (id == "mixer.magenta.hue" || id == "mixer.magenta.sat" || id == "mixer.magenta.lum") { return @tr("Magenta"); }
+        if (id == "hdr.maxEv") { return @tr("HDR headroom"); }
+        if (id == "light.exposure") { return @tr("Exposure"); }
+        if (id == "light.contrast") { return @tr("Contrast"); }
+        if (id == "light.highlights") { return @tr("Highlights"); }
+        if (id == "light.shadows") { return @tr("Shadows"); }
+        if (id == "light.whites") { return @tr("Whites"); }
+        if (id == "light.blacks") { return @tr("Blacks"); }
+        if (id == "wb.temp") { return @tr("Temperature"); }
+        if (id == "wb.tint") { return @tr("Tint"); }
+        if (id == "effects.texture") { return @tr("Texture"); }
+        if (id == "effects.clarity") { return @tr("Clarity"); }
+        if (id == "effects.dehaze") { return @tr("Dehaze"); }
+        if (id == "color.vibrance") { return @tr("Vibrance"); }
+        if (id == "color.saturation") { return @tr("Saturation"); }
+        if (id == "curve.highlights") { return @tr("Highlights"); }
+        if (id == "curve.lights") { return @tr("Lights"); }
+        if (id == "curve.darks") { return @tr("Darks"); }
+        if (id == "curve.shadows") { return @tr("Shadows"); }
+        if (id == "detail.sharpenAmount") { return @tr("Sharpening"); }
+        if (id == "detail.sharpenRadius") { return @tr("Radius"); }
+        if (id == "detail.sharpenDetail") { return @tr("Detail"); }
+        if (id == "detail.sharpenMasking") { return @tr("Masking"); }
+        if (id == "detail.nrLuminance") { return @tr("Noise"); }
+        if (id == "detail.nrDetail") { return @tr("Detail"); }
+        if (id == "detail.nrContrast") { return @tr("Contrast"); }
+        if (id == "detail.nrColor") { return @tr("Colour noise"); }
+        if (id == "detail.nrColorDetail") { return @tr("Detail"); }
+        if (id == "detail.nrColorSmoothness") { return @tr("Smoothness"); }
+        if (id == "optics.distortion") { return @tr("Distortion"); }
+        if (id == "optics.vignetting") { return @tr("Vignetting"); }
+        if (id == "optics.vignettingMidpoint") { return @tr("Midpoint"); }
+        if (id == "vignette.amount") { return @tr("Vignette"); }
+        if (id == "vignette.midpoint") { return @tr("Midpoint"); }
+        if (id == "vignette.roundness") { return @tr("Roundness"); }
+        if (id == "vignette.feather") { return @tr("Feather"); }
+        if (id == "vignette.highlights") { return @tr("Highlights"); }
+        if (id == "grain.amount") { return @tr("Grain"); }
+        if (id == "grain.size") { return @tr("Size"); }
+        if (id == "grain.roughness") { return @tr("Roughness"); }
+        return id;
+    }
+
+    // A control's full name, in the sections that mix several tools' controls.
+    public pure function completo(id: string) -> string {
+        if (id == "detail.sharpenRadius") { return @tr("Sharpening radius"); }
+        if (id == "detail.sharpenDetail") { return @tr("Sharpening detail"); }
+        if (id == "detail.sharpenMasking") { return @tr("Sharpening masking"); }
+        if (id == "detail.nrDetail") { return @tr("Noise detail"); }
+        if (id == "detail.nrContrast") { return @tr("Noise contrast"); }
+        if (id == "detail.nrColorDetail") { return @tr("Colour noise detail"); }
+        if (id == "detail.nrColorSmoothness") { return @tr("Colour noise smoothness"); }
+        if (id == "optics.vignettingMidpoint") { return @tr("Vignetting midpoint"); }
+        if (id == "vignette.midpoint") { return @tr("Vignette midpoint"); }
+        if (id == "vignette.roundness") { return @tr("Vignette roundness"); }
+        if (id == "vignette.feather") { return @tr("Vignette feather"); }
+        if (id == "vignette.highlights") { return @tr("Vignette highlights"); }
+        if (id == "grain.size") { return @tr("Grain size"); }
+        if (id == "grain.roughness") { return @tr("Grain roughness"); }
+        return Etichette.controllo(id);
+    }
+
+    public pure function opzione(id: string) -> string {
+        if (id == "hdr.enabled") { return @tr("HDR"); }
+        if (id == "optics.lensProfile") { return @tr("Lens profile"); }
+        if (id == "optics.removeCa") { return @tr("Remove chromatic aberration"); }
+        if (id == "treatment.bw") { return @tr("Black & white"); }
+        return id;
+    }
+
+    public pure function nota-opzione(nota: int) -> string {
+        if (nota == 1) { return @tr("No profile for this lens in the lens database."); }
+        if (nota == 2) { return @tr("This file has no lens correction of its own: download the lens profiles in Settings."); }
+        return "";
+    }
+}
+
+// A cubic from (x0, y0) to (x1, y1) with these slopes at its ends.
+export struct TrattoCurva {
+    x0: float,
+    y0: float,
+    x1: float,
+    y1: float,
+    m0: float,
+    m1: float,
+}
+
+export struct PuntoCurva {
+    x: float,
+    y: float,
+    scelto: bool,
+}
+
+// What the groups ask of Rust, and what Rust gives them besides the controls.
+export global Pannello {
+    callback cambia(string, float);
+    // A value typed by hand.
+    callback scrivi(string, string);
+    // One control back to the photo's starting value.
+    callback azzera(string);
+    callback opzione(string, bool);
+
+    // The point curve as cubic pieces and points, in 0…1 with y up, over the photo's luminance.
+    in property <[TrattoCurva]> curva-tratti;
+    in property <image> curva-isto;
+    in property <[PuntoCurva]> curva-punti;
+    in property <int> curva-canale;
+    callback curva-premuta(float, float);
+    callback curva-mossa(float, float);
+    callback curva-rilasciata();
+    callback curva-doppio(float, float);
+    callback curva-scegli(int);
+
+    // White balance measured on the whole photo.
+    callback bianco-auto();
+    // Opens the settings where lens profiles are downloaded.
+    callback apri-profili();
+    // The eyedropper: 0 off, 1 what is neutral, 2 which colour the mixer works on.
+    in-out property <int> contagocce;
+    callback preleva(float, float);
+    // The mixer's colour, 0 red … 7 magenta.
+    in-out property <int> colore;
+
+    // Which groups are open on the desktop, in the panel's order.
+    in-out property <[bool]> aperti: [true, true, true, false, false, false, false, false];
+
+    // The phone's sheet: the groups draw themselves shorter, to fit it without scrolling.
+    in-out property <bool> compatto;
+
+    // The photo's lens, as its file names it.
+    in property <string> obiettivo;
+
+    // The loupe: real pixels of the photo. Rendered only while its group is open.
+    in-out property <bool> lente-aperta;
+    in property <image> lente;
+    in property <bool> lente-pronta;
+    // Side of the loupe on screen.
+    in-out property <length> lente-lato;
+    callback lente-muovi(length, length);
+
+    // The whole photo, small; and a strip of film grain from none to full.
+    in property <image> anteprima;
+    in property <image> grana;
+
+    // Where a value stands between its ends, 0…1, and a value on the control's steps.
+    public pure function posto(c: Controllo, v: float) -> float {
+        return max(0, min(1, (v - c.minimo) / max(0.000001, c.massimo - c.minimo)));
+    }
+    // A drag brings `c` to `v`, caught by its starting value when closer than `presa`; the
+    // phone ticks as the value runs, like every other control.
+    public function muovi(c: Controllo, v: float, presa: float) {
+        let n = abs(v - c.partenza) < presa ? c.partenza : self.a-passi(c, v);
+        if (abs(n - c.valore) < c.passo / 4) {
+            return;
+        }
+        if (n == c.minimo || n == c.massimo) {
+            Aptica.vibra(TipoAptico.limite);
+        } else if (abs(n - c.partenza) < c.passo / 2) {
+            Aptica.vibra(TipoAptico.scatto);
+        } else if (floor(n / c.tacca + 0.0001) != floor(c.valore / c.tacca + 0.0001)) {
+            Aptica.vibra(TipoAptico.tacca);
+        }
+        self.cambia(c.id, n);
+    }
+    public pure function a-passi(c: Controllo, v: float) -> float {
+        return max(c.minimo, min(c.massimo, round(v / c.passo) * c.passo));
+    }
+}

@@ -1,0 +1,169 @@
+// Presence: the photo's fingerprint. Five points pulled outwards or inwards from a dashed zero;
+// the shape they make is the character given to the photo, read at a glance.
+// Controls: 0 texture, 1 clarity, 2 dehaze, 3 vibrance, 4 saturation.
+
+import { Tema, Aptica, TipoAptico } from "../tema.slint";
+import { Controllo, Etichette, Pannello, SezioneDati } from "../dati.slint";
+import { Valore } from "../componenti/valore.slint";
+import { Nome } from "comune.slint";
+import { RigaOpzione } from "../componenti/riga.slint";
+
+export component Presenza inherits VerticalLayout {
+    in property <SezioneDati> s;
+    property <int> preso: -1;
+    property <int> sopra: -1;
+    spacing: 4px;
+
+    campo := Rectangle {
+        property <length> cx: self.width / 2;
+        property <length> cy: Pannello.compatto ? 116px : 126px;
+        property <length> r: Pannello.compatto ? 78px : 86px;
+        height: Pannello.compatto ? 216px : 238px;
+        property <float> v0: root.s.controlli[0].valore / root.s.controlli[0].massimo;
+        property <float> v1: root.s.controlli[1].valore / root.s.controlli[1].massimo;
+        property <float> v2: root.s.controlli[2].valore / root.s.controlli[2].massimo;
+        property <float> v3: root.s.controlli[3].valore / root.s.controlli[3].massimo;
+        property <float> v4: root.s.controlli[4].valore / root.s.controlli[4].massimo;
+        animate v0, v1, v2, v3, v4 { duration: ta.pressed ? 0ms : Tema.d-media; easing: ease-out; }
+        pure function v(i: int) -> float {
+            return i == 0 ? self.v0 : i == 1 ? self.v1 : i == 2 ? self.v2 : i == 3 ? self.v3 : self.v4;
+        }
+        pure function c(i: int) -> float { return Math.cos(-90deg + i * 72deg); }
+        pure function n(i: int) -> float { return Math.sin(-90deg + i * 72deg); }
+        // Where value `v` of point `i` is.
+        pure function vx(i: int, v: float) -> float { return (self.cx + self.r * (v + 1) / 2 * self.c(i)) / 1px; }
+        pure function vy(i: int, v: float) -> float { return (self.cy + self.r * (v + 1) / 2 * self.n(i)) / 1px; }
+        pure function sx(i: int, v: float) -> int { return Tema.dec(self.vx(i, v) * 1px); }
+        pure function sy(i: int, v: float) -> int { return Tema.dec(self.vy(i, v) * 1px); }
+        pure function giro(a: float, b: float, c: float, d: float, e: float) -> string {
+            return "M " + self.sx(0, a) + " " + self.sy(0, a) + " L " + self.sx(1, b) + " " + self.sy(1, b) + " L " + self.sx(2, c) + " " + self.sy(2, c) + " L " + self.sx(3, d) + " " + self.sy(3, d) + " L " + self.sx(4, e) + " " + self.sy(4, e) + " Z";
+        }
+
+        Path {
+            viewbox-width: Tema.dec(self.width);
+            viewbox-height: Tema.dec(self.height);
+            fill: @radial-gradient(circle, #ffffff14 0%, #ffffff06 100%);
+            stroke: #ffffff38;
+            stroke-width: 1px;
+            commands: campo.giro(1, 1, 1, 1, 1);
+        }
+        for l in [0.5, -0.5]: Path {
+            viewbox-width: Tema.dec(self.width);
+            viewbox-height: Tema.dec(self.height);
+            stroke: #ffffff1c;
+            stroke-width: 1px;
+            commands: campo.giro(l, l, l, l, l);
+        }
+        Path {
+            viewbox-width: Tema.dec(self.width);
+            viewbox-height: Tema.dec(self.height);
+            stroke: #ffffff80;
+            stroke-width: 1px;
+            commands: campo.giro(0, 0, 0, 0, 0);
+        }
+        for i in 5: Path {
+            viewbox-width: Tema.dec(self.width);
+            viewbox-height: Tema.dec(self.height);
+            stroke: #ffffff1c;
+            stroke-width: 1px;
+            commands: "M " + Tema.dec(campo.cx) + " " + Tema.dec(campo.cy) + " L " + campo.sx(i, 1) + " " + campo.sy(i, 1);
+        }
+        Path {
+            viewbox-width: Tema.dec(self.width);
+            viewbox-height: Tema.dec(self.height);
+            fill: #e5483b47;
+            stroke: Tema.rosso;
+            stroke-width: 2px;
+            commands: campo.giro(campo.v0, campo.v1, campo.v2, campo.v3, campo.v4);
+        }
+        for i in 5: Rectangle {
+            property <length> lato: root.preso == i ? 22px : root.sopra == i ? 20px : 16px;
+            animate lato { duration: Tema.d-rapida; easing: ease-out; }
+            x: campo.vx(i, campo.v(i)) * 1px - self.width / 2;
+            y: campo.vy(i, campo.v(i)) * 1px - self.height / 2;
+            width: self.lato;
+            height: self.lato;
+            border-radius: self.width / 2;
+            background: #f4f2ee;
+            border-width: root.preso == i ? 4px : 1px;
+            border-color: root.preso == i ? Tema.rosso : #00000080;
+            drop-shadow-blur: 5px;
+            drop-shadow-color: #00000090;
+        }
+
+        ta := TouchArea {
+            property <float> da;
+            property <float> fine;
+            mouse-cursor: root.sopra >= 0 || self.pressed ? grab : default;
+            // The point under the pointer, else the axis it is nearest to.
+            pure function dist(i: int) -> length {
+                return Math.sqrt(Math.pow((self.mouse-x - campo.vx(i, campo.v(i)) * 1px) / 1px, 2) + Math.pow((self.mouse-y - campo.vy(i, campo.v(i)) * 1px) / 1px, 2)) * 1px;
+            }
+            pure function lungo(i: int) -> float {
+                return ((self.mouse-x - campo.cx) * campo.c(i) + (self.mouse-y - campo.cy) * campo.n(i)) / campo.r;
+            }
+            pure function vicino() -> int {
+                return self.dist(0) < 18px ? 0 : self.dist(1) < 18px ? 1 : self.dist(2) < 18px ? 2 : self.dist(3) < 18px ? 3 : self.dist(4) < 18px ? 4 : -1;
+            }
+            pure function asse() -> int {
+                return self.lungo(0) >= max(self.lungo(1), self.lungo(2), self.lungo(3), self.lungo(4)) ? 0
+                    : self.lungo(1) >= max(self.lungo(2), self.lungo(3), self.lungo(4)) ? 1
+                    : self.lungo(2) >= max(self.lungo(3), self.lungo(4)) ? 2 : self.lungo(3) >= self.lungo(4) ? 3 : 4;
+            }
+            changed mouse-x => { root.sopra = self.has-hover ? self.vicino() : -1; }
+            changed mouse-y => { root.sopra = self.has-hover ? self.vicino() : -1; }
+            changed has-hover => { if (!self.has-hover) { root.sopra = -1; } }
+            pointer-event(e) => {
+                Tema.presa = e.kind == PointerEventKind.down || (e.kind == PointerEventKind.move && Tema.presa);
+                if (e.kind == PointerEventKind.down) {
+                    let v = self.vicino();
+                    root.preso = v >= 0 ? v : self.asse();
+                    self.fine = e.modifiers.shift ? 0.2 : 1;
+                    self.da = campo.v(root.preso) - self.lungo(root.preso) * 2 * self.fine;
+                } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
+                    root.preso = -1;
+                }
+            }
+            moved => {
+                if (self.pressed && root.preso >= 0) {
+                    root.muovi(root.s.controlli[root.preso], self.da + self.lungo(root.preso) * 2 * self.fine);
+                }
+            }
+            double-clicked => {
+                Aptica.vibra(TipoAptico.conferma);
+                let v = self.vicino();
+                Pannello.azzera(root.s.controlli[v >= 0 ? v : self.asse()].id);
+            }
+        }
+
+        // Names and values around it.
+        for i in 5: VerticalLayout {
+            // Below the pentagon a long name may reach under it.
+            property <length> l: i == 2 || i == 3 ? max(92px, min(campo.width / 2 - 6px, nome.preferred-width)) : 92px;
+            x: i == 0 ? (campo.width - self.l) / 2 : i < 3 ? min(campo.width - self.l, campo.cx + campo.r * campo.c(i) + (i == 1 ? -16px : 12px)) : max(0px, campo.cx + campo.r * campo.c(i) - (i == 4 ? -16px : 12px) - self.l);
+            y: i == 0 ? 0px : i == 1 || i == 4 ? campo.cy + campo.r * campo.n(i) - 44px : campo.cy + campo.r * campo.n(i) + 3px;
+            width: self.l;
+            height: 34px;
+            nome := Nome {
+                text: Etichette.controllo(root.s.controlli[i].id);
+                horizontal-alignment: i == 0 ? center : i < 3 ? left : right;
+                color: root.preso == i ? Tema.testo : Tema.testo-secondario;
+                overflow: elide;
+                height: 15px;
+            }
+            HorizontalLayout {
+                alignment: i == 0 ? center : i < 3 ? start : end;
+                Valore { c: root.s.controlli[i]; nome: Etichette.controllo(root.s.controlli[i].id); attivo: root.preso == i; height: 19px; allinea: i == 0 ? center : i < 3 ? left : right; }
+            }
+        }
+    }
+    function muovi(c: Controllo, v: float) {
+        Pannello.muovi(c, v * c.massimo, ta.fine == 1 ? 4 : 0);
+    }
+
+    for o in root.s.opzioni: RigaOpzione {
+        testo: Etichette.opzione(o.id);
+        attiva: o.attiva;
+        cambia(v) => { Pannello.opzione(o.id, v); }
+    }
+}

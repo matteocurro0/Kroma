@@ -1,33 +1,32 @@
-// The Settings page, saved on every change. Desktop: a modal glass card that springs in
-// over a dimmed editor (Escape or a click outside closes it). Phone: a full page that
-// slides in from the right (the back arrow or Android's Back key closes it).
-// It stays instantiated so it can animate out as well as in.
+// The Settings page, saved on every change. Desktop: a modal card over a dimmed editor (Escape or
+// a click outside closes it) with its sections on the left. Phone: a full page that slides in
+// from the right (the back arrow or Android's Back key closes it) with its sections in a row.
+// Every choice is shown, not only named: backgrounds as pictures, motion moving, HDR glowing.
 
 import { AboutSlint } from "std-widgets.slint";
 import { Tema, Aptica, TipoAptico } from "tema.slint";
 import { Cursore } from "componenti/cursore.slint";
 import { Marchio } from "componenti/marchio.slint";
-import { Vetro, Scelta, Interruttore, IconaPulsante, Tendina, Scorrimento, Pulsante } from "componenti/vetro.slint";
+import { Chip } from "componenti/riga.slint";
+import { Vetro, Interruttore, IconaPulsante, Scorrimento, Pulsante } from "componenti/vetro.slint";
 
-component Sezione inherits VerticalLayout {
-    in property <string> titolo;
-    spacing: 12px;
-
-    Text {
-        text: root.titolo;
-        font-family: Tema.font-ui;
-        font-size: 12px;
-        font-weight: 600;
-        letter-spacing: 1.5px;
-        color: Tema.testo-terziario;
-    }
-
-    @children
+component Titolo inherits Text {
+    font-family: Tema.font-ui;
+    font-size: 15px;
+    font-weight: 650;
+    color: Tema.testo;
+    wrap: word-wrap;
 }
 
-component Divisore inherits Rectangle {
-    height: 1px;
-    background: Tema.vetro-divisore;
+// A block of a section.
+component Riquadro inherits Rectangle {
+    border-radius: Tema.raggio-l;
+    background: #ffffff0b;
+    VerticalLayout {
+        padding: 16px;
+        spacing: 12px;
+        @children
+    }
 }
 
 component Nota inherits Text {
@@ -35,6 +34,135 @@ component Nota inherits Text {
     font-size: 13px;
     color: Tema.testo-secondario;
     wrap: word-wrap;
+}
+
+// A small landscape, the photo of the examples.
+component Paesaggio inherits Rectangle {
+    border-radius: 4px;
+    clip: true;
+    background: @linear-gradient(180deg, #2b3f78 0%, #d9764a 58%, #f3b765 72%, #f3b765 100%);
+    Rectangle {
+        x: parent.width * 0.62;
+        y: parent.height * 0.48;
+        width: parent.height * 0.2;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: #fff1cf;
+    }
+    Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-width: 90;
+        viewbox-height: 60;
+        fill: #2a2036;
+        commands: "M 0 46 L 18 32 L 32 43 L 50 27 L 72 45 L 90 36 L 90 60 L 0 60 Z";
+    }
+}
+
+// A background around the photo, as it looks.
+component Sfondo {
+    in property <int> tipo;
+    in property <string> nome;
+    in property <bool> scelto;
+    in property <length> alto;
+    callback cliccato();
+    accessible-role: radio-button;
+    accessible-label: root.nome;
+    accessible-checked: root.scelto;
+    accessible-action-default => { root.cliccato(); }
+    VerticalLayout {
+        alignment: start;
+        spacing: 8px;
+        quadro := Rectangle {
+            height: root.alto;
+            border-radius: Tema.raggio-m;
+            clip: true;
+            background: root.tipo == 0 ? @linear-gradient(180deg, #1c2747 0%, #7c4630 60%, #8a673c 100%) : root.tipo == 1 ? #17151c : #1b1b1d;
+            if root.tipo == 1: Rectangle {
+                x: -0.3 * parent.width;
+                y: -0.5 * parent.height;
+                width: parent.width;
+                height: 1.4 * parent.height;
+                background: @radial-gradient(circle, #35509f 0%, #35509f00 70%);
+            }
+            if root.tipo == 1: Rectangle {
+                x: 0.35 * parent.width;
+                y: 0.1 * parent.height;
+                width: parent.width;
+                height: 1.4 * parent.height;
+                background: @radial-gradient(circle, #c9683f 0%, #c9683f00 70%);
+            }
+            Paesaggio {
+                width: parent.width * 0.56;
+                height: self.width * 0.66;
+            }
+            Rectangle {
+                border-radius: Tema.raggio-m;
+                border-width: root.scelto ? 2.5px : ta.has-hover ? 1.5px : 1px;
+                border-color: root.scelto ? Tema.rosso : ta.has-hover ? #ffffff80 : #ffffff1c;
+            }
+        }
+        Text {
+            text: root.nome;
+            font-family: Tema.font-ui;
+            font-size: 13px;
+            font-weight: root.scelto ? 650 : 500;
+            color: root.scelto ? Tema.testo : Tema.testo-secondario;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            Aptica.vibra(TipoAptico.scatto);
+            root.cliccato();
+        }
+    }
+}
+
+// A section in the list on the left.
+component VoceMenu {
+    in property <string> testo;
+    in property <string> icona;
+    in property <bool> scelta;
+    callback cliccato();
+    height: 42px;
+    accessible-role: tab;
+    accessible-label: root.testo;
+    accessible-item-selected: root.scelta;
+    accessible-action-default => { root.cliccato(); }
+    Rectangle {
+        border-radius: Tema.raggio-m;
+        background: root.scelta ? #ffffff1a : ta.has-hover ? #ffffff0d : transparent;
+        animate background { duration: Tema.d-rapida; }
+        Path {
+            x: 12px;
+            width: 17px;
+            height: 17px;
+            viewbox-width: 24;
+            viewbox-height: 24;
+            stroke: root.scelta ? Tema.rosso-testo : Tema.testo-secondario;
+            stroke-width: 1.4px;
+            stroke-line-cap: round;
+            commands: root.icona;
+        }
+        Text {
+            x: 40px;
+            width: parent.width - 48px;
+            text: root.testo;
+            font-family: Tema.font-ui;
+            font-size: 14px;
+            font-weight: root.scelta ? 650 : 500;
+            color: root.scelta || ta.has-hover ? Tema.testo : Tema.testo-secondario;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.cliccato(); }
+    }
 }
 
 export component Impostazioni {
@@ -65,7 +193,18 @@ export component Impostazioni {
     in property <int> obiettivi-mb;
     callback scarica-obiettivi();
 
-    // 0 closed … 1 open, on a spring.
+    in-out property <int> sezione: 0;
+    property <[string]> nomi: [@tr("Appearance"), @tr("Display"), @tr("Language"), @tr("Lens profiles"), @tr("Diagnostics"), @tr("About")];
+    property <[string]> icone: [
+        "M 4 5 L 20 5 L 20 19 L 4 19 Z M 4 16 L 9.5 11 L 13 14 L 16 11.5 L 20 15",
+        "M 3 5 L 21 5 L 21 17 L 3 17 Z M 9 21 L 15 21 M 12 17 L 12 21",
+        "M 12 3 A 9 9 0 1 0 12 21 A 9 9 0 1 0 12 3 Z M 3 12 L 21 12 M 12 3 C 7.5 8 7.5 16 12 21 M 12 3 C 16.5 8 16.5 16 12 21",
+        "M 12 3 A 9 9 0 1 0 12 21 A 9 9 0 1 0 12 3 Z M 12 8 A 4 4 0 1 0 12 16 A 4 4 0 1 0 12 8 Z",
+        "M 3 12 L 7 12 L 10 5 L 14 19 L 17 12 L 21 12",
+        "M 12 3 A 9 9 0 1 0 12 21 A 9 9 0 1 0 12 3 Z M 12 11 L 12 16.5 M 12 7.4 L 12 7.6",
+    ];
+
+    // 0 closed … 1 open.
     property <float> p: root.aperta ? 1 : 0;
     animate p { duration: Tema.d-media; easing: ease-out; }
     visible: root.p > 0.002;
@@ -83,11 +222,11 @@ export component Impostazioni {
 
     foglio := Rectangle {
         property <length> margine: Tema.spazio-3;
-        property <length> larghezza: root.pagina-intera ? root.width : min(640px, root.width - root.sicuro-sinistra - root.sicuro-destra - 2 * self.margine);
+        property <length> larghezza: root.pagina-intera ? root.width : min(880px, root.width - root.sicuro-sinistra - root.sicuro-destra - 2 * self.margine);
         width: self.larghezza;
-        height: root.pagina-intera ? root.height : root.height - root.sicuro-alto - root.sicuro-basso - 2 * self.margine;
+        height: root.pagina-intera ? root.height : min(660px, root.height - root.sicuro-alto - root.sicuro-basso - 2 * self.margine);
         x: root.pagina-intera ? root.width * (1 - root.p) : root.sicuro-sinistra + (root.width - root.sicuro-sinistra - root.sicuro-destra - self.larghezza) / 2;
-        y: root.pagina-intera ? 0 : root.sicuro-alto + self.margine + 24px * (1 - root.p);
+        y: root.pagina-intera ? 0 : root.sicuro-alto + (root.height - root.sicuro-alto - root.sicuro-basso - self.height) / 2 + 16px * (1 - root.p);
         opacity: root.pagina-intera ? 1 : min(1, root.p * 1.4);
 
         Vetro {
@@ -131,52 +270,74 @@ export component Impostazioni {
                 }
             }
 
-            Scorrimento {
-                vertical-stretch: 1;
-                contenuto-h: colonna.preferred-height;
-                margine-basso: Tema.spazio-5;
-
-                colonna := VerticalLayout {
-                    padding-left: Tema.spazio-2;
-                    padding-right: Tema.spazio-2;
-                    padding-top: Tema.spazio-2;
-                    spacing: Tema.spazio-5;
+            // Phone: the sections in a row.
+            if root.pagina-intera: Flickable {
+                height: 44px;
+                content-width: riga.preferred-width;
+                riga := HorizontalLayout {
                     alignment: start;
-
-                    Sezione {
-                        titolo: @tr("Language");
-                        Tendina {
-                            descrizione: @tr("Language");
-                            opzioni: root.lingue;
-                            scelta <=> root.lingua;
-                            scelto(i) => {
-                                root.lingua-scelta(i);
-                                root.cambiate();
-                            }
+                    spacing: 6px;
+                    for n[i] in root.nomi: Chip {
+                        testo: n;
+                        scelta: root.sezione == i;
+                        cliccato => {
+                            Aptica.vibra(TipoAptico.tocco);
+                            root.sezione = i;
                         }
-                        Nota { text: @tr("Translations other than Italian and English are drafts awaiting review by native speakers."); }
                     }
+                }
+            }
 
-                    Divisore { }
+            HorizontalLayout {
+                vertical-stretch: 1;
+                spacing: 16px;
+                if !root.pagina-intera: VerticalLayout {
+                    width: 196px;
+                    alignment: start;
+                    spacing: 2px;
+                    padding-top: 4px;
+                    for n[i] in root.nomi: VoceMenu {
+                        testo: n;
+                        icona: root.icone[i];
+                        scelta: root.sezione == i;
+                        cliccato => { root.sezione = i; }
+                    }
+                }
+                Scorrimento {
+                    horizontal-stretch: 1;
+                    contenuto-h: colonna.preferred-height;
+                    margine-basso: Tema.spazio-5;
 
-                    Sezione {
-                        titolo: @tr("Background around the photo");
-                        Scelta {
-                            descrizione: @tr("Background around the photo");
-                            opzioni: [@tr("Halo"), @tr("Dominant colours"), @tr("Neutral")];
-                            scelta <=> root.modo-alone;
-                            scelto => { root.cambiate(); }
-                        }
-                        Nota {
-                            text: root.modo-alone == 0 ? @tr("The photo itself, enlarged and blurred, fills the space around it.")
-                                : root.modo-alone == 1 ? @tr("The main colours of the photo, spread as soft patches.")
-                                : @tr("Neutral grey: nothing around the photo changes how you see its colours.");
-                        }
-                        VerticalLayout {
-                            spacing: 8px;
-                            opacity: root.modo-alone != 2 ? 1 : 0.35;
-                            animate opacity { duration: Tema.d-rapida; }
-                            Cursore {
+                    colonna := VerticalLayout {
+                        padding-right: Tema.spazio-3;
+                        padding-top: 4px;
+                        spacing: 12px;
+                        alignment: start;
+
+                        // Appearance.
+                        if root.sezione == 0: Riquadro {
+                            Titolo { text: @tr("Background around the photo"); }
+                            Rectangle {
+                                height: root.pagina-intera ? 128px : 152px;
+                                for n[i] in [@tr("Halo"), @tr("Dominant colours"), @tr("Neutral")]: Sfondo {
+                                    x: i * (self.width + 12px);
+                                    width: (parent.width - 24px) / 3;
+                                    alto: root.pagina-intera ? 84px : 124px;
+                                    tipo: i;
+                                    nome: n;
+                                    scelto: root.modo-alone == i;
+                                    cliccato => {
+                                        root.modo-alone = i;
+                                        root.cambiate();
+                                    }
+                                }
+                            }
+                            Nota {
+                                text: root.modo-alone == 0 ? @tr("The photo itself, enlarged and blurred, fills the space around it.")
+                                    : root.modo-alone == 1 ? @tr("The main colours of the photo, spread as soft patches.")
+                                    : @tr("Neutral grey: nothing around the photo changes how you see its colours.");
+                            }
+                            if root.modo-alone != 2: Cursore {
                                 nome: @tr("Intensity");
                                 value <=> root.intensita-alone;
                                 minimo: 0;
@@ -184,123 +345,267 @@ export component Impostazioni {
                                 partenza: 0.5;
                                 modificata => { root.cambiate(); }
                             }
-                            Nota {
+                            if root.modo-alone != 2: Nota {
                                 text: Tema.android ? @tr("The N button switches to neutral grey for a moment, whatever you choose here.")
                                     : @tr("Key N switches to neutral grey for a moment, whatever you choose here.");
                             }
                         }
-                    }
-
-                    Divisore { }
-
-                    Sezione {
-                        titolo: @tr("Experience");
-                        Interruttore {
-                            testo: @tr("Reduce motion");
-                            dettaglio: @tr("Animations become instant changes.");
-                            acceso <=> Tema.movimento-ridotto;
-                            cambiato => { root.cambiate(); }
-                        }
-                        Interruttore {
-                            testo: @tr("HDR display");
-                            dettaglio: @tr("Photos edited in HDR show their highlights brighter than white on an HDR screen. Applied when Kroma starts again.");
-                            acceso <=> root.schermo-hdr;
-                            cambiato => { root.cambiate(); }
-                        }
-                        if Tema.android: Interruttore {
-                            testo: @tr("Haptic feedback");
-                            dettaglio: @tr("Ticks and clicks when you turn dials and tap controls. Follows the phone's touch feedback setting.");
-                            acceso <=> root.aptica-attiva;
-                            cambiato => { root.cambiate(); }
-                        }
-                    }
-
-                    Divisore { }
-
-                    Sezione {
-                        titolo: @tr("Lens profiles");
-                        Nota {
-                            text: @tr("Distortion and vignetting corrections for lenses whose files carry none (most Canon and Nikon raws), from the lensfun database (CC BY-SA 3.0, by the lensfun contributors). Downloaded only if you ask.");
-                        }
-                        HorizontalLayout {
-                            spacing: 12px;
-                            Text {
-                                horizontal-stretch: 1;
-                                vertical-alignment: center;
-                                font-family: Tema.font-ui;
-                                font-size: 13px;
-                                color: root.obiettivi-stato == 3 ? Tema.rosso-testo : Tema.testo;
-                                wrap: word-wrap;
-                                text: root.obiettivi-stato == 2 ? @tr("Installed: photos opened from now on use them.")
-                                    : root.obiettivi-stato == 1 ? @tr("Downloading… {}%", Math.round(root.obiettivi-avanzamento * 100))
-                                    : root.obiettivi-stato == 3 ? @tr("Download failed: check the connection and try again (details in the error log).")
-                                    : @tr("Not downloaded ({} MB).", root.obiettivi-mb);
+                        if root.sezione == 0: Riquadro {
+                            // Motion, moving.
+                            Rectangle {
+                                height: 56px;
+                                border-radius: Tema.raggio-m;
+                                background: #00000040;
+                                property <bool> di-la;
+                                property <float> dove: self.di-la ? 1 : 0;
+                                animate dove { duration: Tema.movimento-ridotto ? 0ms : 520ms; easing: ease-in-out; }
+                                Timer {
+                                    interval: 1300ms;
+                                    running: root.aperta;
+                                    triggered => { parent.di-la = !parent.di-la; }
+                                }
+                                Rectangle {
+                                    x: 28px;
+                                    width: parent.width - 56px;
+                                    height: 2px;
+                                    background: #ffffff1c;
+                                }
+                                Rectangle {
+                                    x: 16px + parent.dove * (parent.width - self.width - 32px);
+                                    width: 24px;
+                                    height: 24px;
+                                    border-radius: 12px;
+                                    background: Tema.rosso;
+                                }
                             }
-                            if root.obiettivi-stato == 0 || root.obiettivi-stato == 3: Pulsante {
-                                testo: @tr("Download");
-                                cliccato => { root.scarica-obiettivi(); }
+                            Interruttore {
+                                testo: @tr("Reduce motion");
+                                dettaglio: @tr("Animations become instant changes.");
+                                acceso <=> Tema.movimento-ridotto;
+                                cambiato => { root.cambiate(); }
+                            }
+                            if Tema.android: Interruttore {
+                                testo: @tr("Haptic feedback");
+                                dettaglio: @tr("Ticks and clicks when you move and tap controls. Follows the phone's touch feedback setting.");
+                                acceso <=> root.aptica-attiva;
+                                cambiato => { root.cambiate(); }
                             }
                         }
-                    }
 
-                    Divisore { }
+                        // Display.
+                        if root.sezione == 1: Riquadro {
+                            // The same sun with and without room above white.
+                            Rectangle {
+                                height: 170px;
+                                border-radius: Tema.raggio-m;
+                                clip: true;
+                                background: @linear-gradient(180deg, #141a30 0%, #3b2c3e 70%, #6b3f35 100%);
+                                Rectangle {
+                                    width: 300px;
+                                    height: 300px;
+                                    background: @radial-gradient(circle, #ffd9a0c0 0%, #ff9f5a55 28%, #ff9f5a00 70%);
+                                    opacity: root.schermo-hdr ? 1 : 0;
+                                    animate opacity { duration: Tema.d-lenta; easing: ease-out; }
+                                }
+                                Rectangle {
+                                    width: 64px;
+                                    height: 64px;
+                                    border-radius: 32px;
+                                    background: root.schermo-hdr ? #ffffff : #c9c4bb;
+                                    animate background { duration: Tema.d-lenta; easing: ease-out; }
+                                }
+                                Path {
+                                    y: parent.height - self.height;
+                                    width: parent.width;
+                                    height: self.width * 28 / 90;
+                                    viewbox-width: 90;
+                                    viewbox-height: 28;
+                                    fill: #120e18;
+                                    commands: "M 0 24 L 16 18 L 30 23 L 46 17.5 L 66 23.5 L 90 19 L 90 28 L 0 28 Z";
+                                }
+                            }
+                            Interruttore {
+                                testo: @tr("HDR display");
+                                dettaglio: @tr("Photos edited in HDR show their highlights brighter than white on an HDR screen. Applied when Kroma starts again.");
+                                acceso <=> root.schermo-hdr;
+                                cambiato => { root.cambiate(); }
+                            }
+                        }
 
-                    Sezione {
-                        titolo: @tr("Diagnostics");
-                        Interruttore {
-                            testo: @tr("Show performance");
-                            dettaglio: @tr("Frame rate and preview size in the top bar.");
-                            acceso <=> root.mostra-prestazioni;
-                            cambiato => { root.cambiate(); }
-                        }
-                        Interruttore {
-                            testo: @tr("Stress test");
-                            dettaglio: @tr("Re-renders the photo every frame, to measure the GPU. Not saved.");
-                            acceso <=> root.stress;
-                        }
-                        if root.registro != "": HorizontalLayout {
-                            spacing: 12px;
-                            VerticalLayout {
-                                horizontal-stretch: 1;
-                                spacing: 2px;
+                        // Language: each in its own script.
+                        if root.sezione == 2: Rectangle {
+                            property <int> colonne: self.width > 420px ? 2 : 1;
+                            height: ceil(root.lingue.length / self.colonne) * 60px - 8px;
+                            for l[i] in root.lingue: Rectangle {
+                                property <bool> scelta: root.lingua == i;
+                                x: mod(i, parent.colonne) * (self.width + 8px);
+                                y: floor(i / parent.colonne) * 60px;
+                                width: (parent.width - (parent.colonne - 1) * 8px) / parent.colonne;
+                                height: 52px;
+                                border-radius: Tema.raggio-m;
+                                background: self.scelta ? #ffffff1f : tl.has-hover ? #ffffff14 : #ffffff0b;
+                                border-width: self.scelta ? 2px : 0px;
+                                border-color: Tema.rosso;
+                                accessible-role: radio-button;
+                                accessible-label: l;
+                                accessible-checked: self.scelta;
+                                accessible-action-default => { tl.clicked(); }
                                 Text {
-                                    text: @tr("Error log");
-                                    font-size: 14px;
+                                    x: 16px;
+                                    text: l;
+                                    font-size: 15px;
+                                    font-weight: parent.scelta ? 650 : 500;
                                     color: Tema.testo;
+                                    vertical-alignment: center;
                                 }
-                                Nota {
-                                    text: root.registro;
+                                tl := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => {
+                                        Aptica.vibra(TipoAptico.scatto);
+                                        root.lingua = i;
+                                        root.lingua-scelta(i);
+                                        root.cambiate();
+                                    }
+                                }
+                            }
+                        }
+                        if root.sezione == 2: Nota { text: @tr("Translations other than Italian and English are drafts awaiting review by native speakers."); }
+
+                        // Lens profiles: a grid, bent as a lens draws it and straight once corrected.
+                        if root.sezione == 3: Riquadro {
+                            griglia := Rectangle {
+                                height: 170px;
+                                border-radius: Tema.raggio-m;
+                                clip: true;
+                                background: #2c3646;
+                                property <float> curva: root.obiettivi-stato == 2 ? 0 : root.obiettivi-stato == 1 ? 1 - root.obiettivi-avanzamento : 1;
+                                animate curva { duration: Tema.d-lenta; easing: ease-out; }
+                                for i in 7: Path {
+                                    viewbox-width: self.width / 1px;
+                                    viewbox-height: self.height / 1px;
+                                    stroke: #ffffff70;
+                                    stroke-width: 1.2px;
+                                    property <float> u: i / 3 - 1;
+                                    MoveTo { x: griglia.width / 1px * (0.5 + 0.42 * u); y: griglia.height * 0.08 / 1px; }
+                                    QuadraticTo {
+                                        control-x: griglia.width / 1px * (0.5 + 0.42 * u * (1 + 0.24 * griglia.curva));
+                                        control-y: griglia.height / 2px;
+                                        x: griglia.width / 1px * (0.5 + 0.42 * u);
+                                        y: griglia.height * 0.92 / 1px;
+                                    }
+                                }
+                                for i in 5: Path {
+                                    viewbox-width: self.width / 1px;
+                                    viewbox-height: self.height / 1px;
+                                    stroke: #ffffff70;
+                                    stroke-width: 1.2px;
+                                    property <float> u: i / 2 - 1;
+                                    MoveTo { x: griglia.width * 0.08 / 1px; y: griglia.height / 1px * (0.5 + 0.38 * u); }
+                                    QuadraticTo {
+                                        control-x: griglia.width / 2px;
+                                        control-y: griglia.height / 1px * (0.5 + 0.38 * u * (1 + 0.24 * griglia.curva));
+                                        x: griglia.width * 0.92 / 1px;
+                                        y: griglia.height / 1px * (0.5 + 0.38 * u);
+                                    }
+                                }
+                            }
+                            HorizontalLayout {
+                                spacing: 12px;
+                                Titolo {
+                                    horizontal-stretch: 1;
+                                    vertical-alignment: center;
+                                    color: root.obiettivi-stato == 3 ? Tema.rosso-testo : Tema.testo;
+                                    font-size: 14px;
+                                    text: root.obiettivi-stato == 2 ? @tr("Installed: photos opened from now on use them.")
+                                        : root.obiettivi-stato == 1 ? @tr("Downloading… {}%", Math.round(root.obiettivi-avanzamento * 100))
+                                        : root.obiettivi-stato == 3 ? @tr("Download failed: check the connection and try again (details in the error log).")
+                                        : @tr("Not downloaded ({} MB).", root.obiettivi-mb);
+                                }
+                                if root.obiettivi-stato == 0 || root.obiettivi-stato == 3: Pulsante {
+                                    testo: @tr("Download");
+                                    cliccato => { root.scarica-obiettivi(); }
+                                }
+                            }
+                            if root.obiettivi-stato == 1: Rectangle {
+                                height: 4px;
+                                border-radius: 2px;
+                                background: #ffffff1c;
+                                Rectangle {
+                                    x: 0;
+                                    width: parent.width * root.obiettivi-avanzamento;
+                                    border-radius: 2px;
+                                    background: Tema.rosso;
+                                }
+                            }
+                            Nota {
+                                text: @tr("Distortion and vignetting corrections for lenses whose files carry none (most Canon and Nikon raws), from the lensfun database (CC BY-SA 3.0, by the lensfun contributors). Downloaded only if you ask.");
+                            }
+                        }
+
+                        // Diagnostics.
+                        if root.sezione == 4: Riquadro {
+                            Interruttore {
+                                testo: @tr("Show performance");
+                                dettaglio: @tr("Frame rate and preview size in the top bar.");
+                                acceso <=> root.mostra-prestazioni;
+                                cambiato => { root.cambiate(); }
+                            }
+                            Interruttore {
+                                testo: @tr("Stress test");
+                                dettaglio: @tr("Re-renders the photo every frame, to measure the GPU. Not saved.");
+                                acceso <=> root.stress;
+                            }
+                        }
+                        if root.sezione == 4 && root.registro != "": Riquadro {
+                            HorizontalLayout {
+                                spacing: 12px;
+                                VerticalLayout {
+                                    horizontal-stretch: 1;
+                                    spacing: 4px;
+                                    Titolo { text: @tr("Error log"); font-size: 14px; }
+                                    Nota {
+                                        text: root.registro;
+                                        font-family: Tema.font-mono;
+                                        font-size: 11px;
+                                        wrap: char-wrap;
+                                    }
+                                }
+                                if !Tema.android: Pulsante {
+                                    testo: @tr("Open");
+                                    tipo: "discreto";
+                                    cliccato => { root.apri-registro(); }
+                                }
+                            }
+                        }
+
+                        // About.
+                        if root.sezione == 5: Riquadro {
+                            VerticalLayout {
+                                padding-top: 20px;
+                                padding-bottom: 12px;
+                                spacing: 10px;
+                                HorizontalLayout {
+                                    alignment: center;
+                                    Marchio { font-size: 34px; }
+                                }
+                                Text {
+                                    text: root.versione;
                                     font-family: Tema.font-mono;
-                                    font-size: 11px;
+                                    font-size: 13px;
+                                    color: Tema.testo-secondario;
+                                    horizontal-alignment: center;
                                 }
                             }
-                            if !Tema.android: Pulsante {
-                                testo: @tr("Open");
-                                tipo: "discreto";
-                                cliccato => { root.apri-registro(); }
+                            Nota { text: @tr("Free and open source RAW photo editor. MIT or Apache-2.0 licence."); }
+                            Nota { text: @tr("Fonts: Manrope, JetBrains Mono, Krona One, Noto Sans Devanagari and Bengali, under the SIL Open Font Licence."); }
+                        }
+                        if root.sezione == 5: HorizontalLayout {
+                            alignment: center;
+                            VerticalLayout {
+                                width: 150px;
+                                AboutSlint { }
                             }
                         }
-                    }
-
-                    Divisore { }
-
-                    Sezione {
-                        titolo: @tr("About");
-                        HorizontalLayout {
-                            spacing: 12px;
-                            alignment: start;
-                            Marchio { font-size: 22px; }
-                            Text {
-                                text: root.versione;
-                                font-family: Tema.font-mono;
-                                font-size: 13px;
-                                color: Tema.testo-secondario;
-                                vertical-alignment: center;
-                            }
-                        }
-                        Nota { text: @tr("Free and open source RAW photo editor. MIT or Apache-2.0 licence."); }
-                        Nota { text: @tr("Fonts: Manrope, JetBrains Mono, Krona One, Noto Sans Devanagari and Bengali, under the SIL Open Font Licence."); }
-                        AboutSlint { }
                     }
                 }
             }

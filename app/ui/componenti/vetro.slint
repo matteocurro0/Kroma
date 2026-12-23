@@ -691,7 +691,7 @@ export component Scorrimento {
         width: root.width;
         height: root.height;
         // Desktop: the wheel scrolls, a mouse drag never does (it belongs to the sliders).
-        interactive: Tema.android;
+        interactive: Tema.android && !Tema.presa;
         content-height: max(root.height, root.contenuto-h + root.margine-basso);
         @children
     }

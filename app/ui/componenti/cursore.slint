@@ -8,8 +8,9 @@ import { Tema, Aptica, TipoAptico } from "../tema.slint";
 import { Formato } from "formato.slint";
 
 // The value being typed: it takes the focus when it appears.
-component CampoValore inherits Rectangle {
+export component CampoValore inherits Rectangle {
     in property <string> iniziale;
+    in property <length> corpo: 12px;
     // The text, and whether Return confirmed it (else the focus went elsewhere).
     callback fatto(string, bool);
     callback annullato();
@@ -25,7 +26,7 @@ component CampoValore inherits Rectangle {
         width: parent.width - 10px;
         text: root.iniziale;
         font-family: Tema.font-mono;
-        font-size: 12px;
+        font-size: root.corpo;
         color: Tema.testo;
         selection-background-color: Tema.rosso-pieno;
         selection-foreground-color: Tema.su-rosso;

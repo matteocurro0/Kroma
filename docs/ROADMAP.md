@@ -16,7 +16,7 @@ Provato da te su Linux (23 dicembre): la foto sviluppata sulla GPU vera, l'HDR n
 fluidità dell'esposizione in 4K HDR a schermo intero.
 
 Da provare su hardware vero, prima di chiamarla 0.1:
-- i controlli a barra sul telefono (provati in una finestra stretta, non con le dita);
+- i nuovi controlli dei gruppi sul telefono (provati in una finestra stretta col mouse, non con le dita);
 - Windows: sviluppo sulla GPU e HDR (scRGB o PQ);
 - Android sul tuo telefono: la versione con le correzioni (foto sulla GPU, simboli disegnati, interruttore HDR) e l'HDR;
 - il pizzico per lo zoom su un telefono vero;

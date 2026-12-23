@@ -13,6 +13,7 @@ mod curva;
 mod esportazione;
 mod hdr;
 mod i18n;
+mod lente;
 mod libreria;
 mod modifiche;
 mod pannello;

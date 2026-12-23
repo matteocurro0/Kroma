@@ -821,3 +821,60 @@ msgstr "Stelle minime"
 
 msgid "Full"
 msgstr "Piena"
+
+msgid "Appearance"
+msgstr "Aspetto"
+
+msgid "Display"
+msgstr "Schermo"
+
+msgid "As shot"
+msgstr "Scatto"
+
+msgid "Daylight"
+msgstr "Sole"
+
+msgid "Cloudy"
+msgstr "Nuvole"
+
+msgid "Shade"
+msgstr "Ombra"
+
+msgid "Tungsten"
+msgstr "Lampadina"
+
+msgid "Fluorescent"
+msgstr "Neon"
+
+msgid "Fine controls"
+msgstr "Regolazioni fini"
+
+msgid "Highlights brighter than white, on an HDR screen."
+msgstr "Luci più brillanti del bianco, su uno schermo HDR."
+
+msgid "Lens not named in the file"
+msgstr "Obiettivo non indicato nel file"
+
+msgid "Loading the pixels…"
+msgstr "Carico i pixel…"
+
+msgid "Loupe, actual pixels"
+msgstr "Lente, pixel reali"
+
+msgid "Sat."
+msgstr "Sat."
+
+msgid "Lum."
+msgstr "Lum."
+
+msgid "Pick a colour in the photo"
+msgstr "Prendi un colore dalla foto"
+
+msgid "Pick a neutral grey in the photo"
+msgstr "Prendi un grigio neutro dalla foto"
+
+msgid "Profile found"
+msgstr "Profilo trovato"
+
+msgid "Ticks and clicks when you move and tap controls. Follows the phone's touch feedback setting."
+msgstr "Piccoli scatti quando muovi e tocchi i controlli. Segue l'impostazione del telefono per la vibrazione al tocco."

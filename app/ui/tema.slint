@@ -77,6 +77,11 @@ export global Tema {
     // settings turns them all into instant changes. Short and without bounce: a tool used all day
     // must not make you wait for it.
     in-out property <bool> movimento-ridotto: false;
+    // A control is held by a finger: the list it is in must not scroll away under it.
+    in-out property <bool> presa: false;
+    // A length for `Path.commands`, in tenths of a pixel (with a view box ten times the size):
+    // numbers turn into text with the language's decimal comma, which a path cannot read.
+    public pure function dec(v: length) -> int { return round(v * 10 / 1px); }
     out property <duration> d-rapida: self.movimento-ridotto ? 0ms : 110ms;
     out property <duration> d-media: self.movimento-ridotto ? 0ms : 180ms;
     out property <duration> d-lenta: self.movimento-ridotto ? 0ms : 260ms;

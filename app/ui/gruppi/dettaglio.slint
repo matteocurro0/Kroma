@@ -1,0 +1,202 @@
+// Detail: a loupe on the photo's real pixels with two rings to turn, like focusing a lens:
+// sharpening outside, noise reduction inside. Dragging the glass looks elsewhere.
+// Controls: 0–3 sharpening (amount, radius, detail, masking), 4–6 noise (luminance, detail,
+// contrast), 7–9 colour noise (amount, detail, smoothness).
+
+import { Tema, Aptica, TipoAptico } from "../tema.slint";
+import { Controllo, Etichette, Pannello, SezioneDati } from "../dati.slint";
+import { Valore } from "../componenti/valore.slint";
+import { Fini, Nome } from "comune.slint";
+
+component Anello {
+    in property <length> raggio;
+    in property <length> spesso: 24px;
+    in property <float> giro;
+    in property <bool> acceso;
+    // Sixty notches around a 2000 × 2000 field.
+    in property <string> tacche;
+    // The band, the milled notches that turn, the fixed index.
+    Rectangle {
+        width: 2 * root.raggio + root.spesso;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: @linear-gradient(180deg, #38383c 0%, #1b1b1e 100%);
+        Rectangle {
+            width: parent.width - 2 * root.spesso;
+            height: self.width;
+            border-radius: self.width / 2;
+            background: #131315;
+        }
+        Path {
+            width: parent.width;
+            height: parent.height;
+            viewbox-width: 2000;
+            viewbox-height: 2000;
+            stroke: root.acceso ? #ffffff90 : #ffffff40;
+            stroke-width: 1.4px;
+            transform-rotation: root.giro * 300deg;
+            commands: root.tacche;
+        }
+        // Where it has turned to.
+        Rectangle {
+            property <angle> a: root.giro * 300deg;
+            x: parent.width / 2 + root.raggio * Math.sin(self.a) - self.width / 2;
+            y: parent.height / 2 - root.raggio * Math.cos(self.a) - self.height / 2;
+            width: 9px;
+            height: 9px;
+            border-radius: 4.5px;
+            background: root.acceso ? #ffffff : #e2dfd8;
+        }
+        Rectangle {
+            y: 0;
+            width: 3px;
+            height: root.spesso;
+            background: Tema.rosso;
+        }
+    }
+}
+
+export component Dettaglio inherits VerticalLayout {
+    in property <SezioneDati> s;
+    property <Controllo> n: root.s.controlli[0];
+    property <Controllo> d: root.s.controlli[4];
+    property <int> preso: 0;
+    property <int> sopra: 0;
+    spacing: 8px;
+
+    init => { Pannello.lente-aperta = true; }
+
+    ghiere := Rectangle {
+        property <length> lato: min(self.width, Pannello.compatto ? 232px : 300px);
+        height: self.lato;
+        property <length> est: self.lato / 2 - 12px;
+        property <length> int: self.est - 28px;
+        property <length> vetro: 2 * self.int - 32px;
+        anelli := Rectangle {
+            width: parent.lato;
+            height: parent.lato;
+            Anello {
+                raggio: ghiere.est;
+                tacche: "M 1000 26 L 1000 120 M 1101 31 L 1095 91 M 1202 47 L 1189 106 M 1300 74 L 1282 131 M 1395 110 L 1371 165 M 1486 157 L 1440 237 M 1572 212 L 1536 261 M 1651 276 L 1611 321 M 1723 348 L 1678 388 M 1787 427 L 1738 463 M 1842 513 L 1762 559 M 1889 604 L 1834 628 M 1925 699 L 1868 717 M 1952 797 L 1893 810 M 1968 898 L 1908 904 M 1973 999 L 1880 1000 M 1968 1101 L 1908 1095 M 1952 1202 L 1893 1189 M 1925 1300 L 1868 1282 M 1889 1395 L 1834 1371 M 1842 1486 L 1762 1439 M 1787 1572 L 1738 1536 M 1723 1651 L 1678 1611 M 1651 1723 L 1611 1678 M 1572 1787 L 1536 1738 M 1486 1842 L 1440 1762 M 1395 1889 L 1371 1834 M 1300 1925 L 1282 1868 M 1202 1952 L 1189 1893 M 1101 1968 L 1095 1908 M 1000 1973 L 1000 1880 M 898 1968 L 904 1908 M 797 1952 L 810 1893 M 699 1925 L 717 1868 M 604 1889 L 628 1834 M 513 1842 L 559 1762 M 427 1787 L 463 1738 M 348 1723 L 388 1678 M 276 1651 L 321 1611 M 212 1572 L 261 1536 M 157 1486 L 237 1440 M 110 1395 L 165 1371 M 74 1300 L 131 1282 M 47 1202 L 106 1189 M 31 1101 L 91 1095 M 26 1000 L 120 1000 M 31 898 L 91 904 M 47 797 L 106 810 M 74 699 L 131 717 M 110 604 L 165 628 M 157 513 L 237 559 M 212 427 L 261 463 M 276 348 L 321 388 M 348 276 L 388 321 M 427 212 L 463 261 M 513 157 L 559 237 M 604 110 L 628 165 M 699 74 L 717 131 M 797 47 L 810 106 M 898 31 L 904 91";
+                giro: Pannello.posto(root.n, root.n.valore);
+                acceso: root.preso == 1 || (root.preso == 0 && root.sopra == 1);
+            }
+            Anello {
+                raggio: ghiere.int;
+                tacche: "M 1000 32 L 1000 147 M 1101 38 L 1093 111 M 1201 53 L 1185 126 M 1298 80 L 1276 150 M 1393 116 L 1363 183 M 1483 162 L 1426 261 M 1568 217 L 1525 277 M 1647 281 L 1597 336 M 1718 352 L 1663 402 M 1782 431 L 1722 474 M 1837 516 L 1738 573 M 1883 606 L 1816 636 M 1919 701 L 1849 723 M 1946 798 L 1873 814 M 1961 898 L 1888 906 M 1967 999 L 1852 1000 M 1961 1101 L 1888 1093 M 1946 1201 L 1873 1185 M 1919 1298 L 1849 1276 M 1883 1393 L 1816 1363 M 1837 1483 L 1738 1426 M 1782 1568 L 1722 1525 M 1718 1647 L 1663 1597 M 1647 1718 L 1597 1663 M 1568 1782 L 1525 1722 M 1483 1837 L 1426 1738 M 1393 1883 L 1363 1816 M 1298 1919 L 1276 1849 M 1201 1946 L 1185 1873 M 1101 1961 L 1093 1888 M 1000 1967 L 1000 1852 M 898 1961 L 906 1888 M 798 1946 L 814 1873 M 701 1919 L 723 1849 M 606 1883 L 636 1816 M 516 1837 L 573 1738 M 431 1782 L 474 1722 M 352 1718 L 402 1663 M 281 1647 L 336 1597 M 217 1568 L 277 1525 M 162 1483 L 261 1426 M 116 1393 L 183 1363 M 80 1298 L 150 1276 M 53 1201 L 126 1185 M 38 1101 L 111 1093 M 32 1000 L 147 1000 M 38 898 L 111 906 M 53 798 L 126 814 M 80 701 L 150 723 M 116 606 L 183 636 M 162 516 L 261 573 M 217 431 L 277 474 M 281 352 L 336 402 M 352 281 L 402 336 M 431 217 L 474 277 M 516 162 L 573 261 M 606 116 L 636 183 M 701 80 L 723 150 M 798 53 L 814 126 M 898 38 L 906 111";
+                giro: Pannello.posto(root.d, root.d.valore);
+                acceso: root.preso == 2 || (root.preso == 0 && root.sopra == 2);
+            }
+            giro-ta := TouchArea {
+                property <angle> prima;
+                property <float> v;
+                pure function lontano() -> length {
+                    return Math.sqrt(Math.pow((self.mouse-x - self.width / 2) / 1px, 2) + Math.pow((self.mouse-y - self.height / 2) / 1px, 2)) * 1px;
+                }
+                pure function dove() -> angle { return Math.atan2((self.mouse-y - self.height / 2) / 1px, (self.mouse-x - self.width / 2) / 1px); }
+                pure function quale() -> int {
+                    return self.lontano() > self.width / 2 ? 0 : self.lontano() > ghiere.est - 14px ? 1 : self.lontano() > ghiere.int - 14px ? 2 : 0;
+                }
+                mouse-cursor: self.pressed ? grabbing : self.quale() > 0 ? grab : default;
+                changed mouse-x => { root.sopra = self.has-hover ? self.quale() : 0; }
+                changed has-hover => { if (!self.has-hover) { root.sopra = 0; } }
+                pointer-event(e) => {
+                    Tema.presa = e.kind == PointerEventKind.down || (e.kind == PointerEventKind.move && Tema.presa);
+                    if (e.kind == PointerEventKind.down) {
+                        root.preso = self.quale();
+                        self.prima = self.dove();
+                        self.v = root.preso == 1 ? Pannello.posto(root.n, root.n.valore) : Pannello.posto(root.d, root.d.valore);
+                    } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
+                        root.preso = 0;
+                    }
+                }
+                moved => {
+                    if (self.pressed && root.preso > 0) {
+                        // The shortest way round from the last position.
+                        let ora = self.dove();
+                        let passo = mod((ora - self.prima) / 1deg + 540, 360) - 180;
+                        self.prima = ora;
+                        self.v = max(0, min(1, self.v + passo / 300));
+                        if (root.preso == 1) {
+                            Pannello.muovi(root.n, self.v * root.n.massimo, 0);
+                        } else {
+                            Pannello.muovi(root.d, self.v * root.d.massimo, 0);
+                        }
+                    }
+                }
+                double-clicked => {
+                    if (self.quale() > 0) {
+                        Aptica.vibra(TipoAptico.conferma);
+                        Pannello.azzera(self.quale() == 1 ? root.n.id : root.d.id);
+                    }
+                }
+            }
+        }
+        vetro := Rectangle {
+            width: parent.vetro;
+            height: self.width;
+            border-radius: self.width / 2;
+            clip: true;
+            background: #0b0b0c;
+            changed width => { Pannello.lente-lato = self.width; }
+            init => { Pannello.lente-lato = self.width; }
+            Image {
+                width: parent.width;
+                height: parent.height;
+                source: Pannello.lente;
+                image-fit: fill;
+                accessible-role: image;
+                accessible-label: @tr("Loupe, actual pixels");
+                opacity: Pannello.lente-pronta ? 1 : 0;
+                animate opacity { duration: Tema.d-media; }
+            }
+            if !Pannello.lente-pronta: Nome {
+                text: @tr("Loading the pixels…");
+                horizontal-alignment: center;
+            }
+            TouchArea {
+                property <length> ux;
+                property <length> uy;
+                mouse-cursor: move;
+                pointer-event(e) => {
+                    Tema.presa = e.kind == PointerEventKind.down || (e.kind == PointerEventKind.move && Tema.presa);
+                    if (e.kind == PointerEventKind.down) {
+                        self.ux = self.mouse-x;
+                        self.uy = self.mouse-y;
+                    }
+                }
+                moved => {
+                    if (self.pressed) {
+                        Pannello.lente-muovi(self.mouse-x - self.ux, self.mouse-y - self.uy);
+                        self.ux = self.mouse-x;
+                        self.uy = self.mouse-y;
+                    }
+                }
+            }
+        }
+        // The rim of the glass.
+        Rectangle {
+            width: vetro.width + 2px;
+            height: self.width;
+            border-radius: self.width / 2;
+            border-width: 2px;
+            border-color: #00000090;
+        }
+    }
+
+    HorizontalLayout {
+        alignment: space-around;
+        // By position: a list of the controls themselves would be made anew at every change, and
+        // the number being used would lose the keyboard.
+        for k[i] in [0, 4]: HorizontalLayout {
+            property <Controllo> c: root.s.controlli[k];
+            spacing: 2px;
+            Nome { text: Etichette.controllo(c.id); }
+            Valore { c: c; nome: Etichette.controllo(c.id); corpo: 14px; attivo: root.preso == i + 1; }
+        }
+    }
+    Fini {
+        controlli: root.s.controlli;
+        quali: [1, 2, 3, 5, 6, 7, 8, 9];
+    }
+}

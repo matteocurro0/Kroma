@@ -1,0 +1,180 @@
+// Lens corrections: the lens the photo was taken with, and a grid that bends as the picture
+// does. The middle pulls the distortion, the four corners lighten or darken the edges.
+// Controls: 0 distortion, 1 vignetting, 2 vignetting midpoint. Options: profile, fringes.
+
+import { Tema, Aptica, TipoAptico } from "../tema.slint";
+import { Controllo, Etichette, Pannello, SezioneDati } from "../dati.slint";
+import { Valore } from "../componenti/valore.slint";
+import { Nome, Regolazione, Tondo } from "comune.slint";
+import { RigaOpzione } from "../componenti/riga.slint";
+
+export component Ottica inherits VerticalLayout {
+    in property <SezioneDati> s;
+    property <Controllo> d: root.s.controlli[0];
+    property <Controllo> v: root.s.controlli[1];
+    property <int> preso: 0;
+    property <float> fd: root.d.valore / max(1, root.d.massimo);
+    property <float> fv: root.v.valore / max(1, root.v.massimo);
+    animate fd, fv { duration: ta.pressed ? 0ms : Tema.d-media; easing: ease-out; }
+    spacing: 8px;
+
+    // The lens.
+    HorizontalLayout {
+        spacing: 12px;
+        cross-axis-alignment: center;
+        Rectangle {
+            width: 46px;
+            height: 46px;
+            border-radius: 23px;
+            background: @linear-gradient(180deg, #3c3c41 0%, #1a1a1d 100%);
+            Rectangle {
+                width: 34px;
+                height: 34px;
+                border-radius: 17px;
+                background: #0d0d10;
+                border-width: 1px;
+                border-color: #ffffff1c;
+            }
+            Rectangle {
+                width: 24px;
+                height: 24px;
+                border-radius: 12px;
+                background: @radial-gradient(circle, #6f8fd6 0%, #263a70 55%, #101830 100%);
+            }
+            Rectangle {
+                x: 15px;
+                y: 13px;
+                width: 8px;
+                height: 5px;
+                border-radius: 2.5px;
+                background: #ffffff9e;
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            Text {
+                text: Pannello.obiettivo != "" ? Pannello.obiettivo : @tr("Lens not named in the file");
+                font-family: Tema.font-ui;
+                font-size: 13.5px;
+                font-weight: 600;
+                color: Tema.testo;
+                overflow: elide;
+            }
+            Nome {
+                text: root.s.opzioni[0].nota == 0 ? @tr("Profile found") : Etichette.nota-opzione(root.s.opzioni[0].nota);
+                wrap: word-wrap;
+                font-size: 11.5px;
+            }
+        }
+        if root.s.opzioni[0].nota == 2: Tondo {
+            descrizione: @tr("Lens profiles");
+            icona: "M 12 4 L 12 15 M 7 10.5 L 12 15.5 L 17 10.5 M 5 20 L 19 20";
+            cliccato => { Pannello.apri-profili(); }
+        }
+    }
+    for o in root.s.opzioni: RigaOpzione {
+        testo: Etichette.opzione(o.id);
+        attiva: o.attiva;
+        opacity: o.nota > 0 ? 0.45 : 1;
+        cambia(x) => { Pannello.opzione(o.id, x); }
+    }
+
+    // The grid.
+    griglia := Rectangle {
+        height: Pannello.compatto ? 150px : self.width * 0.66;
+        border-radius: Tema.raggio-m;
+        clip: true;
+        background: #5d6b80;
+        // How far a point at (x, y), −1…1, moves away from the middle.
+        pure function k(x: float, y: float) -> float { return 1 + root.fd * 0.11 * (x * x + y * y); }
+        pure function gx(x: float, y: float) -> float { return self.width / 1px * (0.5 + x * 0.42 * self.k(x, y)); }
+        pure function gy(x: float, y: float) -> float { return self.height / 1px * (0.5 + y * 0.41 * self.k(x, y)); }
+        Rectangle {
+            background: @radial-gradient(circle, #00000000 0%, #00000000 45%, #000000 100%);
+            opacity: max(0, -root.fv) * 0.9;
+        }
+        Rectangle {
+            background: @radial-gradient(circle, #ffffff00 0%, #ffffff00 45%, #ffffff 100%);
+            opacity: max(0, root.fv) * 0.7;
+        }
+        for i in 9: Path {
+            property <float> u: i / 4 - 1;
+            viewbox-width: self.width / 1px;
+            viewbox-height: self.height / 1px;
+            stroke: i == 4 ? #ffffffc0 : #ffffff85;
+            stroke-width: 1.2px;
+            // A parabola through the line's ends and middle: what barrel and pincushion look like.
+            MoveTo { x: griglia.gx(u, -1); y: griglia.gy(u, -1); }
+            QuadraticTo {
+                control-x: 2 * griglia.gx(u, 0) - (griglia.gx(u, -1) + griglia.gx(u, 1)) / 2;
+                control-y: griglia.height / 2px;
+                x: griglia.gx(u, 1);
+                y: griglia.gy(u, 1);
+            }
+        }
+        for i in 7: Path {
+            property <float> u: i / 3 - 1;
+            viewbox-width: self.width / 1px;
+            viewbox-height: self.height / 1px;
+            stroke: i == 3 ? #ffffffc0 : #ffffff85;
+            stroke-width: 1.2px;
+            MoveTo { x: griglia.gx(-1, u); y: griglia.gy(-1, u); }
+            QuadraticTo {
+                control-x: griglia.width / 2px;
+                control-y: 2 * griglia.gy(0, u) - (griglia.gy(-1, u) + griglia.gy(1, u)) / 2;
+                x: griglia.gx(1, u);
+                y: griglia.gy(1, u);
+            }
+        }
+        for i in 4: Rectangle {
+            x: mod(i, 2) == 0 ? 10px : parent.width - 10px - self.width;
+            y: i < 2 ? 10px : parent.height - 10px - self.height;
+            width: 18px;
+            height: 18px;
+            border-radius: 9px;
+            background: #f4f2ee;
+            border-width: root.preso == 2 ? 4px : 1px;
+            border-color: root.preso == 2 ? Tema.rosso : #00000080;
+            drop-shadow-blur: 5px;
+            drop-shadow-color: #00000090;
+        }
+        ta := TouchArea {
+            property <float> da;
+            property <float> fine;
+            pure function angolo() -> bool { return abs(self.mouse-x / self.width - 0.5) > 0.36 && abs(self.mouse-y / self.height - 0.5) > 0.3; }
+            mouse-cursor: self.angolo() ? ns-resize : ew-resize;
+            pointer-event(e) => {
+                Tema.presa = e.kind == PointerEventKind.down || (e.kind == PointerEventKind.move && Tema.presa);
+                if (e.kind == PointerEventKind.down) {
+                    root.preso = self.angolo() ? 2 : 1;
+                    self.da = root.preso == 2 ? root.v.valore : root.d.valore;
+                    self.fine = e.modifiers.shift ? 0.2 : 1;
+                } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
+                    root.preso = 0;
+                }
+            }
+            moved => {
+                if (self.pressed && root.preso == 2) {
+                    let n = self.da - (self.mouse-y - self.pressed-y) / 110px * root.v.massimo * self.fine;
+                    Pannello.muovi(root.v, n, self.fine == 1 ? 3 : 0);
+                } else if (self.pressed && root.preso == 1) {
+                    let n = self.da + (self.mouse-x - self.pressed-x) / 150px * root.d.massimo * self.fine;
+                    Pannello.muovi(root.d, n, self.fine == 1 ? 3 : 0);
+                }
+            }
+            double-clicked => {
+                Aptica.vibra(TipoAptico.conferma);
+                Pannello.azzera(self.angolo() ? root.v.id : root.d.id);
+            }
+        }
+    }
+    HorizontalLayout {
+        alignment: space-around;
+        for k[i] in [0, 1]: HorizontalLayout {
+            property <Controllo> c: root.s.controlli[k];
+            Nome { text: Etichette.controllo(c.id); }
+            Valore { c: c; nome: Etichette.controllo(c.id); corpo: 13px; attivo: root.preso == i + 1; }
+        }
+    }
+    if root.v.valore != 0: Regolazione { c: root.s.controlli[2]; }
+}

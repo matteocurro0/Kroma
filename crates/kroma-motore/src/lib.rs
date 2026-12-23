@@ -10,6 +10,7 @@ pub mod curva;
 pub mod esporta;
 pub mod miniature;
 pub mod obiettivi;
+pub mod prelievo;
 pub mod preset;
 pub mod ritaglio;
 pub mod sidecar;
@@ -49,6 +50,20 @@ impl Foto {
             modello.to_string()
         } else {
             format!("{marca} {modello}").trim().to_string()
+        }
+    }
+
+    /// The lens as the file names it ("EF-S18-55mm f/4-5.6 IS STM"), or empty.
+    #[must_use]
+    pub fn obiettivo(&self) -> String {
+        let nome = self.meta.lens_model.as_deref().unwrap_or("").trim();
+        if !nome.is_empty() {
+            return nome.to_string();
+        }
+        match self.meta.lens_spec {
+            Some([da, a, ..]) if da > 0.0 && a > da => format!("{da:.0}\u{2013}{a:.0} mm"),
+            Some([da, ..]) if da > 0.0 => format!("{da:.0} mm"),
+            _ => String::new(),
         }
     }
 

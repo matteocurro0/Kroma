@@ -1,0 +1,197 @@
+// Effects: the vignette is drawn on the photo itself: the middle grip for how strong, the
+// ellipse for how wide, the dashed one for how soft. Grain is a strip of film, from clean to rough.
+// Controls: 0–4 vignette (amount, midpoint, roundness, feather, highlights), 5–7 grain (amount,
+// size, roughness).
+
+import { Tema, Aptica, TipoAptico } from "../tema.slint";
+import { Controllo, Etichette, Pannello, SezioneDati } from "../dati.slint";
+import { Valore } from "../componenti/valore.slint";
+import { Fini, Nome } from "comune.slint";
+
+export component Effetti inherits VerticalLayout {
+    in property <SezioneDati> s;
+    property <Controllo> v: root.s.controlli[0];
+    property <Controllo> m: root.s.controlli[1];
+    property <Controllo> f: root.s.controlli[3];
+    property <Controllo> g: root.s.controlli[5];
+    // 1 strength, 2 width, 3 softness.
+    property <int> preso: 0;
+    property <int> sopra: 0;
+    spacing: 8px;
+
+    quadro := Rectangle {
+        property <float> forma: Pannello.anteprima.width > 0 ? Pannello.anteprima.width / Pannello.anteprima.height : 1.5;
+        height: min(self.width / self.forma, Pannello.compatto ? 150px : 240px);
+        property <length> fw: self.height * self.forma;
+        // Half axes, as a fraction of the picture's half diagonal.
+        property <float> r1: 0.3 + 0.7 * Pannello.posto(root.m, root.m.valore);
+        property <float> r2: self.r1 + 0.04 + 0.4 * Pannello.posto(root.f, root.f.valore);
+        animate r1, r2 { duration: ta.pressed ? 0ms : Tema.d-media; easing: ease-out; }
+        pure function ovale(r: float) -> string {
+            let a = Tema.dec(self.fw / 2 * r) + " " + Tema.dec(self.height / 2 * r) + " 0 0 1 ";
+            let da = Tema.dec(self.width / 2 - self.fw / 2 * r) + " " + Tema.dec(self.height / 2);
+            return "M " + da + " A " + a + Tema.dec(self.width / 2 + self.fw / 2 * r) + " " + Tema.dec(self.height / 2) + " A " + a + da + " Z";
+        }
+        Rectangle {
+            width: quadro.fw;
+            height: quadro.height;
+            border-radius: Tema.raggio-s;
+            clip: true;
+            background: Tema.fondo;
+            Image {
+                width: parent.width;
+                height: parent.height;
+                source: Pannello.anteprima;
+                image-fit: fill;
+            }
+            Path {
+                x: (parent.width - quadro.width) / 2;
+                width: quadro.width;
+                height: quadro.height;
+                viewbox-width: Tema.dec(self.width);
+                viewbox-height: Tema.dec(self.height);
+                stroke: root.preso == 2 || root.sopra == 2 ? Tema.rosso : #ffffff;
+                stroke-width: 2px;
+                commands: quadro.ovale(quadro.r1);
+            }
+            Path {
+                x: (parent.width - quadro.width) / 2;
+                width: quadro.width;
+                height: quadro.height;
+                viewbox-width: Tema.dec(self.width);
+                viewbox-height: Tema.dec(self.height);
+                stroke: root.preso == 3 || root.sopra == 3 ? Tema.rosso : #ffffff90;
+                stroke-width: 1.2px;
+                commands: quadro.ovale(quadro.r2);
+            }
+            Rectangle {
+                width: 34px;
+                height: 34px;
+                border-radius: 17px;
+                background: #f4f2ee;
+                border-width: root.preso == 1 ? 4px : 1px;
+                border-color: root.preso == 1 ? Tema.rosso : #00000080;
+                drop-shadow-blur: 8px;
+                drop-shadow-color: #000000a0;
+                Path {
+                    width: 16px;
+                    height: 16px;
+                    viewbox-width: 24;
+                    viewbox-height: 24;
+                    stroke: #17171a;
+                    stroke-width: 1.6px;
+                    commands: "M 12 3 L 12 21 M 7 8 L 12 3 L 17 8 M 7 16 L 12 21 L 17 16";
+                }
+            }
+        }
+        ta := TouchArea {
+            property <float> da;
+            property <float> fine;
+            pure function dist() -> float {
+                return Math.sqrt(Math.pow((self.mouse-x - self.width / 2) / (quadro.fw / 2), 2) + Math.pow((self.mouse-y - self.height / 2) / (self.height / 2), 2));
+            }
+            pure function quale() -> int {
+                return self.dist() < quadro.r1 * 0.6 ? 1 : abs(self.dist() - quadro.r1) <= abs(self.dist() - quadro.r2) ? 2 : 3;
+            }
+            mouse-cursor: self.quale() == 1 ? ns-resize : move;
+            changed mouse-x => { root.sopra = self.has-hover ? self.quale() : 0; }
+            changed mouse-y => { root.sopra = self.has-hover ? self.quale() : 0; }
+            changed has-hover => { if (!self.has-hover) { root.sopra = 0; } }
+            pointer-event(e) => {
+                Tema.presa = e.kind == PointerEventKind.down || (e.kind == PointerEventKind.move && Tema.presa);
+                if (e.kind == PointerEventKind.down) {
+                    root.preso = self.quale();
+                    self.fine = e.modifiers.shift ? 0.2 : 1;
+                    self.da = root.preso == 1 ? root.v.valore : root.preso == 2 ? quadro.r1 - self.dist() : quadro.r2 - self.dist();
+                } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
+                    root.preso = 0;
+                }
+            }
+            moved => {
+                if (self.pressed && root.preso == 1) {
+                    let n = self.da - (self.mouse-y - self.pressed-y) / 110px * root.v.massimo * self.fine;
+                    Pannello.muovi(root.v, n, self.fine == 1 ? 3 : 0);
+                } else if (self.pressed && root.preso == 2) {
+                    root.verso(root.m, (self.da + self.dist() - 0.3) / 0.7);
+                } else if (self.pressed && root.preso == 3) {
+                    root.verso(root.f, (self.da + self.dist() - quadro.r1 - 0.04) / 0.4);
+                }
+            }
+            double-clicked => {
+                Aptica.vibra(TipoAptico.conferma);
+                Pannello.azzera(root.v.id);
+                Pannello.azzera(root.m.id);
+                Pannello.azzera(root.f.id);
+            }
+        }
+    }
+    function verso(c: Controllo, p: float) {
+        // A shape with no strength shows nothing: give it some.
+        if (root.v.valore == 0) {
+            Pannello.cambia(root.v.id, -30);
+        }
+        Pannello.muovi(c, c.minimo + max(0, min(1, p)) * (c.massimo - c.minimo), 0);
+    }
+    HorizontalLayout {
+        for k[i] in [0, 1, 3]: VerticalLayout {
+            property <Controllo> c: root.s.controlli[k];
+            width: root.width / 3;
+            Nome { text: Etichette.controllo(c.id); font-size: 11px; horizontal-alignment: center; }
+            Valore { c: c; nome: Etichette.completo(c.id); attivo: root.preso == i + 1; }
+        }
+    }
+
+    // Grain.
+    Rectangle {
+        height: 52px;
+        border-radius: Tema.raggio-s;
+        clip: true;
+        background: #5a5752;
+        property <float> p: Pannello.posto(root.g, root.g.valore);
+        animate p { duration: tg.pressed ? 0ms : Tema.d-media; easing: ease-out; }
+        Image { width: parent.width; height: parent.height; source: Pannello.grana; image-fit: fill; }
+        Rectangle {
+            x: parent.width * parent.p;
+            width: parent.width - self.x;
+            background: #0b0b0c78;
+        }
+        Rectangle {
+            x: max(0px, min(parent.width - 3px, parent.width * parent.p - 1.5px));
+            width: 3px;
+            background: tg.pressed ? Tema.rosso : #ffffff;
+        }
+        tg := TouchArea {
+            property <float> da;
+            property <float> fine;
+            mouse-cursor: ew-resize;
+            pointer-event(e) => {
+                Tema.presa = e.kind == PointerEventKind.down || (e.kind == PointerEventKind.move && Tema.presa);
+                if (e.kind == PointerEventKind.down) {
+                    self.fine = e.modifiers.shift ? 0.2 : 1;
+                    if (!e.modifiers.shift && !Tema.android) {
+                        Pannello.muovi(root.g, self.mouse-x / self.width * root.g.massimo, 0);
+                    }
+                    self.da = root.g.valore;
+                }
+            }
+            moved => {
+                if (self.pressed) {
+                    Pannello.muovi(root.g, self.da + (self.mouse-x - self.pressed-x) / self.width * root.g.massimo * self.fine, 0);
+                }
+            }
+            double-clicked => {
+                Aptica.vibra(TipoAptico.conferma);
+                Pannello.azzera(root.g.id);
+            }
+        }
+    }
+    HorizontalLayout {
+        alignment: center;
+        Nome { text: Etichette.controllo(root.g.id); }
+        Valore { c: root.g; nome: Etichette.controllo(root.g.id); attivo: tg.pressed; }
+    }
+    Fini {
+        controlli: root.s.controlli;
+        quali: [2, 4, 6, 7];
+    }
+}

@@ -1,0 +1,91 @@
+// The number of an adjustment, wherever its control has a shape of its own. A click types it;
+// from the keyboard it is the control: Up/Down one step (Shift ten), Return types, Delete resets.
+
+import { Tema } from "../tema.slint";
+import { Controllo, Pannello } from "../dati.slint";
+import { CampoValore } from "cursore.slint";
+
+export component Valore {
+    in property <Controllo> c;
+    in property <string> nome;
+    // The control is being moved.
+    in property <bool> attivo;
+    in property <length> corpo: 12px;
+    in property <TextHorizontalAlignment> allinea: center;
+    property <bool> scrivendo;
+
+    min-width: 30px;
+    preferred-width: cifra.preferred-width + 10px;
+    height: root.corpo * 1.75;
+
+    accessible-role: slider;
+    accessible-label: root.nome;
+    accessible-value: root.c.testo;
+    accessible-value-minimum: root.c.minimo;
+    accessible-value-maximum: root.c.massimo;
+    accessible-value-step: root.c.passo;
+    accessible-action-increment => { root.passi(1); }
+    accessible-action-decrement => { root.passi(-1); }
+
+    function passi(n: float) {
+        Pannello.muovi(root.c, root.c.valore + n * root.c.passo, 0);
+    }
+
+    fs := FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.UpArrow) { root.passi(e.modifiers.shift ? 10 : 1); return accept; }
+            if (e.text == Key.DownArrow) { root.passi(e.modifiers.shift ? -10 : -1); return accept; }
+            if (e.text == Key.Delete || e.text == Key.Backspace) { Pannello.azzera(root.c.id); return accept; }
+            if (e.text == Key.Return) { root.scrivendo = true; return accept; }
+            reject
+        }
+    }
+
+    Rectangle {
+        border-radius: 5px;
+        background: ta.has-hover ? Tema.vetro-tasto : transparent;
+        border-width: fs.has-focus && !root.scrivendo ? 1px : 0px;
+        border-color: Tema.testo-terziario;
+    }
+
+    cifra := Text {
+        x: 5px;
+        width: parent.width - 10px;
+        visible: !root.scrivendo;
+        text: root.c.testo;
+        font-family: Tema.font-mono;
+        font-size: root.corpo;
+        font-weight: root.corpo > 16px ? 500 : 400;
+        color: root.attivo ? Tema.rosso-testo : root.c.modificato ? Tema.testo : Tema.testo-secondario;
+        horizontal-alignment: root.allinea;
+        vertical-alignment: center;
+    }
+
+    ta := TouchArea {
+        mouse-cursor: text;
+        clicked => {
+            fs.focus();
+            root.scrivendo = true;
+        }
+    }
+
+    if root.scrivendo: CampoValore {
+        x: root.allinea == TextHorizontalAlignment.left ? 0px : root.allinea == TextHorizontalAlignment.right ? parent.width - self.width : (parent.width - self.width) / 2;
+        width: max(parent.width, 58px);
+        corpo: root.corpo;
+        iniziale: root.c.testo;
+        fatto(t, invio) => {
+            root.scrivendo = false;
+            if (invio) {
+                fs.focus();
+            }
+            if (t != root.c.testo) {
+                Pannello.scrivi(root.c.id, t);
+            }
+        }
+        annullato => {
+            root.scrivendo = false;
+            fs.focus();
+        }
+    }
+}

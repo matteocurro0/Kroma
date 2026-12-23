@@ -37,7 +37,7 @@ fn imposta(app: &MainWindow, vista: Option<Vista>) {
 }
 
 /// Loads the open photo at full resolution (once), for sharp zoomed views.
-fn carica_piena(app: &MainWindow) {
+pub fn carica_piena(app: &MainWindow) {
     let percorso = STATO.with_borrow_mut(|s| {
         if s.piena.is_some() || s.caricando_piena {
             return None;

@@ -821,3 +821,60 @@ msgstr "ন্যূনতম তারা"
 
 msgid "Full"
 msgstr "পূর্ণ"
+
+msgid "Appearance"
+msgstr "চেহারা"
+
+msgid "Display"
+msgstr "ডিসপ্লে"
+
+msgid "As shot"
+msgstr "মূল"
+
+msgid "Daylight"
+msgstr "রোদ"
+
+msgid "Cloudy"
+msgstr "মেঘলা"
+
+msgid "Shade"
+msgstr "ছায়া"
+
+msgid "Tungsten"
+msgstr "টাংস্টেন"
+
+msgid "Fluorescent"
+msgstr "ফ্লুরোসেন্ট"
+
+msgid "Fine controls"
+msgstr "সূক্ষ্ম নিয়ন্ত্রণ"
+
+msgid "Highlights brighter than white, on an HDR screen."
+msgstr "HDR স্ক্রিনে সাদার চেয়েও উজ্জ্বল হাইলাইট।"
+
+msgid "Lens not named in the file"
+msgstr "ফাইলে লেন্সের নাম নেই"
+
+msgid "Loading the pixels…"
+msgstr "পিক্সেল লোড হচ্ছে…"
+
+msgid "Loupe, actual pixels"
+msgstr "লুপ, প্রকৃত পিক্সেল"
+
+msgid "Sat."
+msgstr "স্যাট."
+
+msgid "Lum."
+msgstr "লুম."
+
+msgid "Pick a colour in the photo"
+msgstr "ছবি থেকে রং বেছে নিন"
+
+msgid "Pick a neutral grey in the photo"
+msgstr "ছবি থেকে নিরপেক্ষ ধূসর বেছে নিন"
+
+msgid "Profile found"
+msgstr "প্রোফাইল পাওয়া গেছে"
+
+msgid "Ticks and clicks when you move and tap controls. Follows the phone's touch feedback setting."
+msgstr "নিয়ন্ত্রণ সরালে ও ছুঁলে হালকা কম্পন। ফোনের টাচ ফিডব্যাক সেটিং অনুসরণ করে।"

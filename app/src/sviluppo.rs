@@ -4,7 +4,7 @@
 //!
 //! Everything here except the worker runs on the UI thread and keeps its state in [`STATO`].
 
-use crate::ui::MainWindow;
+use crate::ui::{MainWindow, Pannello};
 use kroma_gpu::{HaloMode, HaloPipeline, TagliPipeline};
 use kroma_motore::{DevelopSettings, Foto, Risultato, StageCache};
 use slint::ComponentHandle;
@@ -67,6 +67,9 @@ pub struct Stato {
     pub cache_piena: Arc<StageCache>,
     /// The last window's whole size, for panning.
     pub intero: (u32, u32),
+    /// The part of the photo last shown zoomed: x, y, width and height as fractions.
+    parte: Option<(f64, f64, f64, f64)>,
+    pub lente: crate::lente::Lente,
     halo: Option<HaloPipeline>,
     /// The HDR window's photo: the last preview as a texture, and whether it is 8-bit sRGB
     /// (else linear float).
@@ -76,8 +79,6 @@ pub struct Stato {
     scelta_halo: Option<(HaloMode, f32)>,
     /// The last developed picture on the GPU, for re-running the halo.
     ultima: Option<wgpu::Texture>,
-    /// The last preview's luminance histogram, for the curve editor.
-    pub luma: Option<Vec<u32>>,
     /// A preset shown while the pointer rests on it, not applied.
     pub prova: Option<DevelopSettings>,
     pub sviluppi: u32,
@@ -211,6 +212,7 @@ pub fn apri(foto: Foto, iniziali: DevelopSettings, modifiche: crate::modifiche::
         s.piena = None;
         s.caricando_piena = false;
         s.cache_piena = Arc::new(StageCache::default());
+        s.lente = crate::lente::Lente::default();
         s.modifiche = Some(modifiche);
         s.iniziali = iniziali;
         s.prova = None;
@@ -260,6 +262,7 @@ pub fn richiedi(impostazioni: &DevelopSettings, w: u32, h: u32) -> bool {
             }
         }
         s.inviato = Some((impostazioni.clone(), w, h, vista));
+        s.parte = None;
         let (foto, finestra, piena) = match vista {
             None => (anteprima, None, false),
             Some(v) => {
@@ -277,6 +280,13 @@ pub fn richiedi(impostazioni: &DevelopSettings, w: u32, h: u32) -> bool {
                 let y = ((v.cy * f64::from(intero.1)) as i64 - i64::from(fh) / 2)
                     .clamp(0, i64::from(intero.1 - fh)) as u32;
                 s.intero = intero;
+                let (iw, ih) = (f64::from(intero.0), f64::from(intero.1));
+                s.parte = Some((
+                    f64::from(x) / iw,
+                    f64::from(y) / ih,
+                    f64::from(fw) / iw,
+                    f64::from(fh) / ih,
+                ));
                 (foto, Some((intero, (x, y, fw, fh))), piena)
             }
         };
@@ -333,9 +343,9 @@ fn consegna(app: &MainWindow, arrivo: Arrivo) {
         zoom,
         ridotta,
     } = arrivo;
-    let nuova = STATO.with_borrow_mut(|s| {
+    STATO.with_borrow_mut(|s| {
         if generazione != s.generazione {
-            return false;
+            return;
         }
         s.sviluppi += 1;
         s.ms_ultimo = ms;
@@ -345,39 +355,22 @@ fn consegna(app: &MainWindow, arrivo: Arrivo) {
         s.dimensioni = r.dimensioni();
         // A zoomed window is not the photo: the histogram and the halo keep the whole one's.
         if !zoom {
-            s.luma = Some(r.istogramma().luma.clone());
+            crate::curva::istogramma(app, &r.istogramma().luma);
             let (img, ombre, luci) = crate::pannello::istogramma(r.istogramma());
             app.set_istogramma(img);
             app.set_taglio_ombre(ombre);
             app.set_taglio_luci(luci);
         }
-        let texture = match r {
-            Risultato::Texture { texture, .. } => {
-                // Slint shows only textures it may also render into; LightCraft's has no
-                // RENDER_ATTACHMENT, so it is copied (on the GPU) into one that does.
-                let texture = match s.gpu.as_ref() {
-                    Some((device, queue)) => per_slint(device, queue, texture),
-                    None => texture,
-                };
-                match slint::Image::try_from(texture.clone()) {
-                    Ok(img) => app.set_preview(img),
-                    Err(e) => avviso!("preview import failed: {e:?}"),
-                }
-                Some(texture)
+        let (immagine, texture) = in_immagine(s.gpu.as_ref(), r);
+        if let Some(img) = immagine {
+            // The effects group draws the vignette over the whole photo.
+            if !zoom {
+                app.global::<Pannello>().set_anteprima(img.clone());
             }
-            Risultato::Pixel { immagine, .. } => {
-                let (w, h) = (immagine.width as u32, immagine.height as u32);
-                let px: &[u8] = bytemuck_bytes(&immagine.data);
-                let buf = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(px, w, h);
-                app.set_preview(slint::Image::from_rgba8(buf));
-                // The halo reads a texture: upload the pixels for it.
-                s.gpu
-                    .as_ref()
-                    .map(|(device, queue)| carica_texture(device, queue, px, w, h))
-            }
-        };
+            app.set_preview(img);
+        }
         let (Some(texture), Some((device, queue))) = (texture, s.gpu.clone()) else {
-            return true;
+            return;
         };
         // The HDR window draws the photo itself: its HDR picture when edited in HDR, else this.
         if HDR.load(Ordering::Relaxed) {
@@ -391,7 +384,7 @@ fn consegna(app: &MainWindow, arrivo: Arrivo) {
         if zoom {
             s.ultima = Some(texture);
             mostra_tagli(app, s);
-            return false;
+            return;
         }
         let riusata = s
             .halo
@@ -412,11 +405,34 @@ fn consegna(app: &MainWindow, arrivo: Arrivo) {
         }
         s.ultima = Some(texture);
         mostra_tagli(app, s);
-        true
     });
-    // The curve editor shows this preview's luminance.
-    if nuova {
-        crate::curva::disegna(app);
+}
+
+/// A developed picture as an image Slint shows, and as a texture on `gpu`.
+pub fn in_immagine(
+    gpu: Option<&(wgpu::Device, wgpu::Queue)>,
+    r: Risultato,
+) -> (Option<slint::Image>, Option<wgpu::Texture>) {
+    match r {
+        Risultato::Texture { texture, .. } => {
+            // Slint shows only textures it may also render into; LightCraft's has no
+            // RENDER_ATTACHMENT, so it is copied (on the GPU) into one that does.
+            let texture = match gpu {
+                Some((device, queue)) => per_slint(device, queue, texture),
+                None => texture,
+            };
+            let img = slint::Image::try_from(texture.clone())
+                .inspect_err(|e| avviso!("preview import failed: {e:?}"))
+                .ok();
+            (img, Some(texture))
+        }
+        Risultato::Pixel { immagine, .. } => {
+            let (w, h) = (immagine.width as u32, immagine.height as u32);
+            let px: &[u8] = bytemuck_bytes(&immagine.data);
+            let buf = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(px, w, h);
+            let texture = gpu.map(|(device, queue)| carica_texture(device, queue, px, w, h));
+            (Some(slint::Image::from_rgba8(buf)), texture)
+        }
     }
 }
 
@@ -441,6 +457,17 @@ pub fn tagli_cambiati(app: &MainWindow) {
 }
 
 impl Stato {
+    /// A point of what is shown (fractions), as a point of the whole developed photo.
+    pub fn sulla_foto(&self, x: f64, y: f64) -> (f64, f64) {
+        self.parte
+            .map_or((x, y), |(px, py, w, h)| (px + x * w, py + y * h))
+    }
+
+    /// The window's device, if it develops there.
+    pub fn gpu(&self) -> Option<&(wgpu::Device, wgpu::Queue)> {
+        self.gpu.as_ref()
+    }
+
     /// The halo's texture, for the HDR window.
     #[must_use]
     #[cfg_attr(target_os = "android", allow(dead_code))]

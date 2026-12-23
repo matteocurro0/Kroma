@@ -75,6 +75,10 @@ fn mostra(
     // The photo being left keeps its last change.
     crate::modifiche::registra(app, true);
     app.set_titolo_foto(crate::pannello::titolo(&foto));
+    let g = app.global::<crate::ui::Pannello>();
+    g.set_obiettivo(foto.obiettivo().into());
+    g.set_contagocce(0);
+    g.set_lente_pronta(false);
     crate::zoom::azzera(app);
     app.set_ritaglio_attivo(false);
     app.set_prima_dopo(false);
@@ -344,30 +348,6 @@ pub(crate) fn prepara(
     let avvio = Instant::now();
     let fotogrammi = Rc::new(std::cell::Cell::new(0u32));
     sviluppo::avvia(app);
-    let weak = app.as_weak();
-    app.on_controllo_cambiato(move |id, v| {
-        if let Some(app) = weak.upgrade() {
-            crate::pannello::cambia(&app, &id, v);
-        }
-    });
-    let weak = app.as_weak();
-    app.on_controllo_scritto(move |id, testo| {
-        if let Some(app) = weak.upgrade() {
-            crate::pannello::scrivi(&app, &id, &testo);
-        }
-    });
-    let weak = app.as_weak();
-    app.on_azzera_sezione(move |i| {
-        if let (Some(app), Ok(i)) = (weak.upgrade(), usize::try_from(i)) {
-            crate::pannello::azzera_sezione(&app, i);
-        }
-    });
-    let weak = app.as_weak();
-    app.on_opzione_cambiata(move |id, v| {
-        if let Some(app) = weak.upgrade() {
-            crate::pannello::opzione(&app, &id, v);
-        }
-    });
     macro_rules! curva {
         ($on:ident, |$app:ident $(, $a:ident)*| $body:expr) => {{
             let weak = app.as_weak();
@@ -378,15 +358,14 @@ pub(crate) fn prepara(
             });
         }};
     }
-    curva!(on_curva_premuta, |app, x, y| crate::curva::premuta(
-        &app, x, y
-    ));
-    curva!(on_curva_mossa, |app, x, y| crate::curva::mossa(&app, x, y));
-    curva!(on_curva_rilasciata, |app| crate::curva::rilasciata(&app));
-    curva!(on_curva_doppio, |app, x, y| crate::curva::doppio(
-        &app, x, y
-    ));
-    curva!(on_curva_canale, |app, c| crate::curva::canale(&app, c));
+    curva!(
+        on_azzera_sezione,
+        |app, i| if let Ok(i) = usize::try_from(i) {
+            crate::pannello::azzera_sezione(&app, i);
+        }
+    );
+    crate::pannello::avvia(app);
+    crate::lente::avvia(app);
     crate::libreria::avvia(app, config_dir.clone());
     crate::esportazione::avvia(app, config_dir.clone());
     crate::preset_sviluppo::avvia(app, config_dir.clone());
@@ -813,6 +792,9 @@ pub(crate) fn prima_del_disegno(app: &MainWindow, avvio: Instant) {
         })
     });
     if let Some(impostazioni) = richiesta {
+        if !app.get_ritaglio_attivo() && !app.get_in_libreria() {
+            crate::lente::richiedi(app, &impostazioni);
+        }
         let scala = app.window().scale_factor();
         let w = (app.get_zona_larghezza() * scala).round() as u32;
         let h = (app.get_zona_altezza() * scala).round() as u32;

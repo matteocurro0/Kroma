@@ -821,3 +821,60 @@ msgstr "न्यूनतम सितारे"
 
 msgid "Full"
 msgstr "पूरा"
+
+msgid "Appearance"
+msgstr "रूप"
+
+msgid "Display"
+msgstr "डिस्प्ले"
+
+msgid "As shot"
+msgstr "मूल"
+
+msgid "Daylight"
+msgstr "धूप"
+
+msgid "Cloudy"
+msgstr "बादल"
+
+msgid "Shade"
+msgstr "छाया"
+
+msgid "Tungsten"
+msgstr "टंगस्टन"
+
+msgid "Fluorescent"
+msgstr "फ्लोरोसेंट"
+
+msgid "Fine controls"
+msgstr "बारीक नियंत्रण"
+
+msgid "Highlights brighter than white, on an HDR screen."
+msgstr "HDR स्क्रीन पर सफ़ेद से भी चमकीली हाइलाइट।"
+
+msgid "Lens not named in the file"
+msgstr "फ़ाइल में लेंस का नाम नहीं है"
+
+msgid "Loading the pixels…"
+msgstr "पिक्सेल लोड हो रहे हैं…"
+
+msgid "Loupe, actual pixels"
+msgstr "लूप, वास्तविक पिक्सेल"
+
+msgid "Sat."
+msgstr "सैट."
+
+msgid "Lum."
+msgstr "ल्यूम."
+
+msgid "Pick a colour in the photo"
+msgstr "फ़ोटो से रंग चुनें"
+
+msgid "Pick a neutral grey in the photo"
+msgstr "फ़ोटो से तटस्थ धूसर चुनें"
+
+msgid "Profile found"
+msgstr "प्रोफ़ाइल मिली"
+
+msgid "Ticks and clicks when you move and tap controls. Follows the phone's touch feedback setting."
+msgstr "नियंत्रण हिलाने और छूने पर हल्का कंपन। फ़ोन की टच फ़ीडबैक सेटिंग के अनुसार।"

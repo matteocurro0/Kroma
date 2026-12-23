@@ -839,3 +839,60 @@ msgstr ""
 
 msgid "Full"
 msgstr ""
+
+msgid "Appearance"
+msgstr ""
+
+msgid "Display"
+msgstr ""
+
+msgid "As shot"
+msgstr ""
+
+msgid "Daylight"
+msgstr ""
+
+msgid "Cloudy"
+msgstr ""
+
+msgid "Shade"
+msgstr ""
+
+msgid "Tungsten"
+msgstr ""
+
+msgid "Fluorescent"
+msgstr ""
+
+msgid "Fine controls"
+msgstr ""
+
+msgid "Highlights brighter than white, on an HDR screen."
+msgstr ""
+
+msgid "Lens not named in the file"
+msgstr ""
+
+msgid "Loading the pixels…"
+msgstr ""
+
+msgid "Loupe, actual pixels"
+msgstr ""
+
+msgid "Sat."
+msgstr ""
+
+msgid "Lum."
+msgstr ""
+
+msgid "Pick a colour in the photo"
+msgstr ""
+
+msgid "Pick a neutral grey in the photo"
+msgstr ""
+
+msgid "Profile found"
+msgstr ""
+
+msgid "Ticks and clicks when you move and tap controls. Follows the phone's touch feedback setting."
+msgstr ""

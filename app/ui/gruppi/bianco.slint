@@ -1,0 +1,152 @@
+// White balance: one field, one gesture. Right is warmer, left cooler; up towards green, down
+// towards magenta. The eyedropper takes a grey from the photo.
+// Controls: 0 temperature, 1 tint.
+
+import { Tema, Aptica, TipoAptico } from "../tema.slint";
+import { Controllo, Etichette, Pannello, SezioneDati } from "../dati.slint";
+import { Valore } from "../componenti/valore.slint";
+import { Nome, Tondo } from "comune.slint";
+import { Chip } from "../componenti/riga.slint";
+
+// Ready lights, a row of them; the first of all is "as shot".
+component Luci inherits HorizontalLayout {
+    in property <[string]> nomi;
+    // How many come before this row.
+    in property <int> da;
+    in property <bool> scatto;
+    callback scelta(int);
+    alignment: start;
+    spacing: 6px;
+    for n[i] in root.nomi: Chip {
+        testo: n;
+        scelta: root.da + i == 0 && root.scatto;
+        cliccato => { root.scelta(root.da + i); }
+    }
+}
+
+export component Bianco inherits VerticalLayout {
+    in property <SezioneDati> s;
+    callback scatto();
+    property <Controllo> t: root.s.controlli[0];
+    property <Controllo> n: root.s.controlli[1];
+    property <bool> kelvin: root.t.testo.ends-with("K");
+    property <float> px: Pannello.posto(root.t, root.t.valore);
+    property <float> py: Pannello.posto(root.n, root.n.valore);
+    animate px, py { duration: ta.pressed ? 0ms : Tema.d-media; easing: ease-out; }
+    property <float> tx;
+    property <float> ty;
+    property <float> fine;
+    spacing: 8px;
+
+    Rectangle {
+        height: Pannello.compatto ? 190px : 178px;
+        border-radius: Tema.raggio-m;
+        clip: true;
+        background: @linear-gradient(90deg, #2f62d8 0%, #dfe3ea 50%, #f0a030 100%);
+        Rectangle { background: @linear-gradient(180deg, #4fa545d8 0%, #4fa54500 47%, #d14aa800 53%, #d14aa8d8 100%); }
+        // The photo's own white.
+        Rectangle {
+            x: Pannello.posto(root.t, root.t.partenza) * parent.width - self.width / 2;
+            y: Pannello.posto(root.n, root.n.partenza) * parent.height - self.height / 2;
+            width: 8px;
+            height: 8px;
+            border-radius: 4px;
+            border-width: 1.5px;
+            border-color: #00000080;
+        }
+        Rectangle {
+            x: root.px * parent.width - self.width / 2;
+            y: root.py * parent.height - self.height / 2;
+            width: ta.pressed ? 30px : 24px;
+            height: self.width;
+            border-radius: self.width / 2;
+            border-width: 3px;
+            border-color: #ffffff;
+            drop-shadow-blur: 8px;
+            drop-shadow-color: #000000a0;
+            animate width { duration: Tema.d-rapida; easing: ease-out; }
+            Rectangle {
+                x: 3px;
+                y: 3px;
+                width: parent.width - 6px;
+                height: self.width;
+                border-radius: self.width / 2;
+                border-width: 1px;
+                border-color: #00000070;
+            }
+        }
+        ta := TouchArea {
+            mouse-cursor: crosshair;
+            pointer-event(e) => {
+                Tema.presa = e.kind == PointerEventKind.down || (e.kind == PointerEventKind.move && Tema.presa);
+                if (e.kind == PointerEventKind.down) {
+                    root.fine = e.modifiers.shift ? 0.2 : 1;
+                    // Shift moves from where it is, finely; a plain press goes there.
+                    if (!e.modifiers.shift) {
+                        root.vai(self.mouse-x / self.width, self.mouse-y / self.height);
+                    }
+                    root.tx = Pannello.posto(root.t, root.t.valore);
+                    root.ty = Pannello.posto(root.n, root.n.valore);
+                }
+            }
+            moved => {
+                if (self.pressed) {
+                    root.vai(root.tx + (self.mouse-x - self.pressed-x) / self.width * root.fine, root.ty + (self.mouse-y - self.pressed-y) / self.height * root.fine);
+                }
+            }
+            double-clicked => {
+                Aptica.vibra(TipoAptico.conferma);
+                root.scatto();
+            }
+        }
+    }
+    function vai(x: float, y: float) {
+        Pannello.muovi(root.t, root.t.minimo + x * (root.t.massimo - root.t.minimo), 0);
+        Pannello.muovi(root.n, root.n.minimo + y * (root.n.massimo - root.n.minimo), 0);
+    }
+    HorizontalLayout {
+        spacing: 4px;
+        cross-axis-alignment: center;
+        Valore { c: root.t; nome: Etichette.controllo("wb.temp"); corpo: 21px; attivo: ta.pressed; allinea: left; }
+        Rectangle { horizontal-stretch: 1; }
+        Nome { text: Etichette.controllo("wb.tint"); }
+        Valore { c: root.n; nome: Etichette.controllo("wb.tint"); attivo: ta.pressed; }
+        Tondo {
+            descrizione: @tr("Pick a neutral grey in the photo");
+            icona: "M 14 6 L 18 10 M 19 3.5 A 2.2 2.2 0 0 1 20.5 7.5 L 17 11 L 13 7 L 16.5 3.5 A 2.2 2.2 0 0 1 19 3.5 M 14.5 8.5 L 6 17 L 4 20 L 7 18 L 15.5 9.5";
+            acceso: Pannello.contagocce == 1;
+            cliccato => { Pannello.contagocce = Pannello.contagocce == 1 ? 0 : 1; }
+        }
+    }
+    // Two rows beside the photo; on the phone one that slides.
+    if !Pannello.compatto: Luci {
+        nomi: root.kelvin ? [@tr("As shot"), @tr("Auto"), @tr("Daylight"), @tr("Cloudy")] : [@tr("As shot"), @tr("Auto")];
+        scatto: !root.s.modificata;
+        scelta(i) => { root.scegli(i); }
+    }
+    if !Pannello.compatto && root.kelvin: Luci {
+        nomi: [@tr("Shade"), @tr("Tungsten"), @tr("Fluorescent")];
+        da: 4;
+        scelta(i) => { root.scegli(i); }
+    }
+    if Pannello.compatto: Flickable {
+        height: 36px;
+        content-width: luci.preferred-width + 4px;
+        luci := Luci {
+            nomi: root.kelvin ? [@tr("As shot"), @tr("Auto"), @tr("Daylight"), @tr("Cloudy"), @tr("Shade"), @tr("Tungsten"), @tr("Fluorescent")] : [@tr("As shot"), @tr("Auto")];
+            scatto: !root.s.modificata;
+            scelta(i) => { root.scegli(i); }
+        }
+    }
+    function scegli(i: int) {
+        Aptica.vibra(TipoAptico.scatto);
+        if (i == 0) {
+            root.scatto();
+        } else if (i == 1) {
+            Pannello.bianco-auto();
+        } else {
+            Pannello.scrivi(root.t.id, i == 2 ? "5500" : i == 3 ? "6500" : i == 4 ? "7500" : i == 5 ? "2850" : "3800");
+            Pannello.scrivi(root.n.id, i < 5 ? "10" : i == 5 ? "0" : "21");
+        }
+    }
+}

@@ -214,8 +214,49 @@ fn dati_opzione(foto: &Foto, s: &DevelopSettings, id: &str) -> Opzione {
     }
 }
 
-/// Rebuilds the whole panel for the open photo (a new photo, a reset, an undo).
+/// Connects the groups' actions.
+pub fn avvia(app: &MainWindow) {
+    use crate::ui::Pannello;
+    use slint::ComponentHandle;
+    macro_rules! collega {
+        ($on:ident, |$app:ident $(, $a:ident)*| $body:expr) => {{
+            let weak = app.as_weak();
+            app.global::<Pannello>().$on(move |$($a),*| {
+                if let Some($app) = weak.upgrade() {
+                    $body;
+                }
+            });
+        }};
+    }
+    collega!(on_cambia, |app, id, v| cambia(&app, &id, v));
+    collega!(on_scrivi, |app, id, testo| scrivi(&app, &id, &testo));
+    collega!(on_azzera, |app, id| azzera(&app, &id));
+    collega!(on_opzione, |app, id, v| opzione(&app, &id, v));
+    collega!(on_bianco_auto, |app| bianco_automatico(&app));
+    collega!(on_apri_profili, |app| app.invoke_mostra_profili());
+    collega!(on_preleva, |app, x, y| preleva(&app, x, y));
+    collega!(on_lente_muovi, |app, dx, dy| crate::lente::muovi(
+        &app, dx, dy
+    ));
+    collega!(on_curva_premuta, |app, x, y| crate::curva::premuta(
+        &app, x, y
+    ));
+    collega!(on_curva_mossa, |app, x, y| crate::curva::mossa(&app, x, y));
+    collega!(on_curva_rilasciata, |app| crate::curva::rilasciata(&app));
+    collega!(on_curva_doppio, |app, x, y| crate::curva::doppio(
+        &app, x, y
+    ));
+    collega!(on_curva_scegli, |app, c| crate::curva::canale(&app, c));
+    app.global::<Pannello>().set_grana(striscia_grana());
+}
+
+/// Fills the panel for the open photo. The rows are made once and then only updated, so the
+/// groups the user opened stay open from photo to photo.
 pub fn ricostruisci(app: &MainWindow) {
+    if app.get_sezioni().row_count() == SEZIONI.len() {
+        aggiorna(app);
+        return;
+    }
     let sep = separatore(app);
     let sezioni: Vec<SezioneDati> = STATO.with_borrow(|st| {
         let Some(foto) = st.foto.as_ref() else {
@@ -320,6 +361,107 @@ pub fn numero(testo: &str) -> Option<f64> {
         })
         .collect();
     pulito.parse().ok().filter(|v: &f64| v.is_finite())
+}
+
+/// Puts one control back to the photo's starting value.
+pub fn azzera(app: &MainWindow, id: &str) {
+    STATO.with_borrow_mut(|st| {
+        let Some(foto) = st.foto.clone() else { return };
+        let iniziali = st.iniziali.clone();
+        if let Some(v) = kroma_motore::valore(&iniziali, &foto, id) {
+            kroma_motore::imposta(&mut st.impostazioni, &foto, id, v);
+        }
+        // Both numbers back to the camera's: that is "as shot" again.
+        if id.starts_with("wb.")
+            && ["wb.temp", "wb.tint"].iter().all(|w| {
+                let v = |s| kroma_motore::valore(s, &foto, w).unwrap_or(0.0);
+                (v(&st.impostazioni) - v(&iniziali)).abs() < 0.5
+            })
+        {
+            st.impostazioni.wb = iniziali.wb;
+        }
+    });
+    cambiate(app);
+}
+
+/// White balance measured on the whole photo, off the UI thread (it reads every pixel).
+pub fn bianco_automatico(app: &MainWindow) {
+    use slint::ComponentHandle;
+    let Some((foto, mut s)) =
+        STATO.with_borrow(|st| Some((st.foto.clone()?, st.impostazioni.clone())))
+    else {
+        return;
+    };
+    let weak = app.as_weak();
+    std::thread::spawn(move || {
+        kroma_motore::prelievo::bianco_automatico(&mut s, &foto);
+        let _ = weak.upgrade_in_event_loop(move |app| {
+            let ancora = STATO.with_borrow_mut(|st| {
+                let ancora = st
+                    .foto
+                    .as_ref()
+                    .is_some_and(|f| std::sync::Arc::ptr_eq(f, &foto));
+                if ancora {
+                    st.impostazioni.wb = s.wb;
+                }
+                ancora
+            });
+            if ancora {
+                cambiate(&app);
+            }
+        });
+    });
+}
+
+/// The eyedropper pressed the photo at (`x`, `y`), fractions of what is shown.
+pub fn preleva(app: &MainWindow, x: f32, y: f32) {
+    use crate::ui::{Pannello, TipoAptico};
+    use slint::ComponentHandle;
+    let g = app.global::<Pannello>();
+    let bianco = g.get_contagocce() == 1;
+    let colore = STATO.with_borrow_mut(|st| {
+        let foto = st.foto.clone()?;
+        let (x, y) = st.sulla_foto(f64::from(x), f64::from(y));
+        if bianco {
+            kroma_motore::prelievo::bianco_da(&mut st.impostazioni, &foto, x, y);
+            return None;
+        }
+        kroma_motore::prelievo::colore_da(&st.impostazioni, &foto, x, y)
+    });
+    if bianco {
+        g.set_contagocce(0);
+        cambiate(app);
+    } else if let Some(c) = colore {
+        // Stays on: colours are often tried one after the other.
+        g.set_colore(c as i32);
+    }
+    crate::aptica::vibra(TipoAptico::Conferma);
+}
+
+/// Film grain from none (left) to full (right), for the grain control.
+pub fn striscia_grana() -> slint::Image {
+    const W: u32 = 640;
+    const H: u32 = 104;
+    let mut seme = 0x9E37_79B9u32;
+    let mut caso = move || {
+        seme ^= seme << 13;
+        seme ^= seme >> 17;
+        seme ^= seme << 5;
+        (seme >> 8) as f32 / 16_777_216.0
+    };
+    // Noise at two sizes, like clumps of silver over single grains.
+    let grossi: Vec<f32> = (0..(W / 2 + 1) * (H / 2 + 1))
+        .map(|_| caso() - 0.5)
+        .collect();
+    let mut buf = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(W, H);
+    for (i, p) in buf.make_mut_slice().iter_mut().enumerate() {
+        let (x, y) = (i as u32 % W, i as u32 / W);
+        let g = grossi[(y / 2 * (W / 2 + 1) + x / 2) as usize] + (caso() + caso() - 1.0) * 0.6;
+        let v = g * 150.0 * x as f32 / W as f32;
+        let c = |base: f32| (base + v).clamp(0.0, 255.0) as u8;
+        *p = slint::Rgba8Pixel::new(c(128.0), c(123.0), c(114.0), 255);
+    }
+    slint::Image::from_rgba8(buf)
 }
 
 /// Puts one section back to the photo's starting settings.

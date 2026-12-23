@@ -9,13 +9,14 @@ import { Tema, Aptica, TipoAptico } from "tema.slint";
 import { Marchio } from "componenti/marchio.slint";
 import { Vetro, Tasto, IconaPulsante, Scorrimento } from "componenti/vetro.slint";
 import { Impostazioni } from "impostazioni.slint";
-import { Strumenti, PresetVoce, StrumentiTelefono, Icone, SezioneDati, Controllo, Opzione } from "pannello.slint";
+import { Strumenti, PresetVoce, StrumentiTelefono, Icone } from "pannello.slint";
+import { Pannello, SezioneDati, Controllo, Opzione, PuntoCurva, TrattoCurva } from "dati.slint";
 import { Libreria, Miniatura, StatoLibreria, BarraValutazione } from "libreria.slint";
 import { SceltaCartella } from "scelta.slint";
 import { RiquadroRitaglio, StrumentiRitaglio } from "ritaglio.slint";
 import { DialogoEsporta, AvvisoEsporta } from "esporta.slint";
 
-export { Tema, Aptica, TipoAptico, SezioneDati, Controllo, Opzione, Miniatura, StatoLibreria }
+export { Tema, Aptica, TipoAptico, Pannello, PuntoCurva, TrattoCurva, SezioneDati, Controllo, Opzione, Miniatura, StatoLibreria }
 
 // Why a photo could not be opened (the detail text comes from Rust, in English).
 export enum ErroreApertura { nessuno, non-raw, formato, danneggiato, lettura, gpu, salvataggio }
@@ -121,19 +122,8 @@ export component MainWindow inherits Window {
     callback zoom-commuta(float, float);
     callback zoom-rotella(float, float, float);
     callback zoom-trascina(float, float);
-    // The point curve editor (Rust draws it).
-    in property <image> curva-immagine;
-    in property <int> canale-curva;
-    callback curva-premuta(float, float);
-    callback curva-mossa(float, float);
-    callback curva-rilasciata();
-    callback curva-doppio(float, float);
-    callback curva-canale(int);
-    callback controllo-cambiato(string, float);
-    // A value typed by hand, and a section's reset.
-    callback controllo-scritto(string, string);
+    // A group back to the photo's starting settings.
     callback azzera-sezione(int);
-    callback opzione-cambiata(string, bool);
     callback azzera-tutto();
     // The library: folders and the chosen one's thumbnails; the grid shows instead of the
     // develop view while `in-libreria`.
@@ -257,10 +247,10 @@ export component MainWindow inherits Window {
     // Desktop panel: slides out to the right; the photo grows with it.
     property <float> pannello: root.panel-open ? 1 : 0;
     animate pannello { duration: Tema.d-media; easing: ease-out; }
-    property <length> pannello-w: 312px;
+    property <length> pannello-w: 344px;
     // Phone sheet: folds down to its chips.
     property <bool> foglio-aperto: true;
-    property <length> foglio-pieno: min(root.box-h * 0.5, max(330px, root.box-h * 0.38));
+    property <length> foglio-pieno: min(root.box-h * 0.58, max(390px, root.box-h * 0.46));
     property <length> foglio-h: root.foglio-aperto ? root.foglio-pieno : 76px;
     animate foglio-h { duration: Tema.d-media; easing: ease-out; }
 
@@ -284,6 +274,11 @@ export component MainWindow inherits Window {
         }
     }
 
+    public function mostra-profili() {
+        impostazioni.sezione = 3;
+        root.apri-impostazioni();
+    }
+
     function apri-impostazioni() {
         root.impostazioni-aperte = true;
     }
@@ -299,6 +294,10 @@ export component MainWindow inherits Window {
     // rises to these shortcuts.
     tasti := FocusScope {
         key-pressed(event) => {
+            if ((event.text == Key.Escape || event.text == Key.Back) && Pannello.contagocce > 0) {
+                Pannello.contagocce = 0;
+                return accept;
+            }
             // A dialog is above everything: Escape closes it, nothing else reaches the photo.
             if (root.esportazione-aperta) {
                 if (event.text == Key.Escape || event.text == Key.Back) {
@@ -488,9 +487,18 @@ export component MainWindow inherits Window {
             TouchArea {
                 property <length> px;
                 property <length> py;
-                mouse-cursor: root.zoom-attivo ? (self.pressed ? grabbing : grab) : default;
-                clicked => { tasti.focus(); }
-                double-clicked => { root.zoom-commuta(self.mouse-x / self.width, self.mouse-y / self.height); }
+                mouse-cursor: Pannello.contagocce > 0 ? crosshair : root.zoom-attivo ? (self.pressed ? grabbing : grab) : default;
+                clicked => {
+                    if (Pannello.contagocce > 0) {
+                        Pannello.preleva(self.mouse-x / self.width, self.mouse-y / self.height);
+                    }
+                    tasti.focus();
+                }
+                double-clicked => {
+                    if (Pannello.contagocce == 0) {
+                        root.zoom-commuta(self.mouse-x / self.width, self.mouse-y / self.height);
+                    }
+                }
                 pointer-event(e) => {
                     if (e.kind == PointerEventKind.down) {
                         self.px = self.mouse-x;
@@ -636,17 +644,7 @@ export component MainWindow inherits Window {
                     root.mostra-tagli = !root.mostra-tagli;
                     root.tagli-cambiati();
                 }
-                curva: root.curva-immagine;
-                canale-curva: root.canale-curva;
-                curva-premuta(x, y) => { root.curva-premuta(x, y); }
-                curva-mossa(x, y) => { root.curva-mossa(x, y); }
-                curva-rilasciata => { root.curva-rilasciata(); }
-                curva-doppio(x, y) => { root.curva-doppio(x, y); }
-                curva-canale(c) => { root.curva-canale(c); }
-                cambia(id, v) => { root.controllo-cambiato(id, v); }
-                scrivi(id, t) => { root.controllo-scritto(id, t); }
                 azzera-sezione(i) => { root.azzera-sezione(i); }
-                opzione(id, v) => { root.opzione-cambiata(id, v); }
                 ripristina => { root.azzera-tutto(); }
             }
         }
@@ -685,17 +683,7 @@ export component MainWindow inherits Window {
                 prova-preset(i) => { root.prova-preset(i); }
                 elimina-preset(i) => { root.elimina-preset(i); }
                 salva-preset(n) => { root.salva-preset-sviluppo(n); }
-                curva: root.curva-immagine;
-                canale-curva: root.canale-curva;
-                curva-premuta(x, y) => { root.curva-premuta(x, y); }
-                curva-mossa(x, y) => { root.curva-mossa(x, y); }
-                curva-rilasciata => { root.curva-rilasciata(); }
-                curva-doppio(x, y) => { root.curva-doppio(x, y); }
-                curva-canale(c) => { root.curva-canale(c); }
-                cambia(id, v) => { root.controllo-cambiato(id, v); }
-                scrivi(id, t) => { root.controllo-scritto(id, t); }
                 azzera-sezione(i) => { root.azzera-sezione(i); }
-                opzione(id, v) => { root.opzione-cambiata(id, v); }
                 ripristina => { root.azzera-tutto(); }
             }
         }
@@ -948,7 +936,7 @@ export component MainWindow inherits Window {
             chiedi-accesso => { root.chiedi-accesso(); }
         }
 
-        Impostazioni {
+        impostazioni := Impostazioni {
             width: root.width;
             height: root.height;
             aperta: root.impostazioni-aperte;

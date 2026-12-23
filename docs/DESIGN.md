@@ -6,7 +6,7 @@ The direction, in short:
 - the photo sits in its own zone and no panel ever covers it;
 - the space around it takes the photo's light (the halo): the photo enlarged, blurred and darkened; key **N** switches to neutral grey for colour-critical work;
 - tools live on glass panels over the halo;
-- every numeric adjustment is a slider (*cursore*), with a coloured track where it helps;
+- each group of adjustments has its own control, shaped after what it does (see below); a plain slider (*cursore*) is kept for the fine settings; any number can be typed;
 - one active colour, the darkroom safelight red, marks what you are using.
 
 ## In the code
@@ -15,19 +15,36 @@ The direction, in short:
 | --- | --- |
 | `app/ui/tema.slint` | The tokens, as the `Tema` global. Names match the design system's `tokens.json`. |
 | `app/ui/componenti/cursore.slint` | The slider: drag (Shift = fine), click the track, type the value, double-click resets, arrows; the finger moves it from where it is. |
-| `app/ui/componenti/vetro.slint` | Glass panel, buttons, key chip, precision ruler. |
+| `app/ui/componenti/manopola.slint`, `valore.slint` | The knob, and the number that can be clicked and typed or moved with the arrows. |
+| `app/ui/gruppi/` | One file per group of adjustments. `app/ui/dati.slint` holds what they share: the `Pannello` global that connects them to Rust. |
+| `app/ui/componenti/vetro.slint` | Glass panel, buttons, key chip, scrolling area. |
 | `app/ui/componenti/marchio.slint` | The KROMA wordmark (Krona One, ring and red dot in place of the O). |
-| `app/ui/impostazioni.slint` | The Settings page (language, background around the photo, diagnostics, about), saved by `app/src/settings.rs`. |
+| `app/ui/impostazioni.slint` | The Settings page: sections on the left (chips on top on a phone), choices shown by pictures of what they do; saved by `app/src/settings.rs`. |
 | `app/ui/fonts/` | Manrope, JetBrains Mono, Krona One, Noto Sans Devanagari and Bengali, all under the SIL Open Font Licence (`OFL-*.txt`). |
 | `crates/kroma-gpu/src/halo.rs` | The halo, computed on the GPU once per edit: blurred photo or dominant colours. |
 | `docs/brand/` | Logo files: `icon.svg`, `wordmark.svg` (light ink) and `wordmark-dark.svg` (for light backgrounds), `banner.svg`, and `social-preview.png` (1280×640, for the repository's social preview). Letters are outlined from Krona One, so they look the same everywhere. Colours: ink `#E9E7E3`, safelight red `#E5483B`, background `#0B0B0C`. |
 | `app/icons/`, `app/kroma.rc`, `app/android/res/`, `packaging/` | App icon (PNG sizes, Windows .ico + exe resource), Android adaptive icon, name and theme, Linux .desktop/AppImage and Windows installer. |
 
+## The groups
+
+| Group | Control |
+| --- | --- |
+| Light | Five faders over the tones they act on, from blacks to whites, and a knob for contrast. |
+| White balance | A field, blue to amber and green to magenta, with a mark where the shot was; presets, Auto and an eyedropper. |
+| Presence | A pentagon: one corner each for texture, clarity, dehaze, vibrance and saturation. |
+| Tone curve | The curve over the histogram, with a strip per zone. |
+| Colour mixer | Eight colours; a pad for hue and saturation, a column for luminance; the colour can be picked from the photo. |
+| Detail | A loupe at 100 % inside two rings: sharpness outside, noise inside. Dragging the glass moves over the photo. |
+| Lens | The lens in use, the profile, and a grid that bends the way the photo does; its corners darken or lighten. |
+| Effects | The vignette on the photo itself, and a strip of grain. |
+
+On all of them: Shift drags finely, a double click resets, a drag is caught by the starting value.
+
 ## Motion and haptics
 
 - Every animation takes its duration from `Tema` (`d-rapida` 140 ms for colours, `d-media` 280 ms and `d-lenta` 460 ms for movement); **Reduce motion** in the settings sets them all to 0.
-- Positions and sizes move on springs (`spring(…)`): panel, sheet, settings, segmented indicator, switch knob, dial return and half-dial snap. Controls shrink slightly under the finger and spring back.
-- Dials follow the finger directly while dragged (no lag) and spring only on jumps (reset, keys, snap).
+- Movements are short and settle without bouncing.
+- Controls follow the finger directly while dragged (no lag) and animate only on jumps (reset, keys).
 - Haptics (`Aptica.vibra`, Android only, `app/src/aptica.rs` → `View.performHapticFeedback`): a light tick per scale tick (throttled to one per 30 ms), a firmer one on round values, a reject at the ends of a scale, confirm on reset, toggle on/off for switches, a click for taps. They follow the phone's touch-feedback setting and can be turned off in Kroma's settings.
 - Desktop: tooltips with shortcuts after 0.5 s hover; keys Escape, Ctrl+comma (settings), N (neutral), P (panel). Android: Back closes the settings, the drop-down list and unfolds the sheet.
 

@@ -1,0 +1,93 @@
+// A knob, for the few adjustments that are a single amount felt by hand (contrast). It turns with
+// a drag up or right (Shift = fine); double-click resets.
+
+import { Tema, Aptica, TipoAptico } from "../tema.slint";
+import { Controllo, Pannello } from "../dati.slint";
+
+export component Manopola {
+    in property <Controllo> c;
+    out property <bool> premuta: ta.pressed;
+    property <float> da;
+    property <float> fine;
+    property <float> vista: Pannello.posto(root.c, root.c.valore);
+    animate vista { duration: ta.pressed ? 0ms : Tema.d-media; easing: ease-out; }
+    property <float> origine: Pannello.posto(root.c, root.c.partenza);
+    property <length> r: root.width / 2 - 3px;
+
+    pure function angolo(p: float) -> angle { return -135deg + 270deg * p; }
+    // Points at distance `d` from the middle.
+    pure function px(p: float, d: length) -> int { return Tema.dec(root.width / 2 + d * Math.sin(root.angolo(p))); }
+    pure function py(p: float, d: length) -> int { return Tema.dec(root.width / 2 - d * Math.cos(root.angolo(p))); }
+
+    width: Pannello.compatto ? 64px : 76px;
+    height: self.width;
+
+    // The scale around it, then the arc from its default to the value.
+    Path {
+        viewbox-width: Tema.dec(self.width);
+        viewbox-height: Tema.dec(self.height);
+        stroke: Tema.vetro-divisore;
+        stroke-width: 4px;
+        stroke-line-cap: round;
+        commands: "M " + root.px(0, root.r) + " " + root.py(0, root.r) + " A " + Tema.dec(root.r) + " " + Tema.dec(root.r) + " 0 1 1 " + root.px(1, root.r) + " " + root.py(1, root.r);
+    }
+    if abs(root.vista - root.origine) > 0.003: Path {
+        viewbox-width: Tema.dec(self.width);
+        viewbox-height: Tema.dec(self.height);
+        stroke: Tema.rosso;
+        stroke-width: 4px;
+        stroke-line-cap: round;
+        commands: "M " + root.px(min(root.vista, root.origine), root.r) + " " + root.py(min(root.vista, root.origine), root.r) + " A " + Tema.dec(root.r) + " " + Tema.dec(root.r) + " 0 " + (abs(root.vista - root.origine) > 0.6667 ? 1 : 0) + " 1 " + root.px(max(root.vista, root.origine), root.r) + " " + root.py(max(root.vista, root.origine), root.r);
+    }
+
+    // The cap, lit from above.
+    Rectangle {
+        x: 10px;
+        y: 10px;
+        width: parent.width - 20px;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: @linear-gradient(180deg, #45454a 0%, #1c1c1f 100%);
+        drop-shadow-blur: 8px;
+        drop-shadow-offset-y: 3px;
+        drop-shadow-color: #00000080;
+        Rectangle {
+            x: 2px;
+            y: 2px;
+            width: parent.width - 4px;
+            height: self.width;
+            border-radius: self.width / 2;
+            background: ta.has-hover || ta.pressed ? #323236 : #2a2a2e;
+            animate background { duration: Tema.d-rapida; }
+        }
+    }
+    // The mark.
+    Path {
+        viewbox-width: Tema.dec(self.width);
+        viewbox-height: Tema.dec(self.height);
+        stroke: ta.pressed ? Tema.rosso : #f4f2ee;
+        stroke-width: 3px;
+        stroke-line-cap: round;
+        commands: "M " + root.px(root.vista, root.r - 21px) + " " + root.py(root.vista, root.r - 21px) + " L " + root.px(root.vista, root.r - 12px) + " " + root.py(root.vista, root.r - 12px);
+    }
+
+    ta := TouchArea {
+        mouse-cursor: ns-resize;
+        pointer-event(e) => {
+            Tema.presa = e.kind == PointerEventKind.down || (e.kind == PointerEventKind.move && Tema.presa);
+            if (e.kind == PointerEventKind.down) {
+                root.da = root.c.valore;
+                root.fine = e.modifiers.shift ? 0.2 : 1;
+            }
+        }
+        moved => {
+            if (self.pressed) {
+                Pannello.muovi(root.c, root.da + ((self.mouse-x - self.pressed-x) - (self.mouse-y - self.pressed-y)) / 190px * (root.c.massimo - root.c.minimo) * root.fine, root.fine == 1 ? 3 : 0);
+            }
+        }
+        double-clicked => {
+            Aptica.vibra(TipoAptico.conferma);
+            Pannello.azzera(root.c.id);
+        }
+    }
+}

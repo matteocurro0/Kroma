@@ -1,14 +1,14 @@
 //! The point curve editor: a press on the curve picks the nearest point or adds one, a drag
-//! moves it between its neighbours, a double press removes it. Rust draws the editor (grid,
-//! the photo's luminance histogram, the curve and its points) as an image.
+//! moves it between its neighbours, a double press removes it. Rust keeps the points and gives
+//! the panel the curve's pieces to draw, and the photo's luminance as an image.
 
 use crate::sviluppo::STATO;
-use crate::ui::MainWindow;
+use crate::ui::{MainWindow, Pannello, PuntoCurva, TrattoCurva};
 use kroma_motore::curva::{self, Canale};
-use slint::ComponentHandle;
+use slint::{ComponentHandle, ModelRc, VecModel};
 use std::cell::Cell;
 
-/// Side of the editor image in pixels.
+/// Side of the luminance image in pixels.
 const LATO: usize = 256;
 /// How close (0..1 units) a press must be to grab a point.
 const PRESA: f64 = 0.06;
@@ -42,6 +42,7 @@ fn modifica(app: &MainWindow, f: impl FnOnce(&mut Vec<(f64, f64)>)) {
     crate::modifiche::segna();
     crate::modifiche::aggiorna_pulsanti(app);
     disegna(app);
+    crate::pannello::aggiorna(app);
     app.window().request_redraw();
 }
 
@@ -102,102 +103,91 @@ pub fn doppio(app: &MainWindow, x: f32, y: f32) {
 pub fn canale(app: &MainWindow, c: i32) {
     CANALE.set(usize::try_from(c).unwrap_or(0).min(3));
     SCELTO.set(None);
-    app.set_canale_curva(CANALE.get() as i32);
+    app.global::<Pannello>()
+        .set_curva_canale(CANALE.get() as i32);
     disegna(app);
+}
+
+/// The curve as cubic pieces between its points (flat before the first and after the last).
+fn tratti(punti: &[(f64, f64)]) -> Vec<TrattoCurva> {
+    let mut x: Vec<f64> = punti.iter().map(|p| p.0).collect();
+    x.insert(0, 0.0);
+    x.push(1.0);
+    x.windows(2)
+        .filter(|w| w[1] - w[0] > 1e-6)
+        .map(|w| {
+            // The pieces are cubics: their slopes at the ends say everything else.
+            let h = (w[1] - w[0]) * 1e-4;
+            let f = |x| curva::valuta(punti, x);
+            TrattoCurva {
+                x0: w[0] as f32,
+                y0: f(w[0]) as f32,
+                x1: w[1] as f32,
+                y1: f(w[1]) as f32,
+                m0: ((f(w[0] + h) - f(w[0])) / h) as f32,
+                m1: ((f(w[1]) - f(w[1] - h)) / h) as f32,
+            }
+        })
+        .collect()
 }
 
 /// Redraws the editor for the open photo's settings.
 pub fn disegna(app: &MainWindow) {
-    let canale = CANALE.get();
-    let (punti, isto) =
-        STATO.with_borrow(|st| (curva::punti(&st.impostazioni, canale), st.luma.clone()));
-    let mut px = vec![0u8; LATO * LATO * 4];
-    let mut metti = |x: usize, y: usize, c: [u8; 4]| {
-        if x < LATO && y < LATO {
-            let i = (y * LATO + x) * 4;
-            // Over: alpha-blend onto what is there.
-            let a = u32::from(c[3]);
-            for k in 0..3 {
-                px[i + k] = ((u32::from(c[k]) * a + u32::from(px[i + k]) * (255 - a)) / 255) as u8;
-            }
-            px[i + 3] = px[i + 3].max(c[3]);
-        }
-    };
-    // The photo's luminance, faint.
-    if let Some(l) = &isto {
-        let alto = l
-            .iter()
-            .skip(1)
-            .take(l.len().saturating_sub(2))
-            .copied()
-            .max()
-            .unwrap_or(1)
-            .max(1) as f32;
-        for x in 0..LATO {
-            let v = l.get(x * l.len() / LATO).copied().unwrap_or(0) as f32 / alto;
-            let h = (v.sqrt().min(1.0) * (LATO as f32 - 1.0)) as usize;
-            for y in LATO - h..LATO {
-                metti(x, y, [255, 255, 255, 28]);
-            }
-        }
-    }
-    // Quarter grid and the diagonal.
-    for k in 1..4 {
-        let g = k * LATO / 4;
-        for t in 0..LATO {
-            metti(g, t, [255, 255, 255, 30]);
-            metti(t, g, [255, 255, 255, 30]);
-        }
-    }
-    for t in 0..LATO {
-        metti(t, LATO - 1 - t, [255, 255, 255, 40]);
-    }
-    // The curve, two pixels thick.
-    let colore = match canale {
-        1 => [240, 90, 80, 255],
-        2 => [110, 210, 120, 255],
-        3 => [100, 150, 255, 255],
-        _ => [235, 233, 228, 255],
-    };
-    let a_pixel = |v: f64| ((1.0 - v) * (LATO as f64 - 1.0)).round() as i64;
-    let mut prima = a_pixel(curva::valuta(&punti, 0.0));
-    for x in 0..LATO {
-        let y = a_pixel(curva::valuta(&punti, x as f64 / (LATO as f64 - 1.0)));
-        let (a, b) = (prima.min(y), prima.max(y));
-        for yy in a..=b {
-            for dx in 0..2 {
-                metti(x + dx, yy.clamp(0, LATO as i64 - 1) as usize, colore);
-            }
-        }
-        prima = y;
-    }
-    // The points: rings, the one held filled in red.
+    let punti = STATO.with_borrow(|st| curva::punti(&st.impostazioni, CANALE.get()));
     let scelto = SCELTO.get();
-    for (i, &(x, y)) in punti.iter().enumerate() {
-        let (cx, cy) = ((x * (LATO as f64 - 1.0)) as i64, a_pixel(y));
-        for dy in -5..=5i64 {
-            for dx in -5..=5i64 {
-                let d = ((dx * dx + dy * dy) as f64).sqrt();
-                let pieno = scelto == Some(i) && d <= 4.5;
-                if (3.0..=4.8).contains(&d) || pieno {
-                    let c = if scelto == Some(i) {
-                        [229, 72, 59, 255]
-                    } else {
-                        colore
-                    };
-                    metti(
-                        (cx + dx).clamp(0, LATO as i64 - 1) as usize,
-                        (cy + dy).clamp(0, LATO as i64 - 1) as usize,
-                        c,
-                    );
-                }
-            }
+    let g = app.global::<Pannello>();
+    g.set_curva_tratti(ModelRc::new(VecModel::from(tratti(&punti))));
+    g.set_curva_punti(ModelRc::new(VecModel::from(
+        punti
+            .iter()
+            .enumerate()
+            .map(|(i, &(x, y))| PuntoCurva {
+                x: x as f32,
+                y: y as f32,
+                scelto: scelto == Some(i),
+            })
+            .collect::<Vec<_>>(),
+    )));
+}
+
+/// Draws the photo's luminance behind the curve.
+pub fn istogramma(app: &MainWindow, luma: &[u32]) {
+    let interni = luma.get(1..luma.len().saturating_sub(1)).unwrap_or(&[]);
+    let alto = interni.iter().copied().max().unwrap_or(1).max(1) as f32;
+    let mut px = vec![0u8; LATO * LATO * 4];
+    for x in 0..LATO {
+        let v = luma.get(x * luma.len() / LATO).copied().unwrap_or(0) as f32 / alto;
+        let h = v.sqrt().min(1.0) * (LATO as f32 - 1.0);
+        for sotto in 0..h.ceil() as usize {
+            let a = (h - sotto as f32).min(1.0) * 70.0;
+            px[((LATO - 1 - sotto) * LATO + x) * 4..][..4].fill(a as u8);
         }
     }
-    let buf = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
-        &px,
-        LATO as u32,
-        LATO as u32,
-    );
-    app.set_curva_immagine(slint::Image::from_rgba8(buf));
+    let lato = LATO as u32;
+    app.global::<Pannello>()
+        .set_curva_isto(slint::Image::from_rgba8_premultiplied(
+            slint::SharedPixelBuffer::clone_from_slice(&px, lato, lato),
+        ));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pieces_join_and_follow_the_curve() {
+        let punti = [(0.1, 0.0), (0.4, 0.55), (1.0, 0.9)];
+        let t = tratti(&punti);
+        assert_eq!(t.len(), 3);
+        for w in t.windows(2) {
+            assert_eq!((w[0].x1, w[0].y1), (w[1].x0, w[1].y0));
+        }
+        // The middle of a piece, as the drawn cubic has it.
+        for p in &t {
+            let d = p.x1 - p.x0;
+            let meta = (p.y0 + p.y1) / 2.0 + (p.m0 - p.m1) * d / 8.0;
+            let vera = curva::valuta(&punti, f64::from(p.x0 + d / 2.0)) as f32;
+            assert!((meta - vera).abs() < 2e-3, "{meta} {vera}");
+        }
+    }
 }

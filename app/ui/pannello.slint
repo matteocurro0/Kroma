@@ -1,213 +1,36 @@
-// The develop panel, built from the controls Rust sends (LightCraft's control table): the
-// desktop panel lists every section, the phone sheet one section at a time, both as sliders.
-// Values live in Rust: the sliders are controlled and report changes with `cambia(id, value)`,
-// or `scrivi(id, text)` for a value typed by hand.
+// The develop panel: a card per group, each with a control of its own shape (`gruppi/`). The
+// desktop shows them one under the other, the phone one at a time.
 
 import { Tema, Aptica, TipoAptico } from "tema.slint";
-import { Cursore } from "componenti/cursore.slint";
-import { IconaPulsante, Scorrimento, Scelta, Campo } from "componenti/vetro.slint";
+import { SezioneDati, Etichette, Pannello } from "dati.slint";
+import { IconaPulsante, Scorrimento, Campo } from "componenti/vetro.slint";
 import { Simbolo } from "componenti/simbolo.slint";
+import { Chip, RigaOpzione } from "componenti/riga.slint";
+import { Luce } from "gruppi/luce.slint";
+import { Bianco } from "gruppi/bianco.slint";
+import { Presenza } from "gruppi/presenza.slint";
+import { Curva } from "gruppi/curva.slint";
+import { Mixer } from "gruppi/mixer.slint";
+import { Dettaglio } from "gruppi/dettaglio.slint";
+import { Ottica } from "gruppi/ottica.slint";
+import { Effetti } from "gruppi/effetti.slint";
 
-// One numeric control, as its slider shows it.
-export struct Controllo {
-    id: string,
-    valore: float,
-    minimo: float,
-    massimo: float,
-    passo: float,
-    partenza: float,
-    // Haptic tick spacing.
-    tacca: float,
-    decimali: int,
-    // The shown value, formatted by Rust (decimal separator, sign, units).
-    testo: string,
-    // Differs from its default.
-    modificato: bool,
-    // Refines an amount that is at zero: shown faded, it would change nothing.
-    inerte: bool,
-}
-
-// An on/off option.
-export struct Opzione {
-    id: string,
-    attiva: bool,
-    // Why it can't act on this photo: 0 nothing to say, 1 its lens is not in the lens database,
-    // 2 the lens database is not downloaded.
-    nota: int,
-}
-
-export struct SezioneDati {
-    id: string,
-    controlli: [Controllo],
-    opzioni: [Opzione],
-    // Something in it differs from the photo's starting settings.
-    modificata: bool,
-}
-
-// Translated names of sections, controls and options (ids from LightCraft's control table).
-export global Etichette {
-    public pure function sezione(id: string) -> string {
-        if (id == "luce") { return @tr("Light"); }
-        if (id == "bianco") { return @tr("White balance"); }
-        if (id == "presenza") { return @tr("Presence"); }
-        if (id == "curva") { return @tr("Tone curve"); }
-        if (id == "hsl") { return @tr("Colour mixer"); }
-        if (id == "dettaglio") { return @tr("Detail"); }
-        if (id == "ottica") { return @tr("Lens corrections"); }
-        if (id == "effetti") { return @tr("Effects"); }
-        return id;
-    }
-
-    // A control's name (mixer bands go by colour: the mode says the rest).
-    public pure function controllo(id: string) -> string {
-        if (id == "mixer.red.hue" || id == "mixer.red.sat" || id == "mixer.red.lum") { return @tr("Red"); }
-        if (id == "mixer.orange.hue" || id == "mixer.orange.sat" || id == "mixer.orange.lum") { return @tr("Orange"); }
-        if (id == "mixer.yellow.hue" || id == "mixer.yellow.sat" || id == "mixer.yellow.lum") { return @tr("Yellow"); }
-        if (id == "mixer.green.hue" || id == "mixer.green.sat" || id == "mixer.green.lum") { return @tr("Green"); }
-        if (id == "mixer.aqua.hue" || id == "mixer.aqua.sat" || id == "mixer.aqua.lum") { return @tr("Aqua"); }
-        if (id == "mixer.blue.hue" || id == "mixer.blue.sat" || id == "mixer.blue.lum") { return @tr("Blue"); }
-        if (id == "mixer.purple.hue" || id == "mixer.purple.sat" || id == "mixer.purple.lum") { return @tr("Purple"); }
-        if (id == "mixer.magenta.hue" || id == "mixer.magenta.sat" || id == "mixer.magenta.lum") { return @tr("Magenta"); }
-        if (id == "hdr.maxEv") { return @tr("HDR headroom"); }
-        if (id == "light.exposure") { return @tr("Exposure"); }
-        if (id == "light.contrast") { return @tr("Contrast"); }
-        if (id == "light.highlights") { return @tr("Highlights"); }
-        if (id == "light.shadows") { return @tr("Shadows"); }
-        if (id == "light.whites") { return @tr("Whites"); }
-        if (id == "light.blacks") { return @tr("Blacks"); }
-        if (id == "wb.temp") { return @tr("Temperature"); }
-        if (id == "wb.tint") { return @tr("Tint"); }
-        if (id == "effects.texture") { return @tr("Texture"); }
-        if (id == "effects.clarity") { return @tr("Clarity"); }
-        if (id == "effects.dehaze") { return @tr("Dehaze"); }
-        if (id == "color.vibrance") { return @tr("Vibrance"); }
-        if (id == "color.saturation") { return @tr("Saturation"); }
-        if (id == "curve.highlights") { return @tr("Highlights"); }
-        if (id == "curve.lights") { return @tr("Lights"); }
-        if (id == "curve.darks") { return @tr("Darks"); }
-        if (id == "curve.shadows") { return @tr("Shadows"); }
-        if (id == "detail.sharpenAmount") { return @tr("Sharpening"); }
-        if (id == "detail.sharpenRadius") { return @tr("Radius"); }
-        if (id == "detail.sharpenDetail") { return @tr("Detail"); }
-        if (id == "detail.sharpenMasking") { return @tr("Masking"); }
-        if (id == "detail.nrLuminance") { return @tr("Noise"); }
-        if (id == "detail.nrDetail") { return @tr("Detail"); }
-        if (id == "detail.nrContrast") { return @tr("Contrast"); }
-        if (id == "detail.nrColor") { return @tr("Colour noise"); }
-        if (id == "detail.nrColorDetail") { return @tr("Detail"); }
-        if (id == "detail.nrColorSmoothness") { return @tr("Smoothness"); }
-        if (id == "optics.distortion") { return @tr("Distortion"); }
-        if (id == "optics.vignetting") { return @tr("Vignetting"); }
-        if (id == "optics.vignettingMidpoint") { return @tr("Midpoint"); }
-        if (id == "vignette.amount") { return @tr("Vignette"); }
-        if (id == "vignette.midpoint") { return @tr("Midpoint"); }
-        if (id == "vignette.roundness") { return @tr("Roundness"); }
-        if (id == "vignette.feather") { return @tr("Feather"); }
-        if (id == "vignette.highlights") { return @tr("Highlights"); }
-        if (id == "grain.amount") { return @tr("Grain"); }
-        if (id == "grain.size") { return @tr("Size"); }
-        if (id == "grain.roughness") { return @tr("Roughness"); }
-        return id;
-    }
-
-    // A control's full name, in the sections that mix several tools' controls.
-    public pure function completo(id: string) -> string {
-        if (id == "detail.sharpenRadius") { return @tr("Sharpening radius"); }
-        if (id == "detail.sharpenDetail") { return @tr("Sharpening detail"); }
-        if (id == "detail.sharpenMasking") { return @tr("Sharpening masking"); }
-        if (id == "detail.nrDetail") { return @tr("Noise detail"); }
-        if (id == "detail.nrContrast") { return @tr("Noise contrast"); }
-        if (id == "detail.nrColorDetail") { return @tr("Colour noise detail"); }
-        if (id == "detail.nrColorSmoothness") { return @tr("Colour noise smoothness"); }
-        if (id == "optics.vignettingMidpoint") { return @tr("Vignetting midpoint"); }
-        if (id == "vignette.midpoint") { return @tr("Vignette midpoint"); }
-        if (id == "vignette.roundness") { return @tr("Vignette roundness"); }
-        if (id == "vignette.feather") { return @tr("Vignette feather"); }
-        if (id == "vignette.highlights") { return @tr("Vignette highlights"); }
-        if (id == "grain.size") { return @tr("Grain size"); }
-        if (id == "grain.roughness") { return @tr("Grain roughness"); }
-        return Etichette.controllo(id);
-    }
-
-    public pure function opzione(id: string) -> string {
-        if (id == "hdr.enabled") { return @tr("HDR"); }
-        if (id == "optics.lensProfile") { return @tr("Lens profile"); }
-        if (id == "optics.removeCa") { return @tr("Remove chromatic aberration"); }
-        if (id == "treatment.bw") { return @tr("Black & white"); }
-        return id;
-    }
-
-    public pure function nota-opzione(nota: int) -> string {
-        if (nota == 1) { return @tr("No profile for this lens in the lens database."); }
-        if (nota == 2) { return @tr("This file has no lens correction of its own: download the lens profiles in Settings."); }
-        return "";
-    }
-}
-
-// The tracks that show what their slider does: warmer or cooler, a colour's neighbours, its
-// saturation and its lightness.
-global Piste {
-    pure function tinta(b: string) -> color {
-        if (b == "red") { return #e0483f; }
-        if (b == "orange") { return #e58a35; }
-        if (b == "yellow") { return #dcc63a; }
-        if (b == "green") { return #55ad4b; }
-        if (b == "aqua") { return #3db5b0; }
-        if (b == "blue") { return #3f74dc; }
-        if (b == "purple") { return #8656d6; }
-        return #d14aa8;
-    }
-
-    pure function vicini(prima: color, qui: color, dopo: color) -> brush {
-        return @linear-gradient(90deg, prima 0%, qui 50%, dopo 100%);
-    }
-
-    pure function piena(c: color) -> brush {
-        return @linear-gradient(90deg, #77777a 0%, c 100%);
-    }
-
-    pure function chiara(c: color) -> brush {
-        return @linear-gradient(90deg, #101012 0%, c 55%, #f2f2f2 100%);
-    }
-
-    public pure function colorata(id: string) -> bool {
-        return id == "wb.temp" || id == "wb.tint" || id == "color.saturation" || id == "color.vibrance" || id.starts-with("mixer.");
-    }
-
-    public pure function pista(id: string) -> brush {
-        if (id == "wb.temp") { return @linear-gradient(90deg, #3f74dc 0%, #d8d6d0 50%, #e5a035 100%); }
-        if (id == "wb.tint") { return @linear-gradient(90deg, #4fa545 0%, #d8d6d0 50%, #d14aa8 100%); }
-        if (id == "color.saturation" || id == "color.vibrance") { return @linear-gradient(90deg, #77777a 0%, #7d8f94 35%, #55ad4b 55%, #dcc63a 75%, #e0483f 100%); }
-        if (id == "mixer.red.hue") { return self.vicini(self.tinta("magenta"), self.tinta("red"), self.tinta("orange")); }
-        if (id == "mixer.red.sat") { return self.piena(self.tinta("red")); }
-        if (id == "mixer.red.lum") { return self.chiara(self.tinta("red")); }
-        if (id == "mixer.orange.hue") { return self.vicini(self.tinta("red"), self.tinta("orange"), self.tinta("yellow")); }
-        if (id == "mixer.orange.sat") { return self.piena(self.tinta("orange")); }
-        if (id == "mixer.orange.lum") { return self.chiara(self.tinta("orange")); }
-        if (id == "mixer.yellow.hue") { return self.vicini(self.tinta("orange"), self.tinta("yellow"), self.tinta("green")); }
-        if (id == "mixer.yellow.sat") { return self.piena(self.tinta("yellow")); }
-        if (id == "mixer.yellow.lum") { return self.chiara(self.tinta("yellow")); }
-        if (id == "mixer.green.hue") { return self.vicini(self.tinta("yellow"), self.tinta("green"), self.tinta("aqua")); }
-        if (id == "mixer.green.sat") { return self.piena(self.tinta("green")); }
-        if (id == "mixer.green.lum") { return self.chiara(self.tinta("green")); }
-        if (id == "mixer.aqua.hue") { return self.vicini(self.tinta("green"), self.tinta("aqua"), self.tinta("blue")); }
-        if (id == "mixer.aqua.sat") { return self.piena(self.tinta("aqua")); }
-        if (id == "mixer.aqua.lum") { return self.chiara(self.tinta("aqua")); }
-        if (id == "mixer.blue.hue") { return self.vicini(self.tinta("aqua"), self.tinta("blue"), self.tinta("purple")); }
-        if (id == "mixer.blue.sat") { return self.piena(self.tinta("blue")); }
-        if (id == "mixer.blue.lum") { return self.chiara(self.tinta("blue")); }
-        if (id == "mixer.purple.hue") { return self.vicini(self.tinta("blue"), self.tinta("purple"), self.tinta("magenta")); }
-        if (id == "mixer.purple.sat") { return self.piena(self.tinta("purple")); }
-        if (id == "mixer.purple.lum") { return self.chiara(self.tinta("purple")); }
-        if (id == "mixer.magenta.hue") { return self.vicini(self.tinta("purple"), self.tinta("magenta"), self.tinta("red")); }
-        if (id == "mixer.magenta.sat") { return self.piena(self.tinta("magenta")); }
-        if (id == "mixer.magenta.lum") { return self.chiara(self.tinta("magenta")); }
-        return transparent;
-    }
-}
+export { Chip, RigaOpzione }
 
 // Icons (24 grid, stroke).
 export global Icone {
+    // The groups' own marks.
+    public pure function gruppo(id: string) -> string {
+        if (id == "luce") { return "M 5 20 L 5 13 M 5 9 L 5 4 M 3 11 L 7 11 M 12 20 L 12 9 M 12 5 L 12 4 M 10 7 L 14 7 M 19 20 L 19 16 M 19 12 L 19 4 M 17 14 L 21 14"; }
+        if (id == "bianco") { return "M 12 8 A 4 4 0 1 0 12 16 A 4 4 0 1 0 12 8 Z M 12 2 L 12 4 M 12 20 L 12 22 M 2 12 L 4 12 M 20 12 L 22 12 M 5 5 L 6.4 6.4 M 17.6 17.6 L 19 19 M 5 19 L 6.4 17.6 M 17.6 6.4 L 19 5"; }
+        if (id == "presenza") { return "M 12 3 L 21 9.5 L 17.5 20 L 6.5 20 L 3 9.5 Z M 12 8 L 15.5 11 L 14 15.5 L 10 15.5 L 7.5 11 Z"; }
+        if (id == "curva") { return "M 4 4 L 4 20 L 20 20 M 5 19 C 11 18 11 7 20 5"; }
+        if (id == "hsl") { return "M 9 4 A 5.5 5.5 0 1 0 9 15 A 5.5 5.5 0 1 0 9 4 Z M 15 9 A 5.5 5.5 0 1 1 15 20 A 5.5 5.5 0 1 1 15 9 Z"; }
+        if (id == "dettaglio") { return "M 10.5 4 A 6.5 6.5 0 1 0 10.5 17 A 6.5 6.5 0 1 0 10.5 4 Z M 15.5 15.5 L 21 21"; }
+        if (id == "ottica") { return "M 4 5 C 9 7 15 7 20 5 C 18 10 18 14 20 19 C 15 17 9 17 4 19 C 6 14 6 10 4 5 Z M 12 6.5 L 12 17.5 M 5.5 12 L 18.5 12"; }
+        if (id == "effetti") { return "M 3 6 L 21 6 L 21 18 L 3 18 Z M 12 8.5 A 6 3.5 0 1 0 12 15.5 A 6 3.5 0 1 0 12 8.5 Z"; }
+        return "M 12 3 L 14.5 9 L 21 9.5 L 16 14 L 17.5 20.5 L 12 17 L 6.5 20.5 L 8 14 L 3 9.5 L 9.5 9 Z";
+    }
     out property <string> ripristina: "M 4 12 A 8 8 0 1 0 6.3 6.3 M 4 4 L 4 9 L 9 9";
     out property <string> annulla: "M 9 14 L 4 9 L 9 4 M 4 9 L 15 9 A 5 5 0 0 1 15 19 L 11 19";
     out property <string> ripristina-passo: "M 15 14 L 20 9 L 15 4 M 20 9 L 9 9 A 5 5 0 0 0 9 19 L 13 19";
@@ -219,11 +42,13 @@ export global Icone {
 }
 
 
-// A collapsible group of tools: the header toggles it. Its reset shows once something in it
-// was changed. `mostra` is false while folded: the content is then not even created.
-component Sezione inherits Rectangle {
+// A group as a card: its mark and name, its reset once something in it changed, and its content,
+// created only while the card is open.
+component Scheda inherits Rectangle {
     in property <string> titolo;
-    in-out property <bool> aperta: true;
+    in property <string> icona;
+    in property <bool> aperta;
+    callback commuta();
     in property <bool> modificata;
     callback azzera();
     out property <bool> mostra: root.aperta || root.apertura > 0.001;
@@ -233,73 +58,84 @@ component Sezione inherits Rectangle {
 
     min-height: intestazione.height + corpo.preferred-height * root.apertura;
     max-height: self.min-height;
+    border-radius: Tema.raggio-l;
+    background: #ffffff0b;
     clip: true;
 
     intestazione := Rectangle {
-        y: 0;
-        height: 38px;
+        height: 42px;
         accessible-role: button;
         accessible-label: root.titolo;
         accessible-expandable: true;
         accessible-expanded: root.aperta;
-        accessible-action-default => { root.aperta = !root.aperta; }
+        accessible-action-default => { root.commuta(); }
+        y: 0;
 
         ta := TouchArea {
             mouse-cursor: pointer;
             clicked => {
                 Aptica.vibra(TipoAptico.tocco);
-                root.aperta = !root.aperta;
+                root.commuta();
             }
         }
-
         Path {
-            x: 0;
-            y: (parent.height - 10px) / 2;
-            width: 10px;
-            height: 10px;
+            x: 12px;
+            width: 17px;
+            height: 17px;
             viewbox-width: 24;
             viewbox-height: 24;
-            stroke: ta.has-hover ? Tema.testo : Tema.testo-secondario;
-            stroke-width: 1.6px;
-            commands: "M 8 5 L 16 12 L 8 19";
-            transform-rotation: root.apertura * 90deg;
+            stroke: root.modificata ? Tema.rosso-testo : root.aperta || ta.has-hover ? Tema.testo : Tema.testo-secondario;
+            stroke-width: 1.4px;
+            stroke-line-cap: round;
+            commands: root.icona;
         }
-
         Text {
-            x: 18px;
-            width: parent.width - 50px;
+            x: 39px;
+            width: parent.width - 105px;
             text: root.titolo;
             font-family: Tema.font-ui;
-            font-size: 13.5px;
+            font-size: 14px;
             font-weight: 650;
             color: root.aperta || ta.has-hover || root.modificata ? Tema.testo : Tema.testo-secondario;
             vertical-alignment: center;
             overflow: elide;
         }
-
         if root.modificata: Rectangle {
-            x: parent.width - self.width;
-            y: (parent.height - self.height) / 2;
-            width: 26px;
-            height: 26px;
-            border-radius: Tema.raggio-s;
-            background: ta-r.has-hover ? Tema.vetro-tasto : transparent;
+            x: parent.width - 62px;
+            width: 30px;
+            height: 30px;
+            border-radius: 15px;
+            background: ta-r.has-hover ? Tema.vetro-divisore : transparent;
             accessible-role: button;
             accessible-label: @tr("Reset {}", root.titolo);
             accessible-action-default => { root.azzera(); }
             Path {
-                width: 13px;
-                height: 13px;
+                width: 14px;
+                height: 14px;
                 viewbox-width: 24;
                 viewbox-height: 24;
-                stroke: ta-r.has-hover ? Tema.testo : Tema.rosso-testo;
+                stroke: ta-r.has-hover ? Tema.testo : Tema.testo-secondario;
                 stroke-width: 1.4px;
                 commands: Icone.ripristina;
             }
             ta-r := TouchArea {
                 mouse-cursor: pointer;
-                clicked => { root.azzera(); }
+                clicked => {
+                    Aptica.vibra(TipoAptico.conferma);
+                    root.azzera();
+                }
             }
+        }
+        Path {
+            x: parent.width - 24px;
+            width: 10px;
+            height: 10px;
+            viewbox-width: 24;
+            viewbox-height: 24;
+            stroke: Tema.testo-terziario;
+            stroke-width: 1.5px;
+            commands: "M 4 8 L 12 16 L 20 8";
+            transform-rotation: root.apertura * 180deg;
         }
     }
 
@@ -307,174 +143,25 @@ component Sezione inherits Rectangle {
         y: intestazione.height;
         height: self.preferred-height;
         opacity: root.apertura;
+        padding-left: 12px;
+        padding-right: 12px;
+        padding-bottom: 14px;
         @children
     }
 }
 
-// A chip of the phone's adjustment row.
-export component Chip {
-    in property <string> testo;
-    in property <bool> scelta;
-    // A symbol before the text: "" for none, else a `Simbolo` type ("stella", "spunta"…).
-    in property <string> simbolo;
-    callback cliccato();
-
-    accessible-role: tab;
-    accessible-label: root.testo;
-    accessible-item-selected: root.scelta;
-    accessible-action-default => { root.cliccato(); }
-    width: riga.preferred-width + 24px;
-    height: 36px;
-
-    Rectangle {
-        y: 2px;
-        height: 32px;
-        border-radius: Tema.raggio-pillola;
-        background: root.scelta ? Tema.rosso-pieno : (ta.pressed ? Tema.vetro-divisore : Tema.vetro-tasto);
-        transform-scale-x: ta.pressed ? 97% : 100%;
-        transform-scale-y: self.transform-scale-x;
-        animate background { duration: Tema.d-rapida; }
-        animate transform-scale-x { duration: Tema.d-rapida; easing: ease-out; }
-
-        riga := HorizontalLayout {
-            alignment: center;
-            spacing: 4px;
-            if root.simbolo != "": Rectangle {
-                width: 12px;
-                Simbolo {
-                    tipo: root.simbolo;
-                    lato: 12px;
-                    colore: root.scelta ? Tema.su-rosso : Tema.testo;
-                }
-            }
-            Text {
-                text: root.testo;
-                font-family: Tema.font-ui;
-                font-size: 13px;
-                font-weight: root.scelta ? 600 : 500;
-                color: root.scelta ? Tema.su-rosso : Tema.testo;
-                vertical-alignment: center;
-                animate color { duration: Tema.d-rapida; }
-            }
-        }
-    }
-
-    ta := TouchArea {
-        clicked => { root.cliccato(); }
-    }
-}
-
-
-// An on/off option as a row: label and switch.
-export component RigaOpzione {
-    in property <string> testo;
-    in property <bool> attiva;
-    callback cambia(bool);
-
-    accessible-role: switch;
-    accessible-label: root.testo;
-    accessible-checked: root.attiva;
-    accessible-action-default => { root.premi(); }
-    height: Tema.android ? 44px : 34px;
-
-    function premi() {
-        Aptica.vibra(root.attiva ? TipoAptico.interruttore-spento : TipoAptico.interruttore-acceso);
-        root.cambia(!root.attiva);
-    }
-
-    Text {
-        x: 0;
-        width: parent.width - 52px;
-        text: root.testo;
-        font-family: Tema.font-ui;
-        font-size: 13px;
-        color: Tema.testo;
-        vertical-alignment: center;
-        overflow: elide;
-    }
-
-    Rectangle {
-        x: parent.width - 40px;
-        width: 36px;
-        height: 20px;
-        border-radius: 10px;
-        background: root.attiva ? Tema.rosso-pieno : Tema.vetro-tasto;
-        animate background { duration: Tema.d-rapida; }
-
-        Rectangle {
-            x: root.attiva ? parent.width - self.width - 2px : 2px;
-            y: 2px;
-            width: 16px;
-            height: 16px;
-            border-radius: 8px;
-            background: root.attiva ? Tema.su-rosso : Tema.testo-secondario;
-            animate x { duration: Tema.d-rapida; easing: ease-out; }
-        }
-    }
-
-    TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.premi(); }
-    }
-}
-
-// The point curve editor: channel chips and the square Rust draws. Press picks or adds a
-// point, drag moves it, double press removes it (coordinates 0..1, y up).
-component CurvaPunti {
-    in property <image> immagine;
-    in property <int> canale;
-    callback premuta(float, float);
-    callback mossa(float, float);
-    callback rilasciata();
-    callback doppio(float, float);
-    callback scegli(int);
-
-    VerticalLayout {
-        spacing: 6px;
-        padding-bottom: 8px;
-
-        HorizontalLayout {
-            spacing: 6px;
-            alignment: start;
-            Chip { testo: "RGB"; scelta: root.canale == 0; cliccato => { Aptica.vibra(TipoAptico.tocco); root.scegli(0); } }
-            Chip { testo: @tr("Red"); scelta: root.canale == 1; cliccato => { Aptica.vibra(TipoAptico.tocco); root.scegli(1); } }
-            Chip { testo: @tr("Green"); scelta: root.canale == 2; cliccato => { Aptica.vibra(TipoAptico.tocco); root.scegli(2); } }
-            Chip { testo: @tr("Blue"); scelta: root.canale == 3; cliccato => { Aptica.vibra(TipoAptico.tocco); root.scegli(3); } }
-        }
-
-        Rectangle {
-            height: self.width;
-            border-radius: Tema.raggio-m;
-            background: #0000002e;
-            clip: true;
-            accessible-role: image;
-            accessible-label: @tr("Point curve");
-
-            Image {
-                width: parent.width;
-                height: parent.height;
-                source: root.immagine;
-                image-fit: fill;
-            }
-
-            TouchArea {
-                mouse-cursor: crosshair;
-                pointer-event(e) => {
-                    if (e.kind == PointerEventKind.down) {
-                        root.premuta(self.mouse-x / self.width, 1 - self.mouse-y / self.height);
-                    } else if (e.kind == PointerEventKind.up) {
-                        root.rilasciata();
-                    }
-                }
-                moved => {
-                    if (self.pressed) {
-                        root.mossa(self.mouse-x / self.width, 1 - self.mouse-y / self.height);
-                    }
-                }
-                double-clicked => { root.doppio(self.mouse-x / self.width, 1 - self.mouse-y / self.height); }
-            }
-        }
-    }
+// The control of a group, the same on the desktop and on the phone.
+component Gruppo inherits VerticalLayout {
+    in property <SezioneDati> s;
+    callback azzera();
+    if root.s.id == "luce": Luce { s: root.s; }
+    if root.s.id == "bianco": Bianco { s: root.s; scatto => { root.azzera(); } }
+    if root.s.id == "presenza": Presenza { s: root.s; }
+    if root.s.id == "curva": Curva { s: root.s; }
+    if root.s.id == "hsl" && root.s.controlli.length >= 24: Mixer { s: root.s; }
+    if root.s.id == "dettaglio": Dettaglio { s: root.s; }
+    if root.s.id == "ottica": Ottica { s: root.s; }
+    if root.s.id == "effetti": Effetti { s: root.s; }
 }
 
 // A develop preset, in the list's order (its groups together).
@@ -668,113 +355,7 @@ component ListaPreset inherits VerticalLayout {
     }
 }
 
-// One adjustment of the panel.
-component Regolazione inherits Rectangle {
-    in property <Controllo> c;
-    in property <string> nome: Etichette.controllo(root.c.id);
-    callback cambia(string, float);
-    callback scrivi(string, string);
-    out property <length> alto: cur.height;
-    height: self.alto;
-    cur := Cursore {
-        width: parent.width;
-        opacity: root.c.inerte ? 0.4 : 1;
-        animate opacity { duration: Tema.d-rapida; }
-        controllata: true;
-        nome: root.nome;
-        value: root.c.valore;
-        minimo: root.c.minimo;
-        massimo: root.c.massimo;
-        passo: root.c.passo;
-        partenza: root.c.partenza;
-        tacca: root.c.tacca;
-        testo: root.c.testo;
-        modificato: root.c.modificato;
-        colorata: Piste.colorata(root.c.id);
-        pista: Piste.pista(root.c.id);
-        cambia(v) => { root.cambia(root.c.id, v); }
-        scrivi(t) => { root.scrivi(root.c.id, t); }
-    }
-}
-
-// The content of a section, the same on the desktop and on the phone.
-component CorpoSezione inherits VerticalLayout {
-    in property <SezioneDati> s;
-    in property <image> curva;
-    in property <int> canale-curva;
-    callback curva-premuta(float, float);
-    callback curva-mossa(float, float);
-    callback curva-rilasciata();
-    callback curva-doppio(float, float);
-    callback curva-canale(int);
-    callback cambia(string, float);
-    callback scrivi(string, string);
-    callback opzione(string, bool);
-    // Colour mixer: 0 hue, 1 saturation, 2 luminance.
-    in-out property <int> modo-hsl;
-
-    padding-bottom: 12px;
-    spacing: 2px;
-
-    if root.s.id == "hsl": Scelta {
-        descrizione: @tr("Colour mixer");
-        opzioni: [@tr("Hue"), @tr("Saturation"), @tr("Luminance")];
-        scelta <=> root.modo-hsl;
-    }
-
-    if root.s.id == "curva": CurvaPunti {
-        immagine: root.curva;
-        canale: root.canale-curva;
-        premuta(x, y) => { root.curva-premuta(x, y); }
-        mossa(x, y) => { root.curva-mossa(x, y); }
-        rilasciata => { root.curva-rilasciata(); }
-        doppio(x, y) => { root.curva-doppio(x, y); }
-        scegli(c) => { root.curva-canale(c); }
-    }
-
-    for o in root.s.opzioni: VerticalLayout {
-        padding-bottom: 4px;
-        RigaOpzione {
-            testo: Etichette.opzione(o.id);
-            attiva: o.attiva;
-            cambia(v) => { root.opzione(o.id, v); }
-        }
-        if o.nota > 0: Text {
-            text: Etichette.nota-opzione(o.nota);
-            font-family: Tema.font-ui;
-            font-size: 11px;
-            color: Tema.testo-secondario;
-            wrap: word-wrap;
-        }
-    }
-
-    if root.s.id != "hsl": VerticalLayout {
-        spacing: 2px;
-        for c in root.s.controlli: Regolazione {
-            // The headroom only means something once HDR is on.
-            visible: c.id != "hdr.maxEv" || (root.s.opzioni.length > 0 && root.s.opzioni[0].attiva);
-            height: self.visible ? self.alto : 0px;
-            c: c;
-            // "Detail" alone would not say of what, under Sharpening and Noise.
-            nome: root.s.id == "dettaglio" || root.s.id == "ottica" || root.s.id == "effetti" ? Etichette.completo(c.id) : Etichette.controllo(c.id);
-            cambia(id, v) => { root.cambia(id, v); }
-            scrivi(id, t) => { root.scrivi(id, t); }
-        }
-    }
-
-    // The mixer shows the eight colours of one mode.
-    if root.s.id == "hsl" && root.s.controlli.length >= 24: VerticalLayout {
-        spacing: 2px;
-        padding-top: 6px;
-        for i in 8: Regolazione {
-            c: root.s.controlli[root.modo-hsl * 8 + i];
-            cambia(id, v) => { root.cambia(id, v); }
-            scrivi(id, t) => { root.scrivi(id, t); }
-        }
-    }
-}
-
-// The develop tools for the desktop panel: every section, its sliders one per row.
+// The develop tools for the desktop panel.
 export component Strumenti {
     in property <[SezioneDati]> sezioni;
     // Develop presets (built-in looks and the user's own).
@@ -789,22 +370,15 @@ export component Strumenti {
     in property <bool> taglio-ombre;
     in property <bool> mostra-tagli;
     callback tagli-premuto();
-    // The point curve editor.
-    in property <image> curva;
-    in property <int> canale-curva;
-    callback curva-premuta(float, float);
-    callback curva-mossa(float, float);
-    callback curva-rilasciata();
-    callback curva-doppio(float, float);
-    callback curva-canale(int);
 
-    callback cambia(string, float);
-    callback scrivi(string, string);
     callback azzera-sezione(int);
-    callback opzione(string, bool);
     callback ripristina();
 
-    property <int> modo-hsl: 0;
+    property <bool> preset-aperti;
+    init => {
+        Pannello.compatto = false;
+        Pannello.lente-aperta = Pannello.aperti[5];
+    }
 
     VerticalLayout {
         padding: Tema.spazio-4;
@@ -885,12 +459,15 @@ export component Strumenti {
             contenuto-h: elenco.preferred-height;
 
             elenco := VerticalLayout {
-                padding-right: 12px;
+                padding-right: 10px;
+                spacing: 8px;
                 alignment: start;
 
-                pre := Sezione {
+                pre := Scheda {
                     titolo: @tr("Presets");
-                    aperta: false;
+                    icona: Icone.gruppo("");
+                    aperta: root.preset-aperti;
+                    commuta => { root.preset-aperti = !root.preset-aperti; }
                     if pre.mostra: ListaPreset {
                         preset: root.preset;
                         applica(i) => { root.applica-preset(i); }
@@ -899,29 +476,21 @@ export component Strumenti {
                         salva(n) => { root.salva-preset(n); }
                     }
                 }
-                Rectangle { height: 1px; background: Tema.vetro-divisore; }
-
-                for s[si] in root.sezioni: VerticalLayout {
-                    if si > 0: Rectangle { height: 1px; background: Tema.vetro-divisore; }
-                    sez := Sezione {
-                        titolo: Etichette.sezione(s.id);
-                        aperta: s.id == "luce" || s.id == "bianco" || s.id == "presenza";
-                        modificata: s.modificata;
-                        azzera => { root.azzera-sezione(si); }
-                        if sez.mostra: CorpoSezione {
-                            s: s;
-                            curva: root.curva;
-                            canale-curva: root.canale-curva;
-                            curva-premuta(x, y) => { root.curva-premuta(x, y); }
-                            curva-mossa(x, y) => { root.curva-mossa(x, y); }
-                            curva-rilasciata => { root.curva-rilasciata(); }
-                            curva-doppio(x, y) => { root.curva-doppio(x, y); }
-                            curva-canale(c) => { root.curva-canale(c); }
-                            modo-hsl <=> root.modo-hsl;
-                            cambia(id, v) => { root.cambia(id, v); }
-                            scrivi(id, t) => { root.scrivi(id, t); }
-                            opzione(id, v) => { root.opzione(id, v); }
+                for s[si] in root.sezioni: sez := Scheda {
+                    titolo: Etichette.sezione(s.id);
+                    icona: Icone.gruppo(s.id);
+                    aperta: Pannello.aperti[si];
+                    commuta => {
+                        Pannello.aperti[si] = !Pannello.aperti[si];
+                        if (s.id == "dettaglio") {
+                            Pannello.lente-aperta = Pannello.aperti[si];
                         }
+                    }
+                    modificata: s.modificata;
+                    azzera => { root.azzera-sezione(si); }
+                    if sez.mostra: Gruppo {
+                        s: s;
+                        azzera => { root.azzera-sezione(si); }
                     }
                 }
             }
@@ -929,7 +498,58 @@ export component Strumenti {
     }
 }
 
-// Phone tools: a row of sections, then the chosen one's sliders in a list that scrolls.
+// A group in the phone's row: its mark, and its name too when it is the one shown.
+component Linguetta {
+    in property <string> testo;
+    in property <string> icona;
+    in property <bool> scelta;
+    in property <bool> modificata;
+    callback cliccato();
+    width: root.scelta ? 44px + nome.preferred-width : 38px;
+    height: 40px;
+    animate width { duration: Tema.d-media; easing: ease-out; }
+    accessible-role: tab;
+    accessible-label: root.testo;
+    accessible-item-selected: root.scelta;
+    accessible-action-default => { root.cliccato(); }
+    Rectangle {
+        y: 2px;
+        height: 36px;
+        border-radius: 18px;
+        clip: true;
+        background: root.scelta ? Tema.testo : ta.pressed ? Tema.vetro-divisore : transparent;
+        animate background { duration: Tema.d-rapida; }
+        Path {
+            x: 10px;
+            width: 18px;
+            height: 18px;
+            viewbox-width: 24;
+            viewbox-height: 24;
+            stroke: root.scelta ? Tema.fondo : root.modificata ? Tema.rosso-testo : Tema.testo-secondario;
+            stroke-width: 1.5px;
+            stroke-line-cap: round;
+            commands: root.icona;
+        }
+        nome := Text {
+            x: 34px;
+            text: root.testo;
+            font-family: Tema.font-ui;
+            font-size: 13px;
+            font-weight: 650;
+            color: Tema.fondo;
+            opacity: root.scelta ? 1 : 0;
+            animate opacity { duration: Tema.d-media; }
+        }
+    }
+    ta := TouchArea {
+        clicked => {
+            Aptica.vibra(TipoAptico.tocco);
+            root.cliccato();
+        }
+    }
+}
+
+// Phone tools: a row of groups, then the chosen one's control.
 export component StrumentiTelefono {
     in property <[SezioneDati]> sezioni;
     in property <[PresetVoce]> preset;
@@ -937,24 +557,18 @@ export component StrumentiTelefono {
     callback prova-preset(int);
     callback elimina-preset(int);
     callback salva-preset(string);
-    // The point curve editor.
-    in property <image> curva;
-    in property <int> canale-curva;
-    callback curva-premuta(float, float);
-    callback curva-mossa(float, float);
-    callback curva-rilasciata();
-    callback curva-doppio(float, float);
-    callback curva-canale(int);
 
     in-out property <bool> aperto: true;
-    callback cambia(string, float);
-    callback scrivi(string, string);
     callback azzera-sezione(int);
-    callback opzione(string, bool);
     callback ripristina();
 
     property <int> sez: 0;
-    property <int> modo-hsl: 0;
+    init => {
+        Pannello.compatto = true;
+        Pannello.lente-aperta = false;
+    }
+    // The loupe is developed only while its group is the one shown.
+    changed s => { Pannello.lente-aperta = root.s.id == "dettaglio"; }
     property <SezioneDati> s: root.sezioni.length > 0 && root.sez >= 0 ? root.sezioni[min(root.sez, root.sezioni.length - 1)] : { };
 
     // Grab handle: tap to fold the sheet down to its chips, tap again to open it.
@@ -991,33 +605,41 @@ export component StrumentiTelefono {
         padding-right: 8px;
         spacing: 6px;
 
-        Flickable {
+        fila := Flickable {
             horizontal-stretch: 1;
-            content-width: chips-sez.preferred-width + 8px;
+            content-width: chips-sez.preferred-width;
+            animate content-x { duration: Tema.d-media; easing: ease-out; }
+            // Keeps the chosen group in sight, its neighbours too.
+            function mostra(i: int) {
+                self.content-x = -max(0px, min(self.content-width - self.width, (i + 1) * 42px - 60px));
+            }
+            // The chosen one grows to show its name.
+            changed content-width => { self.mostra(root.sez); }
             chips-sez := HorizontalLayout {
-                spacing: 6px;
+                spacing: 4px;
                 alignment: start;
-                Chip {
+                Linguetta {
                     testo: @tr("Presets");
+                    icona: Icone.gruppo("");
                     scelta: root.sez == -1;
                     cliccato => {
-                        Aptica.vibra(TipoAptico.tocco);
                         root.sez = -1;
                         root.aperto = true;
+                        fila.mostra(-1);
                     }
                 }
-                for x[i] in root.sezioni: Chip {
-                    testo: Etichette.sezione(x.id) + (x.modificata ? " •" : "");
+                for x[i] in root.sezioni: Linguetta {
+                    testo: Etichette.sezione(x.id);
+                    icona: Icone.gruppo(x.id);
+                    modificata: x.modificata;
                     scelta: i == root.sez;
                     cliccato => {
                         if (root.sez != i) {
-                            Aptica.vibra(TipoAptico.tocco);
                             root.sez = i;
                             elenco.content-y = 0;
                         }
-                        if (!root.aperto) {
-                            root.aperto = true;
-                        }
+                        root.aperto = true;
+                        fila.mostra(i);
                     }
                 }
             }
@@ -1038,23 +660,15 @@ export component StrumentiTelefono {
         opacity: root.aperto ? 1 : 0;
         animate opacity { duration: Tema.d-rapida; }
         visible: self.opacity > 0.01 && root.sez >= 0;
-        content-height: corpo-t.preferred-height;
+        content-height: max(self.height, corpo-t.preferred-height);
+        // Nothing to scroll: every drag belongs to the group's control.
+        interactive: corpo-t.preferred-height > self.height && !Tema.presa;
         corpo-t := VerticalLayout {
             width: parent.width;
             alignment: start;
-            if root.s.id != "": CorpoSezione {
+            if root.s.id != "": Gruppo {
                 s: root.s;
-                curva: root.curva;
-                canale-curva: root.canale-curva;
-                curva-premuta(x, y) => { root.curva-premuta(x, y); }
-                curva-mossa(x, y) => { root.curva-mossa(x, y); }
-                curva-rilasciata => { root.curva-rilasciata(); }
-                curva-doppio(x, y) => { root.curva-doppio(x, y); }
-                curva-canale(c) => { root.curva-canale(c); }
-                modo-hsl <=> root.modo-hsl;
-                cambia(id, v) => { root.cambia(id, v); }
-                scrivi(id, t) => { root.scrivi(id, t); }
-                opzione(id, v) => { root.opzione(id, v); }
+                azzera => { root.azzera-sezione(root.sez); }
             }
             if root.s.modificata: HorizontalLayout {
                 alignment: center;
