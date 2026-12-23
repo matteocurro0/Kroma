@@ -206,6 +206,10 @@ export component MainWindow inherits Window {
     in-out property <int> language-index;
     in property <string> version;
     in property <string> registro;
+    in property <int> obiettivi-stato;
+    in property <float> obiettivi-avanzamento;
+    in property <int> obiettivi-mb;
+    callback scarica-obiettivi();
     // Whether a text field has the focus: the HDR window on Android shows the keyboard then.
     out property <bool> tastiera-voluta: TextInputInterface.text-input-focused;
     callback apri-registro();
@@ -921,6 +925,10 @@ export component MainWindow inherits Window {
         stress <=> root.stress;
         versione: root.version;
         registro: root.registro;
+        obiettivi-stato: root.obiettivi-stato;
+        obiettivi-avanzamento: root.obiettivi-avanzamento;
+        obiettivi-mb: root.obiettivi-mb;
+        scarica-obiettivi => { root.scarica-obiettivi(); }
         apri-registro => { root.apri-registro(); }
         sicuro-alto: root.sicuro-alto;
         sicuro-basso: root.sicuro-basso;

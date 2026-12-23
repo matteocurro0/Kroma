@@ -584,3 +584,30 @@ msgstr "ত্রুটির লগ"
 
 msgid "Open"
 msgstr "খুলুন"
+
+msgid "No profile for this lens in the lens database."
+msgstr "লেন্স ডেটাবেসে এই লেন্সের জন্য কোনো প্রোফাইল নেই।"
+
+msgid "This file has no lens correction of its own: download the lens profiles in Settings."
+msgstr "এই ফাইলে নিজস্ব লেন্স সংশোধন নেই: সেটিংসে লেন্স প্রোফাইল ডাউনলোড করুন।"
+
+msgid "Lens profiles"
+msgstr "লেন্স প্রোফাইল"
+
+msgid "Distortion and vignetting corrections for lenses whose files carry none (most Canon and Nikon raws), from the lensfun database (CC BY-SA 3.0, by the lensfun contributors). Downloaded only if you ask."
+msgstr "যেসব লেন্সের ফাইলে এই সংশোধন নেই (বেশিরভাগ Canon ও Nikon RAW), সেগুলোর জন্য বিকৃতি ও ভিগনেটিং সংশোধন, lensfun ডেটাবেস থেকে (CC BY-SA 3.0, lensfun অবদানকারীরা)। আপনি চাইলে তবেই ডাউনলোড হয়।"
+
+msgid "Installed: photos opened from now on use them."
+msgstr "ইনস্টল হয়েছে: এখন থেকে খোলা ছবিগুলো এগুলো ব্যবহার করবে।"
+
+msgid "Downloading… {}%"
+msgstr "ডাউনলোড হচ্ছে… {}%"
+
+msgid "Download failed: check the connection and try again (details in the error log)."
+msgstr "ডাউনলোড ব্যর্থ: সংযোগ পরীক্ষা করে আবার চেষ্টা করুন (বিস্তারিত ত্রুটির লগে)।"
+
+msgid "Not downloaded ({} MB)."
+msgstr "ডাউনলোড হয়নি ({} MB)।"
+
+msgid "Download"
+msgstr "ডাউনলোড"

@@ -24,3 +24,10 @@ beside its font as OFL-*.txt.
 
 The ArtCraft and LightCraft names are trademarks of the ArtCraft Team and are used here only to
 identify the source of the material above.
+
+Lens profiles (lensfun database)
+  Not bundled. When the user asks (Settings > Lens profiles), Kroma downloads the lens
+  database of the lensfun project (https://github.com/lensfun/lensfun, data/db, pinned to
+  one commit and checked by SHA-256) into its configuration folder. That data is licensed
+  under Creative Commons Attribution-ShareAlike 3.0
+  (https://creativecommons.org/licenses/by-sa/3.0/), by the lensfun contributors.

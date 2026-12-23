@@ -260,6 +260,7 @@ pub(crate) fn prepara(
     if let Some(p) = crate::registro::percorso() {
         app.set_registro(p.display().to_string().into());
     }
+    obiettivi(app, config_dir.as_deref());
     app.on_apri_registro(|| {
         #[cfg(not(target_os = "android"))]
         if let Some(p) = crate::registro::percorso() {
@@ -804,4 +805,70 @@ fn apri_con_il_sistema(p: &std::path::Path) {
     if let Err(e) = esito {
         avviso!("cannot open {}: {e}", p.display());
     }
+}
+
+/// Lens profiles: use the downloaded database, and download it when asked (Settings).
+fn obiettivi(app: &MainWindow, config: Option<&std::path::Path>) {
+    use kroma_motore::obiettivi::{self, Scaricamento, Stato};
+    obiettivi::avvia(config);
+    app.set_obiettivi_mb(i32::try_from(obiettivi::megabyte()).unwrap_or(i32::MAX));
+    let Some(config) = config.map(std::path::Path::to_path_buf) else {
+        return;
+    };
+    app.set_obiettivi_stato(if obiettivi::installati(&config) { 2 } else { 0 });
+    let weak = app.as_weak();
+    app.on_scarica_obiettivi(move || {
+        let Some(app) = weak.upgrade() else { return };
+        let lavoro = match Scaricamento::avvia(&config) {
+            Ok(l) => l,
+            Err(e) => {
+                avviso!("lens profiles: {e}");
+                app.set_obiettivi_stato(3);
+                return;
+            }
+        };
+        app.set_obiettivi_avanzamento(0.0);
+        app.set_obiettivi_stato(1);
+        let timer = std::rc::Rc::new(slint::Timer::default());
+        let (t, w) = (std::rc::Rc::downgrade(&timer), weak.clone());
+        // The timer keeps itself (and the download) alive until the download ends.
+        let tenuta = std::cell::RefCell::new(Some((timer.clone(), lavoro)));
+        timer.start(
+            slint::TimerMode::Repeated,
+            std::time::Duration::from_millis(250),
+            move || {
+                let Some(app) = w.upgrade() else { return };
+                let stato = tenuta.borrow().as_ref().map(|(_, l)| l.stato());
+                match stato {
+                    Some(Stato::InCorso(fatti, tot)) => {
+                        if tot > 0 {
+                            app.set_obiettivi_avanzamento(fatti as f32 / tot as f32);
+                        }
+                        return;
+                    }
+                    Some(Stato::Fatto) => {
+                        app.set_obiettivi_stato(2);
+                        // The open photo looks its lens up again.
+                        let aperta = crate::sviluppo::STATO
+                            .with_borrow(|s| s.foto.as_ref().map(|f| f.percorso.clone()));
+                        if let Some(p) = aperta {
+                            let w = w.clone();
+                            let _ = std::thread::Builder::new()
+                                .name("kroma-carica".into())
+                                .spawn(move || carica(p, w));
+                        }
+                    }
+                    Some(Stato::Errore(e)) => {
+                        avviso!("lens profiles: {e}");
+                        app.set_obiettivi_stato(3);
+                    }
+                    None => {}
+                }
+                if let Some(t) = t.upgrade() {
+                    t.stop();
+                }
+                tenuta.borrow_mut().take();
+            },
+        );
+    });
 }

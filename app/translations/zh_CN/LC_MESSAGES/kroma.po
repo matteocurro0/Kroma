@@ -580,3 +580,30 @@ msgstr "错误日志"
 
 msgid "Open"
 msgstr "打开"
+
+msgid "No profile for this lens in the lens database."
+msgstr "镜头数据库中没有此镜头的配置文件。"
+
+msgid "This file has no lens correction of its own: download the lens profiles in Settings."
+msgstr "此文件没有自带的镜头校正：请在设置中下载镜头配置文件。"
+
+msgid "Lens profiles"
+msgstr "镜头配置文件"
+
+msgid "Distortion and vignetting corrections for lenses whose files carry none (most Canon and Nikon raws), from the lensfun database (CC BY-SA 3.0, by the lensfun contributors). Downloaded only if you ask."
+msgstr "为文件中不含校正的镜头（大多数佳能和尼康 RAW）提供畸变和暗角校正，来自 lensfun 数据库（CC BY-SA 3.0，lensfun 贡献者）。仅在你要求时下载。"
+
+msgid "Installed: photos opened from now on use them."
+msgstr "已安装：此后打开的照片将使用它们。"
+
+msgid "Downloading… {}%"
+msgstr "正在下载… {}%"
+
+msgid "Download failed: check the connection and try again (details in the error log)."
+msgstr "下载失败：请检查网络连接后重试（详见错误日志）。"
+
+msgid "Not downloaded ({} MB)."
+msgstr "未下载（{} MB）。"
+
+msgid "Download"
+msgstr "下载"

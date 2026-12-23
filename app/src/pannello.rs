@@ -182,6 +182,24 @@ fn separatore(app: &MainWindow) -> String {
     app.global::<crate::ui::Tema>().get_separatore().to_string()
 }
 
+/// An option's row: on, and why it can't act on this photo (a lens profile with no profile).
+fn dati_opzione(foto: &Foto, s: &DevelopSettings, id: &str) -> Opzione {
+    let nota = if id == "optics.lensProfile" && foto.info.lens.is_none() {
+        if kroma_motore::obiettivi::disponibili() {
+            1
+        } else {
+            2
+        }
+    } else {
+        0
+    };
+    Opzione {
+        id: id.into(),
+        attiva: kroma_motore::opzione(s, id),
+        nota,
+    }
+}
+
 /// Rebuilds the whole panel for the open photo (a new photo, a reset, an undo).
 pub fn ricostruisci(app: &MainWindow) {
     let sep = separatore(app);
@@ -202,10 +220,7 @@ pub fn ricostruisci(app: &MainWindow) {
                 opzioni: ModelRc::new(VecModel::from(
                     opzioni
                         .iter()
-                        .map(|o| Opzione {
-                            id: (*o).into(),
-                            attiva: kroma_motore::opzione(&st.impostazioni, o),
-                        })
+                        .map(|o| dati_opzione(foto, &st.impostazioni, o))
                         .collect::<Vec<_>>(),
                 )),
             })
@@ -234,15 +249,9 @@ pub fn aggiorna(app: &MainWindow) {
                 }
             }
             for (j, id) in opzioni.iter().enumerate() {
-                let attiva = kroma_motore::opzione(&st.impostazioni, id);
-                if sez.opzioni.row_data(j).is_some_and(|o| o.attiva != attiva) {
-                    sez.opzioni.set_row_data(
-                        j,
-                        Opzione {
-                            id: (*id).into(),
-                            attiva,
-                        },
-                    );
+                let nuova = dati_opzione(foto, &st.impostazioni, id);
+                if sez.opzioni.row_data(j).is_some_and(|o| o != nuova) {
+                    sez.opzioni.set_row_data(j, nuova);
                 }
             }
         }

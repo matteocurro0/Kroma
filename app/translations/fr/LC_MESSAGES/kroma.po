@@ -584,3 +584,30 @@ msgstr "Journal des erreurs"
 
 msgid "Open"
 msgstr "Ouvrir"
+
+msgid "No profile for this lens in the lens database."
+msgstr "Aucun profil pour cet objectif dans la base de données des objectifs."
+
+msgid "This file has no lens correction of its own: download the lens profiles in Settings."
+msgstr "Ce fichier n'a pas de correction d'objectif propre : téléchargez les profils d'objectifs dans les Réglages."
+
+msgid "Lens profiles"
+msgstr "Profils d'objectifs"
+
+msgid "Distortion and vignetting corrections for lenses whose files carry none (most Canon and Nikon raws), from the lensfun database (CC BY-SA 3.0, by the lensfun contributors). Downloaded only if you ask."
+msgstr "Corrections de distorsion et de vignetage pour les objectifs dont les fichiers n'en contiennent pas (la plupart des RAW Canon et Nikon), issues de la base lensfun (CC BY-SA 3.0, par les contributeurs de lensfun). Téléchargée seulement si vous le demandez."
+
+msgid "Installed: photos opened from now on use them."
+msgstr "Installés : les photos ouvertes désormais les utilisent."
+
+msgid "Downloading… {}%"
+msgstr "Téléchargement… {} %"
+
+msgid "Download failed: check the connection and try again (details in the error log)."
+msgstr "Échec du téléchargement : vérifiez la connexion et réessayez (détails dans le journal des erreurs)."
+
+msgid "Not downloaded ({} MB)."
+msgstr "Non téléchargés ({} Mo)."
+
+msgid "Download"
+msgstr "Télécharger"

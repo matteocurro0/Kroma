@@ -59,6 +59,11 @@ export component Impostazioni {
     callback cambiate();
     callback chiudi();
     callback apri-registro();
+    // Lens profiles: 0 not downloaded, 1 downloading, 2 installed, 3 failed.
+    in property <int> obiettivi-stato;
+    in property <float> obiettivi-avanzamento;
+    in property <int> obiettivi-mb;
+    callback scarica-obiettivi();
 
     // 0 closed … 1 open, on a spring.
     property <float> p: root.aperta ? 1 : 0;
@@ -210,6 +215,34 @@ export component Impostazioni {
                             dettaglio: @tr("Ticks and clicks when you turn dials and tap controls. Follows the phone's touch feedback setting.");
                             acceso <=> root.aptica-attiva;
                             cambiato => { root.cambiate(); }
+                        }
+                    }
+
+                    Divisore { }
+
+                    Sezione {
+                        titolo: @tr("Lens profiles");
+                        Nota {
+                            text: @tr("Distortion and vignetting corrections for lenses whose files carry none (most Canon and Nikon raws), from the lensfun database (CC BY-SA 3.0, by the lensfun contributors). Downloaded only if you ask.");
+                        }
+                        HorizontalLayout {
+                            spacing: 12px;
+                            Text {
+                                horizontal-stretch: 1;
+                                vertical-alignment: center;
+                                font-family: Tema.font-ui;
+                                font-size: 13px;
+                                color: root.obiettivi-stato == 3 ? Tema.rosso-testo : Tema.testo;
+                                wrap: word-wrap;
+                                text: root.obiettivi-stato == 2 ? @tr("Installed: photos opened from now on use them.")
+                                    : root.obiettivi-stato == 1 ? @tr("Downloading… {}%", Math.round(root.obiettivi-avanzamento * 100))
+                                    : root.obiettivi-stato == 3 ? @tr("Download failed: check the connection and try again (details in the error log).")
+                                    : @tr("Not downloaded ({} MB).", root.obiettivi-mb);
+                            }
+                            if root.obiettivi-stato == 0 || root.obiettivi-stato == 3: Pulsante {
+                                testo: @tr("Download");
+                                cliccato => { root.scarica-obiettivi(); }
+                            }
                         }
                     }
 

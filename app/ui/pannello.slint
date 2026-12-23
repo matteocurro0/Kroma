@@ -32,6 +32,9 @@ export struct Controllo {
 export struct Opzione {
     id: string,
     attiva: bool,
+    // Why it can't act on this photo: 0 nothing to say, 1 its lens is not in the lens database,
+    // 2 the lens database is not downloaded.
+    nota: int,
 }
 
 export struct SezioneDati {
@@ -141,6 +144,12 @@ export global Etichette {
         if (id == "optics.removeCa") { return @tr("Remove chromatic aberration"); }
         if (id == "treatment.bw") { return @tr("Black & white"); }
         return id;
+    }
+
+    public pure function nota-opzione(nota: int) -> string {
+        if (nota == 1) { return @tr("No profile for this lens in the lens database."); }
+        if (nota == 2) { return @tr("This file has no lens correction of its own: download the lens profiles in Settings."); }
+        return "";
     }
 }
 
@@ -578,10 +587,19 @@ export component Strumenti {
                             scegli(c) => { root.curva-canale(c); }
                         }
 
-                        for o in s.opzioni: RigaOpzione {
-                            testo: Etichette.opzione(o.id);
-                            attiva: o.attiva;
-                            cambia(v) => { root.opzione(o.id, v); }
+                        for o in s.opzioni: VerticalLayout {
+                            RigaOpzione {
+                                testo: Etichette.opzione(o.id);
+                                attiva: o.attiva;
+                                cambia(v) => { root.opzione(o.id, v); }
+                            }
+                            if o.nota > 0: Text {
+                                text: Etichette.nota-opzione(o.nota);
+                                font-family: Tema.font-ui;
+                                font-size: 11px;
+                                color: Tema.testo-secondario;
+                                wrap: word-wrap;
+                            }
                         }
 
                         // The dials, three per row (the mixer shows the eight of one mode).
