@@ -1,6 +1,6 @@
 # Kroma: roadmap
 
-Stato al 18 dicembre 2026. Le feature e le loro versioni vengono da `docs/FEATURES.md` e dal
+Stato al 23 dicembre 2026. Le feature e le loro versioni vengono da `docs/FEATURES.md` e dal
 catalogo condiviso ("Kroma – catalogo feature"); qui sono messe in ordine di lavoro, con lo
 stato vero del codice. Una voce è **fatta** solo se funziona nell'app ed è stata provata.
 
@@ -12,9 +12,11 @@ qui sotto, per ogni voce, cosa è provato e dove, e cosa no. Le prove senza nota
 Linux (finestra virtuale, sviluppo sulla CPU) e sui file di esempio CR2 (200D), RAF (X-T3),
 ARW (A7 III) e NEF (D750).
 
+Provato da te su Linux (23 dicembre): la foto sviluppata sulla GPU vera e l'HDR nell'app.
+
 Da provare su hardware vero, prima di chiamarla 0.1:
-- lo sviluppo sulla GPU della finestra (nei test la GPU è software e Kroma passa alla CPU);
-- l'HDR nell'app sui tuoi schermi (il compositore è quello dei prototipi provati; nell'app è provato il ripiego SDR su Linux e il PQ sull'emulatore Android, che però non mostra la luminosità vera);
+- Windows: sviluppo sulla GPU e HDR (scRGB o PQ);
+- Android sul tuo telefono: la versione con le correzioni (foto sulla GPU, simboli disegnati, interruttore HDR) e l'HDR;
 - il pizzico per lo zoom su un telefono vero;
 - la finestra di scelta cartelle su Windows e il portale XDG su Linux;
 - l'installer di Windows (costruito e controllato nel contenuto, non eseguito);
@@ -41,7 +43,7 @@ libreria.
 8. ✅ **Flusso di lavoro:** stelle, bandierine, etichette colore, filtri; copia e incolla delle impostazioni; preset di sviluppo (quelli del motore e i tuoi); confronto prima/dopo (tasto `\`). Da fare: i nomi dei preset del motore sono solo in inglese.
 9. **Comandi:** ✅ scorciatoie da tastiera; ✅ vibrazione sugli scatti della mezzaluna; pizzico per lo zoom scritto ma provato solo sull'emulatore.
 10. **HDR nell'app**
-    - ✅ Desktop: finestra propria con superficie PQ o scRGB; la foto (sviluppata in virgola mobile quando ha l'HDR acceso) sta sotto l'interfaccia, che resta al bianco SDR. Si accende in Impostazioni > HDR display e vale dal riavvio. Provato il ripiego SDR su Linux; da provare sugli schermi HDR.
+    - ✅ Desktop: finestra propria con superficie PQ o scRGB; la foto (sviluppata in virgola mobile quando ha l'HDR acceso, interruttore HDR nella sezione Luce) sta sotto l'interfaccia, che resta al bianco SDR. Si accende in Impostazioni > HDR display e vale dal riavvio. Provato sul tuo schermo HDR su Linux; Windows da provare.
     - ✅ Android: la stessa finestra, con l'interfaccia disegnata da Skia; margini di barre, notch e tastiera letti dal sistema. Provata sull'emulatore Android 15 in PQ (libreria, apertura del CR2, alone, mezzaluna, ritorno dall'app in pausa); da provare sul tuo telefono.
 11. **Rilascio**
     - ✅ Workflow **Release** su tag `v*`: installer Windows x64 e ARM64, AppImage Linux x86_64 e aarch64, APK firmato, checksum, release in bozza. Vedi `docs/RILASCIO.md`.
