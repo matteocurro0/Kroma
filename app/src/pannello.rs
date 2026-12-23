@@ -19,8 +19,10 @@ const SEZIONI: &[(&str, &[&str], &[&str])] = &[
             "light.shadows",
             "light.whites",
             "light.blacks",
+            // How far above SDR white the photo may go on an HDR screen (with HDR on).
+            "hdr.maxEv",
         ],
-        &[],
+        &["hdr.enabled"],
     ),
     ("bianco", &["wb.temp", "wb.tint"], &[]),
     (

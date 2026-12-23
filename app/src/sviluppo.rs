@@ -120,18 +120,25 @@ pub fn avvia(app: &MainWindow) {
                 };
                 let zoom = lavoro.finestra.is_some();
                 // The HDR window shows photos edited in HDR in float.
-                let float =
-                    (HDR.load(Ordering::Relaxed) && lavoro.impostazioni.hdr.enabled && !zoom)
-                        .then(|| {
-                            kroma_motore::sviluppa_hdr(
-                                &lavoro.foto,
-                                &lavoro.impostazioni,
-                                lavoro.w,
-                                lavoro.h,
-                                &lavoro.cache,
-                            )
-                        })
-                        .flatten();
+                let float = (HDR.load(Ordering::Relaxed)
+                    && lavoro.impostazioni.hdr.enabled
+                    && !zoom)
+                    .then(|| {
+                        kroma_motore::sviluppa_hdr(
+                            &lavoro.foto,
+                            &lavoro.impostazioni,
+                            lavoro.w,
+                            lavoro.h,
+                            &lavoro.cache,
+                        )
+                    })
+                    .flatten()
+                    .or_else(|| {
+                        if HDR.load(Ordering::Relaxed) && lavoro.impostazioni.hdr.enabled && !zoom {
+                            avviso!("HDR render gave no float pixels: showing SDR");
+                        }
+                        None
+                    });
                 let ms = inizio.elapsed().as_secs_f64() * 1000.0;
                 let generazione = lavoro.generazione;
                 let weak = weak.clone();

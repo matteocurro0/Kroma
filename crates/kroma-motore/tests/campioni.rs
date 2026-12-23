@@ -233,3 +233,29 @@ fn lightcraft_codecs_check(bytes: &[u8]) -> (usize, usize) {
         kroma_motore::carica_byte(std::path::Path::new("x"), bytes, usize::MAX).expect("decodes");
     (f.sorgente.width, f.sorgente.height)
 }
+
+/// With HDR on, a photo develops to float pixels, some above SDR white (the HDR window's input).
+#[test]
+fn hdr_develops_to_float_above_white() {
+    let Some(dir) = std::env::var_os("KROMA_RAW_SAMPLES") else {
+        eprintln!("KROMA_RAW_SAMPLES not set, skipping");
+        return;
+    };
+    let path = std::path::Path::new(&dir).join("IMG_1813.CR2");
+    if !path.exists() {
+        eprintln!("IMG_1813.CR2 missing, skipping");
+        return;
+    }
+    let foto = carica(&path, 1200).expect("open");
+    let mut s = foto.impostazioni_iniziali();
+    kroma_motore::imposta_opzione(&mut s, "hdr.enabled", true);
+    // Brighter, so the snow goes past white.
+    kroma_motore::imposta(&mut s, &foto, "light.exposure", 1.5);
+    let cache = StageCache::default();
+    let (w, h, px, _) =
+        kroma_motore::sviluppa_hdr(&foto, &s, 800, 800, &cache).expect("an HDR render");
+    assert_eq!(px.len(), (w * h * 3) as usize);
+    let max = px.iter().copied().fold(0.0f32, f32::max);
+    eprintln!("  HDR {w}x{h}, brightest {max:.2}x SDR white");
+    assert!(max > 1.05, "nothing above SDR white: {max}");
+}
