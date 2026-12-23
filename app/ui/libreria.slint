@@ -370,6 +370,13 @@ export component BarraValutazione {
     in property <int> stelle;
     in property <int> bandiera;
     in property <string> etichetta;
+    // Narrow windows (phones): everything a little closer, to fit on one line.
+    in property <bool> stretta;
+    out property <length> larghezza: 5 * root.l-stella + 2 * root.l-segno + 5 * root.l-colore + 2 * root.stacco + 24px;
+    property <length> l-stella: root.stretta ? 26px : 27px;
+    property <length> l-segno: root.stretta ? 28px : 32px;
+    property <length> l-colore: root.stretta ? 21px : 25px;
+    property <length> stacco: root.stretta ? 4px : 10px;
     callback stelle-scelte(int);
     callback bandiera-scelta(int);
     callback etichetta-scelta(string);
@@ -377,12 +384,10 @@ export component BarraValutazione {
     Vetro {
         border-radius: Tema.raggio-pillola;
         HorizontalLayout {
-            padding-left: 10px;
-            padding-right: 10px;
-            spacing: 2px;
-            alignment: center;
+            padding-left: 12px;
+            padding-right: 12px;
             for n in [1, 2, 3, 4, 5]: Rectangle {
-                width: Tema.android ? 32px : 26px;
+                width: root.l-stella;
                 Simbolo {
                     tipo: n <= root.stelle ? "stella" : "stella-vuota";
                     lato: Tema.android ? 20px : 17px;
@@ -393,9 +398,9 @@ export component BarraValutazione {
                     clicked => { root.stelle-scelte(root.stelle == n ? 0 : n); }
                 }
             }
-            Rectangle { width: 10px; }
+            Rectangle { width: root.stacco; }
             Rectangle {
-                width: Tema.android ? 36px : 30px;
+                width: root.l-segno;
                 border-radius: 8px;
                 background: root.bandiera > 0 ? Tema.rosso-velo : transparent;
                 Simbolo {
@@ -409,7 +414,7 @@ export component BarraValutazione {
                 }
             }
             Rectangle {
-                width: Tema.android ? 36px : 30px;
+                width: root.l-segno;
                 border-radius: 8px;
                 background: root.bandiera < 0 ? Tema.rosso-velo : transparent;
                 Simbolo {
@@ -422,9 +427,9 @@ export component BarraValutazione {
                     clicked => { root.bandiera-scelta(root.bandiera < 0 ? 0 : -1); }
                 }
             }
-            Rectangle { width: 10px; }
+            Rectangle { width: root.stacco; }
             for e in ["red", "yellow", "green", "blue", "purple"]: Rectangle {
-                width: Tema.android ? 30px : 24px;
+                width: root.l-colore;
                 Rectangle {
                     width: root.etichetta == e ? 16px : 11px;
                     height: self.width;

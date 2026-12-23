@@ -607,3 +607,48 @@ msgstr "未下载（{} MB）。"
 
 msgid "Download"
 msgstr "下载"
+
+msgid "Sharpening radius"
+msgstr "锐化半径"
+
+msgid "Sharpening detail"
+msgstr "锐化细节"
+
+msgid "Sharpening masking"
+msgstr "锐化蒙版"
+
+msgid "Noise detail"
+msgstr "降噪细节"
+
+msgid "Noise contrast"
+msgstr "降噪对比度"
+
+msgid "Colour noise detail"
+msgstr "彩色噪点细节"
+
+msgid "Colour noise smoothness"
+msgstr "彩色噪点平滑度"
+
+msgid "Vignetting midpoint"
+msgstr "暗角校正中点"
+
+msgid "Vignette midpoint"
+msgstr "晕影中点"
+
+msgid "Vignette roundness"
+msgstr "晕影圆度"
+
+msgid "Vignette feather"
+msgstr "晕影羽化"
+
+msgid "Vignette highlights"
+msgstr "晕影高光"
+
+msgid "Grain size"
+msgstr "颗粒大小"
+
+msgid "Grain roughness"
+msgstr "颗粒粗糙度"
+
+msgid "Reset {}"
+msgstr "重置{}"

@@ -611,3 +611,48 @@ msgstr "Non téléchargés ({} Mo)."
 
 msgid "Download"
 msgstr "Télécharger"
+
+msgid "Sharpening radius"
+msgstr "Rayon de netteté"
+
+msgid "Sharpening detail"
+msgstr "Détail de netteté"
+
+msgid "Sharpening masking"
+msgstr "Masquage de netteté"
+
+msgid "Noise detail"
+msgstr "Détail du bruit"
+
+msgid "Noise contrast"
+msgstr "Contraste du bruit"
+
+msgid "Colour noise detail"
+msgstr "Détail du bruit de couleur"
+
+msgid "Colour noise smoothness"
+msgstr "Lissage du bruit de couleur"
+
+msgid "Vignetting midpoint"
+msgstr "Milieu du vignetage"
+
+msgid "Vignette midpoint"
+msgstr "Milieu du vignettage"
+
+msgid "Vignette roundness"
+msgstr "Arrondi du vignettage"
+
+msgid "Vignette feather"
+msgstr "Contour progressif du vignettage"
+
+msgid "Vignette highlights"
+msgstr "Hautes lumières du vignettage"
+
+msgid "Grain size"
+msgstr "Taille du grain"
+
+msgid "Grain roughness"
+msgstr "Rugosité du grain"
+
+msgid "Reset {}"
+msgstr "Réinitialiser {}"

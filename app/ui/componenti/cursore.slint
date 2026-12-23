@@ -1,0 +1,322 @@
+// Cursore: the slider behind every numeric adjustment. Name and value above, the track below.
+// Drag the handle (Shift = fine) or click the track to jump there; click the value to type it;
+// double-click resets; Up/Down one step, with Shift ten (Left/Right too once reached with Tab).
+// On a phone the finger moves the value from where it is, so scrolling never changes it.
+// The handle follows the pointer directly; only jumps (reset, preset, undo) are animated.
+
+import { Tema, Aptica, TipoAptico } from "../tema.slint";
+import { Formato } from "formato.slint";
+
+// The value being typed: it takes the focus when it appears.
+component CampoValore inherits Rectangle {
+    in property <string> iniziale;
+    // The text, and whether Return confirmed it (else the focus went elsewhere).
+    callback fatto(string, bool);
+    callback annullato();
+    property <bool> chiuso;
+
+    border-radius: 5px;
+    background: #00000066;
+    border-width: 1px;
+    border-color: Tema.rosso;
+
+    campo := TextInput {
+        x: 5px;
+        width: parent.width - 10px;
+        text: root.iniziale;
+        font-family: Tema.font-mono;
+        font-size: 12px;
+        color: Tema.testo;
+        selection-background-color: Tema.rosso-pieno;
+        selection-foreground-color: Tema.su-rosso;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+        single-line: true;
+        accepted => {
+            if (!root.chiuso) {
+                root.chiuso = true;
+                root.fatto(self.text, true);
+            }
+        }
+        key-pressed(e) => {
+            if (e.text == Key.Escape || e.text == Key.Back) {
+                root.chiuso = true;
+                root.annullato();
+                return accept;
+            }
+            reject
+        }
+        changed has-focus => {
+            if (!self.has-focus && !root.chiuso) {
+                root.chiuso = true;
+                root.fatto(self.text, false);
+            }
+        }
+    }
+
+    init => {
+        campo.focus();
+        campo.select-all();
+    }
+}
+
+export component Cursore {
+    in property <string> nome;
+    in-out property <float> value;
+    in property <float> minimo: -1;
+    in property <float> massimo: 1;
+    in property <float> passo: 0.01;
+    in property <float> partenza: 0;
+    // Haptic tick spacing, in value units.
+    in property <float> tacca: 0.1;
+    // Shown value = value × scala, with this many decimals.
+    in property <float> scala: 100;
+    in property <int> decimali: 0;
+    // Differs from its default: the name lights up.
+    in property <bool> modificato;
+    // A coloured track that shows what the slider does (white balance, colour mixer).
+    in property <brush> pista;
+    in property <bool> colorata;
+    // Controlled: never writes `value` itself, asks with `cambia` and shows what it is given (the
+    // panel's values live in Rust); `testo` is the value as shown, `scrivi` a value typed by hand.
+    in property <bool> controllata;
+    in property <string> testo;
+    callback cambia(float);
+    callback scrivi(string);
+    callback modificata();
+
+    out property <string> testo-valore: root.testo != "" ? root.testo : root.minimo >= 0 ? Formato.assoluto(root.value * root.scala, root.decimali) : Formato.valore(root.value * root.scala, root.decimali);
+
+    property <bool> attivo: ta.pressed || fs.has-focus;
+    property <bool> da-tastiera;
+    property <bool> scrivendo;
+    property <float> inizio;
+    property <length> da-x;
+    property <bool> mosso;
+
+    property <length> presa: Tema.android ? 20px : 12px;
+    property <length> corsa: root.width - root.presa;
+    pure function posto(v: float) -> float {
+        return max(0, min(1, (v - root.minimo) / max(0.000001, root.massimo - root.minimo)));
+    }
+    property <float> vista: root.posto(root.value);
+    animate vista { duration: ta.pressed ? 0ms : Tema.d-media; easing: ease-out; }
+    property <float> origine: root.posto(root.partenza);
+
+    function chiedi(v: float) {
+        if (root.controllata) {
+            root.cambia(v);
+        } else {
+            root.value = v;
+        }
+        root.modificata();
+    }
+
+    function imposta(v: float) {
+        let nuovo = max(root.minimo, min(root.massimo, round(v / root.passo) * root.passo));
+        if (abs(nuovo - root.value) < root.passo / 4) {
+            return;
+        }
+        let prima = floor(root.value / root.tacca + 0.0001);
+        let dopo = floor(nuovo / root.tacca + 0.0001);
+        root.chiedi(nuovo);
+        if (nuovo == root.minimo || nuovo == root.massimo) {
+            Aptica.vibra(TipoAptico.limite);
+        } else if (abs(nuovo - root.partenza) < root.passo / 2) {
+            Aptica.vibra(TipoAptico.scatto);
+        } else if (prima != dopo) {
+            Aptica.vibra(TipoAptico.tacca);
+        }
+    }
+
+    function azzera() {
+        if (root.value != root.partenza) {
+            root.chiedi(root.partenza);
+            Aptica.vibra(TipoAptico.conferma);
+        }
+    }
+
+    height: Tema.android ? 56px : 38px;
+    min-width: 120px;
+
+    accessible-role: slider;
+    accessible-label: root.nome;
+    accessible-value: root.testo-valore;
+    accessible-value-minimum: root.minimo;
+    accessible-value-maximum: root.massimo;
+    accessible-value-step: root.passo;
+    accessible-action-increment => { root.imposta(root.value + root.passo); }
+    accessible-action-decrement => { root.imposta(root.value - root.passo); }
+    accessible-action-set-value(v) => { root.imposta(v.to-float()); }
+
+    fs := FocusScope {
+        focus-gained(reason) => { root.da-tastiera = reason == FocusReason.tab-navigation; }
+        focus-lost => { root.da-tastiera = false; }
+        key-pressed(event) => {
+            let salto = root.passo * (event.modifiers.shift ? 10 : 1);
+            if (event.text == Key.UpArrow || (root.da-tastiera && event.text == Key.RightArrow)) {
+                root.imposta(root.value + salto);
+                return accept;
+            }
+            if (event.text == Key.DownArrow || (root.da-tastiera && event.text == Key.LeftArrow)) {
+                root.imposta(root.value - salto);
+                return accept;
+            }
+            if (event.text == Key.Delete || event.text == Key.Backspace) {
+                root.azzera();
+                return accept;
+            }
+            if (event.text == Key.Return) {
+                root.scrivendo = true;
+                return accept;
+            }
+            reject
+        }
+    }
+
+    // Name: double-click resets.
+    Text {
+        x: 0;
+        y: 0;
+        width: root.width - valore.width - 6px;
+        height: Tema.android ? 26px : 20px;
+        text: root.nome;
+        font-family: Tema.font-ui;
+        font-size: Tema.android ? 14px : 12.5px;
+        font-weight: 500;
+        color: root.modificato || root.attivo ? Tema.testo : Tema.testo-secondario;
+        vertical-alignment: center;
+        overflow: elide;
+        TouchArea {
+            clicked => { fs.focus(); }
+            double-clicked => { root.azzera(); }
+        }
+    }
+
+    // Value: a click types it.
+    valore := Rectangle {
+        x: root.width - self.width;
+        y: Tema.android ? 2px : 1px;
+        width: max(root.scrivendo ? 64px : 0px, cifra.preferred-width + 10px);
+        height: Tema.android ? 24px : 18px;
+        border-radius: 5px;
+        background: ta-v.has-hover ? Tema.vetro-tasto : transparent;
+        cifra := Text {
+            x: parent.width - self.width - 5px;
+            visible: !root.scrivendo;
+            text: root.testo-valore;
+            font-family: Tema.font-mono;
+            font-size: Tema.android ? 13px : 12px;
+            color: root.attivo ? Tema.rosso-testo : root.modificato ? Tema.testo : Tema.testo-secondario;
+            vertical-alignment: center;
+        }
+        ta-v := TouchArea {
+            mouse-cursor: text;
+            clicked => { root.scrivendo = true; }
+        }
+        if root.scrivendo: CampoValore {
+            iniziale: root.testo-valore;
+            fatto(t, invio) => {
+                root.scrivendo = false;
+                if (invio) {
+                    fs.focus();
+                }
+                if (t != root.testo-valore) {
+                    if (root.controllata) {
+                        root.scrivi(t);
+                    } else if (t.is-float()) {
+                        root.imposta(t.to-float() / root.scala);
+                    }
+                }
+            }
+            annullato => {
+                root.scrivendo = false;
+                fs.focus();
+            }
+        }
+    }
+
+    // Track.
+    binario := Rectangle {
+        y: Tema.android ? 26px : 20px;
+        height: root.height - self.y - (Tema.android ? 6px : 4px);
+
+        Rectangle {
+            x: root.presa / 2;
+            width: root.corsa;
+            height: root.colorata ? 4px : 3px;
+            border-radius: self.height / 2;
+            background: root.colorata ? root.pista : Tema.vetro-divisore;
+        }
+        // From the default to the value.
+        if !root.colorata: Rectangle {
+            x: root.presa / 2 + root.corsa * min(root.vista, root.origine);
+            width: root.corsa * abs(root.vista - root.origine);
+            height: 3px;
+            border-radius: 1.5px;
+            background: root.attivo ? Tema.rosso : #ffffffa6;
+        }
+        // Where the default is.
+        Rectangle {
+            x: root.presa / 2 + root.corsa * root.origine - 1px;
+            width: 2px;
+            height: 7px;
+            border-radius: 1px;
+            background: Tema.ghiera-tacche;
+        }
+        // Handle.
+        Rectangle {
+            property <length> lato: root.presa + (ta.pressed ? 3px : ta.has-hover ? 1.5px : 0px);
+            animate lato { duration: Tema.d-rapida; easing: ease-out; }
+            x: root.presa / 2 + root.corsa * root.vista - self.width / 2;
+            width: self.lato;
+            height: self.lato;
+            border-radius: self.width / 2;
+            background: #F4F2EE;
+            border-width: ta.pressed ? 3px : 1px;
+            border-color: ta.pressed ? Tema.rosso : #00000073;
+        }
+        // Keyboard focus.
+        if fs.has-focus && root.da-tastiera: Rectangle {
+            x: root.presa / 2 + root.corsa * root.vista - self.width / 2;
+            width: root.presa + 8px;
+            height: self.width;
+            border-radius: self.width / 2;
+            border-width: 2px;
+            border-color: Tema.fuoco;
+        }
+
+        ta := TouchArea {
+            mouse-cursor: ew-resize;
+            pointer-event(event) => {
+                if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
+                    fs.focus();
+                    root.da-tastiera = false;
+                    root.mosso = !Tema.android;
+                    root.fine = event.modifiers.shift;
+                    // Away from the handle, a click brings it there (not under a finger).
+                    if (!Tema.android && abs(self.mouse-x - root.presa / 2 - root.corsa * root.vista) > root.presa) {
+                        root.imposta(root.minimo + (self.mouse-x - root.presa / 2) / root.corsa * (root.massimo - root.minimo));
+                    }
+                    root.inizio = root.value;
+                    root.da-x = self.mouse-x;
+                }
+            }
+            moved => {
+                if (self.pressed) {
+                    if (!root.mosso && abs(self.mouse-x - root.da-x) > 6px) {
+                        root.mosso = true;
+                        root.da-x = self.mouse-x;
+                    }
+                    if (root.mosso) {
+                        root.imposta(root.inizio + (self.mouse-x - root.da-x) / root.corsa * (root.massimo - root.minimo) * (root.fine ? 0.2 : 1));
+                    }
+                }
+            }
+            double-clicked => { root.azzera(); }
+        }
+    }
+
+    // Shift held when the drag starts: five times finer.
+    property <bool> fine;
+}

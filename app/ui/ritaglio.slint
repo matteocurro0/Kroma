@@ -2,7 +2,7 @@
 // grid, eight handles) and its controls (aspect, straighten, quarter turns, flip).
 
 import { Tema, Aptica, TipoAptico } from "tema.slint";
-import { Ghiera } from "componenti/ghiera.slint";
+import { Cursore } from "componenti/cursore.slint";
 import { IconaPulsante } from "componenti/vetro.slint";
 import { Chip } from "pannello.slint";
 
@@ -104,6 +104,7 @@ export component StrumentiRitaglio {
     callback aspetto(int);
     callback scambia();
     callback angolo-cambiato(float);
+    callback angolo-scritto(string);
     callback auto();
     callback ruota(bool);
     callback rifletti();
@@ -155,10 +156,9 @@ export component StrumentiRitaglio {
             }
         }
 
-        HorizontalLayout {
-            spacing: 12px;
-            alignment: start;
-            Ghiera {
+        VerticalLayout {
+            spacing: 10px;
+            Cursore {
                 nome: @tr("Straighten");
                 controllata: true;
                 value: root.angolo;
@@ -169,11 +169,13 @@ export component StrumentiRitaglio {
                 scala: 1;
                 decimali: 1;
                 testo: root.angolo-testo;
+                modificato: abs(root.angolo) > 0.05;
                 cambia(v) => { root.angolo-cambiato(v); }
+                scrivi(t) => { root.angolo-scritto(t); }
             }
-            VerticalLayout {
+            HorizontalLayout {
                 spacing: 6px;
-                alignment: center;
+                alignment: space-between;
                 Chip { testo: @tr("Auto"); scelta: false; cliccato => { Aptica.vibra(TipoAptico.tocco); root.auto(); } }
                 HorizontalLayout {
                     spacing: 2px;

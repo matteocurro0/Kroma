@@ -629,3 +629,48 @@ msgstr ""
 
 msgid "Download"
 msgstr ""
+
+msgid "Sharpening radius"
+msgstr ""
+
+msgid "Sharpening detail"
+msgstr ""
+
+msgid "Sharpening masking"
+msgstr ""
+
+msgid "Noise detail"
+msgstr ""
+
+msgid "Noise contrast"
+msgstr ""
+
+msgid "Colour noise detail"
+msgstr ""
+
+msgid "Colour noise smoothness"
+msgstr ""
+
+msgid "Vignetting midpoint"
+msgstr ""
+
+msgid "Vignette midpoint"
+msgstr ""
+
+msgid "Vignette roundness"
+msgstr ""
+
+msgid "Vignette feather"
+msgstr ""
+
+msgid "Vignette highlights"
+msgstr ""
+
+msgid "Grain size"
+msgstr ""
+
+msgid "Grain roughness"
+msgstr ""
+
+msgid "Reset {}"
+msgstr ""

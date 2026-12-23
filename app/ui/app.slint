@@ -7,7 +7,7 @@
 
 import { Tema, Aptica, TipoAptico } from "tema.slint";
 import { Marchio } from "componenti/marchio.slint";
-import { Vetro, Tasto, Righello, IconaPulsante, Scorrimento } from "componenti/vetro.slint";
+import { Vetro, Tasto, IconaPulsante, Scorrimento } from "componenti/vetro.slint";
 import { Impostazioni } from "impostazioni.slint";
 import { Strumenti, StrumentiTelefono, Icone, SezioneDati, Controllo, Opzione } from "pannello.slint";
 import { Libreria, Miniatura, StatoLibreria, BarraValutazione } from "libreria.slint";
@@ -110,6 +110,7 @@ export component MainWindow inherits Window {
     callback ritaglio-aspetto(int);
     callback ritaglio-scambia();
     callback ritaglio-angolo(float);
+    callback ritaglio-angolo-scritto(string);
     callback ritaglio-auto();
     callback ritaglio-ruota(bool);
     callback ritaglio-rifletti();
@@ -129,6 +130,9 @@ export component MainWindow inherits Window {
     callback curva-doppio(float, float);
     callback curva-canale(int);
     callback controllo-cambiato(string, float);
+    // A value typed by hand, and a section's reset.
+    callback controllo-scritto(string, string);
+    callback azzera-sezione(int);
     callback opzione-cambiata(string, bool);
     callback azzera-tutto();
     // The library: folders and the chosen one's thumbnails; the grid shows instead of the
@@ -247,13 +251,13 @@ export component MainWindow inherits Window {
 
     // Desktop panel: slides out to the right; the photo grows with it.
     property <float> pannello: root.panel-open ? 1 : 0;
-    animate pannello { duration: Tema.d-media; easing: spring(0.1); }
+    animate pannello { duration: Tema.d-media; easing: ease-out; }
     property <length> pannello-w: 312px;
     // Phone sheet: folds down to its chips.
     property <bool> foglio-aperto: true;
     property <length> foglio-pieno: min(root.box-h * 0.5, max(330px, root.box-h * 0.38));
     property <length> foglio-h: root.foglio-aperto ? root.foglio-pieno : 76px;
-    animate foglio-h { duration: Tema.d-media; easing: spring(0.15); }
+    animate foglio-h { duration: Tema.d-media; easing: ease-out; }
 
     // The photo's zone: everything that is not a panel.
     property <length> zona-x: root.box-x;
@@ -264,6 +268,10 @@ export component MainWindow inherits Window {
     property <float> img-ratio: root.preview.width > 0 ? root.preview.width / root.preview.height : 1.5;
     property <length> foto-w: min(root.zona-w, root.zona-h * root.img-ratio);
     property <length> foto-h: root.foto-w / root.img-ratio;
+    // Whole pixels: half a pixel would leave a dark hairline along the photo.
+    pure function intero(l: length) -> length {
+        return floor(l / 1phx) * 1phx;
+    }
 
     function apri() {
         if (root.puo-aprire && !root.apertura-in-corso) {
@@ -282,8 +290,18 @@ export component MainWindow inherits Window {
 
     // Window-wide keys: Escape and Android Back close the settings, N toggles neutral,
     // Ctrl+, opens the settings, P shows or hides the panel.
+    // The whole interface is inside: a key the focused control does not use (a slider's, say)
+    // rises to these shortcuts.
     tasti := FocusScope {
         key-pressed(event) => {
+            // A dialog is above everything: Escape closes it, nothing else reaches the photo.
+            if (root.esportazione-aperta) {
+                if (event.text == Key.Escape || event.text == Key.Back) {
+                    root.esportazione-aperta = false;
+                    tasti.focus();
+                }
+                return accept;
+            }
             if ((event.text == Key.Escape || event.text == Key.Back) && root.scelta-aperta) {
                 root.scelta-aperta = false;
                 return accept;
@@ -408,534 +426,544 @@ export component MainWindow inherits Window {
             }
             reject
         }
-    }
 
-    // The halo, computed on the GPU once per edit and stretched behind everything.
-    Image {
-        visible: !root.hdr-attivo;
-        width: parent.width;
-        height: parent.height;
-        source: root.alone-immagine;
-        image-fit: cover;
-        opacity: root.mostra-neutro ? 0 : 1;
-        animate opacity { duration: Tema.d-lenta; }
-    }
-
-    Rectangle {
-        visible: !root.hdr-attivo;
-        background: Tema.fondo-neutro;
-        opacity: root.mostra-neutro ? 1 : 0;
-        animate opacity { duration: Tema.d-lenta; }
-    }
-
-    // The photo in its zone: square corners, one shadow, never covered. Fades in once the
-    // first develop pass has produced it.
-    foto-riquadro := Rectangle {
-        visible: !root.in-libreria;
-        x: root.zona-x + (root.zona-w - root.foto-w) / 2;
-        y: root.zona-y + (root.zona-h - root.foto-h) / 2;
-        width: root.foto-w;
-        height: root.foto-h;
-        drop-shadow-blur: root.hdr-attivo ? 0px : 60px;
-        drop-shadow-offset-y: 16px;
-        drop-shadow-color: root.hdr-attivo ? transparent : #00000080;
-        background: root.hdr-attivo ? transparent : Tema.fondo;
-        opacity: root.preview.width > 0 ? 1 : 0;
-        animate opacity { duration: Tema.d-lenta; }
-
+        // The halo, computed on the GPU once per edit and stretched behind everything.
         Image {
-            width: parent.width;
-            height: parent.height;
-            source: root.preview;
-            image-fit: contain;
             visible: !root.hdr-attivo;
-            accessible-role: image;
-            accessible-label: @tr("Photo");
-        }
-
-        if root.mostra-tagli: Image {
             width: parent.width;
             height: parent.height;
-            source: root.tagli;
-            image-fit: contain;
+            source: root.alone-immagine;
+            image-fit: cover;
+            opacity: root.mostra-neutro ? 0 : 1;
+            animate opacity { duration: Tema.d-lenta; }
         }
 
-        // A click gives the keyboard back to the window's shortcuts; a double click zooms,
-        // Ctrl+wheel zooms further, a drag pans the zoomed photo.
-        TouchArea {
-            property <length> px;
-            property <length> py;
-            mouse-cursor: root.zoom-attivo ? (self.pressed ? grabbing : grab) : default;
-            clicked => { tasti.focus(); }
-            double-clicked => { root.zoom-commuta(self.mouse-x / self.width, self.mouse-y / self.height); }
-            pointer-event(e) => {
-                if (e.kind == PointerEventKind.down) {
-                    self.px = self.mouse-x;
-                    self.py = self.mouse-y;
+        Rectangle {
+            visible: !root.hdr-attivo;
+            background: Tema.fondo-neutro;
+            opacity: root.mostra-neutro ? 1 : 0;
+            animate opacity { duration: Tema.d-lenta; }
+        }
+
+        // The photo in its zone: square corners, one shadow, never covered. Fades in once the
+        // first develop pass has produced it.
+        foto-riquadro := Rectangle {
+            visible: !root.in-libreria;
+            x: root.intero(root.zona-x + (root.zona-w - root.foto-w) / 2);
+            y: root.intero(root.zona-y + (root.zona-h - root.foto-h) / 2);
+            width: root.intero(root.foto-w);
+            height: root.intero(root.foto-h);
+            drop-shadow-blur: root.hdr-attivo ? 0px : 60px;
+            drop-shadow-offset-y: 16px;
+            drop-shadow-color: root.hdr-attivo ? transparent : #00000080;
+            background: root.hdr-attivo ? transparent : Tema.fondo;
+            opacity: root.preview.width > 0 ? 1 : 0;
+            animate opacity { duration: Tema.d-lenta; }
+
+            Image {
+                width: parent.width;
+                height: parent.height;
+                source: root.preview;
+                // The rectangle has the photo's shape: filling it leaves no hairline from rounding.
+                image-fit: fill;
+                visible: !root.hdr-attivo;
+                accessible-role: image;
+                accessible-label: @tr("Photo");
+            }
+
+            if root.mostra-tagli: Image {
+                width: parent.width;
+                height: parent.height;
+                source: root.tagli;
+                image-fit: contain;
+            }
+
+            // A click gives the keyboard back to the window's shortcuts; a double click zooms,
+            // Ctrl+wheel zooms further, a drag pans the zoomed photo.
+            TouchArea {
+                property <length> px;
+                property <length> py;
+                mouse-cursor: root.zoom-attivo ? (self.pressed ? grabbing : grab) : default;
+                clicked => { tasti.focus(); }
+                double-clicked => { root.zoom-commuta(self.mouse-x / self.width, self.mouse-y / self.height); }
+                pointer-event(e) => {
+                    if (e.kind == PointerEventKind.down) {
+                        self.px = self.mouse-x;
+                        self.py = self.mouse-y;
+                    }
+                }
+                moved => {
+                    if (self.pressed && root.zoom-attivo) {
+                        root.zoom-trascina((self.mouse-x - self.px) / 1px, (self.mouse-y - self.py) / 1px);
+                        self.px = self.mouse-x;
+                        self.py = self.mouse-y;
+                    }
+                }
+                scroll-event(e) => {
+                    if (e.modifiers.control || e.modifiers.meta) {
+                        root.zoom-rotella(e.delta-y > 0 ? 1 : -1, self.mouse-x / self.width, self.mouse-y / self.height);
+                        return accept;
+                    }
+                    reject
                 }
             }
-            moved => {
-                if (self.pressed && root.zoom-attivo) {
-                    root.zoom-trascina((self.mouse-x - self.px) / 1px, (self.mouse-y - self.py) / 1px);
-                    self.px = self.mouse-x;
-                    self.py = self.mouse-y;
-                }
-            }
-            scroll-event(e) => {
-                if (e.modifiers.control || e.modifiers.meta) {
-                    root.zoom-rotella(e.delta-y > 0 ? 1 : -1, self.mouse-x / self.width, self.mouse-y / self.height);
-                    return accept;
-                }
-                reject
-            }
-        }
 
-        if root.ritaglio-attivo: RiquadroRitaglio {
-            width: parent.width;
-            height: parent.height;
-            rx: root.rx;
-            ry: root.ry;
-            rw: root.rw;
-            rh: root.rh;
-            premi(k, x, y) => { root.ritaglio-premi(k, x, y); }
-            muovi(x, y) => { root.ritaglio-muovi(x, y); }
-            rilascia => { root.ritaglio-rilascia(); }
-        }
-
-        if root.prima-dopo: Rectangle {
-            x: parent.width - self.width - 8px;
-            y: 8px;
-            width: pd.preferred-width + 16px;
-            height: 24px;
-            border-radius: 12px;
-            background: #000000a0;
-            pd := Text {
-                text: @tr("Before");
-                font-family: Tema.font-ui;
-                font-size: 12px;
-                color: Tema.testo;
-            }
-        }
-
-        // Pinch to zoom (phones and touchpads).
-        ScaleRotateGestureHandler {
-            started => { root.pizzico-inizio(); }
-            updated => { root.pizzico(self.scale, self.center.x / self.width, self.center.y / self.height); }
-        }
-
-        if root.zoom-attivo: Rectangle {
-            x: 8px;
-            y: 8px;
-            width: zt.preferred-width + 16px;
-            height: 24px;
-            border-radius: 12px;
-            background: #000000a0;
-            zt := Text {
-                text: root.zoom-testo;
-                font-family: Tema.font-mono;
-                font-size: 12px;
-                color: Tema.testo;
-            }
-        }
-    }
-
-    libreria := Libreria {
-        x: root.box-x;
-        y: root.box-y + root.barra-h + root.margine;
-        width: root.box-w;
-        height: root.box-y + root.box-h - self.y;
-        visible: root.in-libreria;
-        cartelle: root.cartelle;
-        cartella-scelta: root.cartella-scelta;
-        miniature: root.miniature;
-        stato: root.stato-libreria;
-        aperta: root.indice-aperto;
-        selezionata: root.indice-selezionato;
-        filtro-stelle: root.filtro-stelle;
-        filtro-scelte: root.filtro-scelte;
-        filtro-nascondi: root.filtro-nascondi;
-        filtro-modificate: root.filtro-modificate;
-        filtro-etichetta: root.filtro-etichetta;
-        filtro-stelle-cambiato(n) => { root.filtro-stelle-cambiato(n); }
-        filtro-scelte-cambiato(v) => { root.filtro-scelte-cambiato(v); }
-        filtro-nascondi-cambiato(v) => { root.filtro-nascondi-cambiato(v); }
-        filtro-modificate-cambiato(v) => { root.filtro-modificate-cambiato(v); }
-        filtro-etichetta-cambiata(e) => { root.filtro-etichetta-cambiata(e); }
-        seleziona(i) => { root.seleziona-miniatura(i); tasti.focus(); }
-        aggiungi => { root.aggiungi-cartella(); }
-        scegli(i) => { root.scegli-cartella(i); }
-        rimuovi(i) => { root.rimuovi-cartella(i); }
-        apri(i) => { root.apri-miniatura(i); }
-        scorsa(da, a) => { root.griglia-scorsa(da, a); }
-    }
-
-    // Desktop: the tools panel on the right.
-    if root.wide && !root.in-libreria: Vetro {
-        x: root.box-x + root.box-w - root.pannello-w + (root.pannello-w + root.margine + root.sicuro-destra + root.margine) * (1 - root.pannello);
-        y: root.zona-y;
-        width: root.pannello-w;
-        height: root.box-y + root.box-h - root.zona-y;
-        opacity: min(1, root.pannello * 1.5);
-        visible: root.pannello > 0.01;
-
-        if root.ritaglio-attivo: StrumentiRitaglio {
-            width: parent.width;
-            height: parent.height;
-            aspetto-scelto: root.aspetto-scelto;
-            angolo: root.angolo-raddrizza;
-            angolo-testo: root.angolo-testo;
-            aspetto(i) => { root.ritaglio-aspetto(i); }
-            scambia => { root.ritaglio-scambia(); }
-            angolo-cambiato(a) => { root.ritaglio-angolo(a); }
-            auto => { root.ritaglio-auto(); }
-            ruota(c) => { root.ritaglio-ruota(c); }
-            rifletti => { root.ritaglio-rifletti(); }
-            azzera => { root.ritaglio-azzera(); }
-            fatto => { root.ritaglio-commuta(false); }
-        }
-        if !root.ritaglio-attivo: Strumenti {
-            width: parent.width;
-            height: parent.height;
-            sezioni: root.sezioni;
-            preset: root.preset-sviluppo;
-            applica-preset(i) => { root.applica-preset(i); }
-            salva-preset(n) => { root.salva-preset-sviluppo(n); }
-            istogramma: root.istogramma;
-            taglio-luci: root.taglio-luci;
-            taglio-ombre: root.taglio-ombre;
-            mostra-tagli: root.mostra-tagli;
-            tagli-premuto => {
-                root.mostra-tagli = !root.mostra-tagli;
-                root.tagli-cambiati();
-            }
-            curva: root.curva-immagine;
-            canale-curva: root.canale-curva;
-            curva-premuta(x, y) => { root.curva-premuta(x, y); }
-            curva-mossa(x, y) => { root.curva-mossa(x, y); }
-            curva-rilasciata => { root.curva-rilasciata(); }
-            curva-doppio(x, y) => { root.curva-doppio(x, y); }
-            curva-canale(c) => { root.curva-canale(c); }
-            cambia(id, v) => { root.controllo-cambiato(id, v); }
-            opzione(id, v) => { root.opzione-cambiata(id, v); }
-            ripristina => { root.azzera-tutto(); }
-        }
-    }
-
-    // Phone: the tools sheet under the photo.
-    if !root.wide && !root.in-libreria: Vetro {
-        x: root.box-x;
-        y: root.box-y + root.box-h - root.foglio-h;
-        width: root.box-w;
-        height: root.foglio-h;
-        border-radius: Tema.raggio-foglio;
-
-        if root.ritaglio-attivo: StrumentiRitaglio {
-            width: parent.width;
-            height: parent.height;
-            aspetto-scelto: root.aspetto-scelto;
-            angolo: root.angolo-raddrizza;
-            angolo-testo: root.angolo-testo;
-            aspetto(i) => { root.ritaglio-aspetto(i); }
-            scambia => { root.ritaglio-scambia(); }
-            angolo-cambiato(a) => { root.ritaglio-angolo(a); }
-            auto => { root.ritaglio-auto(); }
-            ruota(c) => { root.ritaglio-ruota(c); }
-            rifletti => { root.ritaglio-rifletti(); }
-            azzera => { root.ritaglio-azzera(); }
-            fatto => { root.ritaglio-commuta(false); }
-        }
-        if !root.ritaglio-attivo: StrumentiTelefono {
-            width: parent.width;
-            height: parent.height;
-            aperto <=> root.foglio-aperto;
-            sezioni: root.sezioni;
-            preset: root.preset-sviluppo;
-            applica-preset(i) => { root.applica-preset(i); }
-            salva-preset(n) => { root.salva-preset-sviluppo(n); }
-            curva: root.curva-immagine;
-            canale-curva: root.canale-curva;
-            curva-premuta(x, y) => { root.curva-premuta(x, y); }
-            curva-mossa(x, y) => { root.curva-mossa(x, y); }
-            curva-rilasciata => { root.curva-rilasciata(); }
-            curva-doppio(x, y) => { root.curva-doppio(x, y); }
-            curva-canale(c) => { root.curva-canale(c); }
-            cambia(id, v) => { root.controllo-cambiato(id, v); }
-            opzione(id, v) => { root.opzione-cambiata(id, v); }
-            ripristina => { root.azzera-tutto(); }
-        }
-    }
-
-    // Top bar, drawn after the panels so its tooltips stay on top.
-    Vetro {
-        x: root.box-x;
-        y: root.box-y;
-        width: root.box-w;
-        height: root.barra-h;
-        border-radius: Tema.raggio-l;
-
-        HorizontalLayout {
-            padding-left: 16px;
-            padding-right: 4px;
-            spacing: root.wide ? 8px : 4px;
-            cross-axis-alignment: center;
-
-            // On phones the develop view needs the room for its buttons and the title.
-            if root.wide || root.in-libreria: Marchio { font-size: 17px; }
-
-            if !root.in-libreria: IconaPulsante {
-                descrizione: @tr("Library");
-                scorciatoia: Tema.android ? "" : "G";
-                icona: Icone.griglia;
-                cliccato => { root.torna-libreria(); }
+            if root.ritaglio-attivo: RiquadroRitaglio {
+                width: parent.width;
+                height: parent.height;
+                rx: root.rx;
+                ry: root.ry;
+                rw: root.rw;
+                rh: root.rh;
+                premi(k, x, y) => { root.ritaglio-premi(k, x, y); }
+                muovi(x, y) => { root.ritaglio-muovi(x, y); }
+                rilascia => { root.ritaglio-rilascia(); }
             }
 
-            Rectangle {
-                horizontal-stretch: 1;
-                height: 20px;
-
-                Text {
-                    x: 10px;
-                    width: parent.width - 10px;
-                    text: root.apertura-in-corso ? @tr("Opening {}…", root.file-in-apertura)
-                        : root.in-libreria ? (root.cartella-scelta >= 0 && root.cartella-scelta < root.cartelle.length ? root.cartelle[root.cartella-scelta] + " · " + @tr("{n} photo" | "{n} photos" % root.miniature.length) : @tr("Library"))
-                        : root.titolo-foto != "" ? root.titolo-foto : @tr("No photo open");
+            if root.prima-dopo: Rectangle {
+                x: parent.width - self.width - 8px;
+                y: 8px;
+                width: pd.preferred-width + 16px;
+                height: 24px;
+                border-radius: 12px;
+                background: #000000a0;
+                pd := Text {
+                    text: @tr("Before");
                     font-family: Tema.font-ui;
-                    font-size: 13px;
-                    color: Tema.testo-secondario;
-                    vertical-alignment: center;
-                    overflow: elide;
-                    opacity: root.mostra-prestazioni && root.wide ? 0 : 1;
-                    animate opacity { duration: Tema.d-rapida; }
+                    font-size: 12px;
+                    color: Tema.testo;
                 }
+            }
 
-                Text {
-                    x: 10px;
-                    width: parent.width - 10px;
-                    text: root.stats;
+            // Pinch to zoom (phones and touchpads).
+            ScaleRotateGestureHandler {
+                started => { root.pizzico-inizio(); }
+                updated => { root.pizzico(self.scale, self.center.x / self.width, self.center.y / self.height); }
+            }
+
+            if root.zoom-attivo: Rectangle {
+                x: 8px;
+                y: 8px;
+                width: zt.preferred-width + 16px;
+                height: 24px;
+                border-radius: 12px;
+                background: #000000a0;
+                zt := Text {
+                    text: root.zoom-testo;
                     font-family: Tema.font-mono;
                     font-size: 12px;
+                    color: Tema.testo;
+                }
+            }
+        }
+
+        libreria := Libreria {
+            x: root.box-x;
+            y: root.box-y + root.barra-h + root.margine;
+            width: root.box-w;
+            height: root.box-y + root.box-h - self.y;
+            visible: root.in-libreria;
+            cartelle: root.cartelle;
+            cartella-scelta: root.cartella-scelta;
+            miniature: root.miniature;
+            stato: root.stato-libreria;
+            aperta: root.indice-aperto;
+            selezionata: root.indice-selezionato;
+            filtro-stelle: root.filtro-stelle;
+            filtro-scelte: root.filtro-scelte;
+            filtro-nascondi: root.filtro-nascondi;
+            filtro-modificate: root.filtro-modificate;
+            filtro-etichetta: root.filtro-etichetta;
+            filtro-stelle-cambiato(n) => { root.filtro-stelle-cambiato(n); }
+            filtro-scelte-cambiato(v) => { root.filtro-scelte-cambiato(v); }
+            filtro-nascondi-cambiato(v) => { root.filtro-nascondi-cambiato(v); }
+            filtro-modificate-cambiato(v) => { root.filtro-modificate-cambiato(v); }
+            filtro-etichetta-cambiata(e) => { root.filtro-etichetta-cambiata(e); }
+            seleziona(i) => { root.seleziona-miniatura(i); tasti.focus(); }
+            aggiungi => { root.aggiungi-cartella(); }
+            scegli(i) => { root.scegli-cartella(i); }
+            rimuovi(i) => { root.rimuovi-cartella(i); }
+            apri(i) => { root.apri-miniatura(i); }
+            scorsa(da, a) => { root.griglia-scorsa(da, a); }
+        }
+
+        // Desktop: the tools panel on the right.
+        if root.wide && !root.in-libreria: Vetro {
+            x: root.box-x + root.box-w - root.pannello-w + (root.pannello-w + root.margine + root.sicuro-destra + root.margine) * (1 - root.pannello);
+            y: root.zona-y;
+            width: root.pannello-w;
+            height: root.box-y + root.box-h - root.zona-y;
+            opacity: min(1, root.pannello * 1.5);
+            visible: root.pannello > 0.01;
+
+            if root.ritaglio-attivo: StrumentiRitaglio {
+                width: parent.width;
+                height: parent.height;
+                aspetto-scelto: root.aspetto-scelto;
+                angolo: root.angolo-raddrizza;
+                angolo-testo: root.angolo-testo;
+                aspetto(i) => { root.ritaglio-aspetto(i); }
+                scambia => { root.ritaglio-scambia(); }
+                angolo-cambiato(a) => { root.ritaglio-angolo(a); }
+                angolo-scritto(t) => { root.ritaglio-angolo-scritto(t); }
+                auto => { root.ritaglio-auto(); }
+                ruota(c) => { root.ritaglio-ruota(c); }
+                rifletti => { root.ritaglio-rifletti(); }
+                azzera => { root.ritaglio-azzera(); }
+                fatto => { root.ritaglio-commuta(false); }
+            }
+            if !root.ritaglio-attivo: Strumenti {
+                width: parent.width;
+                height: parent.height;
+                sezioni: root.sezioni;
+                preset: root.preset-sviluppo;
+                applica-preset(i) => { root.applica-preset(i); }
+                salva-preset(n) => { root.salva-preset-sviluppo(n); }
+                istogramma: root.istogramma;
+                taglio-luci: root.taglio-luci;
+                taglio-ombre: root.taglio-ombre;
+                mostra-tagli: root.mostra-tagli;
+                tagli-premuto => {
+                    root.mostra-tagli = !root.mostra-tagli;
+                    root.tagli-cambiati();
+                }
+                curva: root.curva-immagine;
+                canale-curva: root.canale-curva;
+                curva-premuta(x, y) => { root.curva-premuta(x, y); }
+                curva-mossa(x, y) => { root.curva-mossa(x, y); }
+                curva-rilasciata => { root.curva-rilasciata(); }
+                curva-doppio(x, y) => { root.curva-doppio(x, y); }
+                curva-canale(c) => { root.curva-canale(c); }
+                cambia(id, v) => { root.controllo-cambiato(id, v); }
+                scrivi(id, t) => { root.controllo-scritto(id, t); }
+                azzera-sezione(i) => { root.azzera-sezione(i); }
+                opzione(id, v) => { root.opzione-cambiata(id, v); }
+                ripristina => { root.azzera-tutto(); }
+            }
+        }
+
+        // Phone: the tools sheet under the photo.
+        if !root.wide && !root.in-libreria: Vetro {
+            x: root.box-x;
+            y: root.box-y + root.box-h - root.foglio-h;
+            width: root.box-w;
+            height: root.foglio-h;
+            border-radius: Tema.raggio-foglio;
+
+            if root.ritaglio-attivo: StrumentiRitaglio {
+                width: parent.width;
+                height: parent.height;
+                aspetto-scelto: root.aspetto-scelto;
+                angolo: root.angolo-raddrizza;
+                angolo-testo: root.angolo-testo;
+                aspetto(i) => { root.ritaglio-aspetto(i); }
+                scambia => { root.ritaglio-scambia(); }
+                angolo-cambiato(a) => { root.ritaglio-angolo(a); }
+                angolo-scritto(t) => { root.ritaglio-angolo-scritto(t); }
+                auto => { root.ritaglio-auto(); }
+                ruota(c) => { root.ritaglio-ruota(c); }
+                rifletti => { root.ritaglio-rifletti(); }
+                azzera => { root.ritaglio-azzera(); }
+                fatto => { root.ritaglio-commuta(false); }
+            }
+            if !root.ritaglio-attivo: StrumentiTelefono {
+                width: parent.width;
+                height: parent.height;
+                aperto <=> root.foglio-aperto;
+                sezioni: root.sezioni;
+                preset: root.preset-sviluppo;
+                applica-preset(i) => { root.applica-preset(i); }
+                salva-preset(n) => { root.salva-preset-sviluppo(n); }
+                curva: root.curva-immagine;
+                canale-curva: root.canale-curva;
+                curva-premuta(x, y) => { root.curva-premuta(x, y); }
+                curva-mossa(x, y) => { root.curva-mossa(x, y); }
+                curva-rilasciata => { root.curva-rilasciata(); }
+                curva-doppio(x, y) => { root.curva-doppio(x, y); }
+                curva-canale(c) => { root.curva-canale(c); }
+                cambia(id, v) => { root.controllo-cambiato(id, v); }
+                scrivi(id, t) => { root.controllo-scritto(id, t); }
+                azzera-sezione(i) => { root.azzera-sezione(i); }
+                opzione(id, v) => { root.opzione-cambiata(id, v); }
+                ripristina => { root.azzera-tutto(); }
+            }
+        }
+
+        // Top bar, drawn after the panels so its tooltips stay on top.
+        Vetro {
+            x: root.box-x;
+            y: root.box-y;
+            width: root.box-w;
+            height: root.barra-h;
+            border-radius: Tema.raggio-l;
+
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 4px;
+                spacing: root.wide ? 8px : 4px;
+                cross-axis-alignment: center;
+
+                // On phones the develop view needs the room for its buttons and the title.
+                if root.wide || root.in-libreria: Marchio { font-size: 17px; }
+
+                if !root.in-libreria: IconaPulsante {
+                    descrizione: @tr("Library");
+                    scorciatoia: Tema.android ? "" : "G";
+                    icona: Icone.griglia;
+                    cliccato => { root.torna-libreria(); }
+                }
+
+                Rectangle {
+                    horizontal-stretch: 1;
+                    height: 20px;
+
+                    Text {
+                        // Too little room for a name on a phone: better none than a letter.
+                        visible: parent.width > 80px;
+                        x: 10px;
+                        width: parent.width - 10px;
+                        text: root.apertura-in-corso ? @tr("Opening {}…", root.file-in-apertura)
+                            : root.in-libreria ? (root.cartella-scelta >= 0 && root.cartella-scelta < root.cartelle.length ? root.cartelle[root.cartella-scelta] + " · " + @tr("{n} photo" | "{n} photos" % root.miniature.length) : @tr("Library"))
+                            : root.titolo-foto != "" ? root.titolo-foto : @tr("No photo open");
+                        font-family: Tema.font-ui;
+                        font-size: 13px;
+                        color: Tema.testo-secondario;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        opacity: root.mostra-prestazioni && root.wide ? 0 : 1;
+                        animate opacity { duration: Tema.d-rapida; }
+                    }
+
+                    Text {
+                        x: 10px;
+                        width: parent.width - 10px;
+                        text: root.stats;
+                        font-family: Tema.font-mono;
+                        font-size: 12px;
+                        color: Tema.testo-secondario;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        opacity: root.mostra-prestazioni && root.wide ? 1 : 0;
+                        animate opacity { duration: Tema.d-rapida; }
+                    }
+                }
+
+                if !root.in-libreria && root.wide: IconaPulsante {
+                    descrizione: @tr("Before / after");
+                    scorciatoia: "\\";
+                    icona: "M 12 3 L 12 21 M 4 5 L 20 5 L 20 19 L 4 19 Z";
+                    premuto: root.prima-dopo;
+                    cliccato => {
+                        root.prima-dopo = !root.prima-dopo;
+                        root.prima-dopo-cambiato();
+                    }
+                }
+
+                if !root.in-libreria: IconaPulsante {
+                    descrizione: @tr("Crop");
+                    scorciatoia: Tema.android ? "" : "R";
+                    icona: "M 6 2 L 6 18 L 22 18 M 2 6 L 18 6 L 18 22";
+                    premuto: root.ritaglio-attivo;
+                    cliccato => { root.ritaglio-commuta(!root.ritaglio-attivo); }
+                }
+
+                if !root.in-libreria: IconaPulsante {
+                    descrizione: @tr("Undo");
+                    scorciatoia: Tema.android ? "" : "Ctrl+Z";
+                    icona: Icone.annulla;
+                    abilitato: root.puo-annullare;
+                    cliccato => { root.annulla(); }
+                }
+
+                if !root.in-libreria: IconaPulsante {
+                    descrizione: @tr("Redo");
+                    scorciatoia: Tema.android ? "" : "Ctrl+Shift+Z";
+                    icona: Icone.ripristina-passo;
+                    abilitato: root.puo-ripristinare;
+                    cliccato => { root.ripristina(); }
+                }
+
+                IconaPulsante {
+                    descrizione: @tr("Export");
+                    scorciatoia: Tema.android ? "" : "Ctrl+E";
+                    icona: "M 12 3 L 12 15 M 7 8 L 12 3 L 17 8 M 4 15 L 4 21 L 20 21 L 20 15";
+                    cliccato => { root.esporta-apri(); }
+                }
+
+                if root.puo-aprire: IconaPulsante {
+                    descrizione: @tr("Open photo");
+                    scorciatoia: "Ctrl+O";
+                    icona: Icone.apri;
+                    abilitato: !root.apertura-in-corso;
+                    cliccato => { root.apri(); }
+                }
+
+                Tasto {
+                    testo: "N";
+                    descrizione: @tr("Neutral background");
+                    premuto: root.mostra-neutro;
+                    cliccato => { root.neutro = !root.neutro; }
+                }
+
+                if root.wide && !root.in-libreria: IconaPulsante {
+                    descrizione: root.panel-open ? @tr("Hide panel") : @tr("Show panel");
+                    scorciatoia: "P";
+                    icona: Icone.pannello;
+                    premuto: root.panel-open;
+                    cliccato => { root.panel-open = !root.panel-open; }
+                }
+
+                IconaPulsante {
+                    descrizione: @tr("Settings");
+                    scorciatoia: Tema.android ? "" : "Ctrl+,";
+                    icona: Icone.impostazioni;
+                    premuto: root.impostazioni-aperte;
+                    cliccato => { root.apri-impostazioni(); }
+                }
+            }
+        }
+
+        // Why the last photo did not open: under the top bar, until dismissed or 8 s pass.
+        if root.errore != ErroreApertura.nessuno: Vetro {
+            x: root.box-x + (root.box-w - self.width) / 2;
+            y: root.box-y + root.barra-h + root.margine;
+            width: min(root.box-w, 460px);
+            height: avviso.preferred-height;
+            border-radius: Tema.raggio-l;
+
+            Timer {
+                interval: 8s;
+                running: true;
+                triggered => { root.errore = ErroreApertura.nessuno; }
+            }
+
+            TouchArea {
+                clicked => { root.errore = ErroreApertura.nessuno; }
+            }
+
+            avviso := VerticalLayout {
+                padding: 14px;
+                padding-left: 18px;
+                spacing: 4px;
+
+                Text {
+                    text: root.errore == ErroreApertura.non-raw ? @tr("This file is not a RAW photo Kroma can read.")
+                        : root.errore == ErroreApertura.formato ? @tr("Kroma cannot read this kind of RAW file yet.")
+                        : root.errore == ErroreApertura.danneggiato ? @tr("The file is damaged or incomplete.")
+                        : root.errore == ErroreApertura.lettura ? @tr("The file could not be read.")
+                        : root.errore == ErroreApertura.salvataggio ? @tr("Kroma cannot save the edits of this photo.")
+                        : @tr("The graphics card could not process this photo.");
+                    font-family: Tema.font-ui;
+                    font-size: 14px;
+                    font-weight: 600;
+                    color: Tema.testo;
+                    wrap: word-wrap;
+                }
+
+                Text {
+                    text: root.errore-dettaglio;
+                    font-family: Tema.font-mono;
+                    font-size: 11px;
                     color: Tema.testo-secondario;
-                    vertical-alignment: center;
-                    overflow: elide;
-                    opacity: root.mostra-prestazioni && root.wide ? 1 : 0;
-                    animate opacity { duration: Tema.d-rapida; }
+                    wrap: word-wrap;
+                    visible: root.errore-dettaglio != "";
                 }
             }
-
-            if !root.in-libreria && root.wide: IconaPulsante {
-                descrizione: @tr("Before / after");
-                scorciatoia: "\\";
-                icona: "M 12 3 L 12 21 M 4 5 L 20 5 L 20 19 L 4 19 Z";
-                premuto: root.prima-dopo;
-                cliccato => {
-                    root.prima-dopo = !root.prima-dopo;
-                    root.prima-dopo-cambiato();
-                }
-            }
-
-            if !root.in-libreria: IconaPulsante {
-                descrizione: @tr("Crop");
-                scorciatoia: Tema.android ? "" : "R";
-                icona: "M 6 2 L 6 18 L 22 18 M 2 6 L 18 6 L 18 22";
-                premuto: root.ritaglio-attivo;
-                cliccato => { root.ritaglio-commuta(!root.ritaglio-attivo); }
-            }
-
-            if !root.in-libreria: IconaPulsante {
-                descrizione: @tr("Undo");
-                scorciatoia: Tema.android ? "" : "Ctrl+Z";
-                icona: Icone.annulla;
-                abilitato: root.puo-annullare;
-                cliccato => { root.annulla(); }
-            }
-
-            if !root.in-libreria: IconaPulsante {
-                descrizione: @tr("Redo");
-                scorciatoia: Tema.android ? "" : "Ctrl+Shift+Z";
-                icona: Icone.ripristina-passo;
-                abilitato: root.puo-ripristinare;
-                cliccato => { root.ripristina(); }
-            }
-
-            IconaPulsante {
-                descrizione: @tr("Export");
-                scorciatoia: Tema.android ? "" : "Ctrl+E";
-                icona: "M 12 3 L 12 15 M 7 8 L 12 3 L 17 8 M 4 15 L 4 21 L 20 21 L 20 15";
-                cliccato => { root.esporta-apri(); }
-            }
-
-            if root.puo-aprire: IconaPulsante {
-                descrizione: @tr("Open photo");
-                scorciatoia: "Ctrl+O";
-                icona: Icone.apri;
-                abilitato: !root.apertura-in-corso;
-                cliccato => { root.apri(); }
-            }
-
-            Tasto {
-                testo: "N";
-                descrizione: @tr("Neutral background");
-                premuto: root.mostra-neutro;
-                cliccato => { root.neutro = !root.neutro; }
-            }
-
-            if root.wide && !root.in-libreria: IconaPulsante {
-                descrizione: root.panel-open ? @tr("Hide panel") : @tr("Show panel");
-                scorciatoia: "P";
-                icona: Icone.pannello;
-                premuto: root.panel-open;
-                cliccato => { root.panel-open = !root.panel-open; }
-            }
-
-            IconaPulsante {
-                descrizione: @tr("Settings");
-                scorciatoia: Tema.android ? "" : "Ctrl+,";
-                icona: Icone.impostazioni;
-                premuto: root.impostazioni-aperte;
-                cliccato => { root.apri-impostazioni(); }
-            }
-        }
-    }
-
-    // Why the last photo did not open: under the top bar, until dismissed or 8 s pass.
-    if root.errore != ErroreApertura.nessuno: Vetro {
-        x: root.box-x + (root.box-w - self.width) / 2;
-        y: root.box-y + root.barra-h + root.margine;
-        width: min(root.box-w, 460px);
-        height: avviso.preferred-height;
-        border-radius: Tema.raggio-l;
-
-        Timer {
-            interval: 8s;
-            running: true;
-            triggered => { root.errore = ErroreApertura.nessuno; }
         }
 
-        TouchArea {
-            clicked => { root.errore = ErroreApertura.nessuno; }
+        // The marks of the open photo (develop view) or of the selected one (grid, desktop).
+        if (!root.in-libreria || (root.wide && root.indice-selezionato >= 0)) && !root.ritaglio-attivo: BarraValutazione {
+            stretta: !root.wide;
+            width: self.larghezza;
+            height: Tema.android ? 44px : 36px;
+            x: root.in-libreria ? root.box-x + (root.box-w - self.width) / 2 : root.zona-x + (root.zona-w - self.width) / 2;
+            y: root.in-libreria ? root.box-y + root.box-h - self.height - 8px : root.zona-y + root.zona-h - self.height - 4px;
+            stelle: root.val-stelle;
+            bandiera: root.val-bandiera;
+            etichetta: root.val-etichetta;
+            stelle-scelte(n) => { root.segna-stelle(n); }
+            bandiera-scelta(b) => { root.segna-bandiera(b); }
+            etichetta-scelta(e) => { root.segna-etichetta(e); }
         }
 
-        avviso := VerticalLayout {
-            padding: 14px;
-            padding-left: 18px;
-            spacing: 4px;
-
-            Text {
-                text: root.errore == ErroreApertura.non-raw ? @tr("This file is not a RAW photo Kroma can read.")
-                    : root.errore == ErroreApertura.formato ? @tr("Kroma cannot read this kind of RAW file yet.")
-                    : root.errore == ErroreApertura.danneggiato ? @tr("The file is damaged or incomplete.")
-                    : root.errore == ErroreApertura.lettura ? @tr("The file could not be read.")
-                    : root.errore == ErroreApertura.salvataggio ? @tr("Kroma cannot save the edits of this photo.")
-                    : @tr("The graphics card could not process this photo.");
-                font-family: Tema.font-ui;
-                font-size: 14px;
-                font-weight: 600;
-                color: Tema.testo;
-                wrap: word-wrap;
-            }
-
-            Text {
-                text: root.errore-dettaglio;
-                font-family: Tema.font-mono;
-                font-size: 11px;
-                color: Tema.testo-secondario;
-                wrap: word-wrap;
-                visible: root.errore-dettaglio != "";
-            }
+        if root.esp-in-corso || root.esp-esito != "": AvvisoEsporta {
+            x: root.box-x + (root.box-w - self.width) / 2;
+            y: root.box-y + root.box-h - self.height - (root.wide ? 0px : root.foglio-h + root.margine);
+            width: min(root.box-w, 460px);
+            height: 52px;
+            in-corso: root.esp-in-corso;
+            fatte: root.esp-fatte;
+            totale: root.esp-totale;
+            riuscite: root.esp-riuscite;
+            fallite: root.esp-fallite;
+            cartella: root.esp-esito;
+            ferma => { root.esp-ferma(); }
+            mostra-cartella => { root.esp-mostra-cartella(); }
+            chiudi => { root.esp-esito = ""; }
         }
-    }
 
-    // The marks of the open photo (develop view) or of the selected one (grid, desktop).
-    if (!root.in-libreria || (root.wide && root.indice-selezionato >= 0)) && !root.ritaglio-attivo: BarraValutazione {
-        width: Tema.android ? 340px : 300px;
-        height: Tema.android ? 44px : 36px;
-        x: root.in-libreria ? root.box-x + (root.box-w - self.width) / 2 : root.zona-x + (root.zona-w - self.width) / 2;
-        y: root.in-libreria ? root.box-y + root.box-h - self.height - 8px : root.zona-y + root.zona-h - self.height - 4px;
-        stelle: root.val-stelle;
-        bandiera: root.val-bandiera;
-        etichetta: root.val-etichetta;
-        stelle-scelte(n) => { root.segna-stelle(n); }
-        bandiera-scelta(b) => { root.segna-bandiera(b); }
-        etichetta-scelta(e) => { root.segna-etichetta(e); }
-    }
+        if root.esportazione-aperta: DialogoEsporta {
+            width: root.width;
+            height: root.height;
+            quante: root.esp-quante;
+            preset: root.esp-preset;
+            formato <=> root.esp-formato;
+            qualita <=> root.esp-qualita;
+            spazio <=> root.esp-spazio;
+            lato <=> root.esp-lato;
+            metadati <=> root.esp-metadati;
+            cartella: root.esp-cartella;
+            da-libreria: root.in-libreria;
+            solo-scelte <=> root.esp-solo-scelte;
+            preset-scelto(i) => { root.esp-preset-scelto(i); }
+            salva-preset(n) => { root.esp-salva-preset(n); }
+            scegli-cartella => { root.esp-scegli-cartella(); }
+            solo-scelte-cambiato(v) => { root.esp-solo-scelte-cambiato(v); }
+            esporta => { root.esp-avvia(); }
+            chiudi => { root.esportazione-aperta = false; }
+        }
 
-    if root.esp-in-corso || root.esp-esito != "": AvvisoEsporta {
-        x: root.box-x + (root.box-w - self.width) / 2;
-        y: root.box-y + root.box-h - self.height - (root.wide ? 0px : root.foglio-h + root.margine);
-        width: min(root.box-w, 460px);
-        height: 52px;
-        in-corso: root.esp-in-corso;
-        fatte: root.esp-fatte;
-        totale: root.esp-totale;
-        riuscite: root.esp-riuscite;
-        fallite: root.esp-fallite;
-        cartella: root.esp-esito;
-        ferma => { root.esp-ferma(); }
-        mostra-cartella => { root.esp-mostra-cartella(); }
-        chiudi => { root.esp-esito = ""; }
-    }
+        if root.scelta-aperta: SceltaCartella {
+            width: root.width;
+            height: root.height;
+            accesso: root.scelta-accesso;
+            percorso: root.scelta-percorso;
+            sottocartelle: root.scelta-sottocartelle;
+            foto: root.scelta-foto;
+            entra(i) => { root.scelta-entra(i); }
+            su => { root.scelta-su(); }
+            usa => { root.scelta-usa(); }
+            chiudi => { root.scelta-aperta = false; }
+            chiedi-accesso => { root.chiedi-accesso(); }
+        }
 
-    if root.esportazione-aperta: DialogoEsporta {
-        width: root.width;
-        height: root.height;
-        quante: root.esp-quante;
-        preset: root.esp-preset;
-        formato <=> root.esp-formato;
-        qualita <=> root.esp-qualita;
-        spazio <=> root.esp-spazio;
-        lato <=> root.esp-lato;
-        metadati <=> root.esp-metadati;
-        cartella: root.esp-cartella;
-        da-libreria: root.in-libreria;
-        solo-scelte <=> root.esp-solo-scelte;
-        preset-scelto(i) => { root.esp-preset-scelto(i); }
-        salva-preset(n) => { root.esp-salva-preset(n); }
-        scegli-cartella => { root.esp-scegli-cartella(); }
-        solo-scelte-cambiato(v) => { root.esp-solo-scelte-cambiato(v); }
-        esporta => { root.esp-avvia(); }
-        chiudi => { root.esportazione-aperta = false; }
-    }
-
-    if root.scelta-aperta: SceltaCartella {
-        width: root.width;
-        height: root.height;
-        accesso: root.scelta-accesso;
-        percorso: root.scelta-percorso;
-        sottocartelle: root.scelta-sottocartelle;
-        foto: root.scelta-foto;
-        entra(i) => { root.scelta-entra(i); }
-        su => { root.scelta-su(); }
-        usa => { root.scelta-usa(); }
-        chiudi => { root.scelta-aperta = false; }
-        chiedi-accesso => { root.chiedi-accesso(); }
-    }
-
-    Impostazioni {
-        width: root.width;
-        height: root.height;
-        aperta: root.impostazioni-aperte;
-        pagina-intera: !root.wide || root.width < 720px;
-        lingue: root.languages;
-        lingua <=> root.language-index;
-        modo-alone <=> root.modo-alone;
-        intensita-alone <=> root.intensita-alone;
-        mostra-prestazioni <=> root.mostra-prestazioni;
-        aptica-attiva <=> root.aptica-attiva;
-        schermo-hdr <=> root.schermo-hdr;
-        stress <=> root.stress;
-        versione: root.version;
-        registro: root.registro;
-        obiettivi-stato: root.obiettivi-stato;
-        obiettivi-avanzamento: root.obiettivi-avanzamento;
-        obiettivi-mb: root.obiettivi-mb;
-        scarica-obiettivi => { root.scarica-obiettivi(); }
-        apri-registro => { root.apri-registro(); }
-        sicuro-alto: root.sicuro-alto;
-        sicuro-basso: root.sicuro-basso;
-        sicuro-sinistra: root.sicuro-sinistra;
-        sicuro-destra: root.sicuro-destra;
-        lingua-scelta(i) => { root.language-selected(i); }
-        cambiate => { root.impostazioni-cambiate(); }
-        chiudi => { root.chiudi-impostazioni(); }
+        Impostazioni {
+            width: root.width;
+            height: root.height;
+            aperta: root.impostazioni-aperte;
+            pagina-intera: !root.wide || root.width < 720px;
+            lingue: root.languages;
+            lingua <=> root.language-index;
+            modo-alone <=> root.modo-alone;
+            intensita-alone <=> root.intensita-alone;
+            mostra-prestazioni <=> root.mostra-prestazioni;
+            aptica-attiva <=> root.aptica-attiva;
+            schermo-hdr <=> root.schermo-hdr;
+            stress <=> root.stress;
+            versione: root.version;
+            registro: root.registro;
+            obiettivi-stato: root.obiettivi-stato;
+            obiettivi-avanzamento: root.obiettivi-avanzamento;
+            obiettivi-mb: root.obiettivi-mb;
+            scarica-obiettivi => { root.scarica-obiettivi(); }
+            apri-registro => { root.apri-registro(); }
+            sicuro-alto: root.sicuro-alto;
+            sicuro-basso: root.sicuro-basso;
+            sicuro-sinistra: root.sicuro-sinistra;
+            sicuro-destra: root.sicuro-destra;
+            lingua-scelta(i) => { root.language-selected(i); }
+            cambiate => { root.impostazioni-cambiate(); }
+            chiudi => { root.chiudi-impostazioni(); }
+        }
     }
 }

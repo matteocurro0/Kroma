@@ -27,7 +27,7 @@ Kroma follows its own design system, **Alone** ([docs/DESIGN.md](docs/DESIGN.md)
 
 - the photo sits in its own zone and no panel ever covers it;
 - the space around it takes the photo's light; key **N** switches to neutral grey for colour-critical work;
-- every numeric adjustment is a dial (*ghiera*) with an engraved scale;
+- every numeric adjustment is a slider (*cursore*), with a coloured track where it helps;
 - one active colour, the darkroom safelight red, marks what you are using.
 
 Type is Manrope (UI), JetBrains Mono (numbers) and Krona One (the KROMA wordmark). Logo files

@@ -2,7 +2,7 @@
 // the banner that follows the queue.
 
 import { Tema, Aptica, TipoAptico } from "tema.slint";
-import { Ghiera } from "componenti/ghiera.slint";
+import { Cursore } from "componenti/cursore.slint";
 import { Vetro, IconaPulsante } from "componenti/vetro.slint";
 import { Chip, RigaOpzione } from "pannello.slint";
 import { LineEdit } from "std-widgets.slint";
@@ -89,18 +89,15 @@ export component DialogoEsporta {
                         Chip { testo: "PNG"; scelta: root.formato == 1; cliccato => { root.formato = 1; } }
                         Chip { testo: @tr("TIFF 16-bit"); scelta: root.formato == 2; cliccato => { root.formato = 2; } }
                     }
-                    if root.formato == 0: HorizontalLayout {
-                        alignment: start;
-                        Ghiera {
-                            nome: @tr("Quality");
-                            value <=> root.qualita;
-                            minimo: 1;
-                            massimo: 100;
-                            passo: 1;
-                            partenza: 90;
-                            tacca: 5;
-                            scala: 1;
-                        }
+                    if root.formato == 0: Cursore {
+                        nome: @tr("Quality");
+                        value <=> root.qualita;
+                        minimo: 1;
+                        massimo: 100;
+                        passo: 1;
+                        partenza: 90;
+                        tacca: 5;
+                        scala: 1;
                     }
 
                     Etichetta { text: @tr("Colour space"); }

@@ -79,7 +79,7 @@ export component Pulsante {
         height: root.height;
         transform-scale-x: ta.pressed ? 96% : 100%;
         transform-scale-y: self.transform-scale-x;
-        animate transform-scale-x { duration: Tema.d-media; easing: spring(0.45); }
+        animate transform-scale-x { duration: Tema.d-rapida; easing: ease-out; }
 
         Rectangle {
             border-radius: Tema.raggio-m;
@@ -162,7 +162,7 @@ export component IconaPulsante {
     Rectangle {
         transform-scale-x: ta.pressed ? 90% : 100%;
         transform-scale-y: self.transform-scale-x;
-        animate transform-scale-x { duration: Tema.d-media; easing: spring(0.5); }
+        animate transform-scale-x { duration: Tema.d-rapida; easing: ease-out; }
 
         Rectangle {
             border-radius: Tema.raggio-m;
@@ -246,7 +246,7 @@ export component Tasto {
         transform-scale-x: ta.pressed ? 88% : 100%;
         transform-scale-y: self.transform-scale-x;
         animate background, border-color { duration: Tema.d-rapida; }
-        animate transform-scale-x { duration: Tema.d-media; easing: spring(0.5); }
+        animate transform-scale-x { duration: Tema.d-rapida; easing: ease-out; }
 
         t := Text {
             text: root.testo;
@@ -274,64 +274,7 @@ export component Tasto {
     }
 }
 
-// The precision ruler shown while a dial is being dragged: it fades and rises in.
-export component Righello {
-    in property <bool> visibile;
-    in property <string> nome;
-    in property <string> valore;
-    in property <float> frazione; // -1 … 1 across the scale
-
-    height: 54px;
-
-    Rectangle {
-        y: root.visibile ? 0 : 10px;
-        height: root.height;
-        opacity: root.visibile ? 1 : 0;
-        animate y { duration: Tema.d-media; easing: spring(0.3); }
-        animate opacity { duration: Tema.d-rapida; }
-        border-radius: Tema.raggio-l;
-        background: Tema.rosso-velo;
-        border-width: 1px;
-        border-color: Tema.rosso;
-
-        VerticalLayout {
-            padding-left: 10px;
-            padding-right: 10px;
-            padding-top: 6px;
-            padding-bottom: 6px;
-            spacing: 4px;
-
-            HorizontalLayout {
-                Text { text: "−100"; font-family: Tema.font-mono; font-size: 11px; color: Tema.testo-terziario; }
-                Text { text: root.nome + " " + root.valore; font-family: Tema.font-mono; font-size: 11px; color: Tema.rosso-testo; horizontal-alignment: center; horizontal-stretch: 1; }
-                Text { text: "+100"; font-family: Tema.font-mono; font-size: 11px; color: Tema.testo-terziario; horizontal-alignment: right; }
-            }
-
-            Rectangle {
-                height: 14px;
-
-                for i in 31: Rectangle {
-                    x: parent.width * i / 30;
-                    width: 1px;
-                    height: i == 15 ? 14px : (mod(i, 5) == 0 ? 11px : 7px);
-                    y: parent.height - self.height;
-                    background: i == 15 ? Tema.testo : Tema.ghiera-tacche-attive;
-                }
-
-                Rectangle {
-                    x: parent.width * (max(-1, min(1, root.frazione)) + 1) / 2 - 1.5px;
-                    y: -3px;
-                    width: 3px;
-                    height: 20px;
-                    border-radius: 1.5px;
-                    background: Tema.rosso;
-                }
-            }
-        }
-    }
-}
-
-// A segmented choice: equal segments, a red indicator that springs to the chosen one.
+// A segmented choice: equal segments, a red indicator that slides to the chosen one.
 export component Scelta {
     in property <[string]> opzioni;
     in-out property <int> scelta;
@@ -370,7 +313,7 @@ export component Scelta {
         height: root.height - 4px;
         border-radius: Tema.raggio-m - 2px;
         background: Tema.rosso-pieno;
-        animate x { duration: Tema.d-media; easing: spring(0.25); }
+        animate x { duration: Tema.d-rapida; easing: ease-out; }
     }
 
     for o[i] in root.opzioni: Rectangle {
@@ -503,7 +446,7 @@ export component Interruttore {
                     y: 3px;
                     border-radius: 10px;
                     background: root.acceso ? Tema.su-rosso : Tema.testo-secondario;
-                    animate x, width { duration: Tema.d-media; easing: spring(0.35); }
+                    animate x, width { duration: Tema.d-rapida; easing: ease-out; }
                     animate background { duration: Tema.d-rapida; }
                 }
 
@@ -566,7 +509,7 @@ export component Tendina {
     campo := Rectangle {
         transform-scale-x: ta.pressed ? 98% : 100%;
         transform-scale-y: self.transform-scale-x;
-        animate transform-scale-x { duration: Tema.d-media; easing: spring(0.45); }
+        animate transform-scale-x { duration: Tema.d-rapida; easing: ease-out; }
         border-radius: Tema.raggio-m;
         background: ta.has-hover ? Tema.vetro-divisore : Tema.vetro-tasto;
         border-width: 1px;
@@ -647,7 +590,7 @@ export component Tendina {
             transform-scale-y: self.transform-scale-x;
             transform-origin: { x: self.width / 2, y: 0 };
             animate opacity { duration: Tema.d-rapida; }
-            animate y, transform-scale-x { duration: Tema.d-media; easing: spring(0.3); }
+            animate y, transform-scale-x { duration: Tema.d-rapida; easing: ease-out; }
             border-radius: Tema.raggio-l;
             background: Tema.superficie;
             border-width: 1px;
@@ -747,7 +690,7 @@ export component Scorrimento {
     fl := Flickable {
         width: root.width;
         height: root.height;
-        // Desktop: the wheel scrolls, a mouse drag never does (it belongs to the dials).
+        // Desktop: the wheel scrolls, a mouse drag never does (it belongs to the sliders).
         interactive: Tema.android;
         content-height: max(root.height, root.contenuto-h + root.margine-basso);
         @children

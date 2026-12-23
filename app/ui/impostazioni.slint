@@ -5,7 +5,7 @@
 
 import { AboutSlint } from "std-widgets.slint";
 import { Tema, Aptica, TipoAptico } from "tema.slint";
-import { Ghiera } from "componenti/ghiera.slint";
+import { Cursore } from "componenti/cursore.slint";
 import { Marchio } from "componenti/marchio.slint";
 import { Vetro, Scelta, Interruttore, IconaPulsante, Tendina, Scorrimento, Pulsante } from "componenti/vetro.slint";
 
@@ -67,7 +67,7 @@ export component Impostazioni {
 
     // 0 closed … 1 open, on a spring.
     property <float> p: root.aperta ? 1 : 0;
-    animate p { duration: Tema.d-media; easing: spring(0.12); }
+    animate p { duration: Tema.d-media; easing: ease-out; }
     visible: root.p > 0.002;
 
     // Dimmed editor behind the card (desktop) or the page's own ground (phone).
@@ -172,12 +172,11 @@ export component Impostazioni {
                                 : root.modo-alone == 1 ? @tr("The main colours of the photo, spread as soft patches.")
                                 : @tr("Neutral grey: nothing around the photo changes how you see its colours.");
                         }
-                        HorizontalLayout {
-                            alignment: start;
-                            spacing: 16px;
+                        VerticalLayout {
+                            spacing: 8px;
                             opacity: root.modo-alone != 2 ? 1 : 0.35;
                             animate opacity { duration: Tema.d-rapida; }
-                            Ghiera {
+                            Cursore {
                                 nome: @tr("Intensity");
                                 value <=> root.intensita-alone;
                                 minimo: 0;
@@ -186,8 +185,6 @@ export component Impostazioni {
                                 modificata => { root.cambiate(); }
                             }
                             Nota {
-                                vertical-alignment: center;
-                                horizontal-stretch: 1;
                                 text: Tema.android ? @tr("The N button switches to neutral grey for a moment, whatever you choose here.")
                                     : @tr("Key N switches to neutral grey for a moment, whatever you choose here.");
                             }

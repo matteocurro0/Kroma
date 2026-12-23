@@ -15,6 +15,8 @@ ARW (A7 III) e NEF (D750).
 Provato da te su Linux (23 dicembre): la foto sviluppata sulla GPU vera e l'HDR nell'app.
 
 Da provare su hardware vero, prima di chiamarla 0.1:
+- la fluidità in 4K HDR a schermo intero: l'anteprima ora resta sulla GPU, ma i fotogrammi al secondo si misurano solo su una scheda vera;
+- i controlli a barra sul telefono (provati in una finestra stretta, non con le dita);
 - Windows: sviluppo sulla GPU e HDR (scRGB o PQ);
 - Android sul tuo telefono: la versione con le correzioni (foto sulla GPU, simboli disegnati, interruttore HDR) e l'HDR;
 - il pizzico per lo zoom su un telefono vero;
@@ -23,6 +25,9 @@ Da provare su hardware vero, prima di chiamarla 0.1:
 - un aggiornamento dell'APK sopra il precedente, con la chiave di rilascio.
 
 ## 0.1: sostituisce Lightroom per lo sviluppo di tutti i giorni
+
+Ancora da confrontare con Lightroom: la resa delle regolazioni, a partire da Alteluci, debole sulle
+scene poco contrastate.
 
 Obiettivo: apri una cartella di CR2 della 200D, sviluppi, ritagli, esporti, e le modifiche
 restano. Il motore di sviluppo è quello di LightCraft (MIT/Apache, vedi NOTICE), usato come
@@ -41,7 +46,7 @@ libreria.
 6. ✅ **Ritaglio:** proporzioni (libera, originale, 1:1, 4:5, 3:2, 16:9…), scambio verticale/orizzontale, guide, raddrizzamento manuale e automatico, rotazione di 90°, rifletti.
 7. ✅ **Esportazione SDR:** JPEG, PNG, TIFF a 16 bit; sRGB, Display P3, Adobe RGB con profilo ICC; lato lungo; metadati; esportazione in blocco con coda, avanzamento e preset salvati.
 8. ✅ **Flusso di lavoro:** stelle, bandierine, etichette colore, filtri; copia e incolla delle impostazioni; preset di sviluppo (quelli del motore e i tuoi); confronto prima/dopo (tasto `\`). Da fare: i nomi dei preset del motore sono solo in inglese.
-9. **Comandi:** ✅ scorciatoie da tastiera; ✅ vibrazione sugli scatti della mezzaluna; pizzico per lo zoom scritto ma provato solo sull'emulatore.
+9. **Comandi:** ✅ scorciatoie da tastiera; ✅ vibrazione sugli scatti delle barre; pizzico per lo zoom scritto ma provato solo sull'emulatore.
 10. **HDR nell'app**
     - ✅ Desktop: finestra propria con superficie PQ o scRGB; la foto (sviluppata in virgola mobile quando ha l'HDR acceso, interruttore HDR nella sezione Luce) sta sotto l'interfaccia, che resta al bianco SDR. Si accende in Impostazioni > HDR display e vale dal riavvio. Provato sul tuo schermo HDR su Linux; Windows da provare.
     - ✅ Android: la stessa finestra, con l'interfaccia disegnata da Skia; margini di barre, notch e tastiera letti dal sistema. Provata sull'emulatore Android 15 in PQ (libreria, apertura del CR2, alone, mezzaluna, ritorno dall'app in pausa); da provare sul tuo telefono.

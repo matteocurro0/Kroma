@@ -611,3 +611,48 @@ msgstr "डाउनलोड नहीं हुए ({} MB)।"
 
 msgid "Download"
 msgstr "डाउनलोड करें"
+
+msgid "Sharpening radius"
+msgstr "शार्पनिंग त्रिज्या"
+
+msgid "Sharpening detail"
+msgstr "शार्पनिंग विवरण"
+
+msgid "Sharpening masking"
+msgstr "शार्पनिंग मास्किंग"
+
+msgid "Noise detail"
+msgstr "नॉइज़ विवरण"
+
+msgid "Noise contrast"
+msgstr "नॉइज़ कंट्रास्ट"
+
+msgid "Colour noise detail"
+msgstr "रंग नॉइज़ विवरण"
+
+msgid "Colour noise smoothness"
+msgstr "रंग नॉइज़ चिकनाई"
+
+msgid "Vignetting midpoint"
+msgstr "विग्नेटिंग मध्यबिंदु"
+
+msgid "Vignette midpoint"
+msgstr "विग्नेट मध्यबिंदु"
+
+msgid "Vignette roundness"
+msgstr "विग्नेट गोलाई"
+
+msgid "Vignette feather"
+msgstr "विग्नेट फ़ेदर"
+
+msgid "Vignette highlights"
+msgstr "विग्नेट हाइलाइट्स"
+
+msgid "Grain size"
+msgstr "ग्रेन आकार"
+
+msgid "Grain roughness"
+msgstr "ग्रेन खुरदरापन"
+
+msgid "Reset {}"
+msgstr "{} रीसेट करें"

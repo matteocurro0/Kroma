@@ -349,6 +349,18 @@ pub(crate) fn prepara(
         }
     });
     let weak = app.as_weak();
+    app.on_controllo_scritto(move |id, testo| {
+        if let Some(app) = weak.upgrade() {
+            crate::pannello::scrivi(&app, &id, &testo);
+        }
+    });
+    let weak = app.as_weak();
+    app.on_azzera_sezione(move |i| {
+        if let (Some(app), Ok(i)) = (weak.upgrade(), usize::try_from(i)) {
+            crate::pannello::azzera_sezione(&app, i);
+        }
+    });
+    let weak = app.as_weak();
     app.on_opzione_cambiata(move |id, v| {
         if let Some(app) = weak.upgrade() {
             crate::pannello::opzione(&app, &id, v);
@@ -476,6 +488,11 @@ pub(crate) fn prepara(
     curva!(on_ritaglio_angolo, |app, a| crate::ritaglio::angolo(
         &app, a
     ));
+    curva!(on_ritaglio_angolo_scritto, |app, t| {
+        if let Some(a) = crate::pannello::numero(&t) {
+            crate::ritaglio::angolo(&app, a.clamp(-45.0, 45.0) as f32);
+        }
+    });
     curva!(on_ritaglio_auto, |app| crate::ritaglio::auto(&app));
     curva!(on_ritaglio_ruota, |app, c| crate::ritaglio::ruota(&app, c));
     curva!(on_ritaglio_rifletti, |app| crate::ritaglio::rifletti(&app));

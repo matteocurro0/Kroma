@@ -611,3 +611,48 @@ msgstr "ডাউনলোড হয়নি ({} MB)।"
 
 msgid "Download"
 msgstr "ডাউনলোড"
+
+msgid "Sharpening radius"
+msgstr "শার্পেনিং ব্যাসার্ধ"
+
+msgid "Sharpening detail"
+msgstr "শার্পেনিং ডিটেইল"
+
+msgid "Sharpening masking"
+msgstr "শার্পেনিং মাস্কিং"
+
+msgid "Noise detail"
+msgstr "নয়েজ ডিটেইল"
+
+msgid "Noise contrast"
+msgstr "নয়েজ কনট্রাস্ট"
+
+msgid "Colour noise detail"
+msgstr "রঙের নয়েজ ডিটেইল"
+
+msgid "Colour noise smoothness"
+msgstr "রঙের নয়েজ মসৃণতা"
+
+msgid "Vignetting midpoint"
+msgstr "ভিগনেটিং মধ্যবিন্দু"
+
+msgid "Vignette midpoint"
+msgstr "ভিগনেট মধ্যবিন্দু"
+
+msgid "Vignette roundness"
+msgstr "ভিগনেট গোলাকৃতি"
+
+msgid "Vignette feather"
+msgstr "ভিগনেট ফেদার"
+
+msgid "Vignette highlights"
+msgstr "ভিগনেট হাইলাইটস"
+
+msgid "Grain size"
+msgstr "গ্রেইনের আকার"
+
+msgid "Grain roughness"
+msgstr "গ্রেইনের রুক্ষতা"
+
+msgid "Reset {}"
+msgstr "{} রিসেট করুন"

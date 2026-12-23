@@ -13,14 +13,14 @@ const SEZIONI: &[(&str, &[&str], &[&str])] = &[
     (
         "luce",
         &[
+            // How far above SDR white the photo may go on an HDR screen (shown with HDR on).
+            "hdr.maxEv",
             "light.exposure",
             "light.contrast",
             "light.highlights",
             "light.shadows",
             "light.whites",
             "light.blacks",
-            // How far above SDR white the photo may go on an HDR screen (with HDR on).
-            "hdr.maxEv",
         ],
         &["hdr.enabled"],
     ),
@@ -123,6 +123,24 @@ fn kelvin(foto: &Foto, id: &str) -> bool {
 }
 
 /// How `id` is shown on its dial for these settings.
+/// Whether a control has nothing to act on: the amount it refines is at zero.
+fn inerte(s: &DevelopSettings, id: &str) -> bool {
+    let da = match id {
+        "detail.sharpenRadius" | "detail.sharpenDetail" | "detail.sharpenMasking" => {
+            "detail.sharpenAmount"
+        }
+        "detail.nrDetail" | "detail.nrContrast" => "detail.nrLuminance",
+        "detail.nrColorDetail" | "detail.nrColorSmoothness" => "detail.nrColor",
+        "optics.vignettingMidpoint" => "optics.vignetting",
+        "vignette.midpoint" | "vignette.roundness" | "vignette.feather" | "vignette.highlights" => {
+            "vignette.amount"
+        }
+        "grain.size" | "grain.roughness" => "grain.amount",
+        _ => return false,
+    };
+    kroma_motore::controls::get(s, da) == Some(0.0)
+}
+
 fn controllo(foto: &Foto, s: &DevelopSettings, id: &str, separatore: &str) -> Option<Controllo> {
     let spec = kroma_motore::specifica(foto, id)?;
     let v = kroma_motore::valore(s, foto, id).unwrap_or(spec.default);
@@ -137,10 +155,10 @@ fn controllo(foto: &Foto, s: &DevelopSettings, id: &str, separatore: &str) -> Op
             passo: 0.005,
             partenza: pos(spec.default),
             tacca: 0.05,
-            campo: 0.6,
             decimali: 0,
             testo: format!("{:.0} K", (v / 50.0).round() * 50.0).into(),
             modificato,
+            inerte: false,
         });
     }
     let campo = spec.max - spec.min;
@@ -156,11 +174,6 @@ fn controllo(foto: &Foto, s: &DevelopSettings, id: &str, separatore: &str) -> Op
         } else {
             (campo / 20.0) as f32
         },
-        campo: if id == "light.exposure" {
-            3.0
-        } else {
-            (campo * 0.3) as f32
-        },
         decimali: i32::from(spec.decimals),
         // A true minus sign and the language's decimal separator, like the rest of the UI.
         testo: spec
@@ -169,6 +182,7 @@ fn controllo(foto: &Foto, s: &DevelopSettings, id: &str, separatore: &str) -> Op
             .replace('.', separatore)
             .into(),
         modificato,
+        inerte: inerte(s, id),
     })
 }
 
@@ -223,6 +237,7 @@ pub fn ricostruisci(app: &MainWindow) {
                         .map(|o| dati_opzione(foto, &st.impostazioni, o))
                         .collect::<Vec<_>>(),
                 )),
+                modificata: modificata(&st.impostazioni, &st.iniziali, id, controlli, opzioni),
             })
             .collect()
     });
@@ -235,10 +250,15 @@ pub fn aggiorna(app: &MainWindow) {
     let sezioni = app.get_sezioni();
     STATO.with_borrow(|st| {
         let Some(foto) = st.foto.as_ref() else { return };
-        for (i, (_, controlli, opzioni)) in SEZIONI.iter().enumerate() {
-            let Some(sez) = sezioni.row_data(i) else {
+        for (i, (nome, controlli, opzioni)) in SEZIONI.iter().enumerate() {
+            let Some(mut sez) = sezioni.row_data(i) else {
                 continue;
             };
+            let cambiata = modificata(&st.impostazioni, &st.iniziali, nome, controlli, opzioni);
+            if sez.modificata != cambiata {
+                sez.modificata = cambiata;
+                sezioni.set_row_data(i, sez.clone());
+            }
             for (j, id) in controlli.iter().enumerate() {
                 if let (Some(nuovo), Some(vecchio)) = (
                     controllo(foto, &st.impostazioni, id, &sep),
@@ -270,6 +290,93 @@ pub fn cambia(app: &MainWindow, id: &str, valore: f32) {
         }
         kroma_motore::imposta(&mut st.impostazioni, &foto, id, v);
     });
+    cambiate(app);
+}
+
+/// A value typed by hand, as the panel shows it: "+0,85", "−12", "5400 K".
+pub fn scrivi(app: &MainWindow, id: &str, testo: &str) {
+    let Some(v) = numero(testo) else {
+        return;
+    };
+    STATO.with_borrow_mut(|st| {
+        let Some(foto) = st.foto.clone() else { return };
+        if let Some(spec) = kroma_motore::specifica(&foto, id) {
+            let v = v.clamp(spec.min, spec.max);
+            kroma_motore::imposta(&mut st.impostazioni, &foto, id, v);
+        }
+    });
+    cambiate(app);
+}
+
+/// The number in a typed value: either decimal separator, either minus, a unit ignored.
+pub fn numero(testo: &str) -> Option<f64> {
+    let pulito: String = testo
+        .chars()
+        .filter_map(|c| match c {
+            '\u{2212}' | '-' => Some('-'),
+            ',' | '.' => Some('.'),
+            c if c.is_ascii_digit() => Some(c),
+            _ => None,
+        })
+        .collect();
+    pulito.parse().ok().filter(|v: &f64| v.is_finite())
+}
+
+/// Puts one section back to the photo's starting settings.
+pub fn azzera_sezione(app: &MainWindow, i: usize) {
+    let Some((nome, controlli, opzioni)) = SEZIONI.get(i) else {
+        return;
+    };
+    STATO.with_borrow_mut(|st| {
+        let Some(foto) = st.foto.clone() else { return };
+        let iniziali = st.iniziali.clone();
+        match *nome {
+            // "As shot" is a mode, not a pair of values.
+            "bianco" => st.impostazioni.wb = iniziali.wb,
+            // The parametric curve and the points.
+            "curva" => st.impostazioni.curve = iniziali.curve,
+            _ => {
+                for id in *controlli {
+                    if let Some(v) = kroma_motore::valore(&iniziali, &foto, id) {
+                        kroma_motore::imposta(&mut st.impostazioni, &foto, id, v);
+                    }
+                }
+                for id in *opzioni {
+                    let v = kroma_motore::opzione(&iniziali, id);
+                    kroma_motore::imposta_opzione(&mut st.impostazioni, id, v);
+                }
+            }
+        }
+    });
+    crate::curva::disegna(app);
+    cambiate(app);
+}
+
+/// Whether anything a section shows differs from the photo's starting settings.
+fn modificata(
+    s: &DevelopSettings,
+    iniziali: &DevelopSettings,
+    nome: &str,
+    controlli: &[&str],
+    opzioni: &[&str],
+) -> bool {
+    match nome {
+        "bianco" => s.wb != iniziali.wb,
+        "curva" => s.curve != iniziali.curve,
+        _ => {
+            let valore = kroma_motore::controls::get;
+            controlli
+                .iter()
+                .any(|id| valore(s, id) != valore(iniziali, id))
+                || opzioni
+                    .iter()
+                    .any(|id| kroma_motore::opzione(s, id) != kroma_motore::opzione(iniziali, id))
+        }
+    }
+}
+
+/// The settings changed by hand: an undo step to record, the panel and the photo to refresh.
+fn cambiate(app: &MainWindow) {
     crate::modifiche::segna();
     crate::modifiche::aggiorna_pulsanti(app);
     aggiorna(app);
@@ -282,11 +389,7 @@ pub fn opzione(app: &MainWindow, id: &str, attiva: bool) {
     STATO.with_borrow_mut(|st| {
         kroma_motore::imposta_opzione(&mut st.impostazioni, id, attiva);
     });
-    crate::modifiche::segna();
-    crate::modifiche::aggiorna_pulsanti(app);
-    aggiorna(app);
-    use slint::ComponentHandle;
-    app.window().request_redraw();
+    cambiate(app);
 }
 
 /// Width and height of the histogram image.
@@ -307,16 +410,34 @@ pub fn istogramma(h: &Histogram) -> (slint::Image, bool, bool) {
         .max()
         .unwrap_or(1)
         .max(1) as f32;
+    // Muted colours whose sum is a light grey, where the three channels overlap; the outline
+    // is smoothed over the neighbouring bins, without touching the ends (clipping).
+    const TINTE: [[f32; 3]; 3] = [
+        [118.0, 34.0, 32.0],
+        [36.0, 104.0, 48.0],
+        [40.0, 58.0, 124.0],
+    ];
     for x in 0..ISTO_W {
         let b = x * bins / ISTO_W;
-        for (k, c) in canali.iter().enumerate() {
-            let v = c.get(b).copied().unwrap_or(0) as f32 / alto;
-            let altezza = (v.sqrt().min(1.0) * (ISTO_H as f32 - 2.0)) as usize;
-            for y in ISTO_H - altezza..ISTO_H {
-                let i = (y * ISTO_W + x) * 4;
-                px[i + k] = px[i + k].saturating_add(150);
-                px[i + 3] = px[i + 3].max(170);
+        let intorno = if b < 2 || b + 2 >= bins {
+            b..b + 1
+        } else {
+            b - 1..b + 2
+        };
+        let altezze = canali.map(|c| {
+            let v = c[intorno.clone()].iter().sum::<u32>() as f32;
+            (v / intorno.len() as f32 / alto).sqrt().min(1.0) * (ISTO_H as f32 - 2.0)
+        });
+        let cima = altezze.iter().copied().fold(0.0, f32::max).ceil() as usize;
+        for da_sotto in 0..cima.min(ISTO_H) {
+            // Part of a pixel at the outline: no stairs.
+            let a = altezze.map(|h| (h - da_sotto as f32).clamp(0.0, 1.0));
+            let i = ((ISTO_H - 1 - da_sotto) * ISTO_W + x) * 4;
+            for k in 0..3 {
+                let v = a[0] * TINTE[0][k] + a[1] * TINTE[1][k] + a[2] * TINTE[2][k];
+                px[i + k] = v.min(255.0) as u8;
             }
+            px[i + 3] = (a[0].max(a[1]).max(a[2]) * 225.0) as u8;
         }
     }
     let soglia = (h.total as f32 * 0.0005).max(1.0) as u32;
@@ -342,5 +463,18 @@ pub fn titolo(foto: &Foto) -> SharedString {
         foto.nome.clone().into()
     } else {
         format!("{} · {fotocamera}", foto.nome).into()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn typed_values_are_understood() {
+        assert_eq!(super::numero("+0,85"), Some(0.85));
+        assert_eq!(super::numero("\u{2212}12"), Some(-12.0));
+        assert_eq!(super::numero(" 5400 K"), Some(5400.0));
+        assert_eq!(super::numero("-1.5"), Some(-1.5));
+        assert_eq!(super::numero("abc"), None);
+        assert_eq!(super::numero("1-2"), None);
     }
 }

@@ -6,7 +6,7 @@ The direction, in short:
 - the photo sits in its own zone and no panel ever covers it;
 - the space around it takes the photo's light (the halo): the photo enlarged, blurred and darkened; key **N** switches to neutral grey for colour-critical work;
 - tools live on glass panels over the halo;
-- every numeric adjustment is a dial (*ghiera*) with an engraved scale;
+- every numeric adjustment is a slider (*cursore*), with a coloured track where it helps;
 - one active colour, the darkroom safelight red, marks what you are using.
 
 ## In the code
@@ -14,10 +14,9 @@ The direction, in short:
 | File | What |
 | --- | --- |
 | `app/ui/tema.slint` | The tokens, as the `Tema` global. Names match the design system's `tokens.json`. |
-| `app/ui/componenti/ghiera.slint` | The dial: vertical drag (Shift = fine), wheel, double-click reset, arrows, accessible slider. |
+| `app/ui/componenti/cursore.slint` | The slider: drag (Shift = fine), click the track, type the value, double-click resets, arrows; the finger moves it from where it is. |
 | `app/ui/componenti/vetro.slint` | Glass panel, buttons, key chip, precision ruler. |
 | `app/ui/componenti/marchio.slint` | The KROMA wordmark (Krona One, ring and red dot in place of the O). |
-| `app/ui/componenti/mezzaluna.slint` | The phone's half-dial: drag sideways, snaps to ticks, double-tap resets. |
 | `app/ui/impostazioni.slint` | The Settings page (language, background around the photo, diagnostics, about), saved by `app/src/settings.rs`. |
 | `app/ui/fonts/` | Manrope, JetBrains Mono, Krona One, Noto Sans Devanagari and Bengali, all under the SIL Open Font Licence (`OFL-*.txt`). |
 | `crates/kroma-gpu/src/halo.rs` | The halo, computed on the GPU once per edit: blurred photo or dominant colours. |

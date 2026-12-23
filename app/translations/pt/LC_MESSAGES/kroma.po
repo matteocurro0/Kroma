@@ -611,3 +611,48 @@ msgstr "Não transferidos ({} MB)."
 
 msgid "Download"
 msgstr "Transferir"
+
+msgid "Sharpening radius"
+msgstr "Raio da nitidez"
+
+msgid "Sharpening detail"
+msgstr "Detalhe da nitidez"
+
+msgid "Sharpening masking"
+msgstr "Máscara da nitidez"
+
+msgid "Noise detail"
+msgstr "Detalhe do ruído"
+
+msgid "Noise contrast"
+msgstr "Contraste do ruído"
+
+msgid "Colour noise detail"
+msgstr "Detalhe do ruído de cor"
+
+msgid "Colour noise smoothness"
+msgstr "Suavidade do ruído de cor"
+
+msgid "Vignetting midpoint"
+msgstr "Ponto médio da vinhetagem"
+
+msgid "Vignette midpoint"
+msgstr "Ponto médio da vinheta"
+
+msgid "Vignette roundness"
+msgstr "Arredondamento da vinheta"
+
+msgid "Vignette feather"
+msgstr "Difusão da vinheta"
+
+msgid "Vignette highlights"
+msgstr "Realces da vinheta"
+
+msgid "Grain size"
+msgstr "Tamanho do grão"
+
+msgid "Grain roughness"
+msgstr "Rugosidade do grão"
+
+msgid "Reset {}"
+msgstr "Repor {}"

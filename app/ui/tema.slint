@@ -74,11 +74,12 @@ export global Tema {
     in-out property <string> separatore: ",";
 
     // Motion. Every animation takes its duration from here, so "Reduce motion" in the
-    // settings turns them all into instant changes. Positions and sizes use springs.
+    // settings turns them all into instant changes. Short and without bounce: a tool used all day
+    // must not make you wait for it.
     in-out property <bool> movimento-ridotto: false;
-    out property <duration> d-rapida: self.movimento-ridotto ? 0ms : 140ms;
-    out property <duration> d-media: self.movimento-ridotto ? 0ms : 280ms;
-    out property <duration> d-lenta: self.movimento-ridotto ? 0ms : 460ms;
+    out property <duration> d-rapida: self.movimento-ridotto ? 0ms : 110ms;
+    out property <duration> d-media: self.movimento-ridotto ? 0ms : 180ms;
+    out property <duration> d-lenta: self.movimento-ridotto ? 0ms : 260ms;
     // Delay before a tooltip appears on hover.
     out property <duration> d-suggerimento: 500ms;
 
@@ -89,7 +90,7 @@ export global Tema {
 // Haptic feedback kinds. Rust maps them to Android's HapticFeedbackConstants; desktop
 // ignores them.
 export enum TipoAptico {
-    // Passing a tick of a scale while turning a dial.
+    // Passing a tick of a scale while moving a slider.
     tacca,
     // Landing on a round value (zero, a whole stop).
     scatto,
