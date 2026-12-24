@@ -14,9 +14,11 @@ import { Pannello, SezioneDati, Controllo, Opzione, PuntoCurva, TrattoCurva } fr
 import { Libreria, Miniatura, StatoLibreria } from "libreria.slint";
 import { SceltaCartella } from "scelta.slint";
 import { RiquadroRitaglio, StrumentiRitaglio } from "ritaglio.slint";
+import { Tela, StratoTela, SegnoTela, PuntoTela } from "tela.slint";
+import { Macchie, StrumentiMacchie } from "macchie.slint";
 import { DialogoEsporta, AvvisoEsporta } from "esporta.slint";
 
-export { Tema, Aptica, TipoAptico, Pannello, PuntoCurva, TrattoCurva, SezioneDati, Controllo, Opzione, Miniatura, StatoLibreria }
+export { Tela, SegnoTela, PuntoTela, Macchie, Tema, Aptica, TipoAptico, Pannello, PuntoCurva, TrattoCurva, SezioneDati, Controllo, Opzione, Miniatura, StatoLibreria }
 
 // Why a photo could not be opened (the detail text comes from Rust, in English).
 export enum ErroreApertura { nessuno, non-raw, formato, danneggiato, lettura, gpu, salvataggio }
@@ -106,6 +108,8 @@ export component MainWindow inherits Window {
     in property <int> aspetto-scelto: 1;
     in property <float> angolo-raddrizza;
     in property <string> angolo-testo;
+    // A tool has the photo to itself: the crop, the retouching.
+    property <bool> con-strumento: root.ritaglio-attivo || Tela.strumento != 0;
     callback ritaglio-commuta(bool);
     callback ritaglio-premi(int, float, float);
     callback ritaglio-muovi(float, float);
@@ -171,7 +175,7 @@ export component MainWindow inherits Window {
     in-out property <bool> prima-dopo;
     callback prima-dopo-cambiato();
     callback pizzico(float, float, float);
-    callback pizzico-inizio();
+    callback pizzico-inizio(float, float);
     callback aggiungi-cartella();
     callback scegli-cartella(int);
     callback rimuovi-cartella(int);
@@ -258,7 +262,7 @@ export component MainWindow inherits Window {
 
     // The photo alone: a tap on it on a touch screen, or key F, sends everything else away.
     in-out property <bool> solo-foto;
-    property <bool> sola: root.solo-foto && !root.in-libreria && !root.ritaglio-attivo;
+    property <bool> sola: root.solo-foto && !root.in-libreria && !root.con-strumento;
     property <float> interfaccia: root.sola ? 0 : 1;
     animate interfaccia { duration: Tema.d-media; easing: ease-out; }
 
@@ -267,7 +271,7 @@ export component MainWindow inherits Window {
     animate pannello { duration: Tema.d-media; easing: ease-out; }
     property <length> pannello-w: root.basso ? min(320px, root.width * 0.38) : 344px;
     // Under the photo: what a photo as wide as the window leaves free, within reason.
-    property <length> pannello-h: root.ritaglio-attivo ? (Tema.android ? 300px : 272px) : clamp(root.box-h - root.barra-h - 2 * root.margine - root.box-w / root.forma, max(300px, root.box-h * 0.38), root.box-h * 0.54);
+    property <length> pannello-h: root.con-strumento ? (Tema.android ? 300px : 272px) : clamp(root.box-h - root.barra-h - 2 * root.margine - root.box-w / root.forma, max(300px, root.box-h * 0.38), root.box-h * 0.54);
 
     // Phone sheet: folded to its row (0), at the height of a control (1), or tall (2).
     property <int> foglio: 1;
@@ -280,7 +284,7 @@ export component MainWindow inherits Window {
     property <length> foglio-libero: root.height - root.box-y - root.barra-h - 4px - 2 * root.margine - root.width / root.forma;
     property <length> foglio-medio: min(root.height * 0.52, clamp(root.foglio-libero, 300px + root.sicuro-basso, 440px + root.sicuro-basso));
     property <length> foglio-alto: max(root.foglio-medio, root.height * 0.62);
-    property <length> foglio-fermo: root.foglio == 0 ? root.foglio-chiuso : root.foglio == 1 || root.ritaglio-attivo ? root.foglio-medio : root.foglio-alto;
+    property <length> foglio-fermo: root.foglio == 0 ? root.foglio-chiuso : root.foglio == 1 || root.con-strumento ? root.foglio-medio : root.foglio-alto;
     property <length> foglio-h: clamp(root.foglio-fermo + root.foglio-tirato, root.foglio-chiuso, root.foglio-alto);
     animate pannello-h { duration: Tema.d-media; easing: ease-out; }
     animate foglio-h { duration: root.foglio-in-mano ? 0ms : Tema.d-media; easing: ease-out; }
@@ -295,7 +299,7 @@ export component MainWindow inherits Window {
     // photo is alone.
     // Cropping on a touch screen, the frame's sides keep off the edges, where Android takes a swipe as
     // "back".
-    property <length> scosto: !root.ritaglio-attivo ? 0px : root.telefono ? 24px : Tema.android && !root.basso ? 14px : 0px;
+    property <length> scosto: !root.con-strumento ? 0px : root.telefono ? 24px : Tema.android && !root.basso ? 14px : 0px;
     animate scosto { duration: Tema.d-media; easing: ease-out; }
     property <length> zona-x: root.telefono ? root.sicuro-sinistra * root.interfaccia + root.scosto
         : (root.box-x + (root.basso ? root.barra-h + root.margine : 0px)) * root.interfaccia + root.scosto;
@@ -346,6 +350,13 @@ export component MainWindow inherits Window {
     // The whole interface is inside: a key the focused control does not use (a slider's, say)
     // rises to these shortcuts.
     tasti := FocusScope {
+        key-released(event) => {
+            if (event.text == " " && Tela.spazio) {
+                Tela.spazio = false;
+                return accept;
+            }
+            reject
+        }
         key-pressed(event) => {
             if ((event.text == Key.Escape || event.text == Key.Back) && Pannello.contagocce > 0) {
                 Pannello.contagocce = 0;
@@ -394,6 +405,40 @@ export component MainWindow inherits Window {
             if (root.impostazioni-aperte) {
                 return reject;
             }
+            if (Tela.strumento != 0) {
+                if (event.text == Key.Escape || event.text == Key.Back) {
+                    Tela.esci();
+                    return accept;
+                }
+                if (event.text == Key.Return) {
+                    Tela.apri(Tela.strumento);
+                    return accept;
+                }
+                if (event.text == Key.Delete || event.text == Key.Backspace) {
+                    Tela.elimina();
+                    return accept;
+                }
+                if (event.text == "]" || event.text == "+") {
+                    Tela.ingrandisci(1);
+                    return accept;
+                }
+                if (event.text == "[" || event.text == "-") {
+                    Tela.ingrandisci(-1);
+                    return accept;
+                }
+                if (event.text == "h" || event.text == "H") {
+                    Tela.nascosti = !Tela.nascosti;
+                    return accept;
+                }
+                if (event.text == " ") {
+                    Tela.spazio = true;
+                    return accept;
+                }
+            }
+            if ((event.text == "q" || event.text == "Q") && !event.modifiers.control && !event.modifiers.meta && !root.in-libreria && root.titolo-foto != "") {
+                Tela.apri(1);
+                return accept;
+            }
             if ((event.text == "g" || event.text == "G" || event.text == Key.Escape || event.text == Key.Back) && !root.in-libreria) {
                 root.torna-libreria();
                 return accept;
@@ -406,7 +451,7 @@ export component MainWindow inherits Window {
                 root.foto-vicina(-1);
                 return accept;
             }
-            if ((event.text == "f" || event.text == "F") && !event.modifiers.control && !event.modifiers.meta && !root.in-libreria && !root.ritaglio-attivo) {
+            if ((event.text == "f" || event.text == "F") && !event.modifiers.control && !event.modifiers.meta && !root.in-libreria && !root.con-strumento) {
                 root.solo-foto = !root.solo-foto;
                 return accept;
             }
@@ -608,6 +653,21 @@ export component MainWindow inherits Window {
                 rilascia => { root.ritaglio-rilascia(); }
             }
 
+            if Macchie.vista && Tela.strumento == 1: Image {
+                width: parent.width;
+                height: parent.height;
+                source: Macchie.polvere;
+                image-fit: fill;
+            }
+            if Tela.strumento != 0: StratoTela {
+                width: parent.width;
+                height: parent.height;
+                zoom: root.zoom-attivo;
+                zoom-rotella(p, x, y) => { root.zoom-rotella(p, x, y); }
+                zoom-trascina(dx, dy) => { root.zoom-trascina(dx, dy); }
+                premuto => { tasti.focus(); }
+            }
+
             if root.prima-dopo: Rectangle {
                 x: parent.width - self.width - 8px;
                 y: 8px;
@@ -625,7 +685,7 @@ export component MainWindow inherits Window {
 
             // Pinch to zoom (phones and touchpads).
             ScaleRotateGestureHandler {
-                started => { root.pizzico-inizio(); }
+                started => { root.pizzico-inizio(self.center.x / self.width, self.center.y / self.height); }
                 updated => { root.pizzico(self.scale, self.center.x / self.width, self.center.y / self.height); }
             }
 
@@ -686,6 +746,11 @@ export component MainWindow inherits Window {
             opacity: min(1, root.pannello * 1.5);
             visible: root.pannello > 0.01;
 
+            if Tela.strumento == 1: StrumentiMacchie {
+                width: parent.width;
+                height: parent.height;
+                telefono: root.tablet;
+            }
             if root.ritaglio-attivo: StrumentiRitaglio {
                 width: parent.width;
                 height: parent.height;
@@ -702,7 +767,7 @@ export component MainWindow inherits Window {
                 azzera => { root.ritaglio-azzera(); }
                 fatto => { root.ritaglio-commuta(false); }
             }
-            if !root.ritaglio-attivo: Strumenti {
+            if !root.con-strumento: Strumenti {
                 width: parent.width;
                 height: parent.height;
                 due-colonne: root.tablet;
@@ -733,6 +798,11 @@ export component MainWindow inherits Window {
             height: root.box-h;
             visible: root.pannello > 0.01;
 
+            if Tela.strumento == 1: StrumentiMacchie {
+                width: parent.width;
+                height: parent.height;
+                telefono: true;
+            }
             if root.ritaglio-attivo: StrumentiRitaglio {
                 width: parent.width;
                 height: parent.height;
@@ -749,7 +819,7 @@ export component MainWindow inherits Window {
                 azzera => { root.ritaglio-azzera(); }
                 fatto => { root.ritaglio-commuta(false); }
             }
-            if !root.ritaglio-attivo: StrumentiTelefono {
+            if !root.con-strumento: StrumentiTelefono {
                 width: parent.width;
                 height: parent.height;
                 con-maniglia: false;
@@ -768,6 +838,7 @@ export component MainWindow inherits Window {
                 bandiera-scelta(b) => { root.segna-bandiera(b); }
                 etichetta-scelta(e) => { root.segna-etichetta(e); }
                 ritaglia => { root.ritaglio-commuta(true); }
+                ritocca => { Tela.apri(1); }
                 azzera => { root.azzera-tutto(); }
             }
         }
@@ -782,6 +853,11 @@ export component MainWindow inherits Window {
             border-radius: Tema.raggio-foglio;
             visible: root.interfaccia > 0.01;
 
+            if Tela.strumento == 1: StrumentiMacchie {
+                width: parent.width;
+                height: root.foglio-h;
+                telefono: true;
+            }
             if root.ritaglio-attivo: StrumentiRitaglio {
                 width: parent.width;
                 height: root.foglio-h;
@@ -798,7 +874,7 @@ export component MainWindow inherits Window {
                 azzera => { root.ritaglio-azzera(); }
                 fatto => { root.ritaglio-commuta(false); }
             }
-            if !root.ritaglio-attivo: StrumentiTelefono {
+            if !root.con-strumento: StrumentiTelefono {
                 width: parent.width;
                 height: root.foglio-h;
                 aperto: root.foglio > 0 || root.foglio-in-mano;
@@ -826,6 +902,7 @@ export component MainWindow inherits Window {
                 bandiera-scelta(b) => { root.segna-bandiera(b); }
                 etichetta-scelta(e) => { root.segna-etichetta(e); }
                 ritaglia => { root.ritaglio-commuta(true); }
+                ritocca => { Tela.apri(1); }
                 azzera => { root.azzera-tutto(); }
             }
         }
@@ -853,7 +930,7 @@ export component MainWindow inherits Window {
                 : root.titolo-foto != "" ? (root.width < 900px ? root.nome-foto : root.titolo-foto) : @tr("No photo open");
             misure: root.stats;
             mostra-misure: root.mostra-prestazioni;
-            valutabile: !root.ritaglio-attivo && (!root.in-libreria ? root.titolo-foto != "" : !Tema.android && root.indice-selezionato >= 0);
+            valutabile: !root.con-strumento && (!root.in-libreria ? root.titolo-foto != "" : !Tema.android && root.indice-selezionato >= 0);
             stelle: root.val-stelle;
             bandiera: root.val-bandiera;
             etichetta: root.val-etichetta;
@@ -874,6 +951,8 @@ export component MainWindow inherits Window {
                 root.prima-dopo = !root.prima-dopo;
                 root.prima-dopo-cambiato();
             }
+            macchie: Tela.strumento == 1;
+            commuta-macchie => { Tela.apri(1); }
             commuta-ritaglio => { root.ritaglio-commuta(!root.ritaglio-attivo); }
             annulla => { root.annulla(); }
             ripristina => { root.ripristina(); }

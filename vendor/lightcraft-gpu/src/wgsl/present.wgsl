@@ -56,3 +56,14 @@ fn deep_f16(@builtin(global_invocation_id) g: vec3<u32>) {
     dst[o] = pack2x16float(v.rg);
     dst[o + 1u] = pack2x16float(vec2<f32>(v.b, 1.0));
 }
+
+// One mask's alpha (`px`: floats, from word P[3]) as a colour to lay over the photo: P[4] the
+// colour (packed RGB), P[5] its opacity.
+@compute @workgroup_size(16, 16)
+fn veil(@builtin(global_invocation_id) g: vec3<u32>) {
+    if (g.x >= pu(0u) || g.y >= pu(1u)) {
+        return;
+    }
+    let a = clamp(bitcast<f32>(px[pu(3u) + g.y * pu(0u) + g.x]) * pf(5u), 0.0, 1.0);
+    dst[g.y * pu(2u) + g.x] = (pu(4u) & 0xffffffu) | (u32(a * 255.0 + 0.5) << 24u);
+}

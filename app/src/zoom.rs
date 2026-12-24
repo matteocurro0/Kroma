@@ -75,58 +75,98 @@ pub fn carica_piena(app: &MainWindow) {
     });
 }
 
+/// Where the pointer at (`x`, `y`), fractions of what is shown, is from the middle of the zone,
+/// in output pixels.
+fn dal_centro(app: &MainWindow, x: f32, y: f32) -> (f64, f64) {
+    let scala = f64::from(app.window().scale_factor());
+    (
+        (f64::from(x) - 0.5) * f64::from(app.get_riquadro_w()) * scala,
+        (f64::from(y) - 0.5) * f64::from(app.get_riquadro_h()) * scala,
+    )
+}
+
+/// The whole picture's size at `scala`, in output pixels.
+fn intero(scala: f64) -> (f64, f64) {
+    STATO.with_borrow(|s| {
+        s.foto.as_ref().map_or((1.0, 1.0), |f| {
+            let (w, h) = kroma_motore::dimensioni_piene(f, &s.impostazioni);
+            ((w * scala).max(1.0), (h * scala).max(1.0))
+        })
+    })
+}
+
+/// The view at `scala` with the photo's point `p` under the zone's point `d` from its middle; the
+/// photo always fills the zone where it can.
+fn vista(app: &MainWindow, scala: f64, p: (f64, f64), d: (f64, f64)) -> Vista {
+    let k = f64::from(app.window().scale_factor());
+    let (iw, ih) = intero(scala);
+    let centro = |p: f64, d: f64, intero: f64, zona: f64| {
+        let mezza = (zona / 2.0 / intero).min(0.5);
+        (p - d / intero).clamp(mezza, 1.0 - mezza)
+    };
+    Vista {
+        scala,
+        cx: centro(p.0, d.0, iw, f64::from(app.get_zona_larghezza()) * k),
+        cy: centro(p.1, d.1, ih, f64::from(app.get_zona_altezza()) * k),
+    }
+}
+
+/// The scale now, and the photo's point under the zone's point `d` from its middle.
+fn sotto(app: &MainWindow, d: (f64, f64)) -> (f64, (f64, f64)) {
+    let attuale = STATO.with_borrow(|s| s.vista).unwrap_or(Vista {
+        scala: adatta(app),
+        cx: 0.5,
+        cy: 0.5,
+    });
+    let (iw, ih) = intero(attuale.scala);
+    (
+        attuale.scala,
+        (attuale.cx + d.0 / iw, attuale.cy + d.1 / ih),
+    )
+}
+
 /// Double click at (`x`, `y`), fractions of the photo: whole photo ↔ 100 % there.
 pub fn commuta(app: &MainWindow, x: f32, y: f32) {
-    let attuale = STATO.with_borrow(|s| s.vista);
-    let nuova = match attuale {
+    let nuova = match STATO.with_borrow(|s| s.vista) {
         Some(_) => None,
-        None => Some(Vista {
-            scala: 1.0_f64.max(adatta(app)),
-            cx: f64::from(x),
-            cy: f64::from(y),
-        }),
+        None => Some(vista(
+            app,
+            1.0_f64.max(adatta(app)),
+            (f64::from(x), f64::from(y)),
+            (0.0, 0.0),
+        )),
     };
     imposta(app, nuova);
 }
 
-/// Ctrl+wheel: `passi` up zooms in, down zooms out (back to the whole photo at its fit).
+/// Ctrl+wheel: `passi` up zooms in, down zooms out (back to the whole photo at its fit), around
+/// what is under the pointer.
 pub fn rotella(app: &MainWindow, passi: f32, x: f32, y: f32) {
     let minima = adatta(app);
-    let attuale = STATO.with_borrow(|s| s.vista);
-    let (scala, cx, cy) = attuale.map_or((minima, f64::from(x), f64::from(y)), |v| {
-        (v.scala, v.cx, v.cy)
-    });
+    let d = dal_centro(app, x, y);
+    let (scala, p) = sotto(app, d);
     let nuova = (scala * 1.25_f64.powf(f64::from(passi))).min(MASSIMA);
     if nuova <= minima * 1.01 {
         imposta(app, None);
     } else {
-        imposta(
-            app,
-            Some(Vista {
-                scala: nuova,
-                cx,
-                cy,
-            }),
-        );
+        imposta(app, Some(vista(app, nuova, p, d)));
     }
 }
 
 /// A drag while zoomed moved by (`dx`, `dy`) logical pixels.
 pub fn trascina(app: &MainWindow, dx: f32, dy: f32) {
-    let scala = f64::from(app.window().scale_factor());
-    let nuova = STATO.with_borrow(|s| {
-        let v = s.vista?;
-        let (iw, ih) = (f64::from(s.intero.0.max(1)), f64::from(s.intero.1.max(1)));
-        Some(Vista {
-            cx: (v.cx - f64::from(dx) * scala / iw).clamp(0.0, 1.0),
-            cy: (v.cy - f64::from(dy) * scala / ih).clamp(0.0, 1.0),
-            ..v
-        })
-    });
-    if nuova.is_some() {
-        STATO.with_borrow_mut(|s| s.vista = nuova);
-        app.window().request_redraw();
-    }
+    let Some(v) = STATO.with_borrow(|s| s.vista) else {
+        return;
+    };
+    let k = f64::from(app.window().scale_factor());
+    let nuova = vista(
+        app,
+        v.scala,
+        (v.cx, v.cy),
+        (f64::from(dx) * k, f64::from(dy) * k),
+    );
+    STATO.with_borrow_mut(|s| s.vista = Some(nuova));
+    app.window().request_redraw();
 }
 
 /// Back to the whole photo (a new photo, the library).
@@ -135,37 +175,27 @@ pub fn azzera(app: &MainWindow) {
 }
 
 thread_local! {
-    /// The scale when a pinch began.
-    static BASE: std::cell::Cell<f64> = const { std::cell::Cell::new(0.0) };
+    /// The scale when a pinch began, and the photo's point between the fingers.
+    static BASE: std::cell::Cell<(f64, (f64, f64))> = const { std::cell::Cell::new((0.0, (0.5, 0.5))) };
 }
 
-/// A pinch began: it scales from the present view.
-pub fn pizzico_inizio(app: &MainWindow) {
-    let base = STATO
-        .with_borrow(|s| s.vista.map(|v| v.scala))
-        .unwrap_or_else(|| adatta(app));
-    BASE.set(base);
+/// A pinch began around (`x`, `y`), fractions of what is shown: it scales from the present view.
+pub fn pizzico_inizio(app: &MainWindow, x: f32, y: f32) {
+    BASE.set(sotto(app, dal_centro(app, x, y)));
 }
 
-/// The pinch is at `fattore` times its start, centred at (`x`, `y`), fractions of the photo.
+/// The pinch is at `fattore` times its start, its fingers now around (`x`, `y`): the photo follows
+/// them, so two fingers also move it.
 pub fn pizzico(app: &MainWindow, fattore: f32, x: f32, y: f32) {
     let minima = adatta(app);
-    let base = if BASE.get() > 0.0 { BASE.get() } else { minima };
+    let (base, p) = BASE.get();
     let nuova = (base * f64::from(fattore)).min(MASSIMA);
-    let attuale = STATO.with_borrow(|s| s.vista);
     if nuova <= minima * 1.01 {
-        if attuale.is_some() {
+        if STATO.with_borrow(|s| s.vista.is_some()) {
             imposta(app, None);
         }
         return;
     }
-    let (cx, cy) = attuale.map_or((f64::from(x), f64::from(y)), |v| (v.cx, v.cy));
-    imposta(
-        app,
-        Some(Vista {
-            scala: nuova,
-            cx,
-            cy,
-        }),
-    );
+    let d = dal_centro(app, x, y);
+    imposta(app, Some(vista(app, nuova, p, d)));
 }

@@ -81,6 +81,7 @@ fn modifica(
 /// Opens or closes the tool.
 pub fn commuta(app: &MainWindow, aperto: bool) {
     if aperto {
+        crate::tela::chiudi(app);
         crate::zoom::azzera(app);
     }
     app.set_ritaglio_attivo(aperto);

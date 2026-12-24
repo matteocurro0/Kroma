@@ -1,0 +1,74 @@
+//! From the photo as shown (cropped, straightened, turned) to the coordinates retouching spots and
+//! masks are kept in, and back. A shown point is a fraction of the shown picture's width and height;
+//! lengths are fractions of the photo's long edge, as LightCraft keeps them.
+
+use crate::{DevelopSettings, Foto};
+use lightcraft_geom::Point;
+use lightcraft_pipeline::geometry::Frame;
+
+/// How a photo is framed with some settings.
+pub struct Inquadratura {
+    spazio: Frame,
+    /// The same, for masks, which live on the photo as shot.
+    maschere: Frame,
+}
+
+impl Inquadratura {
+    /// The framing of `foto` developed with `s`.
+    #[must_use]
+    pub fn nuova(foto: &Foto, s: &DevelopSettings) -> Self {
+        let spazio = lightcraft_pipeline::frame_for(&foto.sorgente, &foto.info, s, true);
+        let maschere = spazio.for_mask(true).into_owned();
+        Self { spazio, maschere }
+    }
+
+    /// Width over height of the shown picture.
+    #[must_use]
+    pub fn aspetto(&self) -> f64 {
+        self.spazio.aspect()
+    }
+
+    /// The photo's sides over its long one, before the crop.
+    #[must_use]
+    pub fn lati(&self) -> (f64, f64) {
+        let l = self.spazio.ow.max(self.spazio.oh).max(1e-9);
+        (self.spazio.ow / l, self.spazio.oh / l)
+    }
+
+    /// A length in long edges as a fraction of the shown picture's width.
+    #[must_use]
+    pub fn larghezza(&self, lungo: f64) -> f64 {
+        lungo * self.spazio.px_per_long(1)
+    }
+
+    /// The other way: a fraction of the shown width, in long edges.
+    #[must_use]
+    pub fn in_lunghi(&self, larghezza: f64) -> f64 {
+        larghezza / self.spazio.px_per_long(1).max(1e-12)
+    }
+
+    /// Where a shown point is for the retouching spots.
+    #[must_use]
+    pub fn a_macchie(&self, x: f64, y: f64) -> Point {
+        self.spazio.out_to_norm(1, 1).apply(Point::new(x, y))
+    }
+
+    /// Where a retouching point is shown.
+    #[must_use]
+    pub fn da_macchie(&self, p: Point) -> (f64, f64) {
+        let q = self.spazio.norm_to_out(1, 1).apply(p);
+        (q.x, q.y)
+    }
+
+    /// Where a shown point is for the masks.
+    #[must_use]
+    pub fn a_maschere(&self, x: f64, y: f64) -> Point {
+        self.maschere.norm_to_mask(self.a_macchie(x, y))
+    }
+
+    /// Where a mask's point is shown.
+    #[must_use]
+    pub fn da_maschere(&self, p: Point) -> (f64, f64) {
+        self.da_macchie(self.maschere.mask_to_norm(p))
+    }
+}

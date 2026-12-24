@@ -920,3 +920,105 @@ msgstr "Manuel"
 
 msgid "Shape"
 msgstr "Forme"
+
+msgid "Remove spots"
+msgstr "Retouche des taches"
+
+msgid "Heal"
+msgstr "Corriger"
+
+msgid "Clone"
+msgstr "Cloner"
+
+msgid "Retouching mode"
+msgstr "Mode de retouche"
+
+msgid "Another source"
+msgstr "Autre source"
+
+msgid "Delete spot"
+msgstr "Supprimer la tache"
+
+msgid "Opacity"
+msgstr "Opacité"
+
+msgid "Searching…"
+msgstr "Recherche…"
+
+msgid "Find dust"
+msgstr "Trouver la poussière"
+
+msgid "No new dust found"
+msgstr "Aucune nouvelle poussière"
+
+msgid "Dust view"
+msgstr "Vue poussière"
+
+msgid "Sensitivity"
+msgstr "Sensibilité"
+
+msgid "Copy spots"
+msgstr "Copier les taches"
+
+msgid "Paste spots"
+msgstr "Coller les taches"
+
+msgid "Copying…"
+msgstr "Copie…"
+
+msgid "Heal on picked photos"
+msgstr "Corriger sur les retenues"
+
+msgid "Dust stays at the same place on the sensor: its spots work on the other photos too."
+msgstr "La poussière reste au même endroit du capteur : les corrections valent aussi pour les autres photos."
+
+msgid "No picked photos in this folder"
+msgstr "Aucune autre photo retenue dans ce dossier"
+
+msgid "Click a spot to remove it, or paint over a longer mark."
+msgstr "Cliquez sur une tache pour l'enlever, ou peignez sur une marque plus longue."
+
+msgid "Delete all"
+msgstr "Tout supprimer"
+
+msgid "Sensor dust"
+msgstr "Poussière du capteur"
+
+msgid "Other photos"
+msgstr "Autres photos"
+
+msgid "Spots"
+msgstr "Taches"
+
+msgid "Dust"
+msgstr "Poussière"
+
+msgid "Copy"
+msgstr "Copier"
+
+msgid "Tap a spot on the photo"
+msgstr "Touchez une tache sur la photo"
+
+msgid "Brush size"
+msgstr "Taille du pinceau"
+
+msgid "Show outlines"
+msgstr "Afficher les contours"
+
+msgid "Hide outlines"
+msgstr "Masquer les contours"
+
+msgid "{n} speck healed"
+msgid_plural "{n} specks healed"
+msgstr[0] "{n} poussière corrigée"
+msgstr[1] "{n} poussières corrigées"
+
+msgid "Healed on {n} photo"
+msgid_plural "Healed on {n} photos"
+msgstr[0] "{n} photo corrigée"
+msgstr[1] "{n} photos corrigées"
+
+msgid "{n} spot"
+msgid_plural "{n} spots"
+msgstr[0] "{n} tache"
+msgstr[1] "{n} taches"

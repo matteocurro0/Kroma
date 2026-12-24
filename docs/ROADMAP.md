@@ -60,10 +60,9 @@ libreria.
 Già arrivati con la 0.1: vignettatura e grana, nitidezza, riduzione rumore classica, correzioni
 obiettivo da profili (database Lensfun, scaricato a richiesta).
 
-Il motore ha già il calcolo di quasi tutto; quello che manca è l'interfaccia, il disegno sulla
-foto e le prove. In ordine di lavoro:
+In ordine di lavoro (✅ = nell'app e provato qui su Linux; telefono e Windows restano da provare):
 
-1. **Rimozione macchie** (è nel tuo flusso di ogni giorno): tocco sulla macchia, dimensione, sfumatura, sorgente spostabile; correggi e clona; vista ad alto contrasto per trovare la polvere; ricerca automatica della polvere; copia sulle altre foto.
+1. ✅ **Rimozione macchie** (è nel tuo flusso di ogni giorno; tasto Q): tocco sulla macchia, dimensione, sfumatura, sorgente spostabile; correggi e clona; vista ad alto contrasto per trovare la polvere; ricerca automatica della polvere; copia sulle altre foto.
 2. **Maschere manuali:** pennello, lineare, radiale, intervallo di luminanza e di colore; somma, sottrai, interseca; le regolazioni dentro ogni maschera; velo colorato per vederla.
 3. **Colore:** color grading (ombre, medi, luci, globale, fusione, bilanciamento), mix del bianco e nero, calibrazione dei primari e profili colore.
 4. **Preset di Lightroom:** import dei file `.xmp`, con l'elenco di ciò che non si può tradurre.
@@ -100,5 +99,5 @@ foto e le prove. In ordine di lavoro:
 
 ## Prossimo passo
 
-Chiudere le prove sul campo della 0.1 (elenco in alto), confrontare Alteluci con Lightroom, poi il
-punto 1 della 0.2: la rimozione macchie.
+Le maschere manuali (punto 2 della 0.2). Restano aperte le prove sul campo della 0.1 (elenco in
+alto) e il confronto di Alteluci con Lightroom.

@@ -920,3 +920,105 @@ msgstr "ম্যানুয়াল"
 
 msgid "Shape"
 msgstr "আকৃতি"
+
+msgid "Remove spots"
+msgstr "দাগ সরান"
+
+msgid "Heal"
+msgstr "মেরামত"
+
+msgid "Clone"
+msgstr "ক্লোন"
+
+msgid "Retouching mode"
+msgstr "রিটাচ মোড"
+
+msgid "Another source"
+msgstr "অন্য উৎস"
+
+msgid "Delete spot"
+msgstr "দাগ মুছুন"
+
+msgid "Opacity"
+msgstr "অস্বচ্ছতা"
+
+msgid "Searching…"
+msgstr "খোঁজা হচ্ছে…"
+
+msgid "Find dust"
+msgstr "ধুলো খুঁজুন"
+
+msgid "No new dust found"
+msgstr "নতুন ধুলো পাওয়া যায়নি"
+
+msgid "Dust view"
+msgstr "ধুলো দৃশ্য"
+
+msgid "Sensitivity"
+msgstr "সংবেদনশীলতা"
+
+msgid "Copy spots"
+msgstr "দাগ কপি করুন"
+
+msgid "Paste spots"
+msgstr "দাগ পেস্ট করুন"
+
+msgid "Copying…"
+msgstr "কপি হচ্ছে…"
+
+msgid "Heal on picked photos"
+msgstr "বাছাই ছবিতেও মেরামত"
+
+msgid "Dust stays at the same place on the sensor: its spots work on the other photos too."
+msgstr "ধুলো সেন্সরের একই জায়গায় থাকে: এই মেরামত অন্য ছবিতেও কাজ করে।"
+
+msgid "No picked photos in this folder"
+msgstr "এই ফোল্ডারে আর কোনো বাছাই ছবি নেই"
+
+msgid "Click a spot to remove it, or paint over a longer mark."
+msgstr "সরাতে দাগে ক্লিক করুন, বা লম্বা দাগের ওপর আঁকুন।"
+
+msgid "Delete all"
+msgstr "সব মুছুন"
+
+msgid "Sensor dust"
+msgstr "সেন্সরের ধুলো"
+
+msgid "Other photos"
+msgstr "অন্যান্য ছবি"
+
+msgid "Spots"
+msgstr "দাগ"
+
+msgid "Dust"
+msgstr "ধুলো"
+
+msgid "Copy"
+msgstr "কপি"
+
+msgid "Tap a spot on the photo"
+msgstr "ছবিতে দাগে ট্যাপ করুন"
+
+msgid "Brush size"
+msgstr "ব্রাশের আকার"
+
+msgid "Show outlines"
+msgstr "রূপরেখা দেখান"
+
+msgid "Hide outlines"
+msgstr "রূপরেখা লুকান"
+
+msgid "{n} speck healed"
+msgid_plural "{n} specks healed"
+msgstr[0] "{n}টি কণা মেরামত হয়েছে"
+msgstr[1] "{n}টি কণা মেরামত হয়েছে"
+
+msgid "Healed on {n} photo"
+msgid_plural "Healed on {n} photos"
+msgstr[0] "{n}টি ছবি মেরামত হয়েছে"
+msgstr[1] "{n}টি ছবি মেরামত হয়েছে"
+
+msgid "{n} spot"
+msgid_plural "{n} spots"
+msgstr[0] "{n}টি দাগ"
+msgstr[1] "{n}টি দাগ"

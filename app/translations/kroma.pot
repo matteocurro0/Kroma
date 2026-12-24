@@ -938,3 +938,105 @@ msgstr ""
 
 msgid "Shape"
 msgstr ""
+
+msgid "Remove spots"
+msgstr ""
+
+msgid "Heal"
+msgstr ""
+
+msgid "Clone"
+msgstr ""
+
+msgid "Retouching mode"
+msgstr ""
+
+msgid "Another source"
+msgstr ""
+
+msgid "Delete spot"
+msgstr ""
+
+msgid "Opacity"
+msgstr ""
+
+msgid "Searching…"
+msgstr ""
+
+msgid "Find dust"
+msgstr ""
+
+msgid "No new dust found"
+msgstr ""
+
+msgid "Dust view"
+msgstr ""
+
+msgid "Sensitivity"
+msgstr ""
+
+msgid "Copy spots"
+msgstr ""
+
+msgid "Paste spots"
+msgstr ""
+
+msgid "Copying…"
+msgstr ""
+
+msgid "Heal on picked photos"
+msgstr ""
+
+msgid "Dust stays at the same place on the sensor: its spots work on the other photos too."
+msgstr ""
+
+msgid "No picked photos in this folder"
+msgstr ""
+
+msgid "Click a spot to remove it, or paint over a longer mark."
+msgstr ""
+
+msgid "Delete all"
+msgstr ""
+
+msgid "Sensor dust"
+msgstr ""
+
+msgid "Other photos"
+msgstr ""
+
+msgid "Spots"
+msgstr ""
+
+msgid "Dust"
+msgstr ""
+
+msgid "Copy"
+msgstr ""
+
+msgid "Tap a spot on the photo"
+msgstr ""
+
+msgid "Brush size"
+msgstr ""
+
+msgid "Show outlines"
+msgstr ""
+
+msgid "Hide outlines"
+msgstr ""
+
+msgid "{n} speck healed"
+msgid_plural "{n} specks healed"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Healed on {n} photo"
+msgid_plural "Healed on {n} photos"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "{n} spot"
+msgid_plural "{n} spots"
+msgstr[0] ""
+msgstr[1] ""

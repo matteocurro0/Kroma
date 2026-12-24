@@ -920,3 +920,105 @@ msgstr "मैनुअल"
 
 msgid "Shape"
 msgstr "आकार"
+
+msgid "Remove spots"
+msgstr "धब्बे हटाएँ"
+
+msgid "Heal"
+msgstr "सुधारें"
+
+msgid "Clone"
+msgstr "क्लोन"
+
+msgid "Retouching mode"
+msgstr "रीटच का तरीका"
+
+msgid "Another source"
+msgstr "दूसरा स्रोत"
+
+msgid "Delete spot"
+msgstr "धब्बा मिटाएँ"
+
+msgid "Opacity"
+msgstr "अपारदर्शिता"
+
+msgid "Searching…"
+msgstr "खोज रहे हैं…"
+
+msgid "Find dust"
+msgstr "धूल खोजें"
+
+msgid "No new dust found"
+msgstr "नई धूल नहीं मिली"
+
+msgid "Dust view"
+msgstr "धूल दृश्य"
+
+msgid "Sensitivity"
+msgstr "संवेदनशीलता"
+
+msgid "Copy spots"
+msgstr "धब्बे कॉपी करें"
+
+msgid "Paste spots"
+msgstr "धब्बे पेस्ट करें"
+
+msgid "Copying…"
+msgstr "कॉपी हो रहा है…"
+
+msgid "Heal on picked photos"
+msgstr "चुनी फ़ोटो पर भी सुधारें"
+
+msgid "Dust stays at the same place on the sensor: its spots work on the other photos too."
+msgstr "धूल सेंसर पर उसी जगह रहती है: ये सुधार दूसरी फ़ोटो पर भी काम करते हैं।"
+
+msgid "No picked photos in this folder"
+msgstr "इस फ़ोल्डर में कोई और चुनी फ़ोटो नहीं"
+
+msgid "Click a spot to remove it, or paint over a longer mark."
+msgstr "हटाने के लिए धब्बे पर क्लिक करें, या लंबे निशान पर पेंट करें।"
+
+msgid "Delete all"
+msgstr "सब मिटाएँ"
+
+msgid "Sensor dust"
+msgstr "सेंसर की धूल"
+
+msgid "Other photos"
+msgstr "दूसरी फ़ोटो"
+
+msgid "Spots"
+msgstr "धब्बे"
+
+msgid "Dust"
+msgstr "धूल"
+
+msgid "Copy"
+msgstr "कॉपी"
+
+msgid "Tap a spot on the photo"
+msgstr "फ़ोटो पर धब्बे को छुएँ"
+
+msgid "Brush size"
+msgstr "ब्रश का आकार"
+
+msgid "Show outlines"
+msgstr "रूपरेखा दिखाएँ"
+
+msgid "Hide outlines"
+msgstr "रूपरेखा छिपाएँ"
+
+msgid "{n} speck healed"
+msgid_plural "{n} specks healed"
+msgstr[0] "{n} कण सुधारा गया"
+msgstr[1] "{n} कण सुधारे गए"
+
+msgid "Healed on {n} photo"
+msgid_plural "Healed on {n} photos"
+msgstr[0] "{n} फ़ोटो सुधारी गई"
+msgstr[1] "{n} फ़ोटो सुधारी गईं"
+
+msgid "{n} spot"
+msgid_plural "{n} spots"
+msgstr[0] "{n} धब्बा"
+msgstr[1] "{n} धब्बे"

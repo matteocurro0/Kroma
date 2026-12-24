@@ -920,3 +920,105 @@ msgstr "Manual"
 
 msgid "Shape"
 msgstr "Forma"
+
+msgid "Remove spots"
+msgstr "Quitar manchas"
+
+msgid "Heal"
+msgstr "Corregir"
+
+msgid "Clone"
+msgstr "Clonar"
+
+msgid "Retouching mode"
+msgstr "Modo de retoque"
+
+msgid "Another source"
+msgstr "Otro origen"
+
+msgid "Delete spot"
+msgstr "Eliminar mancha"
+
+msgid "Opacity"
+msgstr "Opacidad"
+
+msgid "Searching…"
+msgstr "Buscando…"
+
+msgid "Find dust"
+msgstr "Buscar polvo"
+
+msgid "No new dust found"
+msgstr "No hay polvo nuevo"
+
+msgid "Dust view"
+msgstr "Vista de polvo"
+
+msgid "Sensitivity"
+msgstr "Sensibilidad"
+
+msgid "Copy spots"
+msgstr "Copiar manchas"
+
+msgid "Paste spots"
+msgstr "Pegar manchas"
+
+msgid "Copying…"
+msgstr "Copiando…"
+
+msgid "Heal on picked photos"
+msgstr "Corregir en las elegidas"
+
+msgid "Dust stays at the same place on the sensor: its spots work on the other photos too."
+msgstr "El polvo queda en el mismo punto del sensor: las correcciones sirven también en las otras fotos."
+
+msgid "No picked photos in this folder"
+msgstr "No hay otras fotos elegidas en esta carpeta"
+
+msgid "Click a spot to remove it, or paint over a longer mark."
+msgstr "Haz clic en una mancha para quitarla, o pinta sobre una marca más larga."
+
+msgid "Delete all"
+msgstr "Eliminar todas"
+
+msgid "Sensor dust"
+msgstr "Polvo del sensor"
+
+msgid "Other photos"
+msgstr "Otras fotos"
+
+msgid "Spots"
+msgstr "Manchas"
+
+msgid "Dust"
+msgstr "Polvo"
+
+msgid "Copy"
+msgstr "Copiar"
+
+msgid "Tap a spot on the photo"
+msgstr "Toca una mancha en la foto"
+
+msgid "Brush size"
+msgstr "Tamaño del pincel"
+
+msgid "Show outlines"
+msgstr "Mostrar contornos"
+
+msgid "Hide outlines"
+msgstr "Ocultar contornos"
+
+msgid "{n} speck healed"
+msgid_plural "{n} specks healed"
+msgstr[0] "{n} mota corregida"
+msgstr[1] "{n} motas corregidas"
+
+msgid "Healed on {n} photo"
+msgid_plural "Healed on {n} photos"
+msgstr[0] "{n} foto corregida"
+msgstr[1] "{n} fotos corregidas"
+
+msgid "{n} spot"
+msgid_plural "{n} spots"
+msgstr[0] "{n} mancha"
+msgstr[1] "{n} manchas"

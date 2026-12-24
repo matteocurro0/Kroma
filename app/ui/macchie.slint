@@ -1,0 +1,326 @@
+// The retouching tool's panel: how a spot is made, sensor dust, other photos.
+
+import { Tema, Aptica, TipoAptico } from "tema.slint";
+import { Icone } from "componenti/icone.slint";
+import { Chip, RigaOpzione } from "componenti/riga.slint";
+import { Cursore } from "componenti/cursore.slint";
+import { Scelta, Scorrimento } from "componenti/vetro.slint";
+import { Nome, Tondo } from "gruppi/comune.slint";
+import { Tela, Punta, Testata } from "tela.slint";
+
+export global Macchie {
+    in property <int> quante;
+    // The chosen spot, or -1.
+    in property <int> scelta: -1;
+    // The brush, or the chosen spot: size and feather 0…100.
+    in property <float> misura;
+    in property <float> sfumatura;
+    in property <float> opacita;
+    in property <bool> clona;
+    callback cambia-misura(float);
+    callback cambia-sfumatura(float);
+    callback cambia-opacita(float);
+    callback cambia-modo(bool);
+    callback altra-sorgente();
+    callback elimina();
+    callback elimina-tutte();
+
+    // The dust view, and how faint a speck still counts.
+    in-out property <bool> vista;
+    in-out property <float> soglia: 60;
+    in property <image> polvere;
+    in-out property <bool> cercando;
+    // Found last time, or -1.
+    in-out property <int> trovate: -1;
+    callback cerca-polvere();
+    callback vista-cambiata();
+
+    in property <bool> puo-incollare;
+    in-out property <bool> copiando;
+    // How many photos took the spots, or -1.
+    in-out property <int> copiate: -1;
+    callback copia();
+    callback incolla();
+    callback sulle-scelte();
+}
+
+component Titoletto inherits Text {
+    font-family: Tema.font-ui;
+    font-size: 13px;
+    font-weight: 650;
+    color: Tema.testo;
+    vertical-alignment: center;
+    height: 26px;
+}
+
+component Divisore inherits Rectangle {
+    height: 17px;
+    Rectangle { height: 1px; background: Tema.vetro-divisore; }
+}
+
+component Modo inherits Scelta {
+    opzioni: [@tr("Heal"), @tr("Clone")];
+    descrizione: @tr("Retouching mode");
+    property <int> dato: Macchie.clona ? 1 : 0;
+    changed dato => { self.scelta = self.dato; }
+    init => { self.scelta = self.dato; }
+    scelto(i) => { Macchie.cambia-modo(i == 1); }
+}
+
+component Azioni inherits HorizontalLayout {
+    spacing: 6px;
+    alignment: start;
+    Tondo {
+        descrizione: @tr("Another source");
+        icona: Icone.altra;
+        cliccato => { Macchie.altra-sorgente(); }
+    }
+    Tondo {
+        descrizione: @tr("Delete spot");
+        icona: Icone.cestino;
+        cliccato => { Macchie.elimina(); }
+    }
+}
+
+component Opacita inherits Cursore {
+    controllata: true;
+    nome: @tr("Opacity");
+    minimo: 0;
+    massimo: 100;
+    passo: 1;
+    tacca: 10;
+    partenza: 100;
+    scala: 1;
+    value: Macchie.opacita;
+    modificato: Macchie.opacita < 100;
+    testo: round(self.value);
+    cambia(v) => { Macchie.cambia-opacita(v); }
+    scrivi(t) => { if (t.is-float()) { Macchie.cambia-opacita(max(0, min(100, t.to-float()))); } }
+}
+
+component Polvere inherits VerticalLayout {
+    spacing: 4px;
+    HorizontalLayout {
+        spacing: 10px;
+        cross-axis-alignment: center;
+        Chip {
+            testo: Macchie.cercando ? @tr("Searching…") : @tr("Find dust");
+            cliccato => {
+                Aptica.vibra(TipoAptico.tocco);
+                Macchie.cerca-polvere();
+            }
+        }
+        Nome {
+            horizontal-stretch: 1;
+            overflow: elide;
+            text: Macchie.cercando || Macchie.trovate < 0 ? ""
+                : Macchie.trovate == 0 ? @tr("No new dust found")
+                : @tr("{n} speck healed" | "{n} specks healed" % Macchie.trovate);
+        }
+    }
+    RigaOpzione {
+        testo: @tr("Dust view");
+        attiva: Macchie.vista;
+        cambia(v) => {
+            Macchie.vista = v;
+            Macchie.vista-cambiata();
+        }
+    }
+    Cursore {
+        controllata: true;
+        nome: @tr("Sensitivity");
+        minimo: 0;
+        massimo: 100;
+        passo: 1;
+        tacca: 10;
+        partenza: 60;
+        scala: 1;
+        value: Macchie.soglia;
+        testo: round(self.value);
+        cambia(v) => {
+            Macchie.soglia = v;
+            Macchie.vista-cambiata();
+        }
+        scrivi(t) => {
+            if (t.is-float()) {
+                Macchie.soglia = max(0, min(100, t.to-float()));
+                Macchie.vista-cambiata();
+            }
+        }
+    }
+}
+
+component Copie inherits VerticalLayout {
+    spacing: 6px;
+    HorizontalLayout {
+        spacing: 6px;
+        alignment: start;
+        Chip {
+            testo: @tr("Copy spots");
+            cliccato => { Macchie.copia(); }
+        }
+        if Macchie.puo-incollare: Chip {
+            testo: @tr("Paste spots");
+            cliccato => { Macchie.incolla(); }
+        }
+    }
+    HorizontalLayout {
+        alignment: start;
+        Chip {
+            testo: Macchie.copiando ? @tr("Copying…") : @tr("Heal on picked photos");
+            cliccato => {
+                Aptica.vibra(TipoAptico.tocco);
+                Macchie.sulle-scelte();
+            }
+        }
+    }
+    Nome {
+        wrap: word-wrap;
+        text: Macchie.copiando || Macchie.copiate < 0 ? @tr("Dust stays at the same place on the sensor: its spots work on the other photos too.")
+            : Macchie.copiate == 0 ? @tr("No picked photos in this folder")
+            : @tr("Healed on {n} photo" | "Healed on {n} photos" % Macchie.copiate);
+    }
+}
+
+export component StrumentiMacchie {
+    // One page at a time, short enough for the phone's sheet.
+    in property <bool> telefono;
+    property <int> pagina;
+
+    if !root.telefono: VerticalLayout {
+        padding: Tema.spazio-4;
+        padding-right: 4px;
+        spacing: 10px;
+        HorizontalLayout {
+            padding-right: 12px;
+            Testata { titolo: @tr("Remove spots"); }
+        }
+        sc := Scorrimento {
+            vertical-stretch: 1;
+            contenuto-h: corpo.preferred-height;
+            corpo := VerticalLayout {
+                padding-right: 12px;
+                alignment: start;
+                Modo { }
+                Rectangle { height: 12px; }
+                HorizontalLayout {
+                    spacing: 14px;
+                    Punta {
+                        width: 118px;
+                        misura: Macchie.misura;
+                        sfumatura: Macchie.sfumatura;
+                        cambia-misura(v) => { Macchie.cambia-misura(v); }
+                        cambia-sfumatura(v) => { Macchie.cambia-sfumatura(v); }
+                    }
+                    VerticalLayout {
+                        spacing: 2px;
+                        Cursore {
+                            controllata: true;
+                            nome: @tr("Size");
+                            minimo: 0;
+                            massimo: 100;
+                            passo: 1;
+                            tacca: 10;
+                            partenza: 45;
+                            scala: 1;
+                            value: Macchie.misura;
+                            testo: round(self.value);
+                            cambia(v) => { Macchie.cambia-misura(v); }
+                            scrivi(t) => { if (t.is-float()) { Macchie.cambia-misura(max(0, min(100, t.to-float()))); } }
+                        }
+                        Cursore {
+                            controllata: true;
+                            nome: @tr("Feather");
+                            minimo: 0;
+                            massimo: 100;
+                            passo: 1;
+                            tacca: 10;
+                            partenza: 50;
+                            scala: 1;
+                            value: Macchie.sfumatura;
+                            testo: round(self.value);
+                            cambia(v) => { Macchie.cambia-sfumatura(v); }
+                            scrivi(t) => { if (t.is-float()) { Macchie.cambia-sfumatura(max(0, min(100, t.to-float()))); } }
+                        }
+                        Opacita { }
+                    }
+                }
+                Rectangle { height: 10px; }
+                HorizontalLayout {
+                    height: 34px;
+                    spacing: 8px;
+                    cross-axis-alignment: center;
+                    if Macchie.scelta >= 0: Azioni { }
+                    Nome {
+                        horizontal-stretch: 1;
+                        wrap: word-wrap;
+                        text: Macchie.scelta >= 0 ? "" : Macchie.quante > 0 ? @tr("{n} spot" | "{n} spots" % Macchie.quante) : @tr("Click a spot to remove it, or paint over a longer mark.");
+                    }
+                    if Macchie.quante > 0: Chip {
+                        testo: @tr("Delete all");
+                        cliccato => { Macchie.elimina-tutte(); }
+                    }
+                }
+                Divisore { }
+                Titoletto { text: @tr("Sensor dust"); }
+                Polvere { }
+                Divisore { }
+                Titoletto { text: @tr("Other photos"); }
+                Rectangle { height: 4px; }
+                Copie { }
+            }
+        }
+    }
+
+    if root.telefono: VerticalLayout {
+        padding: 12px;
+        padding-top: 8px;
+        spacing: 8px;
+        alignment: start;
+        Testata {
+            Scelta {
+                horizontal-stretch: 1;
+                descrizione: @tr("Remove spots");
+                opzioni: [@tr("Spots"), @tr("Dust"), @tr("Copy")];
+                scelta <=> root.pagina;
+            }
+        }
+        if root.pagina == 0: VerticalLayout {
+            spacing: 8px;
+            Modo { }
+            HorizontalLayout {
+                height: 132px;
+                spacing: 12px;
+                Punta {
+                    horizontal-stretch: 1;
+                    con-numeri: true;
+                    misura: Macchie.misura;
+                    sfumatura: Macchie.sfumatura;
+                    cambia-misura(v) => { Macchie.cambia-misura(v); }
+                    cambia-sfumatura(v) => { Macchie.cambia-sfumatura(v); }
+                }
+                VerticalLayout {
+                    width: root.width * 0.44;
+                    spacing: 10px;
+                    alignment: center;
+                    Opacita { }
+                    HorizontalLayout {
+                        height: 40px;
+                        cross-axis-alignment: center;
+                        if Macchie.scelta >= 0: Azioni { }
+                        if Macchie.scelta < 0 && Macchie.quante > 0: Chip {
+                            testo: @tr("Delete all");
+                            cliccato => { Macchie.elimina-tutte(); }
+                        }
+                        if Macchie.scelta < 0 && Macchie.quante == 0: Nome {
+                            text: @tr("Tap a spot on the photo");
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+            }
+        }
+        if root.pagina == 1: Polvere { }
+        if root.pagina == 2: Copie { }
+    }
+}

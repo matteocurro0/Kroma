@@ -916,3 +916,102 @@ msgstr "手动"
 
 msgid "Shape"
 msgstr "形状"
+
+msgid "Remove spots"
+msgstr "污点修复"
+
+msgid "Heal"
+msgstr "修复"
+
+msgid "Clone"
+msgstr "仿制"
+
+msgid "Retouching mode"
+msgstr "修饰模式"
+
+msgid "Another source"
+msgstr "更换取样源"
+
+msgid "Delete spot"
+msgstr "删除污点"
+
+msgid "Opacity"
+msgstr "不透明度"
+
+msgid "Searching…"
+msgstr "正在查找…"
+
+msgid "Find dust"
+msgstr "查找灰尘"
+
+msgid "No new dust found"
+msgstr "未发现新的灰尘"
+
+msgid "Dust view"
+msgstr "灰尘视图"
+
+msgid "Sensitivity"
+msgstr "灵敏度"
+
+msgid "Copy spots"
+msgstr "复制污点"
+
+msgid "Paste spots"
+msgstr "粘贴污点"
+
+msgid "Copying…"
+msgstr "正在复制…"
+
+msgid "Heal on picked photos"
+msgstr "应用到已选照片"
+
+msgid "Dust stays at the same place on the sensor: its spots work on the other photos too."
+msgstr "灰尘始终位于传感器的同一位置，因此这些修复也适用于其他照片。"
+
+msgid "No picked photos in this folder"
+msgstr "此文件夹中没有其他已选照片"
+
+msgid "Click a spot to remove it, or paint over a longer mark."
+msgstr "点击污点即可去除，较长的痕迹可涂抹。"
+
+msgid "Delete all"
+msgstr "全部删除"
+
+msgid "Sensor dust"
+msgstr "传感器灰尘"
+
+msgid "Other photos"
+msgstr "其他照片"
+
+msgid "Spots"
+msgstr "污点"
+
+msgid "Dust"
+msgstr "灰尘"
+
+msgid "Copy"
+msgstr "复制"
+
+msgid "Tap a spot on the photo"
+msgstr "轻触照片上的污点"
+
+msgid "Brush size"
+msgstr "画笔大小"
+
+msgid "Show outlines"
+msgstr "显示轮廓"
+
+msgid "Hide outlines"
+msgstr "隐藏轮廓"
+
+msgid "{n} speck healed"
+msgid_plural "{n} specks healed"
+msgstr[0] "已修复 {n} 处灰尘"
+
+msgid "Healed on {n} photo"
+msgid_plural "Healed on {n} photos"
+msgstr[0] "已修复 {n} 张照片"
+
+msgid "{n} spot"
+msgid_plural "{n} spots"
+msgstr[0] "{n} 处污点"

@@ -24,9 +24,11 @@ pub enum Posto {
     Tagli,
     /// The halo around the photo.
     Alone,
+    /// The dust view.
+    Polvere,
 }
 
-const POSTI: usize = 5;
+const POSTI: usize = 6;
 
 #[derive(Default)]
 struct Tenute {

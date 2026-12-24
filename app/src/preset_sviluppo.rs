@@ -120,6 +120,7 @@ fn usa(
     crate::pannello::aggiorna(app);
     crate::curva::disegna(app);
     crate::ritaglio::aggiorna(app);
+    crate::tela::aggiorna(app);
     crate::aptica::vibra(crate::ui::TipoAptico::Conferma);
     app.window().request_redraw();
 }

@@ -920,3 +920,105 @@ msgstr "Manuale"
 
 msgid "Shape"
 msgstr "Forma"
+
+msgid "Remove spots"
+msgstr "Rimuovi macchie"
+
+msgid "Heal"
+msgstr "Correggi"
+
+msgid "Clone"
+msgstr "Clona"
+
+msgid "Retouching mode"
+msgstr "Modo di ritocco"
+
+msgid "Another source"
+msgstr "Altra sorgente"
+
+msgid "Delete spot"
+msgstr "Elimina macchia"
+
+msgid "Opacity"
+msgstr "Opacità"
+
+msgid "Searching…"
+msgstr "Ricerca…"
+
+msgid "Find dust"
+msgstr "Trova polvere"
+
+msgid "No new dust found"
+msgstr "Nessuna nuova polvere"
+
+msgid "Dust view"
+msgstr "Vista polvere"
+
+msgid "Sensitivity"
+msgstr "Sensibilità"
+
+msgid "Copy spots"
+msgstr "Copia macchie"
+
+msgid "Paste spots"
+msgstr "Incolla macchie"
+
+msgid "Copying…"
+msgstr "Copia in corso…"
+
+msgid "Heal on picked photos"
+msgstr "Correggi anche sulle scelte"
+
+msgid "Dust stays at the same place on the sensor: its spots work on the other photos too."
+msgstr "La polvere resta nello stesso punto del sensore: le correzioni valgono anche per le altre foto."
+
+msgid "No picked photos in this folder"
+msgstr "Nessun'altra foto scelta in questa cartella"
+
+msgid "Click a spot to remove it, or paint over a longer mark."
+msgstr "Clicca una macchia per toglierla, o dipingi sopra un segno più lungo."
+
+msgid "Delete all"
+msgstr "Elimina tutte"
+
+msgid "Sensor dust"
+msgstr "Polvere sul sensore"
+
+msgid "Other photos"
+msgstr "Altre foto"
+
+msgid "Spots"
+msgstr "Macchie"
+
+msgid "Dust"
+msgstr "Polvere"
+
+msgid "Copy"
+msgstr "Copia"
+
+msgid "Tap a spot on the photo"
+msgstr "Tocca una macchia sulla foto"
+
+msgid "Brush size"
+msgstr "Dimensione del pennello"
+
+msgid "Show outlines"
+msgstr "Mostra contorni"
+
+msgid "Hide outlines"
+msgstr "Nascondi contorni"
+
+msgid "{n} speck healed"
+msgid_plural "{n} specks healed"
+msgstr[0] "{n} granello corretto"
+msgstr[1] "{n} granelli corretti"
+
+msgid "Healed on {n} photo"
+msgid_plural "Healed on {n} photos"
+msgstr[0] "Corretta {n} foto"
+msgstr[1] "Corrette {n} foto"
+
+msgid "{n} spot"
+msgid_plural "{n} spots"
+msgstr[0] "{n} macchia"
+msgstr[1] "{n} macchie"

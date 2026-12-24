@@ -100,6 +100,22 @@ fn salva(percorso: &Path, file: &Sidecar, n: u64) -> Result<(), sidecar::ErroreS
     Ok(())
 }
 
+/// Changes the saved settings of a photo that is not open, on the calling (worker) thread. The
+/// file as it is now.
+pub fn modifica_file(
+    foto: &Path,
+    f: impl FnOnce(&mut kroma_motore::DevelopSettings) -> Result<(), String>,
+) -> Result<Sidecar, String> {
+    let percorso = sidecar::percorso(foto);
+    let n = prenota();
+    let mut file = sidecar::leggi(&percorso)
+        .map_err(|e| e.to_string())?
+        .unwrap_or_else(|| Sidecar::nuovo(kroma_motore::DevelopSettings::default()));
+    f(&mut file.impostazioni)?;
+    salva(&percorso, &file, n).map_err(|e| e.to_string())?;
+    Ok(file)
+}
+
 /// Writes the `.kroma` file on a worker thread; a failure is shown once per photo.
 pub fn scrivi(app: &MainWindow, percorso: PathBuf, file: Sidecar) {
     let weak = app.as_weak();
@@ -147,6 +163,7 @@ pub fn passo(app: &MainWindow, indietro: bool) {
     crate::pannello::aggiorna(app);
     crate::curva::disegna(app);
     crate::ritaglio::aggiorna(app);
+    crate::tela::aggiorna(app);
     aggiorna_pulsanti(app);
     if !sola_lettura {
         scrivi(app, percorso, file);

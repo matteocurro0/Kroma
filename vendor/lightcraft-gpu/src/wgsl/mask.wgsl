@@ -12,7 +12,6 @@ fn pos(x: u32, y: u32) -> vec2<f32> {
 //   0 linear: a.xy, d.xy, |d|²         1 radial: centre.xy, cos, sin, rx, ry, feather, invert
 //   2 luminance range: lo, hi, lo feather, hi feather, ev
 //   3 colour range: tol, gain, sample count (OkLab triples in aux)
-//   4 brush: stroke count (stroke records + dabs in aux)
 // `masks::chromaticity` of pixel i.
 fn chroma_at(i: u32) -> vec3<f32> {
     let c = vec3<f32>(img[3u * i], img[3u * i + 1u], img[3u * i + 2u]);
@@ -76,31 +75,93 @@ fn shape(@builtin(global_invocation_id) g: vec3<u32>) {
             best = min(best, sqrt(da * da + db * db + 0.25 * (dl * dl)));
         }
         v = 1.0 - sstep(tol * 0.5, tol, best);
-    } else if (kind == 4u) {
-        // stroke record: dab offset, dab count, r, hard, flow, density, erase, bbox x0 y0 x1 y1, auto,
-        // the edge feathered by stroke (process V16: build-up times the highest dab falloff)
-        let px = f32(g.x) + 0.5;
-        let py = f32(g.y) + 0.5;
-        let lp = log_l[i];
-        let chp = chroma_at(i);
-        for (var k = 0u; k < pu(10u); k++) {
-            let o = 13u * k;
-            let auto_mask = aux[o + 11u] != 0.0;
-            let by_stroke = aux[o + 12u] != 0.0;
-            if (px < aux[o + 7u] || py < aux[o + 8u] || px > aux[o + 9u] || py > aux[o + 10u]) {
-                continue;
+    }
+    if (pu(3u) != 0u) {
+        v = 1.0 - v;
+    }
+    c[i] = v;
+}
+
+// Kroma: the brush, tile by tile. Each 16 x 16 tile first marks the dabs that reach it (every
+// invocation looks at its share of them), then its pixels go through the marked ones only, so a
+// long stroke costs what is painted near a pixel and not all of it.
+// P: w, h, stroke count, invert. aux: the strokes' records, then all their dabs.
+const BRUSH_WORDS: u32 = 1024u; // 32 dabs each: `render::MAX_DABS`
+var<workgroup> near: array<atomic<u32>, BRUSH_WORDS>;
+
+@compute @workgroup_size(16, 16)
+fn brush(
+    @builtin(global_invocation_id) g: vec3<u32>,
+    @builtin(workgroup_id) t: vec3<u32>,
+    @builtin(local_invocation_index) li: u32,
+) {
+    let w = pu(0u);
+    let h = pu(1u);
+    let strokes = pu(2u);
+    let base = 13u * strokes;
+    let lo = vec2<f32>(t.xy * 16u);
+    let hi = lo + 16.0;
+    for (var k = 0u; k < strokes; k++) {
+        let o = 13u * k;
+        if (hi.x < aux[o + 7u] || hi.y < aux[o + 8u] || lo.x > aux[o + 9u] || lo.y > aux[o + 10u]) {
+            continue;
+        }
+        let off = u32(aux[o]);
+        let cnt = u32(aux[o + 1u]);
+        let r = aux[o + 2u] + 0.5;
+        let first = (off - base) / 3u;
+        for (var j = li; j < cnt; j += 256u) {
+            let q = vec2<f32>(aux[off + 3u * j], aux[off + 3u * j + 1u]);
+            let d = q - clamp(q, lo, hi);
+            if (dot(d, d) <= r * r) {
+                let b = first + j;
+                atomicOr(&near[b >> 5u], 1u << (b & 31u));
             }
-            let off = u32(aux[o]);
-            let cnt = u32(aux[o + 1u]);
-            let r = aux[o + 2u];
-            let hard = aux[o + 3u];
-            var keep = 1.0;
-            var edge = 0.0;
-            for (var j = 0u; j < cnt; j++) {
+        }
+    }
+    workgroupBarrier();
+    if (g.x >= w || g.y >= h) {
+        return;
+    }
+    let i = g.y * w + g.x;
+    var v = 0.0;
+    // stroke record: dab offset, dab count, r, hard, flow, density, erase, bbox x0 y0 x1 y1, auto,
+    // the edge feathered by stroke (process V16: build-up times the highest dab falloff)
+    let px = f32(g.x) + 0.5;
+    let py = f32(g.y) + 0.5;
+    for (var k = 0u; k < strokes; k++) {
+        let o = 13u * k;
+        if (px < aux[o + 7u] || py < aux[o + 8u] || px > aux[o + 9u] || py > aux[o + 10u]) {
+            continue;
+        }
+        let auto_mask = aux[o + 11u] != 0.0;
+        let by_stroke = aux[o + 12u] != 0.0;
+        let cnt = u32(aux[o + 1u]);
+        if (cnt == 0u) {
+            continue;
+        }
+        let r = aux[o + 2u];
+        let hard = aux[o + 3u];
+        let first = (u32(aux[o]) - base) / 3u;
+        let last = first + cnt - 1u;
+        var keep = 1.0;
+        var edge = 0.0;
+        for (var n = first >> 5u; n <= (last >> 5u); n++) {
+            var bits = atomicLoad(&near[n]);
+            if (n == (first >> 5u)) {
+                bits &= 0xffffffffu << (first & 31u);
+            }
+            if (n == (last >> 5u)) {
+                bits &= 0xffffffffu >> (31u - (last & 31u));
+            }
+            while (bits != 0u) {
+                let b = firstTrailingBit(bits);
+                bits &= bits - 1u;
                 // dab record: centre x, y and the flow it adds (the stroke's before process V15)
-                let dx = px - aux[off + 3u * j];
-                let dy = py - aux[off + 3u * j + 1u];
-                let flow = aux[off + 3u * j + 2u];
+                let e = base + 3u * (n * 32u + b);
+                let dx = px - aux[e];
+                let dy = py - aux[e + 1u];
+                let flow = aux[e + 2u];
                 let dd = sqrt(dx * dx + dy * dy);
                 if (dd > r) {
                     continue;
@@ -111,10 +172,10 @@ fn shape(@builtin(global_invocation_id) g: vec3<u32>) {
                 }
                 var sim = 1.0;
                 if (auto_mask) {
-                    let rx = min(u32(max(floor(aux[off + 3u * j]), 0.0)), w - 1u);
-                    let ry = min(u32(max(floor(aux[off + 3u * j + 1u]), 0.0)), h - 1u);
+                    let rx = min(u32(max(floor(aux[e]), 0.0)), w - 1u);
+                    let ry = min(u32(max(floor(aux[e + 1u]), 0.0)), h - 1u);
                     let ri = ry * w + rx;
-                    sim = auto_similarity(lp, chp, log_l[ri], chroma_at(ri));
+                    sim = auto_similarity(log_l[i], chroma_at(i), log_l[ri], chroma_at(ri));
                 }
                 if (by_stroke) {
                     // masks::feather_dab (never an Auto Mask stroke): the build-up grows by the flow,
@@ -127,16 +188,16 @@ fn shape(@builtin(global_invocation_id) g: vec3<u32>) {
                     keep *= 1.0 - a * sim * flow;
                 }
             }
-            var sa = min(1.0 - keep, aux[o + 5u]);
-            if (by_stroke) {
-                // masks::stroke_coverage
-                sa = min((1.0 - keep) * edge, aux[o + 5u]);
-            }
-            if (aux[o + 6u] != 0.0) {
-                v = v * (1.0 - sa);
-            } else {
-                v = max(v, sa);
-            }
+        }
+        var sa = min(1.0 - keep, aux[o + 5u]);
+        if (by_stroke) {
+            // masks::stroke_coverage
+            sa = min((1.0 - keep) * edge, aux[o + 5u]);
+        }
+        if (aux[o + 6u] != 0.0) {
+            v = v * (1.0 - sa);
+        } else {
+            v = max(v, sa);
         }
     }
     if (pu(3u) != 0u) {

@@ -9,3 +9,8 @@ Source: https://github.com/storytold/lightcraft, `crates/gpu`, rev
    back to memory. (`render.rs`: `to_texture_deep`; `wgsl/present.wgsl`: `deep_srgb8`, `deep_f16`.)
 2. **`LIGHTCRAFT_GPU_ALLOW_SOFTWARE=1` also applies to the window's device**, so the path that
    real graphics cards take can be tested on machines without one. (`lib.rs`)
+3. **The mask overlay is a texture of its own.** With `display`, an `Overlay::Mask` no longer forces a
+   readback: the photo comes back untouched and `DisplayFrame::veil` holds the mask's colour with
+   the mask in its alpha. (`render.rs`: `veil`; `wgsl/present.wgsl`: `veil`.)
+4. **The brush is evaluated tile by tile** (`wgsl/mask.wgsl`: `brush`), so a pixel goes through the
+   dabs near it and not all of them, and up to 32768 dabs stay on the GPU (4096 before).

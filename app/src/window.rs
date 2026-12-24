@@ -82,6 +82,7 @@ fn mostra(
     g.set_lente_pronta(false);
     crate::zoom::azzera(app);
     app.set_ritaglio_attivo(false);
+    crate::tela::chiudi(app);
     app.set_prima_dopo(false);
     let iniziali = foto.impostazioni_iniziali();
     let modifiche = match file {
@@ -375,6 +376,8 @@ pub(crate) fn prepara(
     );
     crate::pannello::avvia(app);
     crate::lente::avvia(app);
+    crate::tela::avvia(app);
+    crate::macchie::avvia(app);
     crate::libreria::avvia(app, config_dir.clone());
     crate::esportazione::avvia(app, config_dir.clone());
     crate::preset_sviluppo::avvia(app, config_dir.clone());
@@ -396,7 +399,9 @@ pub(crate) fn prepara(
         crate::preset_sviluppo::incolla(&app)
     });
     curva!(on_prima_dopo_cambiato, |app| app.window().request_redraw());
-    curva!(on_pizzico_inizio, |app| crate::zoom::pizzico_inizio(&app));
+    curva!(on_pizzico_inizio, |app, x, y| crate::zoom::pizzico_inizio(
+        &app, x, y
+    ));
     curva!(on_pizzico, |app, k, x, y| crate::zoom::pizzico(
         &app, k, x, y
     ));
@@ -609,6 +614,8 @@ pub(crate) fn prepara(
             crate::modifiche::segna();
         }
         crate::pannello::aggiorna(&app);
+        crate::ritaglio::aggiorna(&app);
+        crate::tela::aggiorna(&app);
         app.window().request_redraw();
     });
 

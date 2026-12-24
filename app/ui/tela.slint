@@ -1,0 +1,294 @@
+// What the tools that work on the photo itself share (retouching, masks): the layer over the photo
+// that takes the pointer and shows the outlines Rust sends, the brush, and a tool's heading.
+
+import { Tema, Aptica, TipoAptico } from "tema.slint";
+import { Icone, Icona } from "componenti/icone.slint";
+import { Chip } from "componenti/riga.slint";
+import { IconaPulsante } from "componenti/vetro.slint";
+
+// An outline, in a view box 10000 wide over the photo.
+export struct SegnoTela {
+    comandi: string,
+    // 0 not chosen, 1 chosen, 2 where it takes from, 3 a line between things.
+    tipo: int,
+}
+
+// A handle, in fractions of what is shown.
+export struct PuntoTela {
+    px: float,
+    py: float,
+    scelto: bool,
+}
+
+export global Tela {
+    // Which tool is open: 0 none, 1 retouching.
+    in-out property <int> strumento;
+    in property <[SegnoTela]> segni;
+    in property <[PuntoTela]> punti;
+    // The outlines are put away to see the photo (key H).
+    in-out property <bool> nascosti;
+    // The brush over the photo: its radius and that of its full core, as fractions of the width.
+    in property <float> raggio;
+    in property <float> raggio-dentro;
+    // What a press would do here: 0 the brush, 1 move, 2 resize.
+    in property <int> puntatore;
+    // Space is held: a drag moves the photo.
+    in-out property <bool> spazio;
+
+    callback apri(int);
+    // The pointer, in fractions of what is shown; `trascina`: it moves the photo.
+    callback premi(float, float, /* trascina */ bool);
+    callback muovi(float, float);
+    callback rilascia();
+    callback lascia();
+    callback passa(float, float);
+    callback ingrandisci(float);
+    callback elimina();
+    callback esci();
+}
+
+export component StratoTela inherits Rectangle {
+    in property <bool> zoom;
+    callback zoom-rotella(float, float, float);
+    callback zoom-trascina(float, float);
+    callback premuto();
+
+    clip: true;
+
+    // Every outline over a darker one: it shows on any photo.
+    if !Tela.nascosti: Rectangle {
+        for s in Tela.segni: Rectangle {
+            property <length> largo: s.tipo == 1 ? 2px : s.tipo == 2 ? 1.6px : 1.2px;
+            opacity: s.tipo == 0 ? 0.75 : s.tipo == 3 ? 0.7 : 1;
+            for sotto in [true, false]: Path {
+                width: root.width;
+                height: root.height;
+                viewbox-width: 10000;
+                viewbox-height: 10000 * root.height / root.width;
+                commands: s.comandi;
+                stroke: sotto ? #00000090 : white;
+                stroke-width: parent.largo + (sotto ? 2px : 0px);
+                stroke-line-cap: round;
+            }
+        }
+    }
+
+    property <float> r: Tela.raggio;
+    property <bool> prova;
+    // The brush changed from the panel: it shows for a moment in the middle of the photo.
+    changed r => {
+        if (!ta.has-hover) {
+            root.prova = true;
+            fine-prova.restart();
+        }
+    }
+    fine-prova := Timer {
+        interval: 900ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.prova = false;
+        }
+    }
+
+    ta := TouchArea {
+        property <bool> trascina;
+        property <length> px;
+        property <length> py;
+        mouse-cursor: self.trascina ? grabbing : Tela.spazio ? grab : Tela.puntatore == 1 ? move : Tela.puntatore == 2 ? nwse-resize : MouseCursor.none;
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down) {
+                if (self.trascina || e.button == PointerEventButton.right) {
+                    return;
+                }
+                self.trascina = e.button == PointerEventButton.middle || Tela.spazio;
+                self.px = self.mouse-x;
+                self.py = self.mouse-y;
+                root.premuto();
+                Tela.premi(self.mouse-x / self.width, self.mouse-y / self.height, self.trascina);
+            } else if (e.kind == PointerEventKind.up) {
+                self.trascina = false;
+                Tela.rilascia();
+            } else if (e.kind == PointerEventKind.cancel) {
+                self.trascina = false;
+                Tela.lascia();
+            } else if (self.trascina) {
+                root.zoom-trascina((self.mouse-x - self.px) / 1px, (self.mouse-y - self.py) / 1px);
+                self.px = self.mouse-x;
+                self.py = self.mouse-y;
+            } else if (self.pressed) {
+                Tela.muovi(self.mouse-x / self.width, self.mouse-y / self.height);
+            } else {
+                Tela.passa(self.mouse-x / self.width, self.mouse-y / self.height);
+            }
+        }
+        scroll-event(e) => {
+            if (e.modifiers.control || e.modifiers.meta) {
+                root.zoom-rotella(e.delta-y > 0 ? 1 : -1, self.mouse-x / self.width, self.mouse-y / self.height);
+            } else {
+                Tela.ingrandisci(e.delta-y > 0 ? 1 : -1);
+            }
+            return accept;
+        }
+    }
+
+    // The brush: its edge, and where it starts to fade.
+    if root.prova || (ta.has-hover && !Tema.android && Tela.puntatore == 0 && !Tela.spazio && !ta.trascina): Rectangle {
+        for dentro in [false, true]: Rectangle {
+            property <length> raggio: max(dentro ? 0px : 2.5px, (dentro ? Tela.raggio-dentro : Tela.raggio) * root.width);
+            x: (root.prova ? root.width / 2 : ta.mouse-x) - self.raggio;
+            y: (root.prova ? root.height / 2 : ta.mouse-y) - self.raggio;
+            width: 2 * self.raggio;
+            height: self.width;
+            border-radius: self.raggio;
+            border-width: dentro ? 1px : 1.5px;
+            border-color: dentro ? #ffffff70 : white;
+            Rectangle {
+                x: -1px;
+                y: -1px;
+                width: parent.width + 2px;
+                height: self.width;
+                border-radius: self.width / 2;
+                border-width: 1px;
+                border-color: dentro ? transparent : #00000080;
+            }
+        }
+    }
+}
+
+// The brush in the panel: a soft disc. Dragging along it changes its size, across it its feather.
+export component Punta {
+    in property <float> misura;
+    in property <float> sfumatura;
+    // The two values written in it, where no slider shows them.
+    in property <bool> con-numeri;
+    callback cambia-misura(float);
+    callback cambia-sfumatura(float);
+
+    property <length> lato: min(root.width, root.height - (root.con-numeri ? 24px : 0px));
+    property <length> diametro: 8px + (root.lato - 20px) * root.misura / 100;
+    property <float> pieno: 1 - root.sfumatura / 100;
+    animate diametro, pieno { duration: ta.pressed ? 0ms : Tema.d-rapida; easing: ease-out; }
+
+    Rectangle {
+        border-radius: Tema.raggio-l;
+        background: ta.pressed ? Tema.vetro-divisore : Tema.vetro-tasto;
+        animate background { duration: Tema.d-rapida; }
+        clip: true;
+        Rectangle {
+            y: (root.height - (root.con-numeri ? 24px : 0px) - self.height) / 2;
+            width: root.diametro;
+            height: root.diametro;
+            border-radius: self.width / 2;
+            background: @radial-gradient(circle, #ffffffb0 0%, #ffffffb0 root.pieno * 70%, #ffffff00 71%);
+            border-width: 1.5px;
+            border-color: ta.pressed ? Tema.rosso : Tema.testo;
+            animate border-color { duration: Tema.d-rapida; }
+        }
+        if root.con-numeri: HorizontalLayout {
+            y: root.height - 26px;
+            height: 20px;
+            padding-left: 10px;
+            padding-right: 10px;
+            alignment: space-between;
+            for v in [{ g: Icone.orizzontale, n: root.misura }, { g: Icone.verticale, n: root.sfumatura }]: HorizontalLayout {
+                spacing: 4px;
+                cross-axis-alignment: center;
+                Icona { lato: 13px; commands: v.g; colore: Tema.testo-terziario; }
+                Text {
+                    text: round(v.n);
+                    font-family: Tema.font-mono;
+                    font-size: 12px;
+                    color: Tema.testo;
+                }
+            }
+        }
+    }
+
+    accessible-role: slider;
+    accessible-label: @tr("Brush size");
+    accessible-value: round(root.misura);
+    accessible-value-minimum: 0;
+    accessible-value-maximum: 100;
+    accessible-action-increment => { root.cambia-misura(min(100, root.misura + 2)); }
+    accessible-action-decrement => { root.cambia-misura(max(0, root.misura - 2)); }
+
+    ta := TouchArea {
+        property <float> m0;
+        property <float> s0;
+        property <length> px;
+        property <length> py;
+        // 0 not decided, 1 along, 2 across: one drag changes one thing.
+        property <int> verso;
+        mouse-cursor: self.verso == 1 && self.pressed ? ew-resize : self.verso == 2 && self.pressed ? ns-resize : move;
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down) {
+                self.m0 = root.misura;
+                self.s0 = root.sfumatura;
+                self.px = self.mouse-x;
+                self.py = self.mouse-y;
+                self.verso = 0;
+                Tema.presa = true;
+                Aptica.vibra(TipoAptico.tocco);
+            } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
+                Tema.presa = false;
+            }
+        }
+        moved => {
+            if (!self.pressed) {
+                return;
+            }
+            let dx = (self.mouse-x - self.px) / 1px;
+            let dy = (self.py - self.mouse-y) / 1px;
+            if (self.verso == 0 && max(abs(dx), abs(dy)) > 5) {
+                self.verso = abs(dx) > abs(dy) ? 1 : 2;
+            }
+            if (self.verso == 1) {
+                let v = max(0, min(100, round(self.m0 + dx * 0.5)));
+                if (v != root.misura) {
+                    if (floor(v / 10) != floor(root.misura / 10)) { Aptica.vibra(TipoAptico.tacca); }
+                    root.cambia-misura(v);
+                }
+            } else if (self.verso == 2) {
+                let v = max(0, min(100, round(self.s0 + dy * 0.8)));
+                if (v != root.sfumatura) {
+                    if (floor(v / 10) != floor(root.sfumatura / 10)) { Aptica.vibra(TipoAptico.tacca); }
+                    root.cambia-sfumatura(v);
+                }
+            }
+        }
+    }
+}
+
+// The top of a tool's panel: its name (or, on a phone, its pages), the eye and Done.
+export component Testata inherits HorizontalLayout {
+    in property <string> titolo;
+    height: 44px;
+    spacing: 4px;
+    cross-axis-alignment: center;
+    if root.titolo != "": Text {
+        text: root.titolo;
+        font-family: Tema.font-ui;
+        font-size: 17px;
+        font-weight: 700;
+        color: Tema.testo;
+        vertical-alignment: center;
+        horizontal-stretch: 1;
+        overflow: elide;
+    }
+    @children
+    IconaPulsante {
+        descrizione: Tela.nascosti ? @tr("Show outlines") : @tr("Hide outlines");
+        scorciatoia: Tema.android ? "" : "H";
+        icona: Tela.nascosti ? Icone.occhio-chiuso : Icone.occhio;
+        cliccato => { Tela.nascosti = !Tela.nascosti; }
+    }
+    Chip {
+        testo: @tr("Done");
+        scelta: true;
+        cliccato => {
+            Aptica.vibra(TipoAptico.conferma);
+            Tela.apri(Tela.strumento);
+        }
+    }
+}

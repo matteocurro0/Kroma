@@ -6,7 +6,7 @@
 
 use crate::trattenute::Posto;
 use crate::ui::{MainWindow, Pannello};
-use kroma_gpu::{HaloMode, HaloPipeline, TagliPipeline};
+use kroma_gpu::{HaloMode, HaloPipeline, PolverePipeline, TagliPipeline};
 use kroma_motore::{DevelopSettings, Foto, Risultato, StageCache};
 use slint::ComponentHandle;
 use slint::wgpu_30::wgpu;
@@ -77,6 +77,7 @@ pub struct Stato {
     pub foto_hdr: Option<wgpu::Texture>,
     pub foto_hdr_srgb: bool,
     tagli: Option<TagliPipeline>,
+    polvere: Option<PolverePipeline>,
     scelta_halo: Option<(HaloMode, f32)>,
     /// The last developed picture on the GPU, for re-running the halo.
     ultima: Option<wgpu::Texture>,
@@ -205,6 +206,7 @@ pub fn dispositivo_perso() {
         s.gpu = None;
         s.halo = None;
         s.tagli = None;
+        s.polvere = None;
         s.ultima = None;
     });
 }
@@ -395,6 +397,7 @@ fn consegna(app: &MainWindow, arrivo: Arrivo) {
         if zoom {
             s.ultima = Some(texture);
             mostra_tagli(app, s);
+            mostra_polvere(app, s);
             return;
         }
         let riusata = s
@@ -419,7 +422,10 @@ fn consegna(app: &MainWindow, arrivo: Arrivo) {
         }
         s.ultima = Some(texture);
         mostra_tagli(app, s);
+        mostra_polvere(app, s);
     });
+    // What is drawn over the photo follows it.
+    crate::tela::ridisegna(app);
 }
 
 /// A developed picture as an image Slint shows, and as a texture on `gpu`.
@@ -474,7 +480,40 @@ pub fn tagli_cambiati(app: &MainWindow) {
     STATO.with_borrow_mut(|s| mostra_tagli(app, s));
 }
 
+/// Recomputes the dust view of the last preview while the retouching tool shows it.
+fn mostra_polvere(app: &MainWindow, s: &mut Stato) {
+    let g = app.global::<crate::ui::Macchie>();
+    if !g.get_vista() || app.global::<crate::ui::Tela>().get_strumento() != crate::tela::MACCHIE {
+        return;
+    }
+    let (Some(texture), Some((device, queue))) = (s.ultima.clone(), s.gpu.clone()) else {
+        return;
+    };
+    let lungo = crate::tela::lungo_mostrato(s, texture.width()) as f32;
+    let pass = s
+        .polvere
+        .get_or_insert_with(|| PolverePipeline::new(&device));
+    let velo = pass.run(&device, &queue, &texture, lungo, g.get_soglia());
+    match slint::Image::try_from(velo.clone()) {
+        Ok(img) => {
+            crate::trattenute::posa(&queue, Posto::Polvere, Some(&velo));
+            g.set_polvere(img);
+        }
+        Err(e) => avviso!("dust view import failed: {e:?}"),
+    }
+}
+
+/// The dust view was turned on or off, or its threshold moved.
+pub fn polvere_cambiata(app: &MainWindow) {
+    STATO.with_borrow_mut(|s| mostra_polvere(app, s));
+}
+
 impl Stato {
+    /// The part of the developed photo that is shown: x, y, width and height as fractions.
+    pub fn parte_mostrata(&self) -> (f64, f64, f64, f64) {
+        self.parte.unwrap_or((0.0, 0.0, 1.0, 1.0))
+    }
+
     /// A point of what is shown (fractions), as a point of the whole developed photo.
     pub fn sulla_foto(&self, x: f64, y: f64) -> (f64, f64) {
         self.parte

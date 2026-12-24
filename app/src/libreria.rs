@@ -764,3 +764,16 @@ pub fn mostra_valutazione(app: &MainWindow) {
     app.set_val_bandiera(bandiera);
     app.set_val_etichetta(etichetta.into());
 }
+
+/// Photos of the folder whose `.kroma` files changed outside the develop view.
+pub fn cambiate(app: &MainWindow, file: Vec<(PathBuf, Sidecar)>) {
+    con(|s| {
+        for (p, f) in file {
+            if let Some(i) = s.voci.iter().position(|v| v.percorso == p) {
+                s.voci[i].file = Some(f);
+                s.rinfresca(i);
+            }
+        }
+    });
+    app.invoke_richiedi_visibili();
+}

@@ -100,12 +100,12 @@ const MODULES: &[Module] = &[
     Module {
         src: include_str!("wgsl/mask.wgsl"),
         bindings: &[("img", false, "f32"), ("log_l", false, "f32"), ("aux", false, "f32"), ("c", true, "f32"), ("alpha", true, "f32")],
-        entries: &["shape", "combine", "finalize"],
+        entries: &["shape", "brush", "combine", "finalize"],
     },
     Module {
         src: include_str!("wgsl/present.wgsl"),
         bindings: &[("px", false, "u32"), ("dst", true, "u32"), ("count", true, "atomic<u32>")],
-        entries: &["unwritten", "pad_rows", "deep_srgb8", "deep_f16"],
+        entries: &["unwritten", "pad_rows", "deep_srgb8", "deep_f16", "veil"],
     },
     Module {
         src: concat!(include_str!("wgsl/grid.wgsl"), include_str!("wgsl/geom.wgsl")),

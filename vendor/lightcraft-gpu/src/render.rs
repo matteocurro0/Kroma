@@ -782,6 +782,10 @@ pub struct DisplayFrame {
     /// Kroma: of an HDR render ([`lightcraft_pipeline::OutputDepth::F32Hdr`]), the same picture as an
     /// `Rgba16Float` texture of linear values, those above SDR white kept (`texture` clips them).
     pub hdr: Option<wgpu::Texture>,
+    /// Kroma: the mask an [`lightcraft_pipeline::Overlay::Mask`] asked for, as its colour with the
+    /// mask in the alpha (not premultiplied), to lay over `texture`, which has no overlay drawn on
+    /// it. `None` for a hidden mask.
+    pub veil: Option<wgpu::Texture>,
     pub width: usize,
     pub height: usize,
 }
@@ -794,11 +798,12 @@ pub enum Output {
 }
 
 /// Whether a render of this plan can end in a texture instead of a readback: the device is the
-/// window's, nothing is drawn over the image on the CPU (overlays) or cut from it (a window that
+/// window's, nothing is drawn over the image on the CPU (overlays; Kroma's mask one is a texture of
+/// its own, [`DisplayFrame::veil`]) or cut from it (a window that
 /// spots grew), and the texture fits the device.
 fn can_display(gpu: &Gpu, plan: &Plan<'_>, req: &RenderRequest) -> bool {
     let max = gpu.device.limits().max_texture_dimension_2d as usize;
-    gpu.window && req.overlay == lightcraft_pipeline::Overlay::None && plan.keep.is_none() && plan.w <= max && plan.h <= max && plan.w * plan.h > 0
+    gpu.window && matches!(req.overlay, lightcraft_pipeline::Overlay::None | lightcraft_pipeline::Overlay::Mask { .. }) && plan.keep.is_none() && plan.w <= max && plan.h <= max && plan.w * plan.h > 0
 }
 
 /// Render on `gpu`, reusing `stages` (if given); with `display`, into a texture when
@@ -998,8 +1003,9 @@ pub fn render(
             groups2(w, rows.min(h - y0), [16, 16]),
         );
     }
+    let veil = if display && can_display(gpu, &plan, req) { masks.as_ref().and_then(|all| veil(&mut cx, all, &plan, req)) } else { None };
     if deep && display && can_display(gpu, &plan, req) {
-        let shown = to_texture_deep(&mut cx, &out, w, h);
+        let shown = to_texture_deep(&mut cx, &out, w, h).map(|(f, h)| (DisplayFrame { veil, ..f }, h));
         lap("finish + textures (deep)", &mut t, &mut cx);
         return shown.map(|(frame, histogram)| Output::Display { frame, histogram }).map(verified);
     }
@@ -1009,7 +1015,8 @@ pub fn render(
         return rendered.map(Output::Image).map(verified);
     }
     if display && can_display(gpu, &plan, req) {
-        return to_texture(&mut cx, &out, w, h).map(|(frame, histogram)| Output::Display { frame, histogram }).map(verified);
+        return to_texture(&mut cx, &out, w, h)
+            .map(|(f, h)| Output::Display { frame: DisplayFrame { veil, ..f }, histogram: h }).map(verified);
     }
     // the alpha a mask overlay shows: copied out before the readback below submits
     let overlay_mask = req.overlay.mask(s).map(|m| {
@@ -1163,7 +1170,32 @@ fn to_texture(cx: &mut Cx<'_>, out: &Buf, w: usize, h: usize) -> Option<(Display
     if crate::ctx::failed() {
         return None;
     }
-    Some((DisplayFrame { texture, hdr: None, width: w, height: h }, histogram))
+    Some((DisplayFrame { texture, hdr: None, veil: None, width: w, height: h }, histogram))
+}
+
+/// Kroma: the mask `req`'s overlay shows, out of `all` the evaluated ones, as a texture of its own.
+fn veil(cx: &mut Cx<'_>, all: &Buf, plan: &Plan<'_>, req: &RenderRequest) -> Option<wgpu::Texture> {
+    let lightcraft_pipeline::Overlay::Mask { id, color, opacity, .. } = req.overlay else { return None };
+    let (w, h) = (plan.w, plan.h);
+    let mi = lightcraft_pipeline::masks::evaluated(&plan.settings.masks, &plan.frame, w, h).position(|m| m.id == u32::from(id))?;
+    let stride = w.next_multiple_of(64);
+    let b = cx.gpu.buffer(stride * h);
+    let rgb = u32::from_le_bytes([color[0], color[1], color[2], 0]);
+    let p = [w as u32, h as u32, stride as u32, (mi * w * h) as u32, rgb, (f32::from(opacity) / 100.0).to_bits()];
+    cx.run("veil", &p, &[Some(all), Some(&b), None], groups2(w, h, [16, 16]));
+    let texture = cx.gpu.device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("kroma veil"),
+        size: wgpu::Extent3d { width: w as u32, height: h as u32, depth_or_array_layers: 1 },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: wgpu::TextureFormat::Rgba8Unorm,
+        usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST | wgpu::TextureUsages::COPY_SRC,
+        view_formats: &[],
+    });
+    cx.copy_to_texture(&b, stride, &texture, w, h);
+    cx.flush();
+    Some(texture)
 }
 
 /// Kroma: the finished float output `out` (three words per pixel) as textures on the device: its
@@ -1721,8 +1753,9 @@ fn prepare(cx: &mut Cx<'_>, lin: &Buf, plan: &Plan<'_>, req: &RenderRequest, pla
     Prep { log_l, base, clarity, texture, sharpen, dark, chroma, air }
 }
 
-/// Most brush dabs the mask kernel evaluates per pixel (more: the CPU rasterizes the brush).
-const MAX_DABS: usize = 4096;
+/// Most brush dabs the mask kernel takes (more: the CPU rasterizes the brush). Kroma: 32 per word of
+/// the `brush` kernel's `near`.
+const MAX_DABS: usize = 32 * 1024;
 
 /// The `shape` kernel's brush data for `dabs`: stroke records (13 words: dab offset, dab count,
 /// r, hard, flow, density, erase, bbox x0 y0 x1 y1, auto, the edge feathered by stroke (process
@@ -1820,6 +1853,7 @@ fn masks(cx: &mut Cx<'_>, lin: &Buf, prep: &Prep, plan: &Plan<'_>, host: &mut Ho
             let f32s = |v: &[f64]| v.iter().map(|x| (*x as f32).to_bits()).collect::<Vec<u32>>();
             let mut aux: Vec<f32> = Vec::new();
             let mut own: Option<Buf> = None;
+            let mut painted = false;
             let kind = match &comp.shape {
                 MaskShape::Linear { .. } | MaskShape::Radial { .. } if warped => None,
                 MaskShape::Linear { start, end } => {
@@ -1870,12 +1904,9 @@ fn masks(cx: &mut Cx<'_>, lin: &Buf, prep: &Prep, plan: &Plan<'_>, host: &mut Ho
                         let brush = cx.zeroed(n);
                         let stroke = cx.gpu.buffer(n);
                         for d in &dabs {
-                            let mut q = p.clone();
-                            q[2] = 4;
-                            q[3] = 0;
-                            q.push(1);
+                            let q = [w as u32, h as u32, 1, 0];
                             let aux = cx.gpu.upload(&brush_aux(&[d], false));
-                            cx.run("shape", &q, &[Some(lin), Some(&prep.log_l), Some(&aux), Some(&stroke), Some(&brush)], groups2(w, h, [16, 16]));
+                            cx.run("brush", &q, &[Some(lin), Some(&prep.log_l), Some(&aux), Some(&stroke), Some(&brush)], groups2(w, h, [16, 16]));
                             let refined = d.auto.then(|| {
                                 let (sigma, eps) = lightcraft_pipeline::masks::auto_refine(d.r);
                                 guided_cross(cx, &prep.log_l, &stroke, w, h, sigma, eps, Combine::Max)
@@ -1894,15 +1925,19 @@ fn masks(cx: &mut Cx<'_>, lin: &Buf, prep: &Prep, plan: &Plan<'_>, host: &mut Ho
                         own = Some(brush);
                         None
                     } else {
-                        p.push(dabs.len() as u32);
-                        aux = brush_aux(&dabs.iter().collect::<Vec<_>>(), true);
-                        Some(4)
+                        let aux = cx.gpu.upload(&brush_aux(&dabs.iter().collect::<Vec<_>>(), true));
+                        let q = [w as u32, h as u32, dabs.len() as u32, comp.invert as u32];
+                        cx.run("brush", &q, &[Some(lin), Some(&prep.log_l), Some(&aux), Some(&comp_plane), Some(&alpha)], groups2(w, h, [16, 16]));
+                        painted = true;
+                        None
                     }
                 }
                 _ => None,
             };
             let plane = match kind {
                 _ if own.is_some() => own,
+                // the brush kernel wrote `comp_plane`
+                None if painted => None,
                 Some(k) => {
                     p[2] = k;
                     let aux = (!aux.is_empty()).then(|| cx.gpu.upload(&aux));

@@ -655,6 +655,7 @@ export component StrumentiTelefono {
     callback etichetta-scelta(string);
 
     callback ritaglia();
+    callback ritocca();
     callback azzera();
     callback azzera-sezione(int);
 
@@ -752,7 +753,7 @@ export component StrumentiTelefono {
         animate content-x { duration: Tema.d-media; easing: ease-out; }
         // Keeps the chosen group in sight, its neighbours too.
         function mostra(i: int) {
-            self.content-x = -max(0px, min(self.content-width - self.width, (i + 3.5) * 40px - self.width * 0.45));
+            self.content-x = -max(0px, min(self.content-width - self.width, (i + 4.5) * 40px - self.width * 0.45));
         }
         // The chosen one grows to show its name.
         changed content-width => { self.mostra(root.sez); }
@@ -764,6 +765,11 @@ export component StrumentiTelefono {
                 testo: @tr("Crop");
                 icona: Icone.ritaglio;
                 cliccato => { root.ritaglia(); }
+            }
+            Linguetta {
+                testo: @tr("Remove spots");
+                icona: Icone.macchie;
+                cliccato => { root.ritocca(); }
             }
             Linguetta {
                 testo: @tr("Rate");
