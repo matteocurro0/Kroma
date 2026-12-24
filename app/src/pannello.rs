@@ -238,6 +238,7 @@ pub fn avvia(app: &MainWindow) {
     collega!(on_lente_muovi, |app, dx, dy| crate::lente::muovi(
         &app, dx, dy
     ));
+    collega!(on_lente_centra, |app| crate::lente::centra(&app));
     collega!(on_curva_premuta, |app, x, y| crate::curva::premuta(
         &app, x, y
     ));

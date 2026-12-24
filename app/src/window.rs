@@ -146,13 +146,20 @@ fn configurazione_gpu() -> slint::wgpu_30::WGPUConfiguration {
     } else {
         wgpu::Backends::VULKAN | wgpu::Backends::GL
     });
-    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
-        backends,
-        flags: wgpu::InstanceFlags::from_build_config().with_env(),
-        backend_options: wgpu::BackendOptions::from_env_or_default(),
-        memory_budget_thresholds: wgpu::MemoryBudgetThresholds::default(),
-        display: None,
-    });
+    let comune = || {
+        wgpu::Instance::new(wgpu::InstanceDescriptor {
+            backends,
+            flags: wgpu::InstanceFlags::from_build_config().with_env(),
+            backend_options: wgpu::BackendOptions::from_env_or_default(),
+            memory_budget_thresholds: wgpu::MemoryBudgetThresholds::default(),
+            display: None,
+        })
+    };
+    // Android draws with Skia, which submits behind wgpu's back (see `kroma_gpu::coda`).
+    #[cfg(target_os = "android")]
+    let instance = kroma_gpu::istanza_ordinata().unwrap_or_else(comune);
+    #[cfg(not(target_os = "android"))]
+    let instance = comune();
     let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
         power_preference: wgpu::PowerPreference::HighPerformance,
         force_fallback_adapter: false,
@@ -162,6 +169,7 @@ fn configurazione_gpu() -> slint::wgpu_30::WGPUConfiguration {
     let adapter = match adapter {
         Ok(a)
             if a.get_info().device_type != wgpu::DeviceType::Cpu
+                || cfg!(target_os = "android")
                 || std::env::var_os("SLINT_WGPU_CPU").is_some() =>
         {
             a

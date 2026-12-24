@@ -2,9 +2,13 @@
 //! around the photo ([`HaloPipeline`]) and the clipping warning ([`TagliPipeline`]), both
 //! computed from the developed preview texture.
 
+#[cfg(any(target_os = "android", target_os = "linux"))]
+mod coda;
 mod halo;
 mod tagli;
 
+#[cfg(any(target_os = "android", target_os = "linux"))]
+pub use coda::istanza_ordinata;
 pub use halo::{HALO_WIDTH, HaloMode, HaloPipeline};
 pub use tagli::TagliPipeline;
 

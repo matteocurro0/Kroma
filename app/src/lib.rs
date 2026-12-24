@@ -22,6 +22,7 @@ mod ritaglio;
 mod scelta_cartella;
 mod settings;
 mod sviluppo;
+mod trattenute;
 mod window;
 mod zoom;
 

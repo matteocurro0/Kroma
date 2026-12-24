@@ -2,6 +2,7 @@
 //! settings by a worker of its own, so it never delays the preview.
 
 use crate::sviluppo::{STATO, in_immagine};
+use crate::trattenute::Posto;
 use crate::ui::{MainWindow, Pannello};
 use kroma_motore::{DevelopSettings, Finestra, Foto, StageCache};
 use slint::ComponentHandle;
@@ -60,7 +61,11 @@ pub fn avvia(app: &MainWindow) {
                         s.piena
                             .as_ref()
                             .is_some_and(|p| Arc::ptr_eq(p, &foto))
-                            .then(|| in_immagine(s.gpu(), r).0)
+                            .then(|| {
+                                let (img, texture) = in_immagine(s.gpu(), r);
+                                s.posa(Posto::Lente, texture.as_ref());
+                                img
+                            })
                             .flatten()
                     });
                     if let Some(img) = img {
@@ -144,5 +149,11 @@ pub fn muovi(app: &MainWindow, dx: f32, dy: f32) {
         s.lente.cx = nuovo(s.lente.cx, dx, intero.0, w);
         s.lente.cy = nuovo(s.lente.cy, dy, intero.1, h);
     });
+    app.window().request_redraw();
+}
+
+/// Looks at the middle of the photo again.
+pub fn centra(app: &MainWindow) {
+    STATO.with_borrow_mut(|s| (s.lente.cx, s.lente.cy) = (0.5, 0.5));
     app.window().request_redraw();
 }

@@ -42,13 +42,15 @@ On all of them: Shift drags finely, a double click resets, a drag is caught by t
 
 ## Motion and haptics
 
-- Every animation takes its duration from `Tema` (`d-rapida` 140 ms for colours, `d-media` 280 ms and `d-lenta` 460 ms for movement); **Reduce motion** in the settings sets them all to 0.
+- Every animation takes its duration from `Tema` (`d-rapida` 110 ms for colours, `d-media` 180 ms and `d-lenta` 260 ms for movement); **Reduce motion** in the settings sets them all to 0.
 - Movements are short and settle without bouncing.
-- Controls follow the finger directly while dragged (no lag) and animate only on jumps (reset, keys).
+- Controls follow the finger directly while dragged (no lag) and glide on jumps (a click on the track, a typed value, reset, keys).
+- Every group reacts the same way: the control under the pointer lights up, the one held grows or gives a little, its name and value light up while it is used, and parts that appear unfold (`Svela` in `gruppi/comune.slint`). An opening card scrolls itself into view.
 - Haptics (`Aptica.vibra`, Android only, `app/src/aptica.rs` → `View.performHapticFeedback`): a light tick per scale tick (throttled to one per 30 ms), a firmer one on round values, a reject at the ends of a scale, confirm on reset, toggle on/off for switches, a click for taps. They follow the phone's touch-feedback setting and can be turned off in Kroma's settings.
 - Desktop: tooltips with shortcuts after 0.5 s hover; keys Escape, Ctrl+comma (settings), N (neutral), P (panel). Android: Back closes the settings, the drop-down list and unfolds the sheet.
 
 Notes:
+- Android draws with Skia, which works behind wgpu's back. Two rules keep that safe while the develop worker uses the same GPU: every use of the Vulkan queue takes a lock (`kroma_gpu::istanza_ordinata`), and textures handed to Slint go through `trattenute::posa`, which keeps the replaced one until the GPU is done.
 - Filled red buttons use `rosso-pieno` (#D63F33): white text on the brighter `rosso` (#E5483B) is only 3.95:1.
 - Slint falls back only to system fonts, never to bundled ones: Hindi and Bengali therefore switch the whole UI font to the bundled Noto family (`i18n::ui_font`). Chinese relies on the system's CJK font.
 - The halo is a 96-pixel-wide image computed on the GPU (`kroma-gpu` `HaloPipeline`) after each develop pass and stretched by the UI; it is not recomputed on frames where nothing changed. The background around the photo is a user setting: blurred halo, dominant colours or neutral grey, with key N for a moment of neutral.

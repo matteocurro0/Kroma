@@ -12,6 +12,13 @@ bytemuck.workspace = true
 pollster.workspace = true
 wgpu.workspace = true
 
+# Vulkan's queue entry points are wrapped (src/coda.rs). `ash` is the version wgpu uses.
+[target.'cfg(any(target_os = "android", target_os = "linux"))'.dependencies]
+ash = { version = "0.38", default-features = false, features = ["std"] }
+wgpu = { workspace = true, features = ["vulkan"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+android_system_properties = "0.1"
 
 [lints]
 workspace = true

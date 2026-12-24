@@ -4,6 +4,7 @@
 //!
 //! Everything here except the worker runs on the UI thread and keeps its state in [`STATO`].
 
+use crate::trattenute::Posto;
 use crate::ui::{MainWindow, Pannello};
 use kroma_gpu::{HaloMode, HaloPipeline, TagliPipeline};
 use kroma_motore::{DevelopSettings, Foto, Risultato, StageCache};
@@ -365,8 +366,10 @@ fn consegna(app: &MainWindow, arrivo: Arrivo) {
         if let Some(img) = immagine {
             // The effects group draws the vignette over the whole photo.
             if !zoom {
+                s.posa(Posto::Anteprima, texture.as_ref());
                 app.global::<Pannello>().set_anteprima(img.clone());
             }
+            s.posa(Posto::Foto, texture.as_ref());
             app.set_preview(img);
         }
         let (Some(texture), Some((device, queue))) = (texture, s.gpu.clone()) else {
@@ -393,7 +396,10 @@ fn consegna(app: &MainWindow, arrivo: Arrivo) {
         if !riusata {
             let halo = HaloPipeline::new(&device, &texture);
             match slint::Image::try_from(halo.output().clone()) {
-                Ok(img) => app.set_alone_immagine(img),
+                Ok(img) => {
+                    crate::trattenute::posa(&queue, Posto::Alone, Some(halo.output()));
+                    app.set_alone_immagine(img);
+                }
                 Err(e) => avviso!("halo import failed: {e:?}"),
             }
             s.halo = Some(halo);
@@ -445,8 +451,12 @@ fn mostra_tagli(app: &MainWindow, s: &mut Stato) {
         return;
     };
     let pass = s.tagli.get_or_insert_with(|| TagliPipeline::new(&device));
-    match slint::Image::try_from(pass.run(&device, &queue, &texture)) {
-        Ok(img) => app.set_tagli(img),
+    let velo = pass.run(&device, &queue, &texture);
+    match slint::Image::try_from(velo.clone()) {
+        Ok(img) => {
+            crate::trattenute::posa(&queue, Posto::Tagli, Some(&velo));
+            app.set_tagli(img);
+        }
         Err(e) => avviso!("clipping overlay import failed: {e:?}"),
     }
 }
@@ -461,6 +471,13 @@ impl Stato {
     pub fn sulla_foto(&self, x: f64, y: f64) -> (f64, f64) {
         self.parte
             .map_or((x, y), |(px, py, w, h)| (px + x * w, py + y * h))
+    }
+
+    /// Slint shows `texture` at `posto` from now on (see [`crate::trattenute`]).
+    pub fn posa(&self, posto: Posto, texture: Option<&wgpu::Texture>) {
+        if let Some((_, queue)) = &self.gpu {
+            crate::trattenute::posa(queue, posto, texture);
+        }
     }
 
     /// The window's device, if it develops there.

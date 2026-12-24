@@ -282,6 +282,10 @@ impl Grafica {
         if cfg!(windows) && std::env::var_os("WGPU_BACKEND").is_none() {
             desc.backends = wgpu::Backends::DX12;
         }
+        // Android draws with Skia, which submits behind wgpu's back (see `kroma_gpu::coda`).
+        #[cfg(target_os = "android")]
+        let instance = kroma_gpu::istanza_ordinata().unwrap_or_else(|| wgpu::Instance::new(desc));
+        #[cfg(not(target_os = "android"))]
         let instance = wgpu::Instance::new(desc);
         let surface = instance
             .create_surface(window.clone())
@@ -516,6 +520,11 @@ impl Grafica {
             | wgpu::CurrentSurfaceTexture::Suboptimal(f) => f,
             wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
                 self.configura();
+                return;
+            }
+            // No picture free in time: try again, or the window would stay on the old one.
+            wgpu::CurrentSurfaceTexture::Timeout => {
+                self.window.request_redraw();
                 return;
             }
             _ => return,
