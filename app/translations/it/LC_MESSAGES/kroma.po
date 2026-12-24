@@ -1156,3 +1156,84 @@ msgid "{n} part"
 msgid_plural "{n} parts"
 msgstr[0] "{n} parte"
 msgstr[1] "{n} parti"
+
+msgid "Balance"
+msgstr "Bilanciamento"
+
+msgid "Basic"
+msgstr "Base"
+
+msgid "Black & white mix"
+msgstr "Mix bianco e nero"
+
+msgid "Bleached"
+msgstr "Sbiancato"
+
+msgid "Blending"
+msgstr "Fusione"
+
+msgid "Calibration"
+msgstr "Calibrazione"
+
+msgid "Colour grading"
+msgstr "Color grading"
+
+msgid "Colour profile"
+msgstr "Profilo colore"
+
+msgid "Cool Fade"
+msgstr "Sbiadito freddo"
+
+msgid "Desert Heat"
+msgstr "Calore del deserto"
+
+msgid "Faded Slide"
+msgstr "Diapositiva sbiadita"
+
+msgid "Global"
+msgstr "Globale"
+
+msgid "Matte Soft"
+msgstr "Opaco morbido"
+
+msgid "Midtones"
+msgstr "Medi"
+
+msgid "Mono Red Filter"
+msgstr "Mono filtro rosso"
+
+msgid "Mono Rich"
+msgstr "Mono intenso"
+
+msgid "Mono Soft"
+msgstr "Mono morbido"
+
+msgid "Monochrome"
+msgstr "Monocromo"
+
+msgid "Muted"
+msgstr "Tenui"
+
+msgid "Neon Dusk"
+msgstr "Crepuscolo neon"
+
+msgid "Night Blue"
+msgstr "Blu notte"
+
+msgid "Pastel Haze"
+msgstr "Foschia pastello"
+
+msgid "Quiet Green"
+msgstr "Verde quieto"
+
+msgid "Shadows tint"
+msgstr "Tinta ombre"
+
+msgid "Teal & Amber"
+msgstr "Ottanio e ambra"
+
+msgid "Vivid"
+msgstr "Vivido"
+
+msgid "Warm Print"
+msgstr "Stampa calda"

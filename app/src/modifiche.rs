@@ -74,6 +74,7 @@ pub fn registra(app: &MainWindow, subito: bool) {
         (!m.sola_lettura).then(|| (m.percorso.clone(), m.file.clone()))
     });
     aggiorna_pulsanti(app);
+    crate::profili::aggiorna(app);
     if let Some((percorso, file)) = da_scrivere {
         scrivi(app, percorso, file);
     }

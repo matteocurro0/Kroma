@@ -1,0 +1,128 @@
+// Colour profile: the base look every other adjustment starts from, chosen by seeing this very
+// photo in each. Resting the pointer on one tries it on the big photo.
+
+import { Tema, Aptica, TipoAptico } from "../tema.slint";
+import { Pannello, ProfiloDati, SezioneDati } from "../dati.slint";
+import { Chip } from "../componenti/riga.slint";
+import { Nome, Regolazione } from "comune.slint";
+
+global NomiProfilo {
+    public pure function gruppo(g: int) -> string {
+        return g == 0 ? @tr("Basic") : g == 1 ? @tr("Film") : g == 2 ? @tr("Cinematic") : g == 3 ? @tr("Muted") : @tr("Black & white");
+    }
+    public pure function nome(id: string) -> string {
+        if (id == "lc.color") { return @tr("Colour"); }
+        if (id == "lc.neutral") { return @tr("Neutral"); }
+        if (id == "lc.vivid") { return @tr("Vivid"); }
+        if (id == "lc.landscape") { return @tr("Landscape"); }
+        if (id == "lc.portrait") { return @tr("Portrait"); }
+        if (id == "lc.mono") { return @tr("Monochrome"); }
+        if (id == "lc.film.warm-print") { return @tr("Warm Print"); }
+        if (id == "lc.film.cool-fade") { return @tr("Cool Fade"); }
+        if (id == "lc.film.golden-hour") { return @tr("Golden Hour"); }
+        if (id == "lc.film.faded-slide") { return @tr("Faded Slide"); }
+        if (id == "lc.cine.teal-amber") { return @tr("Teal & Amber"); }
+        if (id == "lc.cine.night-blue") { return @tr("Night Blue"); }
+        if (id == "lc.cine.desert-heat") { return @tr("Desert Heat"); }
+        if (id == "lc.cine.neon-dusk") { return @tr("Neon Dusk"); }
+        if (id == "lc.muted.matte-soft") { return @tr("Matte Soft"); }
+        if (id == "lc.muted.bleached") { return @tr("Bleached"); }
+        if (id == "lc.muted.pastel-haze") { return @tr("Pastel Haze"); }
+        if (id == "lc.muted.quiet-green") { return @tr("Quiet Green"); }
+        if (id == "lc.bw.mono-rich") { return @tr("Mono Rich"); }
+        if (id == "lc.bw.red-filter") { return @tr("Mono Red Filter"); }
+        if (id == "lc.bw.soft") { return @tr("Mono Soft"); }
+        if (id == "lc.bw.sepia") { return @tr("Sepia Tone"); }
+        return id;
+    }
+}
+
+export component Profilo inherits VerticalLayout {
+    in property <SezioneDati> s;
+    in property <length> spazio: 226px;
+    property <int> gruppo: Pannello.profilo >= 0 ? Pannello.profili[Pannello.profilo].gruppo : 0;
+    property <length> alta: Pannello.compatto ? clamp(root.spazio - 112px, 74px, 180px) : 66px;
+    spacing: 8px;
+    init => { Pannello.profili-in-vista = true; }
+
+    Flickable {
+        height: 34px;
+        content-width: fila.preferred-width;
+        fila := HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+            for g in 5: Chip {
+                testo: NomiProfilo.gruppo(g);
+                scelta: root.gruppo == g;
+                cliccato => {
+                    Aptica.vibra(TipoAptico.tocco);
+                    root.gruppo = g;
+                    pellicola.content-x = 0;
+                }
+            }
+        }
+    }
+    pellicola := Flickable {
+        height: root.alta + 20px;
+        content-width: strisce.preferred-width;
+        interactive: strisce.preferred-width > self.width;
+        strisce := HorizontalLayout {
+            alignment: start;
+            for p[i] in Pannello.profili: quadro := Rectangle {
+                property <bool> scelto: i == Pannello.profilo;
+                width: p.gruppo == root.gruppo ? root.alta * 1.32 + 8px : 0px;
+                visible: p.gruppo == root.gruppo;
+                accessible-role: button;
+                accessible-label: NomiProfilo.nome(p.id);
+                accessible-item-selected: self.scelto;
+                accessible-action-default => { Pannello.scegli-profilo(i); }
+                Rectangle {
+                    x: 0;
+                    y: 0;
+                    width: parent.width - 8px;
+                    height: root.alta;
+                    border-radius: 10px;
+                    clip: true;
+                    background: Tema.vetro-tasto;
+                    transform-scale-x: tp.pressed ? 95% : 100%;
+                    transform-scale-y: self.transform-scale-x;
+                    animate transform-scale-x { duration: Tema.d-rapida; easing: ease-out; }
+                    if p.gruppo == root.gruppo: Image {
+                        width: parent.width;
+                        height: parent.height;
+                        source: p.immagine;
+                        image-fit: cover;
+                    }
+                    Rectangle {
+                        border-radius: 10px;
+                        border-width: quadro.scelto ? 2.5px : tp.has-hover ? 1.5px : 0px;
+                        border-color: quadro.scelto ? Tema.testo : #ffffff80;
+                        animate border-width { duration: Tema.d-rapida; }
+                    }
+                }
+                Nome {
+                    x: 2px;
+                    y: root.alta + 3px;
+                    width: parent.width - 12px;
+                    height: 16px;
+                    text: NomiProfilo.nome(p.id);
+                    font-size: 11px;
+                    color: quadro.scelto ? Tema.testo : Tema.testo-secondario;
+                    overflow: elide;
+                }
+                tp := TouchArea {
+                    enabled: p.gruppo == root.gruppo;
+                    mouse-cursor: pointer;
+                    clicked => {
+                        Aptica.vibra(TipoAptico.scatto);
+                        Pannello.scegli-profilo(i);
+                    }
+                    changed has-hover => {
+                        if (!Tema.android) { Pannello.prova-profilo(self.has-hover ? i : -1); }
+                    }
+                }
+            }
+        }
+    }
+    Regolazione { c: root.s.controlli[0]; nome: @tr("Amount"); }
+}

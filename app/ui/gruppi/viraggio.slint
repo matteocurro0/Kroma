@@ -1,0 +1,152 @@
+// Colour grading: one wheel for the tones in hand, a column for their lightness, and beside them
+// the four ranges, each marked with the tint it has. Under them how the ranges meet.
+// Controls: hue, saturation and luminance of shadows, midtones, highlights and all; then the
+// blending and the balance.
+
+import { Tema, Aptica, TipoAptico } from "../tema.slint";
+import { Controllo, Pannello, SezioneDati } from "../dati.slint";
+import { Ruota } from "../componenti/ruota.slint";
+import { Valore } from "../componenti/valore.slint";
+import { Nome, Regolazione } from "comune.slint";
+
+export component Viraggio inherits VerticalLayout {
+    in property <SezioneDati> s;
+    in property <length> spazio: 226px;
+    in property <length> larga: 380px;
+    // 0 shadows, 1 midtones, 2 highlights, 3 everything.
+    in-out property <int> q: 1;
+    property <Controllo> h: root.s.controlli[root.q * 3];
+    property <Controllo> a: root.s.controlli[root.q * 3 + 1];
+    property <Controllo> l: root.s.controlli[root.q * 3 + 2];
+    property <length> lato: Pannello.compatto ? clamp(min(root.spazio - 64px, root.larga - 148px), 120px, 240px) : 150px;
+    spacing: Pannello.compatto ? 6px : 10px;
+
+    pure function nome(i: int) -> string {
+        return i == 0 ? @tr("Shadows") : i == 1 ? @tr("Midtones") : i == 2 ? @tr("Highlights") : @tr("Global");
+    }
+
+    HorizontalLayout {
+        height: root.lato;
+        spacing: 10px;
+        ruota := Ruota {
+            width: root.lato;
+            nome: root.nome(root.q);
+            tinta: root.h.valore;
+            forza: root.a.valore;
+            cambia(t, f) => {
+                Pannello.cambia(root.h.id, t);
+                Pannello.cambia(root.a.id, f);
+            }
+        }
+        // Lightness, from black to white through the tint.
+        Rectangle {
+            width: 30px;
+            border-radius: 15px;
+            property <color> tinta: hsv(root.h.valore, root.a.valore / 100 * 0.8, 0.62);
+            animate tinta { duration: ruota.presa ? 0ms : Tema.d-media; }
+            background: @linear-gradient(180deg, #f2f2f2 0%, self.tinta 50%, #0c0c0c 100%);
+            Rectangle {
+                property <float> f: 1 - Pannello.posto(root.l, root.l.valore);
+                animate f { duration: tl.pressed ? 0ms : Tema.d-media; easing: ease-out; }
+                y: 15px + self.f * (parent.height - 30px) - self.height / 2;
+                width: tl.pressed ? 30px : tl.has-hover ? 27px : 25px;
+                height: self.width;
+                border-radius: self.width / 2;
+                border-width: 3px;
+                border-color: #ffffff;
+                drop-shadow-blur: 6px;
+                drop-shadow-color: #000000a0;
+                animate width { duration: Tema.d-rapida; easing: ease-out; }
+            }
+            tl := TouchArea {
+                property <float> da;
+                property <float> fine;
+                mouse-cursor: ns-resize;
+                pointer-event(e) => {
+                    Tema.presa = e.kind == PointerEventKind.down || (e.kind == PointerEventKind.move && Tema.presa);
+                    if (e.kind == PointerEventKind.down) {
+                        self.da = root.l.valore;
+                        self.fine = e.modifiers.shift ? 0.2 : 1;
+                    }
+                }
+                moved => {
+                    if (self.pressed) {
+                        Pannello.muovi(root.l, self.da - (self.mouse-y - self.pressed-y) / (self.height - 30px) * 200 * self.fine, self.fine == 1 ? 3 : 0);
+                    }
+                }
+                double-clicked => {
+                    Aptica.vibra(TipoAptico.conferma);
+                    Pannello.azzera(root.l.id);
+                }
+            }
+        }
+        // The ranges, dark to light from the bottom up as on the photo's scale.
+        VerticalLayout {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            spacing: 5px;
+            for i in [2, 1, 0, 3]: voce := Rectangle {
+                property <Controllo> ch: root.s.controlli[i * 3];
+                property <Controllo> ca: root.s.controlli[i * 3 + 1];
+                property <Controllo> cl: root.s.controlli[i * 3 + 2];
+                property <bool> scelta: root.q == i;
+                vertical-stretch: 1;
+                border-radius: 10px;
+                background: self.scelta ? Tema.testo : tv.has-hover ? Tema.vetro-divisore : Tema.vetro-tasto;
+                animate background { duration: Tema.d-rapida; }
+                clip: true;
+                accessible-role: tab;
+                accessible-label: root.nome(i);
+                accessible-item-selected: self.scelta;
+                accessible-action-default => { root.q = i; }
+                Rectangle {
+                    x: 7px;
+                    width: 14px;
+                    height: 14px;
+                    border-radius: 7px;
+                    background: hsv(voce.ch.valore, voce.ca.valore / 100, max(0.15, min(1, 0.62 + voce.cl.valore * 0.0038)));
+                    border-width: 1.5px;
+                    border-color: voce.scelta ? #00000050 : #ffffff70;
+                }
+                Nome {
+                    x: 26px;
+                    width: parent.width - 30px;
+                    height: parent.height;
+                    text: root.nome(i);
+                    color: voce.scelta ? Tema.fondo : voce.ca.valore > 0 || voce.cl.modificato ? Tema.testo : Tema.testo-secondario;
+                    font-size: 11.5px;
+                    overflow: elide;
+                }
+                tv := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        Aptica.vibra(TipoAptico.tocco);
+                        root.q = i;
+                    }
+                }
+            }
+        }
+    }
+    if !Pannello.compatto: HorizontalLayout {
+        spacing: 4px;
+        for i in 3: HorizontalLayout {
+            Nome { text: i == 0 ? @tr("Hue") : i == 1 ? @tr("Sat.") : @tr("Lum."); vivo: i == 2 ? tl.pressed : ruota.presa; }
+            Valore {
+                c: i == 0 ? root.h : i == 1 ? root.a : root.l;
+                nome: root.nome(root.q) + " " + (i == 0 ? @tr("Hue") : i == 1 ? @tr("Saturation") : @tr("Luminance"));
+                min-width: 40px;
+                attivo: i == 2 ? tl.pressed : ruota.presa;
+            }
+        }
+        Rectangle { horizontal-stretch: 1; }
+    }
+    HorizontalLayout {
+        spacing: 16px;
+        for i in 2: Regolazione {
+            horizontal-stretch: 1;
+            preferred-width: 10px;
+            min-width: 0px;
+            c: root.s.controlli[12 + i];
+        }
+    }
+}

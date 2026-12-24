@@ -1148,3 +1148,84 @@ msgstr "第一条线之前为完全效果，最后一条线之后无效果。拖
 msgid "{n} part"
 msgid_plural "{n} parts"
 msgstr[0] "{n} 个部分"
+
+msgid "Balance"
+msgstr "平衡"
+
+msgid "Basic"
+msgstr "基本"
+
+msgid "Black & white mix"
+msgstr "黑白混合"
+
+msgid "Bleached"
+msgstr "漂白"
+
+msgid "Blending"
+msgstr "混合"
+
+msgid "Calibration"
+msgstr "校准"
+
+msgid "Colour grading"
+msgstr "颜色分级"
+
+msgid "Colour profile"
+msgstr "颜色配置文件"
+
+msgid "Cool Fade"
+msgstr "冷调褪色"
+
+msgid "Desert Heat"
+msgstr "沙漠热浪"
+
+msgid "Faded Slide"
+msgstr "褪色幻灯片"
+
+msgid "Global"
+msgstr "全局"
+
+msgid "Matte Soft"
+msgstr "柔和哑光"
+
+msgid "Midtones"
+msgstr "中间调"
+
+msgid "Mono Red Filter"
+msgstr "单色红滤镜"
+
+msgid "Mono Rich"
+msgstr "浓郁单色"
+
+msgid "Mono Soft"
+msgstr "柔和单色"
+
+msgid "Monochrome"
+msgstr "单色"
+
+msgid "Muted"
+msgstr "柔和色调"
+
+msgid "Neon Dusk"
+msgstr "霓虹黄昏"
+
+msgid "Night Blue"
+msgstr "夜蓝"
+
+msgid "Pastel Haze"
+msgstr "粉彩薄雾"
+
+msgid "Quiet Green"
+msgstr "静谧绿"
+
+msgid "Shadows tint"
+msgstr "阴影色调"
+
+msgid "Teal & Amber"
+msgstr "青与琥珀"
+
+msgid "Vivid"
+msgstr "鲜艳"
+
+msgid "Warm Print"
+msgstr "暖调印相"

@@ -1156,3 +1156,84 @@ msgid "{n} part"
 msgid_plural "{n} parts"
 msgstr[0] "{n} parte"
 msgstr[1] "{n} partes"
+
+msgid "Balance"
+msgstr "Equilibrio"
+
+msgid "Basic"
+msgstr "Básicos"
+
+msgid "Black & white mix"
+msgstr "Mezcla de blanco y negro"
+
+msgid "Bleached"
+msgstr "Blanqueado"
+
+msgid "Blending"
+msgstr "Fusión"
+
+msgid "Calibration"
+msgstr "Calibración"
+
+msgid "Colour grading"
+msgstr "Gradación de color"
+
+msgid "Colour profile"
+msgstr "Perfil de color"
+
+msgid "Cool Fade"
+msgstr "Desvaído frío"
+
+msgid "Desert Heat"
+msgstr "Calor del desierto"
+
+msgid "Faded Slide"
+msgstr "Diapositiva desvaída"
+
+msgid "Global"
+msgstr "Global"
+
+msgid "Matte Soft"
+msgstr "Mate suave"
+
+msgid "Midtones"
+msgstr "Medios"
+
+msgid "Mono Red Filter"
+msgstr "Mono filtro rojo"
+
+msgid "Mono Rich"
+msgstr "Mono intenso"
+
+msgid "Mono Soft"
+msgstr "Mono suave"
+
+msgid "Monochrome"
+msgstr "Monocromo"
+
+msgid "Muted"
+msgstr "Apagados"
+
+msgid "Neon Dusk"
+msgstr "Crepúsculo neón"
+
+msgid "Night Blue"
+msgstr "Azul noche"
+
+msgid "Pastel Haze"
+msgstr "Bruma pastel"
+
+msgid "Quiet Green"
+msgstr "Verde sereno"
+
+msgid "Shadows tint"
+msgstr "Tinte de sombras"
+
+msgid "Teal & Amber"
+msgstr "Verde azulado y ámbar"
+
+msgid "Vivid"
+msgstr "Vívido"
+
+msgid "Warm Print"
+msgstr "Copia cálida"

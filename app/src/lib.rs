@@ -20,6 +20,7 @@ mod maschere;
 mod modifiche;
 mod pannello;
 mod preset_sviluppo;
+mod profili;
 mod ritaglio;
 mod scelta_cartella;
 mod settings;

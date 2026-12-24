@@ -64,7 +64,7 @@ In ordine di lavoro (✅ = nell'app e provato qui su Linux; telefono e Windows r
 
 1. ✅ **Rimozione macchie** (è nel tuo flusso di ogni giorno; tasto Q): tocco sulla macchia, dimensione, sfumatura, sorgente spostabile; correggi e clona; vista ad alto contrasto per trovare la polvere; ricerca automatica della polvere; copia sulle altre foto.
 2. ✅ **Maschere manuali** (tasto M; O per il velo): pennello, lineare, radiale, intervallo di luminanza e di colore; somma, sottrai, interseca; le regolazioni dentro ogni maschera; velo colorato per vederla.
-3. **Colore:** color grading (ombre, medi, luci, globale, fusione, bilanciamento), mix del bianco e nero, calibrazione dei primari e profili colore.
+3. ✅ **Colore:** color grading (ombre, medi, luci, globale, fusione, bilanciamento), mix del bianco e nero, calibrazione dei primari e 22 profili colore con l'anteprima della foto. I profili di altri (`.dcp`, LUT) non si importano ancora.
 4. **Preset di Lightroom:** import dei file `.xmp`, con l'elenco di ciò che non si può tradurre.
 5. **Archivio:** indice locale ricostruibile, ricerca, parole chiave, XMP con stelle, etichette e parole chiave.
 6. **Cronologia** come lista visibile (rimasta dalla 0.1).
@@ -99,5 +99,5 @@ In ordine di lavoro (✅ = nell'app e provato qui su Linux; telefono e Windows r
 
 ## Prossimo passo
 
-Le maschere manuali (punto 2 della 0.2). Restano aperte le prove sul campo della 0.1 (elenco in
+I preset di Lightroom, l'archivio e la cronologia (punti 4, 5 e 6 della 0.2). Restano aperte le prove sul campo della 0.1 (elenco in
 alto) e il confronto di Alteluci con Lightroom.

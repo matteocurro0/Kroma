@@ -1156,3 +1156,84 @@ msgid "{n} part"
 msgid_plural "{n} parts"
 msgstr[0] "{n}টি অংশ"
 msgstr[1] "{n}টি অংশ"
+
+msgid "Balance"
+msgstr "ভারসাম্য"
+
+msgid "Basic"
+msgstr "মৌলিক"
+
+msgid "Black & white mix"
+msgstr "সাদা-কালো মিশ্রণ"
+
+msgid "Bleached"
+msgstr "ব্লিচ করা"
+
+msgid "Blending"
+msgstr "মিশ্রণ"
+
+msgid "Calibration"
+msgstr "ক্রমাঙ্কন"
+
+msgid "Colour grading"
+msgstr "কালার গ্রেডিং"
+
+msgid "Colour profile"
+msgstr "রঙের প্রোফাইল"
+
+msgid "Cool Fade"
+msgstr "শীতল ম্লান"
+
+msgid "Desert Heat"
+msgstr "মরুর তাপ"
+
+msgid "Faded Slide"
+msgstr "ম্লান স্লাইড"
+
+msgid "Global"
+msgstr "সামগ্রিক"
+
+msgid "Matte Soft"
+msgstr "কোমল ম্যাট"
+
+msgid "Midtones"
+msgstr "মধ্য টোন"
+
+msgid "Mono Red Filter"
+msgstr "মোনো লাল ফিল্টার"
+
+msgid "Mono Rich"
+msgstr "গাঢ় মোনো"
+
+msgid "Mono Soft"
+msgstr "কোমল মোনো"
+
+msgid "Monochrome"
+msgstr "একবর্ণ"
+
+msgid "Muted"
+msgstr "মৃদু"
+
+msgid "Neon Dusk"
+msgstr "নিয়ন গোধূলি"
+
+msgid "Night Blue"
+msgstr "রাতের নীল"
+
+msgid "Pastel Haze"
+msgstr "প্যাস্টেল কুয়াশা"
+
+msgid "Quiet Green"
+msgstr "শান্ত সবুজ"
+
+msgid "Shadows tint"
+msgstr "ছায়ার আভা"
+
+msgid "Teal & Amber"
+msgstr "টিল ও অ্যাম্বার"
+
+msgid "Vivid"
+msgstr "উজ্জ্বল"
+
+msgid "Warm Print"
+msgstr "উষ্ণ প্রিন্ট"

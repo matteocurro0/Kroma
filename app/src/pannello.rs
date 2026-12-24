@@ -10,6 +10,7 @@ use std::rc::Rc;
 
 /// The panel's sections: id, numeric controls, on/off options (LightCraft ids).
 const SEZIONI: &[(&str, &[&str], &[&str])] = &[
+    ("profilo", &["profile.amount"], &[]),
     (
         "luce",
         &[
@@ -73,6 +74,35 @@ const SEZIONI: &[(&str, &[&str], &[&str])] = &[
             "mixer.blue.lum",
             "mixer.purple.lum",
             "mixer.magenta.lum",
+            // The black and white mix takes the mixer's place on a photo without colours.
+            "bw.red",
+            "bw.orange",
+            "bw.yellow",
+            "bw.green",
+            "bw.aqua",
+            "bw.blue",
+            "bw.purple",
+            "bw.magenta",
+        ],
+        &[],
+    ),
+    (
+        "viraggio",
+        &[
+            "grading.shadows.hue",
+            "grading.shadows.sat",
+            "grading.shadows.lum",
+            "grading.midtones.hue",
+            "grading.midtones.sat",
+            "grading.midtones.lum",
+            "grading.highlights.hue",
+            "grading.highlights.sat",
+            "grading.highlights.lum",
+            "grading.global.hue",
+            "grading.global.sat",
+            "grading.global.lum",
+            "grading.blending",
+            "grading.balance",
         ],
         &[],
     ),
@@ -115,6 +145,19 @@ const SEZIONI: &[(&str, &[&str], &[&str])] = &[
         ],
         &[],
     ),
+    (
+        "calibra",
+        &[
+            "calibration.shadowsTint",
+            "calibration.redHue",
+            "calibration.redSat",
+            "calibration.greenHue",
+            "calibration.greenSat",
+            "calibration.blueHue",
+            "calibration.blueSat",
+        ],
+        &[],
+    ),
 ];
 
 /// The temperature dial of a raw turns along LightCraft's Kelvin track, as a −1…+1 position.
@@ -136,6 +179,9 @@ fn inerte(s: &DevelopSettings, id: &str) -> bool {
             "vignette.amount"
         }
         "grain.size" | "grain.roughness" => "grain.amount",
+        // The plain look has no strength.
+        "profile.amount" => return s.profile.id == "lc.color",
+        "grading.blending" | "grading.balance" => return s.grading.is_neutral(),
         _ => return false,
     };
     kroma_motore::controls::get(s, da) == Some(0.0)
@@ -262,6 +308,7 @@ pub fn avvia(app: &MainWindow) {
     collega!(on_curva_scegli, |app, c| crate::curva::canale(&app, c));
     app.global::<Pannello>().set_grana(striscia_grana());
     app.global::<Pannello>().set_ruota(ruota());
+    crate::profili::avvia(app);
 }
 
 /// Fills the panel for the open photo. The rows are made once and then only updated, so the
@@ -301,6 +348,7 @@ pub fn ricostruisci(app: &MainWindow) {
 
 /// Brings every control's shown value up to date, touching only the rows that changed.
 pub fn aggiorna(app: &MainWindow) {
+    crate::profili::aggiorna_scelta(app);
     let sep = separatore(app);
     let sezioni = app.get_sezioni();
     STATO.with_borrow(|st| {
@@ -525,6 +573,7 @@ pub fn azzera_sezione(app: &MainWindow, i: usize) {
         match *nome {
             // "As shot" is a mode, not a pair of values.
             "bianco" => st.impostazioni.wb = iniziali.wb,
+            "profilo" => st.impostazioni.profile = iniziali.profile,
             // The parametric curve and the points.
             "curva" => st.impostazioni.curve = iniziali.curve,
             _ => {
@@ -554,6 +603,7 @@ fn modificata(
 ) -> bool {
     match nome {
         "bianco" => s.wb != iniziali.wb,
+        "profilo" => s.profile != iniziali.profile,
         "curva" => s.curve != iniziali.curve,
         _ => {
             let valore = kroma_motore::controls::get;
@@ -568,7 +618,7 @@ fn modificata(
 }
 
 /// The settings changed by hand: an undo step to record, the panel and the photo to refresh.
-fn cambiate(app: &MainWindow) {
+pub fn cambiate(app: &MainWindow) {
     crate::modifiche::segna();
     crate::modifiche::aggiorna_pulsanti(app);
     aggiorna(app);

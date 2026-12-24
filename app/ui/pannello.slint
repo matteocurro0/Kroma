@@ -14,6 +14,10 @@ import { Bianco } from "gruppi/bianco.slint";
 import { Presenza } from "gruppi/presenza.slint";
 import { Curva } from "gruppi/curva.slint";
 import { Mixer } from "gruppi/mixer.slint";
+import { Grigi } from "gruppi/grigi.slint";
+import { Viraggio } from "gruppi/viraggio.slint";
+import { Calibra } from "gruppi/calibra.slint";
+import { Profilo } from "gruppi/profilo.slint";
 import { Dettaglio } from "gruppi/dettaglio.slint";
 import { Ottica } from "gruppi/ottica.slint";
 import { Effetti } from "gruppi/effetti.slint";
@@ -144,13 +148,19 @@ component Scheda inherits Rectangle {
 // The control of a group, the same on the desktop and on the phone.
 component Gruppo inherits VerticalLayout {
     in property <SezioneDati> s;
+    // How wide the group is, on a phone.
+    in property <length> larga: 380px;
     in property <length> spazio;
     callback azzera();
     if root.s.id == "luce": Luce { s: root.s; spazio: root.spazio; }
     if root.s.id == "bianco": Bianco { s: root.s; spazio: root.spazio; scatto => { root.azzera(); } }
     if root.s.id == "presenza": Presenza { s: root.s; spazio: root.spazio; }
     if root.s.id == "curva": Curva { s: root.s; spazio: root.spazio; }
-    if root.s.id == "hsl" && root.s.controlli.length >= 24: Mixer { s: root.s; spazio: root.spazio; }
+    if root.s.id == "profilo": Profilo { s: root.s; spazio: root.spazio; }
+    if root.s.id == "hsl" && root.s.controlli.length >= 32 && !Pannello.in-grigi: Mixer { s: root.s; spazio: root.spazio; }
+    if root.s.id == "hsl" && root.s.controlli.length >= 32 && Pannello.in-grigi: Grigi { s: root.s; spazio: root.spazio; }
+    if root.s.id == "viraggio": Viraggio { s: root.s; spazio: root.spazio; larga: root.larga; }
+    if root.s.id == "calibra": Calibra { s: root.s; spazio: root.spazio; larga: root.larga; }
     if root.s.id == "dettaglio": Dettaglio { s: root.s; spazio: root.spazio; }
     if root.s.id == "ottica": Ottica { s: root.s; spazio: root.spazio; }
     if root.s.id == "effetti": Effetti { s: root.s; spazio: root.spazio; }
@@ -420,7 +430,8 @@ export component Strumenti {
     property <bool> preset-aperti;
     init => {
         Pannello.compatto = false;
-        Pannello.lente-aperta = Pannello.aperti[5];
+        Pannello.lente-aperta = Pannello.aperti[7];
+        Pannello.profili-in-vista = Pannello.aperti[0];
     }
 
     VerticalLayout {
@@ -521,6 +532,9 @@ export component Strumenti {
                             Pannello.aperti[si] = !Pannello.aperti[si];
                             if (s.id == "dettaglio") {
                                 Pannello.lente-aperta = Pannello.aperti[si];
+                            }
+                            if (s.id == "profilo") {
+                                Pannello.profili-in-vista = Pannello.aperti[si];
                             }
                         }
                         modificata: s.modificata;
@@ -677,10 +691,12 @@ export component StrumentiTelefono {
     init => {
         Pannello.compatto = true;
         Pannello.lente-aperta = false;
+        Pannello.profili-in-vista = false;
     }
     // The loupe is developed only while its group is the one shown.
     changed sez => {
         if (root.s.id != "dettaglio") { Pannello.lente-aperta = false; }
+        if (root.s.id != "profilo") { Pannello.profili-in-vista = false; }
     }
     property <SezioneDati> s: root.sezioni.length > 0 && root.sez >= 0 ? root.sezioni[min(root.sez, root.sezioni.length - 1)] : { };
 
@@ -859,6 +875,7 @@ export component StrumentiTelefono {
             }
             if root.sez >= 0 && root.s.id != "": Gruppo {
                 s: root.s;
+                larga: elenco.width;
                 spazio: root.riposo - elenco.y - root.margine-basso - 8px;
                 azzera => { root.azzera-sezione(root.sez); }
             }

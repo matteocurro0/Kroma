@@ -1156,3 +1156,84 @@ msgid "{n} part"
 msgid_plural "{n} parts"
 msgstr[0] "{n} हिस्सा"
 msgstr[1] "{n} हिस्से"
+
+msgid "Balance"
+msgstr "संतुलन"
+
+msgid "Basic"
+msgstr "मूल"
+
+msgid "Black & white mix"
+msgstr "श्वेत-श्याम मिश्रण"
+
+msgid "Bleached"
+msgstr "विरंजित"
+
+msgid "Blending"
+msgstr "सम्मिश्रण"
+
+msgid "Calibration"
+msgstr "अंशांकन"
+
+msgid "Colour grading"
+msgstr "कलर ग्रेडिंग"
+
+msgid "Colour profile"
+msgstr "रंग प्रोफ़ाइल"
+
+msgid "Cool Fade"
+msgstr "ठंडा फीका"
+
+msgid "Desert Heat"
+msgstr "रेगिस्तानी गर्मी"
+
+msgid "Faded Slide"
+msgstr "फीकी स्लाइड"
+
+msgid "Global"
+msgstr "समग्र"
+
+msgid "Matte Soft"
+msgstr "मुलायम मैट"
+
+msgid "Midtones"
+msgstr "मध्य टोन"
+
+msgid "Mono Red Filter"
+msgstr "मोनो लाल फ़िल्टर"
+
+msgid "Mono Rich"
+msgstr "गाढ़ा मोनो"
+
+msgid "Mono Soft"
+msgstr "मुलायम मोनो"
+
+msgid "Monochrome"
+msgstr "एकवर्णी"
+
+msgid "Muted"
+msgstr "मद्धम"
+
+msgid "Neon Dusk"
+msgstr "नियॉन सांझ"
+
+msgid "Night Blue"
+msgstr "रात का नीला"
+
+msgid "Pastel Haze"
+msgstr "पेस्टल धुंध"
+
+msgid "Quiet Green"
+msgstr "शांत हरा"
+
+msgid "Shadows tint"
+msgstr "छाया का टिंट"
+
+msgid "Teal & Amber"
+msgstr "टील और एम्बर"
+
+msgid "Vivid"
+msgstr "चटक"
+
+msgid "Warm Print"
+msgstr "गर्म प्रिंट"

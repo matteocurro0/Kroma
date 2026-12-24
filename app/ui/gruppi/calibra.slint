@@ -1,0 +1,158 @@
+// Calibration: the three primaries the colours are made of, as a triangle on the colour wheel.
+// Turning a corner shifts that primary's hue, pulling it out or in makes it stronger or weaker.
+// Controls: the shadows' tint, then hue and saturation of red, green and blue.
+
+import { Tema, Aptica, TipoAptico } from "../tema.slint";
+import { Controllo, Pannello, SezioneDati } from "../dati.slint";
+import { Cursore } from "../componenti/cursore.slint";
+import { Valore } from "../componenti/valore.slint";
+import { Nome } from "comune.slint";
+
+export component Calibra inherits VerticalLayout {
+    in property <SezioneDati> s;
+    in property <length> spazio: 226px;
+    in property <length> larga: 380px;
+    property <length> lato: Pannello.compatto ? clamp(min(root.spazio - 64px, root.larga - 126px), 120px, 240px) : 160px;
+    property <length> raggio: root.lato / 2 - 2px;
+    property <Controllo> ombre: root.s.controlli[0];
+    // The corner being moved, or -1.
+    property <int> presa: -1;
+    spacing: Pannello.compatto ? 6px : 10px;
+
+    pure function angolo(i: int, hue: float) -> angle { return (i * 120 + hue * 0.35) * 1deg; }
+    pure function lungo(sat: float) -> float { return 0.62 + sat * 0.0034; }
+    pure function px(i: int) -> float { return root.lungo(root.s.controlli[2 + 2 * i].valore) * cos(root.angolo(i, root.s.controlli[1 + 2 * i].valore)); }
+    pure function py(i: int) -> float { return -root.lungo(root.s.controlli[2 + 2 * i].valore) * sin(root.angolo(i, root.s.controlli[1 + 2 * i].valore)); }
+    pure function nome(i: int) -> string { return i == 0 ? @tr("Red") : i == 1 ? @tr("Green") : @tr("Blue"); }
+
+    HorizontalLayout {
+        height: root.lato;
+        spacing: 14px;
+        campo := Rectangle {
+            width: root.lato;
+            Image {
+                width: parent.width;
+                height: parent.height;
+                source: Pannello.ruota;
+                opacity: 0.85;
+            }
+            // Where the corners stand at rest, then where they are.
+            for vivo in [false, true]: Path {
+                width: parent.width;
+                height: parent.height;
+                viewbox-x: -1000;
+                viewbox-y: -1000;
+                viewbox-width: 2000;
+                viewbox-height: 2000;
+                commands: vivo
+                    ? "M" + Tema.dec(root.px(0) * 98px) + " " + Tema.dec(root.py(0) * 98px) + "L" + Tema.dec(root.px(1) * 98px) + " " + Tema.dec(root.py(1) * 98px) + "L" + Tema.dec(root.px(2) * 98px) + " " + Tema.dec(root.py(2) * 98px) + "Z"
+                    : "M608 0L-304 -526L-304 526Z";
+                stroke: vivo ? white : #ffffff50;
+                stroke-width: vivo ? 2px : 1px;
+                fill: vivo ? #00000038 : transparent;
+            }
+            for i in 3: Rectangle {
+                property <length> d: root.presa == i ? 28px : 22px;
+                animate d { duration: Tema.d-rapida; easing: ease-out; }
+                x: parent.width / 2 + root.px(i) * root.raggio - self.width / 2;
+                y: parent.height / 2 + root.py(i) * root.raggio - self.height / 2;
+                width: self.d;
+                height: self.d;
+                border-radius: self.d / 2;
+                border-width: 3px;
+                border-color: white;
+                background: hsv(mod(i * 120 + root.s.controlli[1 + 2 * i].valore * 0.35 + 360, 360), max(0.2, min(1, 0.75 + root.s.controlli[2 + 2 * i].valore * 0.0025)), 0.88);
+                drop-shadow-blur: 6px;
+                drop-shadow-color: #000000a0;
+            }
+            tc := TouchArea {
+                property <float> x0;
+                property <float> y0;
+                property <float> fine;
+                mouse-cursor: pointer;
+                pure function lontano(i: int) -> float {
+                    let dx = (self.mouse-x - self.width / 2) / root.raggio - root.px(i);
+                    let dy = (self.mouse-y - self.height / 2) / root.raggio - root.py(i);
+                    return dx * dx + dy * dy;
+                }
+                pointer-event(e) => {
+                    if (e.kind == PointerEventKind.down) {
+                        Tema.presa = true;
+                        root.presa = self.lontano(0) <= self.lontano(1) && self.lontano(0) <= self.lontano(2) ? 0 : self.lontano(1) <= self.lontano(2) ? 1 : 2;
+                        self.x0 = root.px(root.presa);
+                        self.y0 = root.py(root.presa);
+                        self.fine = e.modifiers.shift ? 0.2 : 1;
+                        Aptica.vibra(TipoAptico.tocco);
+                    } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
+                        Tema.presa = false;
+                        root.presa = -1;
+                    }
+                }
+                moved => {
+                    if (self.pressed && root.presa >= 0) {
+                        let a = self.x0 + (self.mouse-x - self.pressed-x) / root.raggio * self.fine;
+                        let b = -(self.y0 + (self.mouse-y - self.pressed-y) / root.raggio * self.fine);
+                        // The way round from where the corner rests, -180…180.
+                        let g = mod(atan2(b, a) / 1deg - root.presa * 120 + 540, 360) - 180;
+                        Pannello.muovi(root.s.controlli[1 + 2 * root.presa], max(-100, min(100, g / 0.35)), self.fine == 1 ? 5 : 0);
+                        Pannello.muovi(root.s.controlli[2 + 2 * root.presa], max(-100, min(100, (sqrt(a * a + b * b) - 0.62) / 0.0034)), self.fine == 1 ? 5 : 0);
+                    }
+                }
+                double-clicked => {
+                    let i = self.lontano(0) <= self.lontano(1) && self.lontano(0) <= self.lontano(2) ? 0 : self.lontano(1) <= self.lontano(2) ? 1 : 2;
+                    Aptica.vibra(TipoAptico.conferma);
+                    Pannello.azzera(root.s.controlli[1 + 2 * i].id);
+                    Pannello.azzera(root.s.controlli[2 + 2 * i].id);
+                }
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: Pannello.compatto ? 4px : 8px;
+            HorizontalLayout {
+                Rectangle { width: 24px; }
+                Nome { horizontal-stretch: 1; preferred-width: 10px; text: @tr("Hue"); horizontal-alignment: center; font-size: 11px; }
+                Nome { horizontal-stretch: 1; preferred-width: 10px; text: @tr("Sat."); horizontal-alignment: center; font-size: 11px; }
+            }
+            for i in 3: HorizontalLayout {
+                height: 24px;
+                cross-axis-alignment: center;
+                Rectangle {
+                    width: 24px;
+                    height: 24px;
+                    Rectangle {
+                        x: 2px;
+                        width: 12px;
+                        height: 12px;
+                        border-radius: 6px;
+                        background: i == 0 ? #e2473c : i == 1 ? #48b659 : #4a78ec;
+                    }
+                }
+                for k in 2: Valore {
+                    horizontal-stretch: 1;
+                    preferred-width: 10px;
+                    c: root.s.controlli[1 + 2 * i + k];
+                    nome: root.nome(i) + " " + (k == 0 ? @tr("Hue") : @tr("Saturation"));
+                    attivo: root.presa == i;
+                }
+            }
+        }
+    }
+    Cursore {
+        controllata: true;
+        colorata: true;
+        pista: @linear-gradient(90deg, #4fa545 0%, #6a6a6a 50%, #d14aa8 100%);
+        nome: @tr("Shadows tint");
+        value: root.ombre.valore;
+        minimo: root.ombre.minimo;
+        massimo: root.ombre.massimo;
+        passo: root.ombre.passo;
+        partenza: root.ombre.partenza;
+        tacca: root.ombre.tacca;
+        testo: root.ombre.testo;
+        modificato: root.ombre.modificato;
+        cambia(v) => { Pannello.cambia(root.ombre.id, v); }
+        scrivi(t) => { Pannello.scrivi(root.ombre.id, t); }
+    }
+}

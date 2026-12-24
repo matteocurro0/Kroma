@@ -303,3 +303,136 @@ fn every_mask_adjustment_changes_only_its_part() {
         .collect();
     assert!(finti.is_empty(), "no visible effect: {finti:?}");
 }
+
+/// A control, the value it is given, and the controls set before it.
+type ProvaColore = (String, f64, Vec<(String, f64)>);
+
+/// The colour groups: grading, black and white mix, calibration, and every profile's strength.
+#[test]
+fn every_colour_tool_changes_some_photo() {
+    let Some(dir) = std::env::var_os("KROMA_RAW_SAMPLES") else {
+        eprintln!("KROMA_RAW_SAMPLES not set, skipping");
+        return;
+    };
+    let mut prove: Vec<ProvaColore> = Vec::new();
+    for t in ["shadows", "midtones", "highlights", "global"] {
+        let id = |c: &str| format!("grading.{t}.{c}");
+        prove.push((id("hue"), 200.0, vec![(id("sat"), 60.0)]));
+        prove.push((id("sat"), 60.0, vec![]));
+        prove.push((id("lum"), 60.0, vec![]));
+    }
+    let tinte = || {
+        vec![
+            ("grading.shadows.sat".to_owned(), 70.0),
+            ("grading.highlights.sat".to_owned(), 70.0),
+            ("grading.highlights.hue".to_owned(), 200.0),
+        ]
+    };
+    prove.push(("grading.blending".into(), 0.0, tinte()));
+    prove.push(("grading.balance".into(), 80.0, tinte()));
+    for c in [
+        "red", "orange", "yellow", "green", "aqua", "blue", "purple", "magenta",
+    ] {
+        prove.push((format!("bw.{c}"), -80.0, vec![]));
+    }
+    for c in [
+        "shadowsTint",
+        "redHue",
+        "redSat",
+        "greenHue",
+        "greenSat",
+        "blueHue",
+        "blueSat",
+    ] {
+        prove.push((format!("calibration.{c}"), 80.0, vec![]));
+    }
+    let percorsi: Vec<_> = std::fs::read_dir(&dir)
+        .expect("dir")
+        .filter_map(Result::ok)
+        .map(|f| f.path())
+        .filter(|p| p.extension().is_none_or(|e| e != "kroma"))
+        .collect();
+    let misura = |foto: &kroma_motore::Foto| -> Vec<f64> {
+        let cache = StageCache::default();
+        prove
+            .iter()
+            .map(|(id, valore, prima)| {
+                let mut base = foto.impostazioni_iniziali();
+                if id.starts_with("bw.") {
+                    imposta_opzione(&mut base, "treatment.bw", true);
+                }
+                for (p, v) in prima {
+                    assert!(imposta(&mut base, foto, p, *v), "{p}");
+                }
+                let mut mosso = base.clone();
+                assert!(imposta(&mut mosso, foto, id, *valore), "{id} not set");
+                differenza(
+                    &rendi(foto, &base, false, &cache),
+                    &rendi(foto, &mosso, false, &cache),
+                )
+            })
+            .collect()
+    };
+    // Every hue, since no sample photo holds them all; then the photos, a few at a time.
+    let mut massimo = misura(&tavola());
+    let coda = std::sync::Mutex::new(percorsi);
+    std::thread::scope(|s| {
+        let lavori: Vec<_> = (0..3)
+            .map(|_| {
+                s.spawn(|| {
+                    let mut m = vec![0.0f64; prove.len()];
+                    loop {
+                        let Some(p) = coda.lock().expect("queue").pop() else {
+                            return m;
+                        };
+                        // Colours show at any size.
+                        if let Ok(foto) = carica(&p, usize::MAX) {
+                            let foto = kroma_motore::profili::ridotta(&foto, 260);
+                            for (a, b) in m.iter_mut().zip(misura(&foto)) {
+                                *a = a.max(b);
+                            }
+                        }
+                    }
+                })
+            })
+            .collect();
+        for l in lavori {
+            for (a, b) in massimo.iter_mut().zip(l.join().expect("worker")) {
+                *a = a.max(b);
+            }
+        }
+    });
+    for ((id, ..), d) in prove.iter().zip(&massimo) {
+        eprintln!("  {id:28} {d:7.3}");
+    }
+    let finti: Vec<_> = prove
+        .iter()
+        .zip(&massimo)
+        .filter(|(_, d)| **d < 0.25)
+        .map(|((id, ..), d)| (id, d))
+        .collect();
+    assert!(finti.is_empty(), "no visible effect: {finti:?}");
+}
+
+/// A chart of all the hues, from pale to strong.
+fn tavola() -> kroma_motore::Foto {
+    let (w, h) = (240usize, 80usize);
+    let data = (0..w * h)
+        .map(|i| {
+            let t = (i % w) as f32 / w as f32 * std::f32::consts::TAU;
+            let forza = (i / w) as f32 / h as f32 * 0.9;
+            [0.0f32, 2.094, 4.189].map(|f| 0.18 * (1.0 + forza * (t - f).cos()))
+        })
+        .collect();
+    kroma_motore::Foto {
+        percorso: "tavola".into(),
+        nome: "tavola".into(),
+        sorgente: std::sync::Arc::new(kroma_motore::Rgb32f {
+            width: w,
+            height: h,
+            data,
+        }),
+        info: kroma_motore::SourceInfo::default(),
+        meta: Default::default(),
+    }
+}

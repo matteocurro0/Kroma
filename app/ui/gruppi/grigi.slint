@@ -1,0 +1,99 @@
+// Black and white mix: how light each colour becomes, as eight keys side by side. Each key runs
+// from black to white through the grey its colour turns into.
+
+import { Tema, Aptica, TipoAptico } from "../tema.slint";
+import { Icone } from "../componenti/icone.slint";
+import { Controllo, Etichette, Pannello, SezioneDati } from "../dati.slint";
+import { Valore } from "../componenti/valore.slint";
+import { Nome, Tondo } from "comune.slint";
+
+export component Grigi inherits VerticalLayout {
+    in property <SezioneDati> s;
+    in property <length> spazio: 226px;
+    // Where the eight begin among the section's controls.
+    in property <int> da: 24;
+    property <[float]> tinte: [4, 28, 52, 120, 180, 218, 268, 318];
+    property <int> presa: -1;
+    property <Controllo> scelto: root.s.controlli[root.da + Pannello.colore];
+    spacing: 8px;
+
+    campo := Rectangle {
+        height: Pannello.compatto ? clamp(root.spazio - 48px, 120px, 320px) : 180px;
+        property <length> passo: (self.width + 5px) / 8;
+        for i in 8: tasto := Rectangle {
+            property <Controllo> c: root.s.controlli[root.da + i];
+            property <float> f: 1 - Pannello.posto(self.c, self.c.valore);
+            animate f { duration: root.presa == i ? 0ms : Tema.d-media; easing: ease-out; }
+            x: i * campo.passo;
+            width: campo.passo - 5px;
+            border-radius: 11px;
+            clip: true;
+            background: @linear-gradient(180deg, #f4f4f4 0%, hsv(root.tinte[i], 0.5, 0.62) 50%, #0a0a0a 100%);
+            Rectangle {
+                border-radius: 11px;
+                border-width: Pannello.colore == i ? 2px : 0px;
+                border-color: #ffffffb0;
+                animate border-width { duration: Tema.d-rapida; }
+            }
+            Rectangle {
+                y: parent.height / 2;
+                height: 1px;
+                background: #ffffff50;
+            }
+            // The key: the colour it is about, at the grey it gives.
+            Rectangle {
+                y: 4px + tasto.f * (parent.height - 34px);
+                width: parent.width - 6px;
+                height: 26px;
+                border-radius: 9px;
+                background: hsv(root.tinte[i], 0.72, 0.86);
+                border-width: 2px;
+                border-color: #ffffff;
+                drop-shadow-blur: 6px;
+                drop-shadow-color: #000000a0;
+                transform-scale-y: root.presa == i ? 112% : 100%;
+                animate transform-scale-y { duration: Tema.d-rapida; easing: ease-out; }
+            }
+            tk := TouchArea {
+                property <float> v0;
+                property <float> fine;
+                mouse-cursor: ns-resize;
+                pointer-event(e) => {
+                    if (e.kind == PointerEventKind.down) {
+                        Tema.presa = true;
+                        root.presa = i;
+                        Pannello.colore = i;
+                        self.v0 = tasto.c.valore;
+                        self.fine = e.modifiers.shift ? 0.2 : 1;
+                        Aptica.vibra(TipoAptico.tocco);
+                    } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
+                        Tema.presa = false;
+                        root.presa = -1;
+                    }
+                }
+                moved => {
+                    if (self.pressed) {
+                        Pannello.muovi(tasto.c, self.v0 - (self.mouse-y - self.pressed-y) / (self.height - 34px) * 200 * self.fine, self.fine == 1 ? 3 : 0);
+                    }
+                }
+                double-clicked => {
+                    Aptica.vibra(TipoAptico.conferma);
+                    Pannello.azzera(tasto.c.id);
+                }
+            }
+        }
+    }
+    HorizontalLayout {
+        spacing: 6px;
+        cross-axis-alignment: center;
+        Nome { text: Etichette.controllo(root.s.controlli[Pannello.colore].id); vivo: root.presa >= 0; }
+        Valore { c: root.scelto; nome: Etichette.controllo(root.s.controlli[Pannello.colore].id); min-width: 44px; attivo: root.presa >= 0; }
+        Rectangle { horizontal-stretch: 1; }
+        Tondo {
+            descrizione: @tr("Pick a colour in the photo");
+            icona: Icone.contagocce;
+            acceso: Pannello.contagocce == 2;
+            cliccato => { Pannello.contagocce = Pannello.contagocce == 2 ? 0 : 2; }
+        }
+    }
+}

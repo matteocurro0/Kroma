@@ -10,7 +10,7 @@ import { Vetro } from "componenti/vetro.slint";
 import { Barra } from "barra.slint";
 import { Impostazioni } from "impostazioni.slint";
 import { Strumenti, PresetVoce, StrumentiTelefono } from "pannello.slint";
-import { Pannello, SezioneDati, Controllo, Opzione, PuntoCurva, TrattoCurva } from "dati.slint";
+import { Pannello, SezioneDati, ProfiloDati, Controllo, Opzione, PuntoCurva, TrattoCurva } from "dati.slint";
 import { Libreria, Miniatura, StatoLibreria } from "libreria.slint";
 import { SceltaCartella } from "scelta.slint";
 import { RiquadroRitaglio, StrumentiRitaglio } from "ritaglio.slint";
@@ -276,7 +276,7 @@ export component MainWindow inherits Window {
 
     // Phone sheet: folded to its row (0), at the height of a control (1), or tall (2).
     property <int> foglio: 1;
-    property <int> strumento-telefono: 0;
+    property <int> strumento-telefono: 1;
     property <length> foglio-tirato;
     property <bool> foglio-in-mano;
     property <length> foglio-chiuso: 70px + root.sicuro-basso;

@@ -15,6 +15,7 @@ pub mod miniature;
 pub mod obiettivi;
 pub mod prelievo;
 pub mod preset;
+pub mod profili;
 pub mod ritaglio;
 pub mod sidecar;
 
@@ -28,6 +29,7 @@ pub use lightcraft_pipeline::{RenderRequest, SourceInfo, StageCache};
 pub use lightcraft_raster::{Histogram, Rgb32f, Rgba8};
 
 /// A photo opened for developing: its scene-linear source and what the pipeline needs to know.
+#[derive(Clone)]
 pub struct Foto {
     /// Where it was read from.
     pub percorso: PathBuf,

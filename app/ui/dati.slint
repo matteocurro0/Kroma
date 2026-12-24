@@ -47,7 +47,10 @@ export global Etichette {
         if (id == "bianco") { return @tr("White balance"); }
         if (id == "presenza") { return @tr("Presence"); }
         if (id == "curva") { return @tr("Tone curve"); }
-        if (id == "hsl") { return @tr("Colour mixer"); }
+        if (id == "profilo") { return @tr("Colour profile"); }
+        if (id == "hsl") { return Pannello.in-grigi ? @tr("Black & white mix") : @tr("Colour mixer"); }
+        if (id == "viraggio") { return @tr("Colour grading"); }
+        if (id == "calibra") { return @tr("Calibration"); }
         if (id == "dettaglio") { return @tr("Detail"); }
         if (id == "ottica") { return @tr("Lens corrections"); }
         if (id == "effetti") { return @tr("Effects"); }
@@ -64,6 +67,17 @@ export global Etichette {
         if (id == "mixer.blue.hue" || id == "mixer.blue.sat" || id == "mixer.blue.lum") { return @tr("Blue"); }
         if (id == "mixer.purple.hue" || id == "mixer.purple.sat" || id == "mixer.purple.lum") { return @tr("Purple"); }
         if (id == "mixer.magenta.hue" || id == "mixer.magenta.sat" || id == "mixer.magenta.lum") { return @tr("Magenta"); }
+        if (id == "bw.red") { return @tr("Red"); }
+        if (id == "bw.orange") { return @tr("Orange"); }
+        if (id == "bw.yellow") { return @tr("Yellow"); }
+        if (id == "bw.green") { return @tr("Green"); }
+        if (id == "bw.aqua") { return @tr("Aqua"); }
+        if (id == "bw.blue") { return @tr("Blue"); }
+        if (id == "bw.purple") { return @tr("Purple"); }
+        if (id == "bw.magenta") { return @tr("Magenta"); }
+        if (id == "grading.blending") { return @tr("Blending"); }
+        if (id == "grading.balance") { return @tr("Balance"); }
+        if (id == "profile.amount") { return @tr("Amount"); }
         if (id == "hdr.maxEv") { return @tr("HDR headroom"); }
         if (id == "light.exposure") { return @tr("Exposure"); }
         if (id == "light.contrast") { return @tr("Contrast"); }
@@ -176,6 +190,13 @@ export struct PuntoCurva {
 }
 
 // What the groups ask of Rust, and what Rust gives them besides the controls.
+// A colour profile, and the photo in it.
+export struct ProfiloDati {
+    id: string,
+    gruppo: int,
+    immagine: image,
+}
+
 export global Pannello {
     callback cambia(string, float);
     // A value typed by hand.
@@ -206,7 +227,7 @@ export global Pannello {
     in-out property <int> colore;
 
     // Which groups are open on the desktop, in the panel's order.
-    in-out property <[bool]> aperti: [true, true, true, false, false, false, false, false];
+    in-out property <[bool]> aperti: [false, true, true, true, false, false, false, false, false, false, false];
 
     // The phone's sheet: the groups draw themselves shorter, to fit it without scrolling.
     in-out property <bool> compatto;
@@ -229,6 +250,18 @@ export global Pannello {
     in property <image> grana;
     // The hue wheel.
     in property <image> ruota;
+
+    // The colour profiles, and the photo's.
+    in-out property <[ProfiloDati]> profili;
+    in property <int> profilo;
+    // Their prints are made only while someone looks at them.
+    in-out property <bool> profili-in-vista;
+    callback scegli-profilo(int);
+    callback prova-profilo(int);
+    callback profili-mostrati();
+    changed profili-in-vista => { if (self.profili-in-vista) { self.profili-mostrati(); } }
+    // The photo comes out in black and white.
+    in property <bool> in-grigi;
 
     // Where a value stands between its ends, 0…1, and a value on the control's steps.
     public pure function posto(c: Controllo, v: float) -> float {
