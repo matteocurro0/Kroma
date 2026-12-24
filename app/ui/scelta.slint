@@ -12,6 +12,8 @@ export component SceltaCartella {
     in property <string> percorso;
     in property <[string]> sottocartelle;
     in property <int> foto;
+    // It picks where presets are, not photos.
+    in property <bool> per-preset;
     callback entra(int);
     callback su();
     callback usa();
@@ -36,7 +38,7 @@ export component SceltaCartella {
             spacing: 10px;
 
             Text {
-                text: @tr("Add folder");
+                text: root.per-preset ? @tr("Import presets") : @tr("Add folder");
                 font-family: Tema.font-ui;
                 font-size: 17px;
                 font-weight: 700;
@@ -132,7 +134,7 @@ export component SceltaCartella {
                     cliccato => { root.chiudi(); }
                 }
                 if root.accesso: Chip {
-                    testo: root.foto > 0 ? @tr("Use this folder ({n} photo)" | "Use this folder ({n} photos)" % root.foto) : @tr("Use this folder");
+                    testo: root.per-preset ? (root.foto > 0 ? @tr("Import {n} file" | "Import {n} files" % root.foto) : @tr("Import this folder")) : root.foto > 0 ? @tr("Use this folder ({n} photo)" | "Use this folder ({n} photos)" % root.foto) : @tr("Use this folder");
                     scelta: true;
                     cliccato => { Aptica.vibra(TipoAptico.conferma); root.usa(); }
                 }

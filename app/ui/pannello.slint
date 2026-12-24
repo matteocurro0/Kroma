@@ -2,7 +2,7 @@
 // desktop shows them one under the other, the phone one at a time.
 
 import { Tema, Aptica, TipoAptico } from "tema.slint";
-import { SezioneDati, Etichette, Pannello } from "dati.slint";
+import { SezioneDati, Etichette, Pannello, Importa } from "dati.slint";
 import { IconaPulsante, Moto, Scorrimento, Campo } from "componenti/vetro.slint";
 import { Simbolo } from "componenti/simbolo.slint";
 import { Icone } from "componenti/icone.slint";
@@ -18,6 +18,7 @@ import { Grigi } from "gruppi/grigi.slint";
 import { Viraggio } from "gruppi/viraggio.slint";
 import { Calibra } from "gruppi/calibra.slint";
 import { Profilo } from "gruppi/profilo.slint";
+import { Cronologia } from "gruppi/storia.slint";
 import { Dettaglio } from "gruppi/dettaglio.slint";
 import { Ottica } from "gruppi/ottica.slint";
 import { Effetti } from "gruppi/effetti.slint";
@@ -250,6 +251,8 @@ component ListaPreset inherits VerticalLayout {
     callback elimina(int);
     callback salva(string);
     property <string> aperto;
+    // The group whose cross was pressed once: pressed again, it goes.
+    property <string> da-eliminare;
     property <length> riga: Tema.android ? 44px : 30px;
 
     function salva-nome() {
@@ -267,11 +270,11 @@ component ListaPreset inherits VerticalLayout {
         if p.primo: Rectangle {
             height: root.riga;
             border-radius: Tema.raggio-s;
-            background: ta-g.has-hover ? Tema.vetro-tasto : transparent;
+            background: root.da-eliminare == p.gruppo ? Tema.rosso-velo : ta-g.has-hover ? Tema.vetro-tasto : transparent;
             Text {
                 x: 18px;
                 width: parent.width - 60px;
-                text: NomiPreset.gruppo(p.gruppo);
+                text: root.da-eliminare == p.gruppo ? @tr("Press again to delete {n} preset" | "Press again to delete {n} presets" % p.quanti) : NomiPreset.gruppo(p.gruppo);
                 font-family: Tema.font-ui;
                 font-size: 13px;
                 font-weight: root.aperto == p.gruppo ? 600 : 500;
@@ -280,7 +283,8 @@ component ListaPreset inherits VerticalLayout {
                 overflow: elide;
             }
             Text {
-                x: parent.width - self.width - 6px;
+                x: parent.width - self.width - (p.mio ? 32px : 6px);
+                visible: root.da-eliminare != p.gruppo;
                 text: p.quanti;
                 font-family: Tema.font-mono;
                 font-size: 11px;
@@ -291,7 +295,27 @@ component ListaPreset inherits VerticalLayout {
                 mouse-cursor: pointer;
                 clicked => {
                     Aptica.vibra(TipoAptico.tocco);
+                    root.da-eliminare = "";
                     root.aperto = root.aperto == p.gruppo ? "" : p.gruppo;
+                }
+            }
+            if p.mio: Rectangle {
+                x: parent.width - self.width;
+                width: 28px;
+                Simbolo { tipo: "rifiuto"; lato: 10px; colore: ta-eg.has-hover || root.da-eliminare == p.gruppo ? Tema.testo : Tema.testo-terziario; }
+                ta-eg := TouchArea {
+                    accessible-role: button;
+                    accessible-label: @tr("Delete the group");
+                    mouse-cursor: pointer;
+                    clicked => {
+                        Aptica.vibra(TipoAptico.conferma);
+                        if (root.da-eliminare == p.gruppo) {
+                            root.da-eliminare = "";
+                            Importa.elimina-gruppo(p.gruppo);
+                        } else {
+                            root.da-eliminare = p.gruppo;
+                        }
+                    }
                 }
             }
         }
@@ -353,6 +377,20 @@ component ListaPreset inherits VerticalLayout {
             testo: @tr("Save");
             scelta: false;
             cliccato => { root.salva-nome(); }
+        }
+    }
+    // Presets from Lightroom and others.
+    HorizontalLayout {
+        padding-top: 6px;
+        spacing: 6px;
+        alignment: start;
+        if !Tema.android: Chip {
+            testo: @tr("Import files…");
+            cliccato => { Importa.scegli(false, @tr("Import presets")); }
+        }
+        Chip {
+            testo: @tr("Import folder…");
+            cliccato => { Importa.scegli(true, @tr("Import presets")); }
         }
     }
 }
@@ -428,6 +466,7 @@ export component Strumenti {
     in property <bool> due-colonne;
 
     property <bool> preset-aperti;
+    property <bool> storia-aperta;
     init => {
         Pannello.compatto = false;
         Pannello.lente-aperta = Pannello.aperti[7];
@@ -519,6 +558,17 @@ export component Strumenti {
                             elimina(i) => { root.elimina-preset(i); }
                             salva(n) => { root.salva-preset(n); }
                         }
+                    }
+                    }
+                    if colonna == 0: posto-st := VerticalLayout {
+                    padding-bottom: 8px;
+                    st := Scheda {
+                        titolo: @tr("History");
+                        icona: Icone.gruppo("storia");
+                        aperta: root.storia-aperta;
+                        commuta => { root.storia-aperta = !root.storia-aperta; }
+                        cresce => { sc.segui(posto-st.y, posto-st.height); }
+                        if st.mostra: Cronologia { alta: 280px; }
                     }
                     }
                     for s[si] in root.sezioni: posto := VerticalLayout {
@@ -770,7 +820,7 @@ export component StrumentiTelefono {
         animate content-x { duration: Tema.d-media; easing: ease-out; }
         // Keeps the chosen group in sight, its neighbours too.
         function mostra(i: int) {
-            self.content-x = -max(0px, min(self.content-width - self.width, (i + 5.5) * 40px - self.width * 0.45));
+            self.content-x = -max(0px, min(self.content-width - self.width, ((i == -3 ? root.sezioni.length : i) + 5.5) * 40px - self.width * 0.45));
         }
         // The chosen one grows to show its name.
         changed content-width => { self.mostra(root.sez); }
@@ -813,6 +863,12 @@ export component StrumentiTelefono {
                 modificata: x.modificata;
                 scelta: i == root.sez;
                 cliccato => { root.scegli(i); }
+            }
+            Linguetta {
+                testo: @tr("History");
+                icona: Icone.gruppo("storia");
+                scelta: root.sez == -3;
+                cliccato => { root.scegli(-3); }
             }
             // Last, past every group: not to be met by chance.
             Linguetta {
@@ -866,6 +922,7 @@ export component StrumentiTelefono {
                 bandiera-scelta(b) => { root.bandiera-scelta(b); }
                 etichetta-scelta(e) => { root.etichetta-scelta(e); }
             }
+            if root.sez == -3: Cronologia { }
             if root.sez == -1: ListaPreset {
                 preset: root.preset;
                 applica(i) => { root.applica-preset(i); }

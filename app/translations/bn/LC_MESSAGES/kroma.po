@@ -1237,3 +1237,57 @@ msgstr "উজ্জ্বল"
 
 msgid "Warm Print"
 msgstr "উষ্ণ প্রিন্ট"
+
+msgid "Delete the group"
+msgstr "গ্রুপ মুছুন"
+
+msgid "Everything they ask for has a counterpart in Kroma."
+msgstr "এগুলোর চাওয়া সবকিছুর Kroma-তে সমতুল্য আছে।"
+
+msgid "Files that could not be read"
+msgstr "যেসব ফাইল পড়া যায়নি"
+
+msgid "History"
+msgstr "ইতিহাস"
+
+msgid "Import files…"
+msgstr "ফাইল আমদানি…"
+
+msgid "Import folder…"
+msgstr "ফোল্ডার আমদানি…"
+
+msgid "Import presets"
+msgstr "প্রিসেট আমদানি"
+
+msgid "Import this folder"
+msgstr "এই ফোল্ডার আমদানি"
+
+msgid "No presets imported"
+msgstr "কোনো প্রিসেট আমদানি হয়নি"
+
+msgid "Opened"
+msgstr "খোলা হয়েছে"
+
+msgid "Pasted settings"
+msgstr "পেস্ট করা সেটিংস"
+
+msgid "Several settings"
+msgstr "একাধিক সেটিংস"
+
+msgid "Import {n} file"
+msgid_plural "Import {n} files"
+msgstr[0] "{n}টি ফাইল আমদানি"
+msgstr[1] "{n}টি ফাইল আমদানি"
+
+msgid "Press again to delete {n} preset"
+msgid_plural "Press again to delete {n} presets"
+msgstr[0] "{n}টি প্রিসেট মুছতে আবার চাপুন"
+msgstr[1] "{n}টি প্রিসেট মুছতে আবার চাপুন"
+
+msgid "{n} preset imported"
+msgid_plural "{n} presets imported"
+msgstr[0] "{n}টি প্রিসেট আমদানি হয়েছে"
+msgstr[1] "{n}টি প্রিসেট আমদানি হয়েছে"
+
+msgid "Not translated: these settings have no counterpart in Kroma, the rest of the preset works."
+msgstr "রূপান্তর হয়নি: এই সেটিংসের Kroma-তে সমতুল্য নেই, প্রিসেটের বাকিটা কাজ করে।"

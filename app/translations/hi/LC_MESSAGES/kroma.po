@@ -1237,3 +1237,57 @@ msgstr "चटक"
 
 msgid "Warm Print"
 msgstr "गर्म प्रिंट"
+
+msgid "Delete the group"
+msgstr "समूह हटाएँ"
+
+msgid "Everything they ask for has a counterpart in Kroma."
+msgstr "इनकी हर माँग का Kroma में समकक्ष है।"
+
+msgid "Files that could not be read"
+msgstr "फ़ाइलें जो पढ़ी नहीं जा सकीं"
+
+msgid "History"
+msgstr "इतिहास"
+
+msgid "Import files…"
+msgstr "फ़ाइलें आयात करें…"
+
+msgid "Import folder…"
+msgstr "फ़ोल्डर आयात करें…"
+
+msgid "Import presets"
+msgstr "प्रीसेट आयात करें"
+
+msgid "Import this folder"
+msgstr "यह फ़ोल्डर आयात करें"
+
+msgid "No presets imported"
+msgstr "कोई प्रीसेट आयात नहीं हुआ"
+
+msgid "Opened"
+msgstr "खोली गई"
+
+msgid "Pasted settings"
+msgstr "चिपकाई गई सेटिंग"
+
+msgid "Several settings"
+msgstr "कई सेटिंग"
+
+msgid "Import {n} file"
+msgid_plural "Import {n} files"
+msgstr[0] "{n} फ़ाइल आयात करें"
+msgstr[1] "{n} फ़ाइलें आयात करें"
+
+msgid "Press again to delete {n} preset"
+msgid_plural "Press again to delete {n} presets"
+msgstr[0] "{n} प्रीसेट हटाने के लिए फिर दबाएँ"
+msgstr[1] "{n} प्रीसेट हटाने के लिए फिर दबाएँ"
+
+msgid "{n} preset imported"
+msgid_plural "{n} presets imported"
+msgstr[0] "{n} प्रीसेट आयात हुआ"
+msgstr[1] "{n} प्रीसेट आयात हुए"
+
+msgid "Not translated: these settings have no counterpart in Kroma, the rest of the preset works."
+msgstr "अनुवादित नहीं: इन सेटिंग का Kroma में समकक्ष नहीं है, बाकी प्रीसेट काम करता है।"

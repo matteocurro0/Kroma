@@ -190,6 +190,40 @@ export struct PuntoCurva {
 }
 
 // What the groups ask of Rust, and what Rust gives them besides the controls.
+// A step of the photo's history: what was changed (a control's or a group's id), its new value,
+// or the name of the preset applied.
+export struct PassoDati {
+    tipo: string,
+    gruppo: string,
+    valore: string,
+    nota: string,
+    // Its place in the history.
+    indice: int,
+}
+
+// The history, newest step first.
+export global Storia {
+    in property <[PassoDati]> passi;
+    in property <int> attuale;
+    callback vai(int);
+    // Shows a step on the photo without going there; -1 goes back.
+    callback prova(int);
+}
+
+// Something an imported preset asks for and Kroma has not, or a file that could not be read.
+export struct Mancante { nome: string, quanti: int, preset: string }
+
+// Importing presets, and how it went.
+export global Importa {
+    in-out property <bool> rapporto;
+    in property <int> letti;
+    in property <[Mancante]> mancanti;
+    in property <[Mancante]> falliti;
+    // Asks for files, or for a folder; the title of the dialog.
+    callback scegli(bool, string);
+    callback elimina-gruppo(string);
+}
+
 // A colour profile, and the photo in it.
 export struct ProfiloDati {
     id: string,

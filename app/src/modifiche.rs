@@ -23,6 +23,8 @@ pub struct Modifiche {
     pub cronologia: Cronologia,
     /// When the settings last changed without being recorded yet.
     pub cambiato: Option<Instant>,
+    /// What made the pending change, when it was not a control.
+    pub nota: String,
     /// Saving already failed once for this photo (warn only once).
     pub avvisato: bool,
     /// The existing `.kroma` file could not be read (damaged, or from a newer Kroma): never
@@ -44,6 +46,7 @@ impl Modifiche {
             cronologia: Cronologia::nuova(file.impostazioni.clone()),
             file,
             cambiato: None,
+            nota: String::new(),
             avvisato: false,
             sola_lettura: false,
         }
@@ -59,22 +62,36 @@ pub fn segna() {
     });
 }
 
+/// [`segna`], telling what made the change: a preset's name, or `@azzera`, `@incolla`.
+pub fn segna_con(nota: &str) {
+    segna();
+    STATO.with_borrow_mut(|s| {
+        if let Some(m) = s.modifiche.as_mut() {
+            nota.clone_into(&mut m.nota);
+        }
+    });
+}
+
 /// Records the pending change as a step and saves, if the pause is over (or `subito`).
 pub fn registra(app: &MainWindow, subito: bool) {
-    let da_scrivere = STATO.with_borrow_mut(|s| {
-        let impostazioni = s.impostazioni.clone();
+    let registrato = STATO.with_borrow_mut(|s| {
         let m = s.modifiche.as_mut()?;
         let quando = m.cambiato?;
         if !subito && quando.elapsed() < PAUSA {
             return None;
         }
         m.cambiato = None;
-        m.cronologia.registra(&impostazioni);
-        m.file.impostazioni = impostazioni;
-        (!m.sola_lettura).then(|| (m.percorso.clone(), m.file.clone()))
+        let nota = std::mem::take(&mut m.nota);
+        m.cronologia.registra_con(&s.impostazioni, nota);
+        m.file.impostazioni = s.impostazioni.clone();
+        Some((!m.sola_lettura).then(|| (m.percorso.clone(), m.file.clone())))
     });
     aggiorna_pulsanti(app);
+    let Some(da_scrivere) = registrato else {
+        return;
+    };
     crate::profili::aggiorna(app);
+    crate::storia::mostra(app);
     if let Some((percorso, file)) = da_scrivere {
         scrivi(app, percorso, file);
     }
@@ -143,15 +160,31 @@ pub fn scrivi(app: &MainWindow, percorso: PathBuf, file: Sidecar) {
 
 /// Undo (`indietro`) or redo one step.
 pub fn passo(app: &MainWindow, indietro: bool) {
+    sposta(app, |c| {
+        if indietro {
+            c.annulla()
+        } else {
+            c.ripristina()
+        }
+        .cloned()
+    });
+}
+
+/// Goes to step `i` of the history.
+pub fn vai(app: &MainWindow, i: usize) {
+    STATO.with_borrow_mut(|s| s.prova = None);
+    sposta(app, |c| c.vai(i).cloned());
+}
+
+/// Moves through the history and shows where it lands.
+fn sposta(
+    app: &MainWindow,
+    f: impl FnOnce(&mut Cronologia) -> Option<kroma_motore::DevelopSettings>,
+) {
     registra(app, true);
     let mosso = STATO.with_borrow_mut(|s| {
         let m = s.modifiche.as_mut()?;
-        let nuove = if indietro {
-            m.cronologia.annulla()
-        } else {
-            m.cronologia.ripristina()
-        }?
-        .clone();
+        let nuove = f(&mut m.cronologia)?;
         m.file.impostazioni = nuove.clone();
         let file = (m.percorso.clone(), m.file.clone());
         s.impostazioni = nuove;
@@ -166,6 +199,8 @@ pub fn passo(app: &MainWindow, indietro: bool) {
     crate::ritaglio::aggiorna(app);
     crate::tela::aggiorna(app);
     aggiorna_pulsanti(app);
+    crate::profili::aggiorna(app);
+    crate::storia::mostra(app);
     if !sola_lettura {
         scrivi(app, percorso, file);
     }

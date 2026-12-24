@@ -10,16 +10,17 @@ import { Vetro } from "componenti/vetro.slint";
 import { Barra } from "barra.slint";
 import { Impostazioni } from "impostazioni.slint";
 import { Strumenti, PresetVoce, StrumentiTelefono } from "pannello.slint";
-import { Pannello, SezioneDati, ProfiloDati, Controllo, Opzione, PuntoCurva, TrattoCurva } from "dati.slint";
+import { Pannello, SezioneDati, ProfiloDati, Storia, PassoDati, Importa, Mancante, Controllo, Opzione, PuntoCurva, TrattoCurva } from "dati.slint";
 import { Libreria, Miniatura, StatoLibreria } from "libreria.slint";
 import { SceltaCartella } from "scelta.slint";
+import { RapportoPreset } from "rapporto.slint";
 import { RiquadroRitaglio, StrumentiRitaglio } from "ritaglio.slint";
 import { Tela, StratoTela, SegnoTela, PuntoTela } from "tela.slint";
 import { Macchie, StrumentiMacchie } from "macchie.slint";
 import { Maschere, MascheraDati, ParteDati, StrumentiMaschere } from "maschere.slint";
 import { DialogoEsporta, AvvisoEsporta } from "esporta.slint";
 
-export { Tela, SegnoTela, PuntoTela, Macchie, Maschere, MascheraDati, ParteDati, Tema, Aptica, TipoAptico, Pannello, PuntoCurva, TrattoCurva, SezioneDati, Controllo, Opzione, Miniatura, StatoLibreria }
+export { Tela, SegnoTela, PuntoTela, Macchie, Maschere, MascheraDati, ParteDati, Tema, Aptica, TipoAptico, Pannello, ProfiloDati, Storia, PassoDati, Importa, Mancante, PuntoCurva, TrattoCurva, SezioneDati, Controllo, Opzione, Miniatura, StatoLibreria }
 
 // Why a photo could not be opened (the detail text comes from Rust, in English).
 export enum ErroreApertura { nessuno, non-raw, formato, danneggiato, lettura, gpu, salvataggio }
@@ -192,6 +193,7 @@ export component MainWindow inherits Window {
     in property <string> scelta-percorso;
     in property <[string]> scelta-sottocartelle;
     in property <int> scelta-foto;
+    in property <bool> scelta-preset;
     callback scelta-entra(int);
     callback scelta-su();
     callback scelta-usa();
@@ -369,6 +371,10 @@ export component MainWindow inherits Window {
                     root.esportazione-aperta = false;
                     tasti.focus();
                 }
+                return accept;
+            }
+            if ((event.text == Key.Escape || event.text == Key.Back || event.text == Key.Return) && Importa.rapporto) {
+                Importa.rapporto = false;
                 return accept;
             }
             if ((event.text == Key.Escape || event.text == Key.Back) && root.scelta-aperta) {
@@ -1091,11 +1097,18 @@ export component MainWindow inherits Window {
             percorso: root.scelta-percorso;
             sottocartelle: root.scelta-sottocartelle;
             foto: root.scelta-foto;
+            per-preset: root.scelta-preset;
             entra(i) => { root.scelta-entra(i); }
             su => { root.scelta-su(); }
             usa => { root.scelta-usa(); }
             chiudi => { root.scelta-aperta = false; }
             chiedi-accesso => { root.chiedi-accesso(); }
+        }
+
+        if Importa.rapporto: RapportoPreset {
+            width: root.width;
+            height: root.height;
+            chiudi => { Importa.rapporto = false; }
         }
 
         impostazioni := Impostazioni {

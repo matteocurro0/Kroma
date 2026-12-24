@@ -9,7 +9,7 @@ use slint::{Model, ModelRc, SharedString, VecModel};
 use std::rc::Rc;
 
 /// The panel's sections: id, numeric controls, on/off options (LightCraft ids).
-const SEZIONI: &[(&str, &[&str], &[&str])] = &[
+pub const SEZIONI: &[(&str, &[&str], &[&str])] = &[
     ("profilo", &["profile.amount"], &[]),
     (
         "luce",
@@ -218,7 +218,12 @@ pub fn come_controllo(
     }
 }
 
-fn controllo(foto: &Foto, s: &DevelopSettings, id: &str, separatore: &str) -> Option<Controllo> {
+pub fn controllo(
+    foto: &Foto,
+    s: &DevelopSettings,
+    id: &str,
+    separatore: &str,
+) -> Option<Controllo> {
     let spec = kroma_motore::specifica(foto, id)?;
     let v = kroma_motore::valore(s, foto, id).unwrap_or(spec.default);
     let modificato = (v - spec.default).abs() > spec.step / 2.0;
@@ -249,7 +254,7 @@ pub fn separatore_di(app: &MainWindow) -> String {
     separatore(app)
 }
 
-fn separatore(app: &MainWindow) -> String {
+pub fn separatore(app: &MainWindow) -> String {
     use slint::ComponentHandle;
     app.global::<crate::ui::Tema>().get_separatore().to_string()
 }

@@ -1237,3 +1237,57 @@ msgstr "Vivido"
 
 msgid "Warm Print"
 msgstr "Stampa calda"
+
+msgid "Delete the group"
+msgstr "Elimina il gruppo"
+
+msgid "Everything they ask for has a counterpart in Kroma."
+msgstr "Tutto quello che chiedono ha un corrispondente in Kroma."
+
+msgid "Files that could not be read"
+msgstr "File che non si sono potuti leggere"
+
+msgid "History"
+msgstr "Cronologia"
+
+msgid "Import files…"
+msgstr "Importa file…"
+
+msgid "Import folder…"
+msgstr "Importa cartella…"
+
+msgid "Import presets"
+msgstr "Importa preset"
+
+msgid "Import this folder"
+msgstr "Importa questa cartella"
+
+msgid "No presets imported"
+msgstr "Nessun preset importato"
+
+msgid "Opened"
+msgstr "Apertura"
+
+msgid "Pasted settings"
+msgstr "Impostazioni incollate"
+
+msgid "Several settings"
+msgstr "Più regolazioni"
+
+msgid "Import {n} file"
+msgid_plural "Import {n} files"
+msgstr[0] "Importa {n} file"
+msgstr[1] "Importa {n} file"
+
+msgid "Press again to delete {n} preset"
+msgid_plural "Press again to delete {n} presets"
+msgstr[0] "Premi ancora per eliminare {n} preset"
+msgstr[1] "Premi ancora per eliminare {n} preset"
+
+msgid "{n} preset imported"
+msgid_plural "{n} presets imported"
+msgstr[0] "{n} preset importato"
+msgstr[1] "{n} preset importati"
+
+msgid "Not translated: these settings have no counterpart in Kroma, the rest of the preset works."
+msgstr "Non tradotte: queste impostazioni non hanno un corrispondente in Kroma, il resto del preset funziona."

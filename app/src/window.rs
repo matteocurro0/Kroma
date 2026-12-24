@@ -101,6 +101,8 @@ fn mostra(
     crate::modifiche::aggiorna_pulsanti(app);
     crate::libreria::mostra_valutazione(app);
     crate::pannello::ricostruisci(app);
+    crate::profili::aggiorna(app);
+    crate::storia::mostra(app);
     crate::curva::disegna(app);
     crate::ritaglio::aggiorna(app);
     app.window().request_redraw();
@@ -382,6 +384,7 @@ pub(crate) fn prepara(
     crate::libreria::avvia(app, config_dir.clone());
     crate::esportazione::avvia(app, config_dir.clone());
     crate::preset_sviluppo::avvia(app, config_dir.clone());
+    crate::storia::avvia(app);
     curva!(on_applica_preset, |app, i| crate::preset_sviluppo::applica(
         &app, i
     ));
@@ -604,6 +607,7 @@ pub(crate) fn prepara(
     let weak = app.as_weak();
     app.on_azzera_tutto(move || {
         let Some(app) = weak.upgrade() else { return };
+        crate::modifiche::registra(&app, true);
         let cambiato = STATO.with_borrow_mut(|s| {
             let cambiato = s.impostazioni != s.iniziali;
             s.impostazioni = s.iniziali.clone();
@@ -612,7 +616,8 @@ pub(crate) fn prepara(
         crate::curva::disegna(&app);
         if cambiato {
             crate::aptica::vibra(crate::ui::TipoAptico::Conferma);
-            crate::modifiche::segna();
+            crate::modifiche::segna_con("@azzera");
+            crate::modifiche::registra(&app, true);
         }
         crate::pannello::aggiorna(&app);
         crate::ritaglio::aggiorna(&app);

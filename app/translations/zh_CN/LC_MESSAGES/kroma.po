@@ -1229,3 +1229,54 @@ msgstr "鲜艳"
 
 msgid "Warm Print"
 msgstr "暖调印相"
+
+msgid "Delete the group"
+msgstr "删除该组"
+
+msgid "Everything they ask for has a counterpart in Kroma."
+msgstr "它们所需的一切在 Kroma 中都有对应设置。"
+
+msgid "Files that could not be read"
+msgstr "无法读取的文件"
+
+msgid "History"
+msgstr "历史记录"
+
+msgid "Import files…"
+msgstr "导入文件…"
+
+msgid "Import folder…"
+msgstr "导入文件夹…"
+
+msgid "Import presets"
+msgstr "导入预设"
+
+msgid "Import this folder"
+msgstr "导入此文件夹"
+
+msgid "No presets imported"
+msgstr "未导入预设"
+
+msgid "Opened"
+msgstr "打开"
+
+msgid "Pasted settings"
+msgstr "粘贴的设置"
+
+msgid "Several settings"
+msgstr "多项设置"
+
+msgid "Import {n} file"
+msgid_plural "Import {n} files"
+msgstr[0] "导入 {n} 个文件"
+
+msgid "Press again to delete {n} preset"
+msgid_plural "Press again to delete {n} presets"
+msgstr[0] "再按一次删除 {n} 个预设"
+
+msgid "{n} preset imported"
+msgid_plural "{n} presets imported"
+msgstr[0] "已导入 {n} 个预设"
+
+msgid "Not translated: these settings have no counterpart in Kroma, the rest of the preset works."
+msgstr "未转换：这些设置在 Kroma 中没有对应项，预设的其余部分可用。"

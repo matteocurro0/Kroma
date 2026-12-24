@@ -3,24 +3,38 @@
 
 use crate::ui::MainWindow;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 
 thread_local! {
+    /// The folder is for importing presets, not for the library.
+    static PER_PRESET: Cell<bool> = const { Cell::new(false) };
     static CORRENTE: RefCell<PathBuf> = const { RefCell::new(PathBuf::new()) };
     static SOTTO: RefCell<Vec<PathBuf>> = const { RefCell::new(Vec::new()) };
 }
 
+/// Opens the picker to import the presets of a folder.
+pub fn apri_per_preset(app: &MainWindow) {
+    mostra(app, true);
+}
+
+/// Opens the picker to add a folder to the library.
+pub fn apri(app: &MainWindow) {
+    mostra(app, false);
+}
+
 /// Opens the picker: the access explanation first if needed, else the photo folders. Asking
 /// Android (Java) happens on a worker: repeated calls from the UI thread broke rendering.
-pub fn apri(app: &MainWindow) {
+fn mostra(app: &MainWindow, per_preset: bool) {
+    PER_PRESET.set(per_preset);
+    app.set_scelta_preset(per_preset);
     app.set_scelta_aperta(true);
     let weak = app.as_weak();
     std::thread::spawn(move || {
         let accesso = kroma_android::ha_accesso();
         let partenza = accesso.then(|| {
             let radice = kroma_android::radice();
-            let dcim = radice.join("DCIM");
+            let dcim = radice.join(if per_preset { "Download" } else { "DCIM" });
             if dcim.is_dir() { dcim } else { radice }
         });
         let _ = slint::invoke_from_event_loop(move || {
@@ -51,7 +65,7 @@ pub fn controlla(app: &MainWindow) {
                 if let Some(app) = weak.upgrade()
                     && app.get_scelta_aperta()
                 {
-                    apri(&app);
+                    mostra(&app, PER_PRESET.get());
                 }
             });
         }
@@ -77,7 +91,13 @@ pub fn vai(app: &MainWindow, cartella: PathBuf) {
     let foto = std::fs::read_dir(&cartella)
         .map(|d| {
             d.filter_map(Result::ok)
-                .filter(|e| crate::libreria::e_foto(&e.path()))
+                .filter(|e| {
+                    if PER_PRESET.get() {
+                        kroma_motore::importa::e_preset(&e.path())
+                    } else {
+                        crate::libreria::e_foto(&e.path())
+                    }
+                })
                 .count()
         })
         .unwrap_or(0);
@@ -115,6 +135,10 @@ pub fn su(app: &MainWindow) {
 pub fn usa(app: &MainWindow) {
     let cartella = CORRENTE.with_borrow(Clone::clone);
     app.set_scelta_aperta(false);
+    if PER_PRESET.get() {
+        crate::preset_sviluppo::importa(app, vec![cartella]);
+        return;
+    }
     crate::libreria::aggiungi(app, cartella);
     app.window().request_redraw();
 }

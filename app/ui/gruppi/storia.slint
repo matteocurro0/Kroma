@@ -1,0 +1,115 @@
+// The photo's history: a line through its steps, newest on top. Pressing one goes there, and
+// the steps after it stay until something else is changed; resting on one shows the photo then.
+
+import { Tema, Aptica, TipoAptico } from "../tema.slint";
+import { Icone } from "../componenti/icone.slint";
+import { Etichette, PassoDati, Storia } from "../dati.slint";
+
+component Passo inherits Rectangle {
+    in property <PassoDati> p;
+    in property <bool> prima;
+    in property <bool> ultima;
+    property <bool> qui: root.p.indice == Storia.attuale;
+    property <bool> dopo: root.p.indice > Storia.attuale;
+
+    pure function nome() -> string {
+        if (root.p.tipo == "inizio") { return @tr("Opened"); }
+        if (root.p.tipo == "@azzera") { return @tr("Reset all"); }
+        if (root.p.tipo == "@incolla") { return @tr("Pasted settings"); }
+        if (root.p.tipo == "preset") { return root.p.nota; }
+        if (root.p.tipo == "ritaglio") { return @tr("Crop"); }
+        if (root.p.tipo == "macchie") { return @tr("Remove spots"); }
+        if (root.p.tipo == "maschere") { return @tr("Masks"); }
+        if (root.p.tipo == "vari") { return @tr("Several settings"); }
+        if (root.p.tipo == root.p.gruppo) { return Etichette.sezione(root.p.gruppo); }
+        return Etichette.controllo(root.p.tipo);
+    }
+
+    height: Tema.android ? 44px : 32px;
+    border-radius: Tema.raggio-s;
+    background: root.qui ? Tema.rosso-velo : ta.has-hover ? Tema.vetro-tasto : transparent;
+    animate background { duration: Tema.d-rapida; }
+    accessible-role: button;
+    accessible-label: root.nome() + " " + root.p.valore;
+    accessible-item-selected: root.qui;
+    accessible-action-default => { Storia.vai(root.p.indice); }
+
+    // The line, and the step on it.
+    Rectangle {
+        x: 13px;
+        width: 2px;
+        y: root.prima ? parent.height / 2 : 0px;
+        height: parent.height - self.y - (root.ultima ? parent.height / 2 : 0px);
+        background: root.dopo ? #ffffff20 : #ffffff48;
+    }
+    Rectangle {
+        x: 14px - self.width / 2;
+        width: root.qui ? 12px : 8px;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: root.qui ? Tema.rosso : root.dopo ? #6a6a6a : Tema.testo-secondario;
+        animate width, background { duration: Tema.d-media; easing: ease-out; }
+    }
+    Path {
+        x: 32px;
+        y: (parent.height - 15px) / 2;
+        width: 15px;
+        height: 15px;
+        viewbox-width: 256;
+        viewbox-height: 256;
+        commands: Icone.gruppo(root.p.gruppo);
+        fill: root.dopo ? Tema.testo-terziario : Tema.testo-secondario;
+    }
+    Text {
+        x: 55px;
+        width: parent.width - self.x - valore.width - 16px;
+        text: root.nome();
+        font-family: Tema.font-ui;
+        font-size: 13px;
+        font-weight: root.qui ? 600 : 400;
+        color: root.dopo ? Tema.testo-terziario : Tema.testo;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    valore := Text {
+        x: parent.width - self.width - 8px;
+        text: root.p.valore;
+        font-family: Tema.font-mono;
+        font-size: 12px;
+        color: root.dopo ? Tema.testo-terziario : Tema.testo-secondario;
+        vertical-alignment: center;
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            Aptica.vibra(TipoAptico.scatto);
+            Storia.vai(root.p.indice);
+        }
+        changed has-hover => {
+            if (!Tema.android) { Storia.prova(self.has-hover ? root.p.indice : -1); }
+        }
+    }
+}
+
+export component Cronologia inherits VerticalLayout {
+    // At most this tall, then it scrolls by itself; 0 as tall as its steps.
+    in property <length> alta;
+    padding-bottom: 8px;
+    Flickable {
+        height: root.alta > 0px ? min(root.alta, elenco.preferred-height) : elenco.preferred-height;
+        content-height: elenco.preferred-height;
+        interactive: self.content-height > self.height;
+        // A new step is on top: show it.
+        property <int> quanti: Storia.passi.length;
+        changed quanti => { self.content-y = 0; }
+        elenco := VerticalLayout {
+            width: parent.width;
+            alignment: start;
+            for p[i] in Storia.passi: Passo {
+                p: p;
+                prima: i == 0;
+                ultima: i == Storia.passi.length - 1;
+            }
+        }
+    }
+}

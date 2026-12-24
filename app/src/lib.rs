@@ -24,6 +24,7 @@ mod profili;
 mod ritaglio;
 mod scelta_cartella;
 mod settings;
+mod storia;
 mod sviluppo;
 mod tela;
 mod trattenute;

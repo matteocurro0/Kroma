@@ -2,7 +2,7 @@
 //! config folder as `preset.json`), copy/paste of settings, and before/after.
 
 use crate::sviluppo::STATO;
-use crate::ui::{MainWindow, PresetVoce};
+use crate::ui::{Importa, MainWindow, Mancante, PresetVoce};
 use kroma_motore::preset::{self, Preset};
 use slint::{ComponentHandle, ModelRc, VecModel};
 use std::cell::RefCell;
@@ -31,6 +31,42 @@ pub fn avvia(app: &MainWindow, config: Option<PathBuf>) {
     MIEI.with_borrow_mut(|m| *m = miei);
     CONFIG.with_borrow_mut(|c| *c = config);
     mostra(app);
+    let g = app.global::<Importa>();
+    let weak = app.as_weak();
+    g.on_elimina_gruppo(move |n| {
+        if let Some(app) = weak.upgrade() {
+            elimina_gruppo(&app, &n);
+        }
+    });
+    let weak = app.as_weak();
+    #[cfg(target_os = "android")]
+    g.on_scegli(move |_, _| {
+        if let Some(app) = weak.upgrade() {
+            crate::scelta_cartella::apri_per_preset(&app);
+        }
+    });
+    #[cfg(not(target_os = "android"))]
+    g.on_scegli(move |cartella, titolo| {
+        if std::env::var("KROMA_SCELTA").is_ok_and(|v| v == "2") {
+            if let Some(app) = weak.upgrade() {
+                crate::scelta_cartella::apri_per_preset(&app);
+            }
+            return;
+        }
+        let (weak, titolo) = (weak.clone(), titolo.to_string());
+        std::thread::spawn(move || {
+            let d = rfd::FileDialog::new().set_title(&titolo);
+            let scelti = if cartella {
+                d.pick_folder().map(|c| vec![c])
+            } else {
+                d.add_filter(titolo, kroma_motore::importa::ESTENSIONI)
+                    .pick_files()
+            };
+            if let Some(p) = scelti {
+                let _ = weak.upgrade_in_event_loop(move |app| importa(&app, p));
+            }
+        });
+    });
 }
 
 fn mostra(app: &MainWindow) {
@@ -97,11 +133,66 @@ pub fn elimina(app: &MainWindow, i: i32) {
     app.window().request_redraw();
 }
 
+/// Deletes all the user's presets of a group.
+pub fn elimina_gruppo(app: &MainWindow, gruppo: &str) {
+    MIEI.with_borrow_mut(|m| m.retain(|p| p.group != gruppo));
+    scrivi();
+    STATO.with_borrow_mut(|s| s.prova = None);
+    mostra(app);
+    app.window().request_redraw();
+}
+
+/// Reads the presets of `percorsi` on a worker, adds them to the user's and tells how it went.
+pub fn importa(app: &MainWindow, percorsi: Vec<PathBuf>) {
+    let weak = app.as_weak();
+    std::thread::spawn(move || {
+        let esito = kroma_motore::importa::leggi(&percorsi);
+        let _ = weak.upgrade_in_event_loop(move |app| {
+            let letti = esito.preset.len();
+            if letti > 0 {
+                MIEI.with_borrow_mut(|m| {
+                    // Imported again, a preset takes its old place's stead.
+                    m.retain(|x| esito.preset.iter().all(|p| p.id != x.id));
+                    m.extend(esito.preset);
+                });
+                scrivi();
+                mostra(&app);
+            }
+            let mancanti: Vec<Mancante> = esito
+                .mancanti
+                .into_iter()
+                .map(|(nome, preset)| Mancante {
+                    nome: nome.into(),
+                    quanti: i32::try_from(preset.len()).unwrap_or(i32::MAX),
+                    preset: preset.join(", ").into(),
+                })
+                .collect();
+            let falliti: Vec<Mancante> = esito
+                .falliti
+                .into_iter()
+                .map(|(nome, perche)| Mancante {
+                    nome: nome.into(),
+                    quanti: 0,
+                    preset: perche.into(),
+                })
+                .collect();
+            let g = app.global::<Importa>();
+            g.set_letti(i32::try_from(letti).unwrap_or(i32::MAX));
+            g.set_mancanti(ModelRc::new(VecModel::from(mancanti)));
+            g.set_falliti(ModelRc::new(VecModel::from(falliti)));
+            g.set_rapporto(true);
+        });
+    });
+}
+
 /// Applies `nuove` settings to the open photo as one undo step, and shows them.
 fn usa(
     app: &MainWindow,
+    nota: &str,
     f: impl FnOnce(&kroma_motore::DevelopSettings, &kroma_motore::Foto) -> kroma_motore::DevelopSettings,
 ) {
+    // A change still waiting is a step of its own.
+    crate::modifiche::registra(app, true);
     let cambiato = STATO.with_borrow_mut(|s| {
         let Some(foto) = s.foto.clone() else {
             return false;
@@ -115,7 +206,7 @@ fn usa(
     if !cambiato {
         return;
     }
-    crate::modifiche::segna();
+    crate::modifiche::segna_con(nota);
     crate::modifiche::registra(app, true);
     crate::pannello::aggiorna(app);
     crate::curva::disegna(app);
@@ -133,7 +224,7 @@ pub fn applica(app: &MainWindow, i: i32) {
     else {
         return;
     };
-    usa(app, |s, f| preset::applica(&p, s, f));
+    usa(app, &p.name, |s, f| preset::applica(&p, s, f));
 }
 
 /// Saves the open photo's look as a preset called `nome`.
@@ -148,7 +239,7 @@ pub fn salva(app: &MainWindow, nome: &str) {
         return;
     };
     MIEI.with_borrow_mut(|m| {
-        m.retain(|x| x.name != nome);
+        m.retain(|x| x.name != nome || x.group != p.group);
         m.push(p);
     });
     scrivi();
@@ -183,5 +274,5 @@ pub fn incolla(app: &MainWindow) {
     let Some(p) = APPUNTI.with_borrow(Clone::clone) else {
         return;
     };
-    usa(app, |s, f| preset::applica(&p, s, f));
+    usa(app, "@incolla", |s, f| preset::applica(&p, s, f));
 }

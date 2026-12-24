@@ -8,6 +8,7 @@
 pub mod cronologia;
 pub mod curva;
 pub mod esporta;
+pub mod importa;
 pub mod inquadratura;
 pub mod macchie;
 pub mod maschere;

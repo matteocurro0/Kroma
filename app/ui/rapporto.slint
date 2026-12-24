@@ -1,0 +1,108 @@
+// How an import of presets went: how many came in, what they ask for that Kroma has not, and
+// the files that could not be read.
+
+import { Tema, Aptica, TipoAptico } from "tema.slint";
+import { Vetro, Pulsante, Scorrimento } from "componenti/vetro.slint";
+import { Importa, Mancante } from "dati.slint";
+
+component Righe inherits VerticalLayout {
+    in property <string> titolo;
+    in property <[Mancante]> righe;
+    spacing: 8px;
+    Text {
+        text: root.titolo;
+        font-family: Tema.font-ui;
+        font-size: 13px;
+        font-weight: 600;
+        color: Tema.testo-secondario;
+        wrap: word-wrap;
+    }
+    for r in root.righe: VerticalLayout {
+        spacing: 1px;
+        HorizontalLayout {
+            spacing: 8px;
+            Text {
+                text: r.nome;
+                horizontal-stretch: 1;
+                min-width: 0px;
+                font-family: Tema.font-ui;
+                font-size: 14px;
+                color: Tema.testo;
+                overflow: elide;
+            }
+            if r.quanti > 0: Text {
+                text: r.quanti;
+                font-family: Tema.font-mono;
+                font-size: 12px;
+                color: Tema.testo-secondario;
+                vertical-alignment: center;
+            }
+        }
+        Text {
+            text: r.preset;
+            font-family: Tema.font-ui;
+            font-size: 12px;
+            color: Tema.testo-terziario;
+            overflow: elide;
+        }
+    }
+}
+
+export component RapportoPreset {
+    callback chiudi();
+    Rectangle {
+        background: #000000a0;
+        TouchArea { clicked => { root.chiudi(); } }
+    }
+    Vetro {
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        width: min(root.width - 24px, 480px);
+        height: min(root.height - 48px, 132px + corpo.preferred-height);
+        border-radius: Tema.raggio-l;
+        TouchArea { }
+        VerticalLayout {
+            padding: 18px;
+            spacing: 14px;
+            Text {
+                text: Importa.letti == 0 ? @tr("No presets imported") : @tr("{n} preset imported" | "{n} presets imported" % Importa.letti);
+                font-family: Tema.font-ui;
+                font-size: 17px;
+                font-weight: 700;
+                color: Tema.testo;
+            }
+            Flickable {
+                vertical-stretch: 1;
+                content-height: corpo.preferred-height;
+                interactive: corpo.preferred-height > self.height;
+                corpo := VerticalLayout {
+                    width: parent.width;
+                    alignment: start;
+                    spacing: 18px;
+                    if Importa.mancanti.length == 0 && Importa.letti > 0: Text {
+                        text: @tr("Everything they ask for has a counterpart in Kroma.");
+                        font-family: Tema.font-ui;
+                        font-size: 13px;
+                        color: Tema.testo-secondario;
+                        wrap: word-wrap;
+                    }
+                    if Importa.mancanti.length > 0: Righe {
+                        titolo: @tr("Not translated: these settings have no counterpart in Kroma, the rest of the preset works.");
+                        righe: Importa.mancanti;
+                    }
+                    if Importa.falliti.length > 0: Righe {
+                        titolo: @tr("Files that could not be read");
+                        righe: Importa.falliti;
+                    }
+                }
+            }
+            HorizontalLayout {
+                alignment: end;
+                Pulsante {
+                    testo: @tr("Done");
+                    cliccato => { Aptica.vibra(TipoAptico.tocco); root.chiudi(); }
+                }
+            }
+        }
+    }
+}

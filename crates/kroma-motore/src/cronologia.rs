@@ -7,6 +7,8 @@ use crate::DevelopSettings;
 #[derive(Clone, Debug)]
 pub struct Cronologia {
     passi: Vec<DevelopSettings>,
+    /// What made each step, when it was not a control (a preset's name…); "" otherwise.
+    note: Vec<String>,
     indice: usize,
 }
 
@@ -16,6 +18,7 @@ impl Cronologia {
     pub fn nuova(iniziale: DevelopSettings) -> Self {
         Self {
             passi: vec![iniziale],
+            note: vec![String::new()],
             indice: 0,
         }
     }
@@ -29,11 +32,18 @@ impl Cronologia {
     /// Records `s` as a new step if it differs from the current one; the steps that could be
     /// redone are dropped. `true` when a step was added.
     pub fn registra(&mut self, s: &DevelopSettings) -> bool {
+        self.registra_con(s, String::new())
+    }
+
+    /// [`Cronologia::registra`], with what made the step.
+    pub fn registra_con(&mut self, s: &DevelopSettings, nota: String) -> bool {
         if s == self.attuale() {
             return false;
         }
         self.passi.truncate(self.indice + 1);
         self.passi.push(s.clone());
+        self.note.truncate(self.indice + 1);
+        self.note.push(nota);
         self.indice += 1;
         true
     }
@@ -53,6 +63,26 @@ impl Cronologia {
             return None;
         }
         self.indice += 1;
+        Some(self.attuale())
+    }
+
+    /// Every step, from the photo as it was opened, with what made it.
+    pub fn passi(&self) -> impl ExactSizeIterator<Item = (&DevelopSettings, &str)> {
+        self.passi.iter().zip(self.note.iter().map(String::as_str))
+    }
+
+    /// The step shown.
+    #[must_use]
+    pub fn indice(&self) -> usize {
+        self.indice
+    }
+
+    /// Goes to step `i`; the others stay.
+    pub fn vai(&mut self, i: usize) -> Option<&DevelopSettings> {
+        if i >= self.passi.len() || i == self.indice {
+            return None;
+        }
+        self.indice = i;
         Some(self.attuale())
     }
 
@@ -84,6 +114,10 @@ mod tests {
         b.light.contrast = 20.0;
         assert!(c.registra(&a) && c.registra(&b));
         assert!(!c.registra(&b), "same settings are not a step");
+        assert_eq!(c.vai(0), Some(&base));
+        assert_eq!(c.vai(0), None, "already there");
+        assert_eq!(c.vai(3), None);
+        assert_eq!(c.vai(2), Some(&b), "the later steps are still there");
         assert_eq!(c.annulla(), Some(&a));
         assert_eq!(c.annulla(), Some(&base));
         assert_eq!(c.annulla(), None);

@@ -1255,3 +1255,57 @@ msgstr ""
 
 msgid "Warm Print"
 msgstr ""
+
+msgid "Delete the group"
+msgstr ""
+
+msgid "Everything they ask for has a counterpart in Kroma."
+msgstr ""
+
+msgid "Files that could not be read"
+msgstr ""
+
+msgid "History"
+msgstr ""
+
+msgid "Import files…"
+msgstr ""
+
+msgid "Import folder…"
+msgstr ""
+
+msgid "Import presets"
+msgstr ""
+
+msgid "Import this folder"
+msgstr ""
+
+msgid "No presets imported"
+msgstr ""
+
+msgid "Opened"
+msgstr ""
+
+msgid "Pasted settings"
+msgstr ""
+
+msgid "Several settings"
+msgstr ""
+
+msgid "Import {n} file"
+msgid_plural "Import {n} files"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Press again to delete {n} preset"
+msgid_plural "Press again to delete {n} presets"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "{n} preset imported"
+msgid_plural "{n} presets imported"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Not translated: these settings have no counterpart in Kroma, the rest of the preset works."
+msgstr ""
