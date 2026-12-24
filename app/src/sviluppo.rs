@@ -171,7 +171,15 @@ pub fn avvia(app: &MainWindow) {
 /// kernels (up to a couple of seconds), so it happens on a thread of its own; until then
 /// renders run on the CPU.
 pub fn dispositivo_pronto(device: &wgpu::Device, queue: &wgpu::Queue) {
-    STATO.with_borrow_mut(|s| s.gpu = Some((device.clone(), queue.clone())));
+    let nuovo = STATO.with_borrow_mut(|s| {
+        // The HDR window reports its device itself, and Slint reports it again.
+        let nuovo = s.gpu.as_ref().is_none_or(|(d, _)| d != device);
+        s.gpu = Some((device.clone(), queue.clone()));
+        nuovo
+    });
+    if !nuovo {
+        return;
+    }
     let (device, queue) = (device.clone(), queue.clone());
     kroma_motore::gpu::set_window_device_pending(true);
     let _ = std::thread::Builder::new()

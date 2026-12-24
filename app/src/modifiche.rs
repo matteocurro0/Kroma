@@ -7,7 +7,10 @@ use crate::ui::{ErroreApertura, MainWindow};
 use kroma_motore::cronologia::Cronologia;
 use kroma_motore::sidecar::{self, Sidecar};
 use slint::ComponentHandle;
-use std::path::PathBuf;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 /// How long the user must pause before a change becomes a step and is saved.
@@ -76,11 +79,33 @@ pub fn registra(app: &MainWindow, subito: bool) {
     }
 }
 
+/// The newest save written of each file. Held while writing, so saves go one at a time.
+static SCRITTI: Mutex<BTreeMap<PathBuf, u64>> = Mutex::new(BTreeMap::new());
+static NUMERO: AtomicU64 = AtomicU64::new(1);
+
+/// The number of a new save, in the order they are asked for (on the UI thread).
+fn prenota() -> u64 {
+    NUMERO.fetch_add(1, Ordering::Relaxed)
+}
+
+/// Writes save number `n`, unless a newer one of the same file was written already: on slow
+/// storage saves overlap, and an old one must not end up on top.
+fn salva(percorso: &Path, file: &Sidecar, n: u64) -> Result<(), sidecar::ErroreSidecar> {
+    let mut scritti = SCRITTI.lock().unwrap_or_else(PoisonError::into_inner);
+    if scritti.get(percorso).is_some_and(|u| *u > n) {
+        return Ok(());
+    }
+    sidecar::scrivi(percorso, file)?;
+    scritti.insert(percorso.to_path_buf(), n);
+    Ok(())
+}
+
 /// Writes the `.kroma` file on a worker thread; a failure is shown once per photo.
 pub fn scrivi(app: &MainWindow, percorso: PathBuf, file: Sidecar) {
     let weak = app.as_weak();
+    let n = prenota();
     std::thread::spawn(move || {
-        if let Err(e) = sidecar::scrivi(&percorso, &file) {
+        if let Err(e) = salva(&percorso, &file, n) {
             avviso!("cannot save {}: {e}", percorso.display());
             let testo = format!("{}: {e}", percorso.display());
             let _ = slint::invoke_from_event_loop(move || {
@@ -139,7 +164,7 @@ pub fn salva_ora() {
         (!m.sola_lettura).then(|| (m.percorso.clone(), m.file.clone()))
     });
     if let Some((percorso, file)) = da_scrivere
-        && let Err(e) = sidecar::scrivi(&percorso, &file)
+        && let Err(e) = salva(&percorso, &file, prenota())
     {
         avviso!("cannot save {}: {e}", percorso.display());
     }
@@ -158,4 +183,27 @@ pub fn aggiorna_pulsanti(app: &MainWindow) {
     });
     app.set_puo_annullare(a);
     app.set_puo_ripristinare(r);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_late_old_save_does_not_replace_a_newer_one() {
+        let d = std::env::temp_dir().join(format!("kroma-ordine-{}", std::process::id()));
+        std::fs::create_dir_all(&d).expect("dir");
+        let p = d.join("a.kroma");
+        let con = |ev: f64| {
+            let mut i = kroma_motore::DevelopSettings::default();
+            i.light.exposure = ev;
+            Sidecar::nuovo(i)
+        };
+        let (vecchio, nuovo) = (prenota(), prenota());
+        salva(&p, &con(2.0), nuovo).expect("save");
+        salva(&p, &con(1.0), vecchio).expect("save");
+        let letto = sidecar::leggi(&p).expect("read").expect("there");
+        assert_eq!(letto.impostazioni.light.exposure, 2.0);
+        let _ = std::fs::remove_dir_all(&d);
+    }
 }
