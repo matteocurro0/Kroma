@@ -1291,3 +1291,47 @@ msgstr[1] "{n} प्रीसेट आयात हुए"
 
 msgid "Not translated: these settings have no counterpart in Kroma, the rest of the preset works."
 msgstr "अनुवादित नहीं: इन सेटिंग का Kroma में समकक्ष नहीं है, बाकी प्रीसेट काम करता है।"
+
+msgid "Add keywords, with commas"
+msgstr "कीवर्ड जोड़ें, अल्पविराम से"
+
+msgid "Archive"
+msgstr "संग्रह"
+
+msgid "Clear the search"
+msgstr "खोज साफ़ करें"
+
+msgid "Info and keywords"
+msgstr "जानकारी और कीवर्ड"
+
+msgid "Keywords"
+msgstr "कीवर्ड"
+
+msgid "Make again"
+msgstr "फिर बनाएँ"
+
+msgid "No photos match the search."
+msgstr "खोज से कोई फ़ोटो मेल नहीं खाती।"
+
+msgid "Remove {}"
+msgstr "{} हटाएँ"
+
+msgid "Search all folders"
+msgstr "सभी फ़ोल्डरों में खोजें"
+
+msgid "Still reading the folders: more photos may turn up."
+msgstr "फ़ोल्डर अभी पढ़े जा रहे हैं: और फ़ोटो मिल सकती हैं।"
+
+msgid "Write XMP files"
+msgstr "XMP फ़ाइलें लिखें"
+
+msgid "Stars, rejects, labels and keywords you change also go in an .xmp file beside the photo, where Lightroom and others read them. Theirs are always read."
+msgstr "आपके बदले सितारे, अस्वीकृति, लेबल और कीवर्ड फ़ोटो के पास .xmp फ़ाइल में भी जाते हैं, जहाँ Lightroom और अन्य उन्हें पढ़ते हैं। उनके हमेशा पढ़े जाते हैं।"
+
+msgid "The index makes the search fast. It is only a copy of what the files say: making it again loses nothing."
+msgstr "सूचकांक खोज को तेज़ बनाता है। यह फ़ाइलों की बात की नकल भर है: फिर बनाने से कुछ नहीं खोता।"
+
+msgid "{n} photo in the index"
+msgid_plural "{n} photos in the index"
+msgstr[0] "सूचकांक में {n} फ़ोटो"
+msgstr[1] "सूचकांक में {n} फ़ोटो"

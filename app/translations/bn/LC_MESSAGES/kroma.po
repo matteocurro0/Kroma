@@ -1291,3 +1291,47 @@ msgstr[1] "{n}টি প্রিসেট আমদানি হয়েছে
 
 msgid "Not translated: these settings have no counterpart in Kroma, the rest of the preset works."
 msgstr "রূপান্তর হয়নি: এই সেটিংসের Kroma-তে সমতুল্য নেই, প্রিসেটের বাকিটা কাজ করে।"
+
+msgid "Add keywords, with commas"
+msgstr "কীওয়ার্ড যোগ করুন, কমা দিয়ে"
+
+msgid "Archive"
+msgstr "সংগ্রহ"
+
+msgid "Clear the search"
+msgstr "অনুসন্ধান মুছুন"
+
+msgid "Info and keywords"
+msgstr "তথ্য ও কীওয়ার্ড"
+
+msgid "Keywords"
+msgstr "কীওয়ার্ড"
+
+msgid "Make again"
+msgstr "আবার তৈরি করুন"
+
+msgid "No photos match the search."
+msgstr "অনুসন্ধানের সঙ্গে কোনো ছবি মেলে না।"
+
+msgid "Remove {}"
+msgstr "{} সরান"
+
+msgid "Search all folders"
+msgstr "সব ফোল্ডারে খুঁজুন"
+
+msgid "Still reading the folders: more photos may turn up."
+msgstr "ফোল্ডার এখনও পড়া হচ্ছে: আরও ছবি আসতে পারে।"
+
+msgid "Write XMP files"
+msgstr "XMP ফাইল লিখুন"
+
+msgid "Stars, rejects, labels and keywords you change also go in an .xmp file beside the photo, where Lightroom and others read them. Theirs are always read."
+msgstr "আপনার বদলানো তারা, বাতিল, লেবেল ও কীওয়ার্ড ছবির পাশে .xmp ফাইলেও যায়, যেখান থেকে Lightroom ও অন্যরা পড়ে। তাদেরগুলো সব সময় পড়া হয়।"
+
+msgid "The index makes the search fast. It is only a copy of what the files say: making it again loses nothing."
+msgstr "সূচি অনুসন্ধান দ্রুত করে। এটি ফাইলের তথ্যের অনুলিপি মাত্র: আবার তৈরি করলে কিছু হারায় না।"
+
+msgid "{n} photo in the index"
+msgid_plural "{n} photos in the index"
+msgstr[0] "সূচিতে {n}টি ছবি"
+msgstr[1] "সূচিতে {n}টি ছবি"

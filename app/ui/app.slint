@@ -10,7 +10,7 @@ import { Vetro } from "componenti/vetro.slint";
 import { Barra } from "barra.slint";
 import { Impostazioni } from "impostazioni.slint";
 import { Strumenti, PresetVoce, StrumentiTelefono } from "pannello.slint";
-import { Pannello, SezioneDati, ProfiloDati, Storia, PassoDati, Importa, Mancante, Controllo, Opzione, PuntoCurva, TrattoCurva } from "dati.slint";
+import { Pannello, SezioneDati, ProfiloDati, Archivio, ParolaDati, Storia, PassoDati, Importa, Mancante, Controllo, Opzione, PuntoCurva, TrattoCurva } from "dati.slint";
 import { Libreria, Miniatura, StatoLibreria } from "libreria.slint";
 import { SceltaCartella } from "scelta.slint";
 import { RapportoPreset } from "rapporto.slint";
@@ -20,7 +20,7 @@ import { Macchie, StrumentiMacchie } from "macchie.slint";
 import { Maschere, MascheraDati, ParteDati, StrumentiMaschere } from "maschere.slint";
 import { DialogoEsporta, AvvisoEsporta } from "esporta.slint";
 
-export { Tela, SegnoTela, PuntoTela, Macchie, Maschere, MascheraDati, ParteDati, Tema, Aptica, TipoAptico, Pannello, ProfiloDati, Storia, PassoDati, Importa, Mancante, PuntoCurva, TrattoCurva, SezioneDati, Controllo, Opzione, Miniatura, StatoLibreria }
+export { Tela, SegnoTela, PuntoTela, Macchie, Maschere, MascheraDati, ParteDati, Tema, Aptica, TipoAptico, Pannello, ProfiloDati, Archivio, ParolaDati, Storia, PassoDati, Importa, Mancante, PuntoCurva, TrattoCurva, SezioneDati, Controllo, Opzione, Miniatura, StatoLibreria }
 
 // Why a photo could not be opened (the detail text comes from Rust, in English).
 export enum ErroreApertura { nessuno, non-raw, formato, danneggiato, lettura, gpu, salvataggio }
@@ -225,6 +225,7 @@ export component MainWindow inherits Window {
     // Settings page.
     in-out property <bool> impostazioni-aperte: false;
     in-out property <bool> mostra-prestazioni: false;
+    in-out property <bool> scrive-xmp;
     in-out property <bool> aptica-attiva: true;
     in-out property <bool> schermo-hdr;
     // Running in Kroma's HDR window: the photo, the halo and the background are drawn under the
@@ -254,6 +255,12 @@ export component MainWindow inherits Window {
     in property <length> prova-destra;
     property <length> sicuro-alto: max(root.safe-area-insets.top, root.prova-alto);
     property <length> sicuro-basso: max(root.safe-area-insets.bottom, root.prova-basso);
+    // Test hook: a keyboard of this height, always there.
+    in property <length> prova-tastiera;
+    // How far the phone's tools move up while the on-screen keyboard is there, to keep the field
+    // being written in sight.
+    property <length> tastiera: max(0px, max(root.virtual-keyboard-size.height, root.prova-tastiera) - root.sicuro-basso);
+    animate tastiera { duration: Tema.d-media; easing: ease-out; }
     property <length> sicuro-sinistra: max(root.safe-area-insets.left, root.prova-sinistra);
     property <length> sicuro-destra: max(root.safe-area-insets.right, root.prova-destra);
     // The usable box, margins included.
@@ -761,7 +768,7 @@ export component MainWindow inherits Window {
         // The cards: on the right of the photo, or under it on an upright tablet.
         if !root.telefono && !root.basso && !root.in-libreria: Vetro {
             x: root.tablet ? root.box-x : root.box-x + root.box-w - root.pannello-w + (root.pannello-w + 2 * root.margine + root.sicuro-destra) * (1 - root.pannello);
-            y: root.tablet ? root.height - (root.pannello-h + root.margine + root.sicuro-basso) * root.pannello : root.box-y + root.barra-h + root.margine;
+            y: root.tablet ? root.height - (root.pannello-h + root.margine + root.sicuro-basso) * root.pannello - root.tastiera : root.box-y + root.barra-h + root.margine;
             width: root.tablet ? root.box-w : root.pannello-w;
             height: root.tablet ? root.pannello-h : root.box-y + root.box-h - self.y;
             opacity: min(1, root.pannello * 1.5);
@@ -820,7 +827,7 @@ export component MainWindow inherits Window {
         // A phone on its side: one group at a time, in a column beside the photo.
         if root.basso && !root.in-libreria: Vetro {
             x: root.box-x + root.box-w - root.pannello-w + (root.pannello-w + 2 * root.margine + root.sicuro-destra) * (1 - root.pannello);
-            y: root.box-y;
+            y: root.box-y - root.tastiera;
             width: root.pannello-w;
             height: root.box-h;
             visible: root.pannello > 0.01;
@@ -880,7 +887,7 @@ export component MainWindow inherits Window {
         // Phone: the tools sheet, from edge to edge down to the bottom of the screen.
         if root.telefono && !root.in-libreria: Vetro {
             x: -1px;
-            y: root.height - root.foglio-h * root.interfaccia;
+            y: root.height - root.foglio-h * root.interfaccia - root.tastiera;
             width: root.width + 2px;
             // Taller than its place: the lower corners stay off the screen.
             height: root.foglio-h + Tema.raggio-foglio;
@@ -966,7 +973,7 @@ export component MainWindow inherits Window {
             telefono: root.telefono || (root.basso && root.in-libreria);
             in-libreria: root.in-libreria;
             titolo: root.apertura-in-corso ? @tr("Opening {}…", root.file-in-apertura)
-                : root.in-libreria ? (root.cartella-scelta >= 0 && root.cartella-scelta < root.cartelle.length ? root.cartelle[root.cartella-scelta] + " · " + @tr("{n} photo" | "{n} photos" % root.miniature.length) : @tr("Library"))
+                : root.in-libreria ? (root.cartella-scelta < 0 && Archivio.ricerca != "" ? Archivio.ricerca + " · " + @tr("{n} photo" | "{n} photos" % root.miniature.length) : root.cartella-scelta >= 0 && root.cartella-scelta < root.cartelle.length ? root.cartelle[root.cartella-scelta] + " · " + @tr("{n} photo" | "{n} photos" % root.miniature.length) : @tr("Library"))
                 : root.titolo-foto != "" ? (root.width < 900px ? root.nome-foto : root.titolo-foto) : @tr("No photo open");
             misure: root.stats;
             mostra-misure: root.mostra-prestazioni;
@@ -1121,6 +1128,7 @@ export component MainWindow inherits Window {
             modo-alone <=> root.modo-alone;
             intensita-alone <=> root.intensita-alone;
             mostra-prestazioni <=> root.mostra-prestazioni;
+            scrive-xmp <=> root.scrive-xmp;
             aptica-attiva <=> root.aptica-attiva;
             schermo-hdr <=> root.schermo-hdr;
             stress <=> root.stress;

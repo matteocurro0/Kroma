@@ -19,6 +19,7 @@ import { Viraggio } from "gruppi/viraggio.slint";
 import { Calibra } from "gruppi/calibra.slint";
 import { Profilo } from "gruppi/profilo.slint";
 import { Cronologia } from "gruppi/storia.slint";
+import { SchedaFoto, Parole } from "archivio.slint";
 import { Dettaglio } from "gruppi/dettaglio.slint";
 import { Ottica } from "gruppi/ottica.slint";
 import { Effetti } from "gruppi/effetti.slint";
@@ -467,6 +468,7 @@ export component Strumenti {
 
     property <bool> preset-aperti;
     property <bool> storia-aperta;
+    property <bool> info-aperta;
     init => {
         Pannello.compatto = false;
         Pannello.lente-aperta = Pannello.aperti[7];
@@ -596,6 +598,17 @@ export component Strumenti {
                         }
                     }
                     }
+                    if colonna == (root.due-colonne ? 1 : 0): posto-in := VerticalLayout {
+                    padding-bottom: 8px;
+                    inf := Scheda {
+                        titolo: @tr("Info and keywords");
+                        icona: Icone.info;
+                        aperta: root.info-aperta;
+                        commuta => { root.info-aperta = !root.info-aperta; }
+                        cresce => { sc.segui(posto-in.y, posto-in.height); }
+                        if inf.mostra: SchedaFoto { }
+                    }
+                    }
                 }
             }
         }
@@ -699,6 +712,8 @@ component Valuta inherits VerticalLayout {
             scelta(e) => { root.etichetta-scelta(e); }
         }
     }
+    Rectangle { height: 2px; }
+    Parole { }
 }
 
 // Phone tools: a row of groups, then the chosen one's control. In a sheet under the photo, or in

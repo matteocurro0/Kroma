@@ -8,6 +8,8 @@ import { Cursore } from "componenti/cursore.slint";
 import { Chip } from "componenti/riga.slint";
 import { Icone } from "componenti/icone.slint";
 import { Etichetta } from "valutazione.slint";
+import { CampoRicerca, SchedaFoto } from "archivio.slint";
+import { Archivio } from "dati.slint";
 import { Simbolo } from "componenti/simbolo.slint";
 
 export struct Miniatura {
@@ -158,6 +160,8 @@ export component Libreria {
     in-out property <float> misura: 190;
     callback misura-cambiata();
 
+    // Phone: the search field in place of the folders.
+    property <bool> cerca-aperta;
     property <bool> wide: root.width > 640px;
     property <length> colonna-w: root.wide ? 230px : 0px;
     property <length> griglia-w: root.width - root.colonna-w - (root.wide ? Tema.spazio-3 : 0px);
@@ -185,7 +189,8 @@ export component Libreria {
         VerticalLayout {
             padding: 12px;
             spacing: 4px;
-            alignment: start;
+            CampoRicerca { }
+            Rectangle { height: 4px; }
 
             HorizontalLayout {
                 height: 40px;
@@ -205,40 +210,95 @@ export component Libreria {
                 }
             }
 
-            for c[i] in root.cartelle: Rectangle {
-                height: 36px;
-                border-radius: Tema.raggio-m;
-                background: i == root.cartella-scelta ? Tema.rosso-velo : (ta-c.has-hover ? Tema.vetro-tasto : transparent);
-                animate background { duration: Tema.d-rapida; }
-                Text {
-                    x: 10px;
-                    width: parent.width - 40px;
-                    text: c;
-                    font-family: Tema.font-ui;
-                    font-size: 13px;
-                    color: Tema.testo;
-                    overflow: elide;
-                    vertical-alignment: center;
-                }
-                ta-c := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => {
-                        Aptica.vibra(TipoAptico.tocco);
-                        root.scegli(i);
+            Flickable {
+                vertical-stretch: 1;
+                content-height: colonna.preferred-height;
+                interactive: self.content-height > self.height;
+                colonna := VerticalLayout {
+                    width: parent.width;
+                    alignment: start;
+                    spacing: 4px;
+                    for c[i] in root.cartelle: Rectangle {
+                        height: 36px;
+                        border-radius: Tema.raggio-m;
+                        background: i == root.cartella-scelta ? Tema.rosso-velo : (ta-c.has-hover ? Tema.vetro-tasto : transparent);
+                        animate background { duration: Tema.d-rapida; }
+                        Text {
+                            x: 10px;
+                            width: parent.width - 40px;
+                            text: c;
+                            font-family: Tema.font-ui;
+                            font-size: 13px;
+                            color: Tema.testo;
+                            overflow: elide;
+                            vertical-alignment: center;
+                        }
+                        ta-c := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                Aptica.vibra(TipoAptico.tocco);
+                                root.scegli(i);
+                            }
+                        }
+                        // Remove from the list (the folder itself stays on disk).
+                        Rectangle {
+                            x: parent.width - 30px;
+                            width: 26px;
+                            visible: ta-c.has-hover || ta-x.has-hover;
+                            Simbolo { tipo: "rifiuto"; lato: 10px; colore: Tema.testo-secondario; }
+                            ta-x := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.rimuovi(i); }
+                            }
+                        }
                     }
-                }
-                // Remove from the list (the folder itself stays on disk).
-                Rectangle {
-                    x: parent.width - 30px;
-                    width: 26px;
-                    visible: ta-c.has-hover || ta-x.has-hover;
-                    Simbolo { tipo: "rifiuto"; lato: 10px; colore: Tema.testo-secondario; }
-                    ta-x := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => { root.rimuovi(i); }
+                    // The keywords in use: one press searches it.
+                    if Archivio.parole-usate.length > 0: Text {
+                        height: 40px;
+                        text: @tr("Keywords");
+                        font-family: Tema.font-ui;
+                        font-size: 15px;
+                        font-weight: 600;
+                        color: Tema.testo;
+                        vertical-alignment: center;
+                    }
+                    for p in Archivio.parole-usate: Rectangle {
+                        property <string> chiave: "#\"" + p.nome + "\"";
+                        height: 30px;
+                        border-radius: Tema.raggio-m;
+                        background: Archivio.ricerca == self.chiave ? Tema.rosso-velo : ta-k.has-hover ? Tema.vetro-tasto : transparent;
+                        animate background { duration: Tema.d-rapida; }
+                        Text {
+                            x: 10px;
+                            width: parent.width - 50px;
+                            text: p.nome;
+                            font-family: Tema.font-ui;
+                            font-size: 13px;
+                            color: Tema.testo-secondario;
+                            overflow: elide;
+                            vertical-alignment: center;
+                        }
+                        Text {
+                            x: parent.width - self.width - 8px;
+                            text: p.quante;
+                            font-family: Tema.font-mono;
+                            font-size: 11px;
+                            color: Tema.testo-terziario;
+                            vertical-alignment: center;
+                        }
+                        ta-k := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                Aptica.vibra(TipoAptico.tocco);
+                                Archivio.ricerca = Archivio.ricerca == parent.chiave ? "" : parent.chiave;
+                                Archivio.cerca(Archivio.ricerca);
+                            }
+                        }
                     }
                 }
             }
+            if Archivio.c-e && root.height > 480px: Rectangle { height: 1px; background: Tema.vetro-divisore; }
+            if Archivio.c-e && root.height > 480px: SchedaFoto { padding-top: 6px; height: self.preferred-height; }
         }
     }
 
@@ -249,7 +309,13 @@ export component Libreria {
         width: root.width;
         height: root.testa-h;
         spacing: 6px;
-        Flickable {
+        if root.cerca-aperta: VerticalLayout {
+            horizontal-stretch: 1;
+            padding-top: 4px;
+            alignment: start;
+            cr := CampoRicerca { init => { self.focus(); } }
+        }
+        if !root.cerca-aperta: Flickable {
             horizontal-stretch: 1;
             content-width: chips.preferred-width + 8px;
             chips := HorizontalLayout {
@@ -267,6 +333,17 @@ export component Libreria {
             }
         }
         IconaPulsante {
+            descrizione: root.cerca-aperta ? @tr("Clear the search") : @tr("Search all folders");
+            icona: root.cerca-aperta ? Icone.chiudi : Icone.cerca;
+            cliccato => {
+                root.cerca-aperta = !root.cerca-aperta;
+                if (!root.cerca-aperta && Archivio.ricerca != "") {
+                    Archivio.ricerca = "";
+                    Archivio.cerca("");
+                }
+            }
+        }
+        if !root.cerca-aperta: IconaPulsante {
             descrizione: @tr("Add folder");
             icona: Icone.aggiungi;
             cliccato => { root.aggiungi(); }
@@ -401,6 +478,7 @@ export component Libreria {
             : root.stato == StatoLibreria.lettura ? @tr("Reading the folder…")
             : root.stato == StatoLibreria.illeggibile ? @tr("Kroma cannot read this folder.")
             : root.stato == StatoLibreria.vuota ? @tr("No photos in this folder.")
+            : Archivio.ricerca != "" ? (Archivio.avanzamento < 1 ? @tr("Still reading the folders: more photos may turn up.") : @tr("No photos match the search."))
             : @tr("No photos match the filter.");
     }
 }

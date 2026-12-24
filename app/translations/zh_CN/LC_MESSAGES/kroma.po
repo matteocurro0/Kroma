@@ -1280,3 +1280,46 @@ msgstr[0] "已导入 {n} 个预设"
 
 msgid "Not translated: these settings have no counterpart in Kroma, the rest of the preset works."
 msgstr "未转换：这些设置在 Kroma 中没有对应项，预设的其余部分可用。"
+
+msgid "Add keywords, with commas"
+msgstr "添加关键字，用逗号分隔"
+
+msgid "Archive"
+msgstr "归档"
+
+msgid "Clear the search"
+msgstr "清除搜索"
+
+msgid "Info and keywords"
+msgstr "信息与关键字"
+
+msgid "Keywords"
+msgstr "关键字"
+
+msgid "Make again"
+msgstr "重建"
+
+msgid "No photos match the search."
+msgstr "没有照片符合搜索。"
+
+msgid "Remove {}"
+msgstr "移除 {}"
+
+msgid "Search all folders"
+msgstr "搜索所有文件夹"
+
+msgid "Still reading the folders: more photos may turn up."
+msgstr "仍在读取文件夹：可能会出现更多照片。"
+
+msgid "Write XMP files"
+msgstr "写入 XMP 文件"
+
+msgid "Stars, rejects, labels and keywords you change also go in an .xmp file beside the photo, where Lightroom and others read them. Theirs are always read."
+msgstr "您更改的星级、排除标记、标签和关键字也会写入照片旁的 .xmp 文件，供 Lightroom 等软件读取。它们写入的内容始终会被读取。"
+
+msgid "The index makes the search fast. It is only a copy of what the files say: making it again loses nothing."
+msgstr "索引让搜索更快。它只是文件内容的副本：重建不会丢失任何东西。"
+
+msgid "{n} photo in the index"
+msgid_plural "{n} photos in the index"
+msgstr[0] "索引中有 {n} 张照片"

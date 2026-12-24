@@ -9,6 +9,7 @@ mod ui {
 #[macro_use]
 mod registro;
 mod aptica;
+mod archivio;
 mod curva;
 mod esportazione;
 mod hdr;

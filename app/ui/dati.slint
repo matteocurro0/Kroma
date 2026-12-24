@@ -190,6 +190,30 @@ export struct PuntoCurva {
 }
 
 // What the groups ask of Rust, and what Rust gives them besides the controls.
+// A keyword and how many photos have it.
+export struct ParolaDati { nome: string, quante: int }
+
+// The archive: searching it, and the card of the photo selected or open.
+export global Archivio {
+    in-out property <string> ricerca;
+    // Photos in the index, and how far along making it is (1 when done).
+    in property <int> quante;
+    in property <float> avanzamento: 1;
+    in property <[ParolaDati]> parole-usate;
+    // The photo's card.
+    in property <bool> c-e;
+    in property <string> fotocamera;
+    in property <string> obiettivo;
+    in property <string> scatto;
+    in property <string> quando;
+    in property <[string]> parole;
+    callback cerca(string);
+    callback aggiungi-parole(string);
+    callback togli-parola(int);
+    // Throws the index away and makes it again.
+    callback rifai();
+}
+
 // A step of the photo's history: what was changed (a control's or a group's id), its new value,
 // or the name of the preset applied.
 export struct PassoDati {

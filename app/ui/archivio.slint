@@ -1,0 +1,145 @@
+// The archive: the search field, and the card of a photo with its keywords.
+
+import { Tema, Aptica, TipoAptico } from "tema.slint";
+import { Icone } from "componenti/icone.slint";
+import { Simbolo } from "componenti/simbolo.slint";
+import { Campo } from "componenti/vetro.slint";
+import { Archivio } from "dati.slint";
+
+component Segnetto inherits Path {
+    width: 14px;
+    height: 14px;
+    viewbox-width: 256;
+    viewbox-height: 256;
+    fill: Tema.testo-secondario;
+}
+
+// Searches every folder of the library. A thin line fills while the index is being made.
+export component CampoRicerca {
+    forward-focus: campo;
+    height: campo.height;
+    campo := Campo {
+        width: parent.width;
+        rientro: 32px;
+        suggerimento: @tr("Search all folders");
+        text <=> Archivio.ricerca;
+        modificato => { Archivio.cerca(self.text); }
+        accettato => { Archivio.cerca(self.text); }
+        annullato => {
+            self.text = "";
+            Archivio.cerca("");
+        }
+    }
+    Segnetto {
+        x: 10px;
+        y: (parent.height - self.height) / 2;
+        commands: Icone.cerca;
+    }
+    if Archivio.ricerca != "": Rectangle {
+        x: parent.width - self.width;
+        width: self.height;
+        Simbolo { tipo: "rifiuto"; lato: 10px; colore: tx.has-hover ? Tema.testo : Tema.testo-secondario; }
+        tx := TouchArea {
+            mouse-cursor: pointer;
+            accessible-role: button;
+            accessible-label: @tr("Clear the search");
+            clicked => {
+                Aptica.vibra(TipoAptico.tocco);
+                Archivio.ricerca = "";
+                Archivio.cerca("");
+            }
+        }
+    }
+    Rectangle {
+        x: 8px;
+        y: parent.height - 2px;
+        width: (parent.width - 16px) * Archivio.avanzamento;
+        height: 2px;
+        border-radius: 1px;
+        background: Tema.rosso;
+        opacity: Archivio.avanzamento < 1 ? 1 : 0;
+        animate width, opacity { duration: Tema.d-media; }
+    }
+}
+
+// The photo's keywords: each one goes with its cross, new ones are written after them.
+export component Parole inherits VerticalLayout {
+    spacing: 6px;
+    if Archivio.parole.length > 0: Flickable {
+        height: 32px;
+        content-width: fila.preferred-width;
+        interactive: self.content-width > self.width;
+        fila := HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+            for p[i] in Archivio.parole: Rectangle {
+                width: nome.preferred-width + 40px;
+                border-radius: 16px;
+                background: tp.has-hover ? Tema.vetro-divisore : Tema.vetro-tasto;
+                animate background { duration: Tema.d-rapida; }
+                nome := Text {
+                    x: 12px;
+                    text: p;
+                    font-family: Tema.font-ui;
+                    font-size: 13px;
+                    color: Tema.testo;
+                    vertical-alignment: center;
+                    height: parent.height;
+                }
+                Rectangle {
+                    x: parent.width - 26px;
+                    width: 20px;
+                    Simbolo { tipo: "rifiuto"; lato: 9px; colore: tp.has-hover ? Tema.testo : Tema.testo-terziario; }
+                }
+                tp := TouchArea {
+                    x: parent.width - self.width;
+                    width: 34px;
+                    mouse-cursor: pointer;
+                    accessible-role: button;
+                    accessible-label: @tr("Remove {}", p);
+                    clicked => {
+                        Aptica.vibra(TipoAptico.scatto);
+                        Archivio.togli-parola(i);
+                    }
+                }
+            }
+        }
+    }
+    Rectangle {
+        height: campo.height;
+        campo := Campo {
+            width: parent.width;
+            rientro: 32px;
+            suggerimento: @tr("Add keywords, with commas");
+            accettato => {
+                Archivio.aggiungi-parole(self.text);
+                self.text = "";
+            }
+        }
+        Segnetto {
+            x: 10px;
+            y: (parent.height - self.height) / 2;
+            commands: Icone.etichetta;
+        }
+    }
+}
+
+// How the photo was taken, then its keywords.
+export component SchedaFoto inherits VerticalLayout {
+    vertical-stretch: 0;
+    alignment: start;
+    spacing: 3px;
+    padding-bottom: 6px;
+    for r[i] in [Archivio.fotocamera, Archivio.obiettivo, Archivio.scatto, Archivio.quando]: VerticalLayout {
+        if r != "": Text {
+            text: r;
+            font-family: i < 2 ? Tema.font-ui : Tema.font-mono;
+            font-size: i == 0 ? 13px : i == 1 ? 12px : 11px;
+            font-weight: i == 0 ? 600 : 400;
+            color: i == 0 ? Tema.testo : Tema.testo-secondario;
+            overflow: elide;
+        }
+    }
+    Rectangle { height: 5px; }
+    Parole { }
+}

@@ -1291,3 +1291,47 @@ msgstr[1] "{n} préréglages importés"
 
 msgid "Not translated: these settings have no counterpart in Kroma, the rest of the preset works."
 msgstr "Non traduits : ces réglages n'ont pas d'équivalent dans Kroma, le reste du préréglage fonctionne."
+
+msgid "Add keywords, with commas"
+msgstr "Ajouter des mots-clés, avec des virgules"
+
+msgid "Archive"
+msgstr "Archive"
+
+msgid "Clear the search"
+msgstr "Effacer la recherche"
+
+msgid "Info and keywords"
+msgstr "Infos et mots-clés"
+
+msgid "Keywords"
+msgstr "Mots-clés"
+
+msgid "Make again"
+msgstr "Refaire"
+
+msgid "No photos match the search."
+msgstr "Aucune photo ne correspond à la recherche."
+
+msgid "Remove {}"
+msgstr "Retirer {}"
+
+msgid "Search all folders"
+msgstr "Chercher dans tous les dossiers"
+
+msgid "Still reading the folders: more photos may turn up."
+msgstr "Lecture des dossiers en cours : d'autres photos peuvent apparaître."
+
+msgid "Write XMP files"
+msgstr "Écrire les fichiers XMP"
+
+msgid "Stars, rejects, labels and keywords you change also go in an .xmp file beside the photo, where Lightroom and others read them. Theirs are always read."
+msgstr "Les étoiles, rejets, étiquettes et mots-clés que vous changez vont aussi dans un fichier .xmp à côté de la photo, où Lightroom et d'autres les lisent. Les leurs sont toujours lus."
+
+msgid "The index makes the search fast. It is only a copy of what the files say: making it again loses nothing."
+msgstr "L'index rend la recherche rapide. Ce n'est qu'une copie de ce que disent les fichiers : le refaire ne perd rien."
+
+msgid "{n} photo in the index"
+msgid_plural "{n} photos in the index"
+msgstr[0] "{n} photo dans l'index"
+msgstr[1] "{n} photos dans l'index"

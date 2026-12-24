@@ -9,7 +9,7 @@ use kroma_motore::sidecar::{self, Sidecar};
 use slint::ComponentHandle;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -40,7 +40,11 @@ impl Modifiche {
         file: Option<Sidecar>,
         iniziali: &kroma_motore::DevelopSettings,
     ) -> Self {
-        let file = file.unwrap_or_else(|| Sidecar::nuovo(iniziali.clone()));
+        let mut file = file.unwrap_or_else(|| Sidecar::nuovo(iniziali.clone()));
+        // Rated, but never edited: it starts as any other.
+        if file.impostazioni == kroma_motore::DevelopSettings::default() {
+            file.impostazioni = iniziali.clone();
+        }
         Self {
             percorso: sidecar::percorso(foto),
             cronologia: Cronologia::nuova(file.impostazioni.clone()),
@@ -101,6 +105,9 @@ pub fn registra(app: &MainWindow, subito: bool) {
 static SCRITTI: Mutex<BTreeMap<PathBuf, u64>> = Mutex::new(BTreeMap::new());
 static NUMERO: AtomicU64 = AtomicU64::new(1);
 
+/// Whether the marks go in `.xmp` files too (a setting).
+pub static XMP: AtomicBool = AtomicBool::new(false);
+
 /// The number of a new save, in the order they are asked for (on the UI thread).
 fn prenota() -> u64 {
     NUMERO.fetch_add(1, Ordering::Relaxed)
@@ -115,6 +122,11 @@ fn salva(percorso: &Path, file: &Sidecar, n: u64) -> Result<(), sidecar::ErroreS
     }
     sidecar::scrivi(percorso, file)?;
     scritti.insert(percorso.to_path_buf(), n);
+    if XMP.load(Ordering::Relaxed)
+        && let Err(e) = kroma_motore::segni::scrivi_xmp(&percorso.with_extension(""), file)
+    {
+        avviso!("cannot write the .xmp of {}: {e}", percorso.display());
+    }
     Ok(())
 }
 

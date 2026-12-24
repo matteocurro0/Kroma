@@ -23,6 +23,8 @@ pub struct Settings {
     pub hdr_display: bool,
     /// Width of the library's thumbnails, in logical pixels.
     pub thumbnail_size: f32,
+    /// Write stars, labels and keywords in `.xmp` files too, for other editors.
+    pub write_xmp: bool,
 }
 
 impl Default for Settings {
@@ -36,6 +38,7 @@ impl Default for Settings {
             haptics: true,
             hdr_display: false,
             thumbnail_size: 190.0,
+            write_xmp: false,
         }
     }
 }
@@ -102,6 +105,7 @@ mod tests {
             haptics: false,
             hdr_display: true,
             thumbnail_size: 250.0,
+            write_xmp: true,
         };
         s.save(&dir).expect("save");
         assert_eq!(Settings::load(Some(&dir)), s);

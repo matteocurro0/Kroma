@@ -5,6 +5,7 @@
 //! and look) and its scene-referred pipeline develops them, on the window's GPU when it can and
 //! on the CPU otherwise. This crate is the narrow surface the app uses.
 
+pub mod archivio;
 pub mod cronologia;
 pub mod curva;
 pub mod esporta;
@@ -18,6 +19,7 @@ pub mod prelievo;
 pub mod preset;
 pub mod profili;
 pub mod ritaglio;
+pub mod segni;
 pub mod sidecar;
 
 use std::path::{Path, PathBuf};

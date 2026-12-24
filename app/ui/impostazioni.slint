@@ -9,6 +9,7 @@ import { Tema, Aptica, TipoAptico } from "tema.slint";
 import { Cursore } from "componenti/cursore.slint";
 import { Marchio } from "componenti/marchio.slint";
 import { Chip } from "componenti/riga.slint";
+import { Archivio } from "dati.slint";
 import { Vetro, Interruttore, IconaPulsante, Scorrimento, Pulsante } from "componenti/vetro.slint";
 
 component Titolo inherits Text {
@@ -173,6 +174,7 @@ export component Impostazioni {
     in-out property <int> modo-alone;
     in-out property <float> intensita-alone;
     in-out property <bool> mostra-prestazioni;
+    in-out property <bool> scrive-xmp;
     in-out property <bool> aptica-attiva;
     in-out property <bool> schermo-hdr;
     in-out property <bool> stress;
@@ -193,8 +195,8 @@ export component Impostazioni {
     callback scarica-obiettivi();
 
     in-out property <int> sezione: 0;
-    property <[string]> nomi: [@tr("Appearance"), @tr("Display"), @tr("Language"), @tr("Lens profiles"), @tr("Diagnostics"), @tr("About")];
-    property <[string]> icone: [Icone.aspetto, Icone.schermo, Icone.lingua, Icone.obiettivo, Icone.diagnostica, Icone.info];
+    property <[string]> nomi: [@tr("Appearance"), @tr("Display"), @tr("Language"), @tr("Lens profiles"), @tr("Archive"), @tr("Diagnostics"), @tr("About")];
+    property <[string]> icone: [Icone.aspetto, Icone.schermo, Icone.lingua, Icone.obiettivo, Icone.cartella, Icone.diagnostica, Icone.info];
 
     // 0 closed … 1 open.
     property <float> p: root.aperta ? 1 : 0;
@@ -533,8 +535,36 @@ export component Impostazioni {
                             }
                         }
 
-                        // Diagnostics.
+                        // The archive: marks shared with other editors, and the index.
                         if root.sezione == 4: Riquadro {
+                            Interruttore {
+                                testo: @tr("Write XMP files");
+                                dettaglio: @tr("Stars, rejects, labels and keywords you change also go in an .xmp file beside the photo, where Lightroom and others read them. Theirs are always read.");
+                                acceso <=> root.scrive-xmp;
+                                cambiato => { root.cambiate(); }
+                            }
+                        }
+                        if root.sezione == 4: Riquadro {
+                            HorizontalLayout {
+                                spacing: 12px;
+                                VerticalLayout {
+                                    horizontal-stretch: 1;
+                                    min-width: 0px;
+                                    spacing: 4px;
+                                    Titolo { text: @tr("{n} photo in the index" | "{n} photos in the index" % Archivio.quante); font-size: 14px; }
+                                    Nota { text: @tr("The index makes the search fast. It is only a copy of what the files say: making it again loses nothing."); }
+                                }
+                                Pulsante {
+                                    testo: @tr("Make again");
+                                    tipo: "discreto";
+                                    abilitato: Archivio.avanzamento >= 1;
+                                    cliccato => { Archivio.rifai(); }
+                                }
+                            }
+                        }
+
+                        // Diagnostics.
+                        if root.sezione == 5: Riquadro {
                             Interruttore {
                                 testo: @tr("Show performance");
                                 dettaglio: @tr("Frame rate and preview size in the top bar.");
@@ -547,7 +577,7 @@ export component Impostazioni {
                                 acceso <=> root.stress;
                             }
                         }
-                        if root.sezione == 4 && root.registro != "": Riquadro {
+                        if root.sezione == 5 && root.registro != "": Riquadro {
                             HorizontalLayout {
                                 spacing: 12px;
                                 VerticalLayout {
@@ -570,7 +600,7 @@ export component Impostazioni {
                         }
 
                         // About.
-                        if root.sezione == 5: Riquadro {
+                        if root.sezione == 6: Riquadro {
                             VerticalLayout {
                                 padding-top: 20px;
                                 padding-bottom: 12px;
@@ -590,7 +620,7 @@ export component Impostazioni {
                             Nota { text: @tr("Free and open source RAW photo editor. MIT or Apache-2.0 licence."); }
                             Nota { text: @tr("Fonts: Manrope, JetBrains Mono, Krona One, Noto Sans Devanagari and Bengali, under the SIL Open Font Licence."); }
                         }
-                        if root.sezione == 5: HorizontalLayout {
+                        if root.sezione == 6: HorizontalLayout {
                             alignment: center;
                             VerticalLayout {
                                 width: 150px;

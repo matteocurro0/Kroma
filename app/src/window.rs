@@ -40,7 +40,7 @@ pub(crate) fn carica(path: PathBuf, weak: slint::Weak<MainWindow>) {
     let inizio = Instant::now();
     let esito = kroma_motore::carica(&path, lato_sorgente());
     // The photo's saved edits, read here too (off the UI thread).
-    let file = kroma_motore::sidecar::leggi(&kroma_motore::sidecar::percorso(&path));
+    let file = kroma_motore::segni::leggi(&path);
     avviso!(
         "kroma: {} {} in {:.0} ms",
         path.display(),
@@ -259,7 +259,7 @@ pub(crate) fn prepara(
     }) {
         app.window().set_size(slint::LogicalSize::new(w, h));
     }
-    // Test hook: KROMA_SAFE_AREA=top,bottom,left,right simulates a phone's insets.
+    // Test hook: KROMA_SAFE_AREA=top,bottom,left,right,keyboard simulates a phone's insets.
     if let Ok(v) = std::env::var("KROMA_SAFE_AREA") {
         let n: Vec<f32> = v.split(',').filter_map(|x| x.trim().parse().ok()).collect();
         let at = |i: usize| n.get(i).copied().unwrap_or(0.0);
@@ -267,6 +267,7 @@ pub(crate) fn prepara(
         app.set_prova_basso(at(1));
         app.set_prova_sinistra(at(2));
         app.set_prova_destra(at(3));
+        app.set_prova_tastiera(at(4));
     }
     if std::env::var("KROMA_STRESS").is_ok_and(|v| v == "1") {
         app.set_stress(true);
@@ -302,6 +303,8 @@ pub(crate) fn prepara(
     app.set_mostra_prestazioni(saved.show_performance);
     app.set_aptica_attiva(saved.haptics);
     app.set_schermo_hdr(saved.hdr_display);
+    app.set_scrive_xmp(saved.write_xmp);
+    crate::modifiche::XMP.store(saved.write_xmp, std::sync::atomic::Ordering::Relaxed);
     app.set_misura_miniature(saved.thumbnail_size.clamp(120.0, 400.0));
     let tema = app.global::<Tema>();
     tema.set_android(cfg!(target_os = "android") || std::env::var_os("KROMA_ANDROID").is_some());
@@ -351,7 +354,9 @@ pub(crate) fn prepara(
             haptics: app.get_aptica_attiva(),
             hdr_display: app.get_schermo_hdr(),
             thumbnail_size: app.get_misura_miniature(),
+            write_xmp: app.get_scrive_xmp(),
         };
+        crate::modifiche::XMP.store(s.write_xmp, std::sync::atomic::Ordering::Relaxed);
         if let Err(e) = s.save(dir) {
             avviso!("cannot save settings in {}: {e}", dir.display());
         }
@@ -385,6 +390,7 @@ pub(crate) fn prepara(
     crate::esportazione::avvia(app, config_dir.clone());
     crate::preset_sviluppo::avvia(app, config_dir.clone());
     crate::storia::avvia(app);
+    crate::archivio::avvia(app);
     curva!(on_applica_preset, |app, i| crate::preset_sviluppo::applica(
         &app, i
     ));

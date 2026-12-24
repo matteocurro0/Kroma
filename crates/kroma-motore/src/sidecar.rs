@@ -40,6 +40,9 @@ pub struct Sidecar {
     /// Colour label: "", "red", "yellow", "green", "blue", "purple".
     #[serde(default)]
     pub etichetta: String,
+    /// Keywords.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub parole: Vec<String>,
     /// Fields this version does not know, kept as they were.
     #[serde(flatten)]
     pub altro: serde_json::Map<String, serde_json::Value>,
@@ -55,6 +58,7 @@ impl Sidecar {
             valutazione: 0,
             bandiera: Bandiera::Nessuna,
             etichetta: String::new(),
+            parole: Vec::new(),
             altro: serde_json::Map::new(),
         }
     }

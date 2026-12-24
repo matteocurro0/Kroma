@@ -6,6 +6,7 @@
 //! around them), and cached on disk; rows far off screen drop their images to save memory.
 
 use crate::ui::{MainWindow, Miniatura};
+use kroma_motore::segni;
 use kroma_motore::sidecar::{self, Bandiera, Sidecar};
 use serde::{Deserialize, Serialize};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
@@ -211,6 +212,7 @@ pub fn avvia(app: &MainWindow, config: Option<PathBuf>) {
     mostra_cartelle(app);
     let scelta = con(|s| s.cartelle.scelta).unwrap_or(0);
     scegli(app, scelta);
+    crate::archivio::aggiorna(app);
 }
 
 /// The folder names in the UI.
@@ -252,6 +254,7 @@ pub fn aggiungi(app: &MainWindow, cartella: PathBuf) {
     if let Some(i) = indice {
         scegli(app, i);
     }
+    crate::archivio::aggiorna(app);
 }
 
 /// Removes folder `i` from the list (nothing on disk changes).
@@ -269,6 +272,67 @@ pub fn rimuovi(app: &MainWindow, i: usize) {
     });
     mostra_cartelle(app);
     scegli(app, scelta.unwrap_or(0));
+    crate::archivio::aggiorna(app);
+}
+
+/// The folders of the library, and the one shown.
+pub fn cartelle() -> (Vec<PathBuf>, usize) {
+    con(|s| (s.cartelle.cartelle.clone(), s.cartelle.scelta)).unwrap_or_default()
+}
+
+/// Where the index and the other caches are kept.
+pub fn config() -> Option<PathBuf> {
+    con(|s| s.config.clone()).flatten()
+}
+
+/// Shows `foto`, found by a search, in place of a folder's.
+pub fn mostra_trovate(app: &MainWindow, foto: Vec<PathBuf>) {
+    let Some(generazione) = con(|s| {
+        s.generazione += 1;
+        s.generazione
+    }) else {
+        return;
+    };
+    let weak = app.as_weak();
+    std::thread::spawn(move || {
+        let voci: Vec<Voce> = foto.into_iter().filter(|p| p.is_file()).map(voce).collect();
+        let _ = weak.upgrade_in_event_loop(move |app| {
+            let ok = con(|s| {
+                if s.generazione != generazione {
+                    return false;
+                }
+                let aperta = s
+                    .aperta
+                    .and_then(|i| s.voci.get(i))
+                    .map(|v| v.percorso.clone());
+                s.aperta = aperta.and_then(|p| voci.iter().position(|v| v.percorso == p));
+                s.selezionata = None;
+                s.voci = voci;
+                s.ricostruisci();
+                true
+            });
+            if ok == Some(true) {
+                app.set_cartella_scelta(-1);
+                app.set_indice_selezionato(-1);
+                app.set_indice_aperto(con(|s| s.riga(s.aperta)).unwrap_or(-1));
+                app.set_stato_libreria(StatoLibreria::Pronta);
+                mostra_valutazione(&app);
+                app.invoke_richiedi_visibili();
+            }
+        });
+    });
+}
+
+/// A photo with what is saved about it.
+fn voce(p: PathBuf) -> Voce {
+    Voce {
+        nome: p
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default(),
+        file: segni::leggi(&p).ok().flatten(),
+        percorso: p,
+    }
 }
 
 /// Shows folder `i`: its photos are listed (and their `.kroma` files read) on a worker.
@@ -295,6 +359,7 @@ pub fn scegli(app: &MainWindow, i: usize) {
         return;
     };
     app.set_cartella_scelta(i as i32);
+    app.global::<crate::ui::Archivio>().set_ricerca("".into());
     app.set_stato_libreria(StatoLibreria::Lettura);
     let weak = app.as_weak();
     std::thread::spawn(move || {
@@ -303,14 +368,7 @@ pub fn scegli(app: &MainWindow, i: usize) {
                 d.filter_map(Result::ok)
                     .map(|e| e.path())
                     .filter(|p| p.is_file() && e_foto(p))
-                    .map(|p| Voce {
-                        nome: p
-                            .file_name()
-                            .map(|n| n.to_string_lossy().into_owned())
-                            .unwrap_or_default(),
-                        file: sidecar::leggi(&sidecar::percorso(&p)).ok().flatten(),
-                        percorso: p,
-                    })
+                    .map(voce)
                     .collect()
             })
             .unwrap_or_default();
@@ -586,6 +644,7 @@ pub fn seleziona(app: &MainWindow, riga: usize) {
     .flatten();
     if ok.is_some() {
         app.set_indice_selezionato(riga as i32);
+        mostra_valutazione(app);
     }
 }
 
@@ -608,6 +667,7 @@ pub fn muovi_selezione(app: &MainWindow, passo: i32) {
     .flatten();
     if let Some(r) = r {
         app.set_indice_selezionato(r);
+        mostra_valutazione(app);
     }
 }
 
@@ -684,6 +744,10 @@ pub enum Segno {
     Bandiera(Bandiera),
     /// A colour label (the same label again removes it).
     Etichetta(String),
+    /// Keywords to add, separated by commas.
+    Parole(String),
+    /// The keyword at this place, to take away.
+    TogliParola(usize),
 }
 
 /// Rates the open photo (develop view) or the selected one (grid): its `.kroma` file is
@@ -699,6 +763,20 @@ pub fn segna(app: &MainWindow, segno: Segno) {
             } else {
                 e.clone()
             };
+        }
+        Segno::Parole(t) => {
+            let tutte: Vec<&str> = f
+                .parole
+                .iter()
+                .map(String::as_str)
+                .chain(t.split([',', ';']))
+                .collect();
+            f.parole = segni::pulite(tutte.into_iter());
+        }
+        Segno::TogliParola(i) => {
+            if *i < f.parole.len() {
+                f.parole.remove(*i);
+            }
         }
     };
     let bersaglio = con(|s| if in_sviluppo { s.aperta } else { s.selezionata }).flatten();
@@ -733,6 +811,9 @@ pub fn segna(app: &MainWindow, segno: Segno) {
     .flatten()
     .or(dal_motore);
     if let Some((p, f)) = da_scrivere {
+        if matches!(segno, Segno::Parole(_) | Segno::TogliParola(_)) {
+            crate::archivio::segna(app, &p, &f.parole);
+        }
         crate::modifiche::scrivi(app, p, f);
     }
     crate::aptica::vibra(crate::ui::TipoAptico::Scatto);
@@ -749,6 +830,17 @@ pub fn mostra_valutazione(app: &MainWindow) {
         None
     }
     .or_else(|| con(|s| s.selezionata.and_then(|i| s.voci.get(i)?.file.clone())).flatten());
+    let foto = if in_sviluppo {
+        crate::sviluppo::STATO.with_borrow(|st| st.foto.as_ref().map(|f| f.percorso.clone()))
+    } else {
+        con(|s| {
+            s.selezionata
+                .and_then(|i| Some(s.voci.get(i)?.percorso.clone()))
+        })
+        .flatten()
+    };
+    let parole = file.as_ref().map(|f| f.parole.clone()).unwrap_or_default();
+    crate::archivio::mostra_scheda(app, foto.as_deref(), &parole);
     let (stelle, bandiera, etichetta) = file.map_or((0, 0, String::new()), |f| {
         (
             i32::from(f.valutazione),

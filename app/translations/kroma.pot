@@ -1309,3 +1309,47 @@ msgstr[1] ""
 
 msgid "Not translated: these settings have no counterpart in Kroma, the rest of the preset works."
 msgstr ""
+
+msgid "Add keywords, with commas"
+msgstr ""
+
+msgid "Archive"
+msgstr ""
+
+msgid "Clear the search"
+msgstr ""
+
+msgid "Info and keywords"
+msgstr ""
+
+msgid "Keywords"
+msgstr ""
+
+msgid "Make again"
+msgstr ""
+
+msgid "No photos match the search."
+msgstr ""
+
+msgid "Remove {}"
+msgstr ""
+
+msgid "Search all folders"
+msgstr ""
+
+msgid "Still reading the folders: more photos may turn up."
+msgstr ""
+
+msgid "Write XMP files"
+msgstr ""
+
+msgid "Stars, rejects, labels and keywords you change also go in an .xmp file beside the photo, where Lightroom and others read them. Theirs are always read."
+msgstr ""
+
+msgid "The index makes the search fast. It is only a copy of what the files say: making it again loses nothing."
+msgstr ""
+
+msgid "{n} photo in the index"
+msgid_plural "{n} photos in the index"
+msgstr[0] ""
+msgstr[1] ""
