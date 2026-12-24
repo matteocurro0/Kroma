@@ -32,7 +32,8 @@ export component Bianco inherits VerticalLayout {
     property <bool> kelvin: root.t.testo.ends-with("K");
     property <float> px: Pannello.posto(root.t, root.t.valore);
     property <float> py: Pannello.posto(root.n, root.n.valore);
-    animate px, py { duration: ta.pressed ? 0ms : Tema.d-media; easing: ease-out; }
+    // A press glides there, a drag is followed at once.
+    animate px, py { duration: ta.pressed ? (ta.mosso ? 0ms : Tema.d-rapida) : Tema.d-media; easing: ease-out; }
     property <float> tx;
     property <float> ty;
     property <float> fine;
@@ -76,10 +77,12 @@ export component Bianco inherits VerticalLayout {
             }
         }
         ta := TouchArea {
+            property <bool> mosso;
             mouse-cursor: crosshair;
             pointer-event(e) => {
                 Tema.presa = e.kind == PointerEventKind.down || (e.kind == PointerEventKind.move && Tema.presa);
                 if (e.kind == PointerEventKind.down) {
+                    self.mosso = false;
                     root.fine = e.modifiers.shift ? 0.2 : 1;
                     // Shift moves from where it is, finely; a plain press goes there.
                     if (!e.modifiers.shift) {
@@ -91,6 +94,7 @@ export component Bianco inherits VerticalLayout {
             }
             moved => {
                 if (self.pressed) {
+                    self.mosso = true;
                     root.vai(root.tx + (self.mouse-x - self.pressed-x) / self.width * root.fine, root.ty + (self.mouse-y - self.pressed-y) / self.height * root.fine);
                 }
             }
@@ -109,7 +113,7 @@ export component Bianco inherits VerticalLayout {
         cross-axis-alignment: center;
         Valore { c: root.t; nome: Etichette.controllo("wb.temp"); corpo: 21px; attivo: ta.pressed; allinea: left; }
         Rectangle { horizontal-stretch: 1; }
-        Nome { text: Etichette.controllo("wb.tint"); }
+        Nome { text: Etichette.controllo("wb.tint"); vivo: ta.pressed; }
         Valore { c: root.n; nome: Etichette.controllo("wb.tint"); attivo: ta.pressed; }
         Tondo {
             descrizione: @tr("Pick a neutral grey in the photo");

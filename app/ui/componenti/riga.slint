@@ -94,17 +94,19 @@ export component RigaOpzione {
         animate background { duration: Tema.d-rapida; }
 
         Rectangle {
+            // It stretches under the finger, towards where it will go.
             x: root.attiva ? parent.width - self.width - 2px : 2px;
             y: 2px;
-            width: 16px;
+            width: tr.pressed ? 21px : 16px;
             height: 16px;
             border-radius: 8px;
             background: root.attiva ? Tema.su-rosso : Tema.testo-secondario;
-            animate x { duration: Tema.d-rapida; easing: ease-out; }
+            animate x, width { duration: Tema.d-rapida; easing: ease-out; }
+            animate background { duration: Tema.d-rapida; }
         }
     }
 
-    TouchArea {
+    tr := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.premi(); }
     }

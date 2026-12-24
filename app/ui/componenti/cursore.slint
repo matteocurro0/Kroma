@@ -191,6 +191,7 @@ export component Cursore {
         color: root.modificato || root.attivo ? Tema.testo : Tema.testo-secondario;
         vertical-alignment: center;
         overflow: elide;
+        animate color { duration: Tema.d-rapida; }
         TouchArea {
             clicked => { fs.focus(); }
             double-clicked => { root.azzera(); }
@@ -206,6 +207,7 @@ export component Cursore {
         height: Tema.android ? 24px : 18px;
         border-radius: 5px;
         background: ta-v.has-hover ? Tema.vetro-tasto : transparent;
+        animate background { duration: Tema.d-rapida; }
         cifra := Text {
             x: parent.width - self.width - 5px;
             visible: !root.scrivendo;
@@ -260,6 +262,7 @@ export component Cursore {
             height: 3px;
             border-radius: 1.5px;
             background: root.attivo ? Tema.rosso : #ffffffa6;
+            animate background { duration: Tema.d-rapida; }
         }
         // Where the default is.
         Rectangle {
@@ -280,6 +283,7 @@ export component Cursore {
             background: #F4F2EE;
             border-width: ta.pressed ? 3px : 1px;
             border-color: ta.pressed ? Tema.rosso : #00000073;
+            animate border-width, border-color { duration: Tema.d-rapida; }
         }
         // Keyboard focus.
         if fs.has-focus && root.da-tastiera: Rectangle {

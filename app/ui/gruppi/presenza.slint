@@ -147,7 +147,7 @@ export component Presenza inherits VerticalLayout {
             nome := Nome {
                 text: Etichette.controllo(root.s.controlli[i].id);
                 horizontal-alignment: i == 0 ? center : i < 3 ? left : right;
-                color: root.preso == i ? Tema.testo : Tema.testo-secondario;
+                vivo: root.preso == i;
                 overflow: elide;
                 height: 15px;
             }

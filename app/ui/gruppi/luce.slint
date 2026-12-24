@@ -12,7 +12,7 @@ import { RigaOpzione } from "../componenti/riga.slint";
 component Console {
     in property <[Controllo]> k;
     property <[int]> ordine: [6, 4, 1, 3, 5];
-    property <int> preso: -1;
+    out property <int> preso: -1;
     property <int> sopra: -1;
     property <float> da;
     property <float> fine;
@@ -135,12 +135,12 @@ export component Luce inherits VerticalLayout {
     property <bool> hdr: root.s.opzioni.length > 0 && root.s.opzioni[0].attiva;
     spacing: 6px;
 
-    Console {
+    con := Console {
         height: Pannello.compatto ? 148px : 196px;
         k: root.s.controlli;
     }
     HorizontalLayout {
-        for i in root.ordine: VerticalLayout {
+        for i[q] in root.ordine: VerticalLayout {
             width: root.width / 5;
             // A little wider than its column: long names have short neighbours.
             Rectangle {
@@ -149,6 +149,7 @@ export component Luce inherits VerticalLayout {
                     x: -5px;
                     width: parent.width + 10px;
                     text: Etichette.controllo(root.s.controlli[i].id);
+                    vivo: con.preso == q;
                     font-size: 11px;
                     horizontal-alignment: center;
                     wrap: word-wrap;
@@ -157,6 +158,7 @@ export component Luce inherits VerticalLayout {
             Valore {
                 c: root.s.controlli[i];
                 nome: Etichette.controllo(root.s.controlli[i].id);
+                attivo: con.preso == q;
             }
         }
     }
@@ -169,10 +171,10 @@ export component Luce inherits VerticalLayout {
             alignment: start;
             Rectangle {
                 height: Pannello.compatto ? 64px : 76px;
-                Manopola { c: root.s.controlli[2]; }
+                man := Manopola { c: root.s.controlli[2]; }
             }
-            Nome { text: Etichette.controllo("light.contrast"); horizontal-alignment: center; }
-            Valore { c: root.s.controlli[2]; nome: Etichette.controllo("light.contrast"); }
+            Nome { text: Etichette.controllo("light.contrast"); vivo: man.premuta; horizontal-alignment: center; }
+            Valore { c: root.s.controlli[2]; nome: Etichette.controllo("light.contrast"); attivo: man.premuta; }
         }
         VerticalLayout {
             horizontal-stretch: 1;

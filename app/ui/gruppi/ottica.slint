@@ -5,14 +5,17 @@
 import { Tema, Aptica, TipoAptico } from "../tema.slint";
 import { Controllo, Etichette, Pannello, SezioneDati } from "../dati.slint";
 import { Valore } from "../componenti/valore.slint";
-import { Nome, Regolazione, Tondo } from "comune.slint";
+import { Nome, Regolazione, Svela, Tondo } from "comune.slint";
 import { RigaOpzione } from "../componenti/riga.slint";
 
 export component Ottica inherits VerticalLayout {
     in property <SezioneDati> s;
     property <Controllo> d: root.s.controlli[0];
     property <Controllo> v: root.s.controlli[1];
+    // 1 distortion, 2 vignetting: held, and under the pointer.
     property <int> preso: 0;
+    property <int> sopra: 0;
+    property <int> vivo: root.preso > 0 ? root.preso : root.sopra;
     property <float> fd: root.d.valore / max(1, root.d.massimo);
     property <float> fv: root.v.valore / max(1, root.v.massimo);
     animate fd, fv { duration: ta.pressed ? 0ms : Tema.d-media; easing: ease-out; }
@@ -76,6 +79,7 @@ export component Ottica inherits VerticalLayout {
         testo: Etichette.opzione(o.id);
         attiva: o.attiva;
         opacity: o.nota > 0 ? 0.45 : 1;
+        animate opacity { duration: Tema.d-media; }
         cambia(x) => { Pannello.opzione(o.id, x); }
     }
 
@@ -85,6 +89,9 @@ export component Ottica inherits VerticalLayout {
         border-radius: Tema.raggio-m;
         clip: true;
         background: #5d6b80;
+        property <color> assi: root.preso == 1 ? Tema.rosso : root.vivo == 1 ? #ffffff : #ffffffc0;
+        property <color> righe: root.vivo == 1 ? #ffffffb0 : #ffffff85;
+        animate assi, righe { duration: Tema.d-rapida; }
         // How far a point at (x, y), −1…1, moves away from the middle.
         pure function k(x: float, y: float) -> float { return 1 + root.fd * 0.11 * (x * x + y * y); }
         pure function gx(x: float, y: float) -> float { return self.width / 1px * (0.5 + x * 0.42 * self.k(x, y)); }
@@ -101,7 +108,7 @@ export component Ottica inherits VerticalLayout {
             property <float> u: i / 4 - 1;
             viewbox-width: self.width / 1px;
             viewbox-height: self.height / 1px;
-            stroke: i == 4 ? #ffffffc0 : #ffffff85;
+            stroke: i == 4 ? griglia.assi : griglia.righe;
             stroke-width: 1.2px;
             // A parabola through the line's ends and middle: what barrel and pincushion look like.
             MoveTo { x: griglia.gx(u, -1); y: griglia.gy(u, -1); }
@@ -116,7 +123,7 @@ export component Ottica inherits VerticalLayout {
             property <float> u: i / 3 - 1;
             viewbox-width: self.width / 1px;
             viewbox-height: self.height / 1px;
-            stroke: i == 3 ? #ffffffc0 : #ffffff85;
+            stroke: i == 3 ? griglia.assi : griglia.righe;
             stroke-width: 1.2px;
             MoveTo { x: griglia.gx(-1, u); y: griglia.gy(-1, u); }
             QuadraticTo {
@@ -127,11 +134,14 @@ export component Ottica inherits VerticalLayout {
             }
         }
         for i in 4: Rectangle {
-            x: mod(i, 2) == 0 ? 10px : parent.width - 10px - self.width;
-            y: i < 2 ? 10px : parent.height - 10px - self.height;
-            width: 18px;
-            height: 18px;
-            border-radius: 9px;
+            // They lean with the corners of the grid.
+            property <length> bordo: 19px - root.fd * 5px;
+            x: (mod(i, 2) == 0 ? self.bordo : parent.width - self.bordo) - self.width / 2;
+            y: (i < 2 ? self.bordo : parent.height - self.bordo) - self.height / 2;
+            width: root.preso == 2 ? 24px : root.vivo == 2 ? 21px : 18px;
+            height: self.width;
+            border-radius: self.width / 2;
+            animate width, border-width, border-color { duration: Tema.d-rapida; easing: ease-out; }
             background: #f4f2ee;
             border-width: root.preso == 2 ? 4px : 1px;
             border-color: root.preso == 2 ? Tema.rosso : #00000080;
@@ -141,11 +151,16 @@ export component Ottica inherits VerticalLayout {
         ta := TouchArea {
             property <float> da;
             property <float> fine;
+            property <bool> era-aperto;
             pure function angolo() -> bool { return abs(self.mouse-x / self.width - 0.5) > 0.36 && abs(self.mouse-y / self.height - 0.5) > 0.3; }
             mouse-cursor: self.angolo() ? ns-resize : ew-resize;
+            changed mouse-x => { root.sopra = self.has-hover ? (self.angolo() ? 2 : 1) : 0; }
+            changed mouse-y => { root.sopra = self.has-hover ? (self.angolo() ? 2 : 1) : 0; }
+            changed has-hover => { if (!self.has-hover) { root.sopra = 0; } }
             pointer-event(e) => {
                 Tema.presa = e.kind == PointerEventKind.down || (e.kind == PointerEventKind.move && Tema.presa);
                 if (e.kind == PointerEventKind.down) {
+                    self.era-aperto = root.v.valore != 0;
                     root.preso = self.angolo() ? 2 : 1;
                     self.da = root.preso == 2 ? root.v.valore : root.d.valore;
                     self.fine = e.modifiers.shift ? 0.2 : 1;
@@ -168,13 +183,23 @@ export component Ottica inherits VerticalLayout {
             }
         }
     }
-    HorizontalLayout {
-        alignment: space-around;
-        for k[i] in [0, 1]: HorizontalLayout {
-            property <Controllo> c: root.s.controlli[k];
-            Nome { text: Etichette.controllo(c.id); }
-            Valore { c: c; nome: Etichette.controllo(c.id); corpo: 13px; attivo: root.preso == i + 1; }
+    VerticalLayout {
+        HorizontalLayout {
+            alignment: space-around;
+            for k[i] in [0, 1]: HorizontalLayout {
+                property <Controllo> c: root.s.controlli[k];
+                Nome { text: Etichette.controllo(c.id); vivo: root.preso == i + 1; }
+                Valore { c: c; nome: Etichette.controllo(c.id); corpo: 13px; attivo: root.preso == i + 1; }
+            }
+        }
+        // Only with some vignetting to place. It never folds during a drag: the panel would move
+        // under the pointer.
+        sv := Svela {
+            aperto: root.v.valore != 0 || (root.preso == 2 && ta.era-aperto);
+            if sv.mostra: VerticalLayout {
+                padding-top: 8px;
+                Regolazione { c: root.s.controlli[2]; }
+            }
         }
     }
-    if root.v.valore != 0: Regolazione { c: root.s.controlli[2]; }
 }

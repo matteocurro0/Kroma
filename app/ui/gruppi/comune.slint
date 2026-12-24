@@ -8,8 +8,29 @@ export component Nome inherits Text {
     font-family: Tema.font-ui;
     font-size: 12px;
     font-weight: 500;
-    color: Tema.testo-secondario;
+    // What it names is being moved.
+    in property <bool> vivo;
+    color: root.vivo ? Tema.testo : Tema.testo-secondario;
     vertical-alignment: center;
+    animate color { duration: Tema.d-rapida; }
+}
+
+// A part that unfolds and folds. Its content exists only while some of it shows:
+// `sv := Svela { aperto: …; if sv.mostra: … }`.
+export component Svela inherits Rectangle {
+    in property <bool> aperto;
+    out property <bool> mostra: root.aperto || root.quanto > 0.001;
+    property <float> quanto: root.aperto ? 1 : 0;
+    animate quanto { duration: Tema.d-media; easing: ease-out; }
+    min-height: corpo.preferred-height * root.quanto;
+    max-height: self.min-height;
+    clip: true;
+    corpo := VerticalLayout {
+        y: 0;
+        height: self.preferred-height;
+        opacity: root.quanto;
+        @children
+    }
 }
 
 // A round button with an icon, lit while what it starts is active.
@@ -24,15 +45,19 @@ export component Tondo {
     accessible-label: root.descrizione;
     accessible-action-default => { root.cliccato(); }
     Rectangle {
+        property <color> segno: root.acceso ? Tema.fondo : Tema.testo;
         border-radius: self.width / 2;
         background: root.acceso ? Tema.testo : ta.has-hover ? Tema.vetro-divisore : Tema.vetro-tasto;
-        animate background { duration: Tema.d-rapida; }
+        transform-scale-x: ta.pressed ? 92% : 100%;
+        transform-scale-y: self.transform-scale-x;
+        animate background, segno { duration: Tema.d-rapida; }
+        animate transform-scale-x { duration: Tema.d-rapida; easing: ease-out; }
         Path {
             width: 16px;
             height: 16px;
             viewbox-width: 24;
             viewbox-height: 24;
-            stroke: root.acceso ? Tema.fondo : Tema.testo;
+            stroke: parent.segno;
             stroke-width: 1.5px;
             stroke-line-cap: round;
             commands: root.icona;
@@ -98,7 +123,9 @@ export component Fini inherits VerticalLayout {
             viewbox-height: 24;
             stroke: Tema.testo-terziario;
             stroke-width: 1.5px;
-            commands: root.aperti ? "M 4 16 L 12 8 L 20 16" : "M 4 8 L 12 16 L 20 8";
+            commands: "M 4 8 L 12 16 L 20 8";
+            transform-rotation: root.aperti ? 180deg : 0deg;
+            animate transform-rotation { duration: Tema.d-media; easing: ease-out; }
         }
         ta := TouchArea {
             mouse-cursor: pointer;
@@ -108,8 +135,11 @@ export component Fini inherits VerticalLayout {
             }
         }
     }
-    if root.aperti: VerticalLayout {
-        spacing: 2px;
-        for i in root.quali: Regolazione { c: root.controlli[i]; }
+    sv := Svela {
+        aperto: root.aperti;
+        if sv.mostra: VerticalLayout {
+            spacing: 2px;
+            for i in root.quali: Regolazione { c: root.controlli[i]; }
+        }
     }
 }

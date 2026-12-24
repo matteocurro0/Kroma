@@ -202,6 +202,8 @@ export global Pannello {
     // Side of the loupe on screen.
     in-out property <length> lente-lato;
     callback lente-muovi(length, length);
+    // Back to the middle of the photo.
+    callback lente-centra();
 
     // The whole photo, small; and a strip of film grain from none to full.
     in property <image> anteprima;

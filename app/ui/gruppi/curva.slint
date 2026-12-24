@@ -10,6 +10,7 @@ import { Nome } from "comune.slint";
 export component Curva inherits VerticalLayout {
     in property <SezioneDati> s;
     property <color> tinta: Pannello.curva-canale == 1 ? #ee6a5f : Pannello.curva-canale == 2 ? #6fcf7c : Pannello.curva-canale == 3 ? #6d9cff : #f4f2ee;
+    animate tinta { duration: Tema.d-media; }
     spacing: 8px;
 
     // The channel: all three, or one.
@@ -30,10 +31,12 @@ export component Curva inherits VerticalLayout {
                 background: c;
                 animate width { duration: Tema.d-rapida; easing: ease-out; }
             }
-            if Pannello.curva-canale == i: Rectangle {
-                width: 30px;
-                height: 30px;
-                border-radius: 15px;
+            Rectangle {
+                width: Pannello.curva-canale == i ? 30px : 18px;
+                height: self.width;
+                border-radius: self.width / 2;
+                opacity: Pannello.curva-canale == i ? 1 : 0;
+                animate width, opacity { duration: Tema.d-media; easing: ease-out; }
                 border-width: 1.5px;
                 border-color: c;
             }
@@ -154,6 +157,7 @@ export component Curva inherits VerticalLayout {
                     border-radius: 7px;
                     border-width: 1px;
                     border-color: tz.pressed ? Tema.rosso : tz.has-hover ? #ffffff66 : #ffffff24;
+                    animate border-color { duration: Tema.d-rapida; }
                 }
                 tz := TouchArea {
                     property <float> da;
@@ -177,7 +181,7 @@ export component Curva inherits VerticalLayout {
                     }
                 }
             }
-            Nome { text: Etichette.controllo(c.id); font-size: 11px; horizontal-alignment: center; overflow: elide; }
+            Nome { text: Etichette.controllo(c.id); vivo: tz.pressed; font-size: 11px; horizontal-alignment: center; overflow: elide; }
             Valore { c: c; nome: Etichette.controllo(c.id); attivo: tz.pressed; }
         }
     }

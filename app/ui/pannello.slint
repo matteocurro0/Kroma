@@ -55,6 +55,13 @@ component Scheda inherits Rectangle {
 
     property <float> apertura: root.aperta ? 1 : 0;
     animate apertura { duration: Tema.d-media; easing: ease-out; }
+    // While it opens, every frame: the panel keeps it in sight.
+    callback cresce();
+    changed apertura => {
+        if (root.aperta) {
+            root.cresce();
+        }
+    }
 
     min-height: intestazione.height + corpo.preferred-height * root.apertura;
     max-height: self.min-height;
@@ -84,7 +91,9 @@ component Scheda inherits Rectangle {
             height: 17px;
             viewbox-width: 24;
             viewbox-height: 24;
-            stroke: root.modificata ? Tema.rosso-testo : root.aperta || ta.has-hover ? Tema.testo : Tema.testo-secondario;
+            property <color> tinta: root.modificata ? Tema.rosso-testo : root.aperta || ta.has-hover ? Tema.testo : Tema.testo-secondario;
+            animate tinta { duration: Tema.d-rapida; }
+            stroke: self.tinta;
             stroke-width: 1.4px;
             stroke-line-cap: round;
             commands: root.icona;
@@ -97,15 +106,22 @@ component Scheda inherits Rectangle {
             font-size: 14px;
             font-weight: 650;
             color: root.aperta || ta.has-hover || root.modificata ? Tema.testo : Tema.testo-secondario;
+            animate color { duration: Tema.d-rapida; }
             vertical-alignment: center;
             overflow: elide;
         }
-        if root.modificata: Rectangle {
+        Rectangle {
             x: parent.width - 62px;
             width: 30px;
             height: 30px;
             border-radius: 15px;
+            visible: self.opacity > 0.01;
+            opacity: root.modificata ? 1 : 0;
             background: ta-r.has-hover ? Tema.vetro-divisore : transparent;
+            transform-scale-x: ta-r.pressed ? 90% : root.modificata ? 100% : 70%;
+            transform-scale-y: self.transform-scale-x;
+            animate opacity, background { duration: Tema.d-rapida; }
+            animate transform-scale-x { duration: Tema.d-rapida; easing: ease-out; }
             accessible-role: button;
             accessible-label: @tr("Reset {}", root.titolo);
             accessible-action-default => { root.azzera(); }
@@ -119,6 +135,7 @@ component Scheda inherits Rectangle {
                 commands: Icone.ripristina;
             }
             ta-r := TouchArea {
+                enabled: root.modificata;
                 mouse-cursor: pointer;
                 clicked => {
                     Aptica.vibra(TipoAptico.conferma);
@@ -454,7 +471,7 @@ export component Strumenti {
             }
         }
 
-        Scorrimento {
+        sc := Scorrimento {
             vertical-stretch: 1;
             contenuto-h: elenco.preferred-height;
 
@@ -468,6 +485,7 @@ export component Strumenti {
                     icona: Icone.gruppo("");
                     aperta: root.preset-aperti;
                     commuta => { root.preset-aperti = !root.preset-aperti; }
+                    cresce => { sc.segui(self.y, self.height); }
                     if pre.mostra: ListaPreset {
                         preset: root.preset;
                         applica(i) => { root.applica-preset(i); }
@@ -488,6 +506,7 @@ export component Strumenti {
                     }
                     modificata: s.modificata;
                     azzera => { root.azzera-sezione(si); }
+                    cresce => { sc.segui(self.y, self.height); }
                     if sez.mostra: Gruppo {
                         s: s;
                         azzera => { root.azzera-sezione(si); }

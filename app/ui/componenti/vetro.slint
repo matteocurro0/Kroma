@@ -693,7 +693,19 @@ export component Scorrimento {
         // Desktop: the wheel scrolls, a mouse drag never does (it belongs to the sliders).
         interactive: Tema.android && !Tema.presa;
         content-height: max(root.height, root.contenuto-h + root.margine-basso);
+        // What folds away at the bottom leaves no hole.
+        changed content-height => { self.content-y = max(self.content-y, self.height - self.content-height); }
         @children
+    }
+
+    // Scrolls just enough to show a part of the content, its top first.
+    public function segui(y: length, h: length) {
+        let fondo = y + h + 8px - fl.height;
+        if (-fl.content-y < fondo) {
+            fl.content-y = -min(y, fondo);
+        } else if (-fl.content-y > y) {
+            fl.content-y = -y;
+        }
     }
 
     if fl.content-height > fl.height + 1px: Rectangle {

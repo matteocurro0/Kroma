@@ -46,6 +46,7 @@ export component Valore {
         background: ta.has-hover ? Tema.vetro-tasto : transparent;
         border-width: fs.has-focus && !root.scrivendo ? 1px : 0px;
         border-color: Tema.testo-terziario;
+        animate background { duration: Tema.d-rapida; }
     }
 
     cifra := Text {
@@ -58,6 +59,7 @@ export component Valore {
         font-weight: root.corpo > 16px ? 500 : 400;
         color: root.attivo ? Tema.rosso-testo : root.c.modificato ? Tema.testo : Tema.testo-secondario;
         horizontal-alignment: root.allinea;
+        animate color { duration: Tema.d-rapida; }
         vertical-alignment: center;
     }
 
