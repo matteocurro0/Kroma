@@ -1040,3 +1040,137 @@ msgid "{n} spot"
 msgid_plural "{n} spots"
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "A mask is a part of the photo with its own adjustments."
+msgstr ""
+
+msgid "Add to the mask"
+msgstr ""
+
+msgid "Subtract from the mask"
+msgstr ""
+
+msgid "Intersect with the mask"
+msgstr ""
+
+msgid "All masks"
+msgstr ""
+
+msgid "Amount"
+msgstr ""
+
+msgid "Auto mask"
+msgstr ""
+
+msgid "Brush"
+msgstr ""
+
+msgid "Colour"
+msgstr ""
+
+msgid "Colour tint"
+msgstr ""
+
+msgid "Defringe"
+msgstr ""
+
+msgid "Delete mask"
+msgstr ""
+
+msgid "Delete part"
+msgstr ""
+
+msgid "Density"
+msgstr ""
+
+msgid "Drag on the photo, from the middle of the ellipse outwards."
+msgstr ""
+
+msgid "Drag on the photo, from where the effect is full to where it ends."
+msgstr ""
+
+msgid "Duplicate mask"
+msgstr ""
+
+msgid "Erase"
+msgstr ""
+
+msgid "Flow"
+msgstr ""
+
+msgid "Hide mask"
+msgstr ""
+
+msgid "Show mask"
+msgstr ""
+
+msgid "Invert"
+msgstr ""
+
+msgid "Invert all"
+msgstr ""
+
+msgid "Linear"
+msgstr ""
+
+msgid "Luminance range"
+msgstr ""
+
+msgid "Mask {}"
+msgstr ""
+
+msgid "Masks"
+msgstr ""
+
+msgid "Moiré"
+msgstr ""
+
+msgid "New mask"
+msgstr ""
+
+msgid "Overlay colour"
+msgstr ""
+
+msgid "Paint"
+msgstr ""
+
+msgid "Paint on the photo."
+msgstr ""
+
+msgid "Radial"
+msgstr ""
+
+msgid "Range"
+msgstr ""
+
+msgid "Refine edges"
+msgstr ""
+
+msgid "Remove this colour"
+msgstr ""
+
+msgid "Selection"
+msgstr ""
+
+msgid "Sharpness"
+msgstr ""
+
+msgid "Show the mask's overlay"
+msgstr ""
+
+msgid "Touch a colour in the photo."
+msgstr ""
+
+msgid "Touch the photo to add one"
+msgstr ""
+
+msgid "Touch the photo to take the brightness of that point."
+msgstr ""
+
+msgid "Full before the first line, nothing after the last. Drag the dots to move and turn it."
+msgstr ""
+
+msgid "{n} part"
+msgid_plural "{n} parts"
+msgstr[0] ""
+msgstr[1] ""

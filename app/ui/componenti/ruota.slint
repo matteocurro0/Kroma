@@ -1,0 +1,113 @@
+// Ruota: a tint chosen on a wheel. The angle is the hue (red on the right, turning anticlockwise),
+// the distance from the middle how strong it is. Shift moves finely; a double click takes it away.
+
+import { Tema, Aptica, TipoAptico } from "../tema.slint";
+import { Pannello } from "../dati.slint";
+
+export component Ruota {
+    in property <string> nome;
+    // Degrees, and 0…100.
+    in property <float> tinta;
+    in property <float> forza;
+    out property <bool> presa: ta.pressed;
+    callback cambia(/* hue */ float, /* saturation */ float);
+
+    property <length> lato: min(root.width, root.height);
+    property <length> raggio: root.lato / 2 - 2px;
+    property <float> f: root.forza / 100;
+    animate f { duration: ta.pressed ? 0ms : Tema.d-media; easing: ease-out; }
+
+    accessible-role: slider;
+    accessible-label: root.nome;
+    accessible-value: round(root.forza);
+    accessible-value-minimum: 0;
+    accessible-value-maximum: 100;
+    accessible-action-increment => { root.cambia(root.tinta, min(100, root.forza + 5)); }
+    accessible-action-decrement => { root.cambia(root.tinta, max(0, root.forza - 5)); }
+
+    Rectangle {
+        width: root.lato;
+        height: root.lato;
+        Image {
+            width: parent.width;
+            height: parent.height;
+            source: Pannello.ruota;
+            opacity: ta.pressed || root.forza > 0 ? 1 : ta.has-hover ? 0.9 : 0.75;
+            animate opacity { duration: Tema.d-rapida; }
+        }
+        // From the middle to where it stands.
+        Path {
+            width: parent.width;
+            height: parent.height;
+            viewbox-width: 2000;
+            viewbox-height: 2000;
+            visible: root.f > 0.04;
+            commands: "M1000 1000L" + Tema.dec((100 + 98 * root.f * cos(root.tinta * 1deg)) * 1px) + " " + Tema.dec((100 - 98 * root.f * sin(root.tinta * 1deg)) * 1px);
+            stroke: #ffffffa0;
+            stroke-width: 1.5px;
+        }
+        Rectangle {
+            width: 4px;
+            height: 4px;
+            border-radius: 2px;
+            background: #ffffffc0;
+        }
+        Rectangle {
+            property <length> d: ta.pressed ? 22px : 16px;
+            animate d { duration: Tema.d-rapida; easing: ease-out; }
+            x: parent.width / 2 + root.raggio * root.f * cos(root.tinta * 1deg) - self.width / 2;
+            y: parent.height / 2 - root.raggio * root.f * sin(root.tinta * 1deg) - self.height / 2;
+            width: self.d;
+            height: self.d;
+            border-radius: self.d / 2;
+            border-width: 2.5px;
+            border-color: white;
+            background: root.forza > 0 ? hsv(root.tinta, root.forza / 100, 1) : transparent;
+            drop-shadow-blur: 6px;
+            drop-shadow-color: #000000a0;
+        }
+        ta := TouchArea {
+            property <float> x0;
+            property <float> y0;
+            property <float> fine;
+            mouse-cursor: crosshair;
+            pointer-event(e) => {
+                if (e.kind == PointerEventKind.down) {
+                    Tema.presa = true;
+                    self.fine = e.modifiers.shift ? 0.2 : 1;
+                    // A finger or Shift moves it from where it is; a click goes there.
+                    if (!Tema.android && !e.modifiers.shift) {
+                        root.vai((self.mouse-x - self.width / 2) / root.raggio, (self.height / 2 - self.mouse-y) / root.raggio);
+                    }
+                    self.x0 = root.forza / 100 * cos(root.tinta * 1deg);
+                    self.y0 = root.forza / 100 * sin(root.tinta * 1deg);
+                    Aptica.vibra(TipoAptico.tocco);
+                } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
+                    Tema.presa = false;
+                }
+            }
+            moved => {
+                if (self.pressed) {
+                    root.vai(self.x0 + (self.mouse-x - self.pressed-x) / root.raggio * self.fine, self.y0 + (self.pressed-y - self.mouse-y) / root.raggio * self.fine);
+                }
+            }
+            double-clicked => {
+                Aptica.vibra(TipoAptico.conferma);
+                root.cambia(root.tinta, 0);
+            }
+        }
+    }
+    function vai(a: float, b: float) {
+        let d = sqrt(a * a + b * b);
+        let s = max(0, min(100, round(d * 100)));
+        // In the very middle there is no hue to speak of.
+        let g = s < 1 ? root.tinta : atan2(b, a) / 1deg;
+        let t = round(g < 0 ? g + 360 : g);
+        if (s == 100 && root.forza < 100) {
+            Aptica.vibra(TipoAptico.limite);
+        } else if (floor(s / 10) != floor(root.forza / 10)) {
+            Aptica.vibra(TipoAptico.tacca);
+        }
+        root.cambia(t, s);
+    }
+}

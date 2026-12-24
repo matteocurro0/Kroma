@@ -16,6 +16,7 @@ mod i18n;
 mod lente;
 mod libreria;
 mod macchie;
+mod maschere;
 mod modifiche;
 mod pannello;
 mod preset_sviluppo;

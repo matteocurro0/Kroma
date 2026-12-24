@@ -141,6 +141,37 @@ fn inerte(s: &DevelopSettings, id: &str) -> bool {
     kroma_motore::controls::get(s, da) == Some(0.0)
 }
 
+/// `id` as a control at `v`, on the range `spec`.
+pub fn come_controllo(
+    spec: &kroma_motore::controls::ControlSpec,
+    v: f64,
+    separatore: &str,
+) -> Controllo {
+    let campo = spec.max - spec.min;
+    Controllo {
+        id: spec.id.into(),
+        valore: v as f32,
+        minimo: spec.min as f32,
+        massimo: spec.max as f32,
+        passo: spec.step as f32,
+        partenza: spec.default as f32,
+        tacca: if spec.id.ends_with(".exposure") {
+            1.0 / 3.0
+        } else {
+            (campo / 20.0) as f32
+        },
+        decimali: i32::from(spec.decimals),
+        // A true minus sign and the language's decimal separator, like the rest of the UI.
+        testo: spec
+            .format(v)
+            .replace('-', "\u{2212}")
+            .replace('.', separatore)
+            .into(),
+        modificato: (v - spec.default).abs() > spec.step / 2.0,
+        inerte: false,
+    }
+}
+
 fn controllo(foto: &Foto, s: &DevelopSettings, id: &str, separatore: &str) -> Option<Controllo> {
     let spec = kroma_motore::specifica(foto, id)?;
     let v = kroma_motore::valore(s, foto, id).unwrap_or(spec.default);
@@ -161,28 +192,9 @@ fn controllo(foto: &Foto, s: &DevelopSettings, id: &str, separatore: &str) -> Op
             inerte: false,
         });
     }
-    let campo = spec.max - spec.min;
     Some(Controllo {
-        id: id.into(),
-        valore: v as f32,
-        minimo: spec.min as f32,
-        massimo: spec.max as f32,
-        passo: spec.step as f32,
-        partenza: spec.default as f32,
-        tacca: if id == "light.exposure" {
-            1.0 / 3.0
-        } else {
-            (campo / 20.0) as f32
-        },
-        decimali: i32::from(spec.decimals),
-        // A true minus sign and the language's decimal separator, like the rest of the UI.
-        testo: spec
-            .format(v)
-            .replace('-', "\u{2212}")
-            .replace('.', separatore)
-            .into(),
-        modificato,
         inerte: inerte(s, id),
+        ..come_controllo(&spec, v, separatore)
     })
 }
 
@@ -249,6 +261,7 @@ pub fn avvia(app: &MainWindow) {
     ));
     collega!(on_curva_scegli, |app, c| crate::curva::canale(&app, c));
     app.global::<Pannello>().set_grana(striscia_grana());
+    app.global::<Pannello>().set_ruota(ruota());
 }
 
 /// Fills the panel for the open photo. The rows are made once and then only updated, so the
@@ -322,6 +335,10 @@ pub fn aggiorna(app: &MainWindow) {
 
 /// A dial moved: `valore` is the dial's value (a −1…+1 position for a raw's temperature).
 pub fn cambia(app: &MainWindow, id: &str, valore: f32) {
+    if id.starts_with("mask.") {
+        crate::maschere::regola(app, id, f64::from(valore));
+        return;
+    }
     STATO.with_borrow_mut(|st| {
         let Some(foto) = st.foto.clone() else { return };
         let mut v = f64::from(valore);
@@ -340,6 +357,10 @@ pub fn scrivi(app: &MainWindow, id: &str, testo: &str) {
     let Some(v) = numero(testo) else {
         return;
     };
+    if id.starts_with("mask.") {
+        crate::maschere::regola(app, id, v);
+        return;
+    }
     STATO.with_borrow_mut(|st| {
         let Some(foto) = st.foto.clone() else { return };
         if let Some(spec) = kroma_motore::specifica(&foto, id) {
@@ -366,6 +387,10 @@ pub fn numero(testo: &str) -> Option<f64> {
 
 /// Puts one control back to the photo's starting value.
 pub fn azzera(app: &MainWindow, id: &str) {
+    if let Some(r) = kroma_motore::maschere::specifica(id) {
+        crate::maschere::regola(app, id, r.default);
+        return;
+    }
     STATO.with_borrow_mut(|st| {
         let Some(foto) = st.foto.clone() else { return };
         let iniziali = st.iniziali.clone();
@@ -437,6 +462,30 @@ pub fn preleva(app: &MainWindow, x: f32, y: f32) {
         g.set_colore(c as i32);
     }
     crate::aptica::vibra(TipoAptico::Conferma);
+}
+
+/// The hue wheel: red on the right, turning anticlockwise, stronger outwards.
+fn ruota() -> slint::Image {
+    const L: usize = 360;
+    let mut buf = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(L as u32, L as u32);
+    let r = L as f32 / 2.0;
+    for (i, px) in buf.make_mut_slice().iter_mut().enumerate() {
+        let (x, y) = ((i % L) as f32 + 0.5 - r, r - (i / L) as f32 - 0.5);
+        let d = x.hypot(y);
+        let h = y.atan2(x).to_degrees().rem_euclid(360.0) / 60.0;
+        let s = (d / (r - 1.0)).min(1.0);
+        // Darker towards the middle, so that the handle and white stand out.
+        let v = 0.42 + 0.43 * s;
+        let canale = |k: f32| {
+            let k = (k + h).rem_euclid(6.0);
+            let c = v * (1.0 - s * k.min(4.0 - k).clamp(0.0, 1.0));
+            (c * 255.0) as u8
+        };
+        // The edge fades over a pixel.
+        let a = ((r - d).clamp(0.0, 1.0) * 255.0) as u8;
+        *px = slint::Rgba8Pixel::new(canale(5.0), canale(3.0), canale(1.0), a);
+    }
+    slint::Image::from_rgba8(buf)
 }
 
 /// Film grain from none (left) to full (right), for the grain control.

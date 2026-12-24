@@ -539,14 +539,14 @@ export component Strumenti {
 }
 
 // A group in the phone's row: its mark, and its name too when it is the one shown.
-component Linguetta {
+export component Linguetta {
     in property <string> testo;
     in property <string> icona;
     in property <bool> scelta;
     in property <bool> modificata;
     in property <color> segno: Tema.rosso-testo;
     callback cliccato();
-    width: root.scelta ? 44px + nome.preferred-width : 38px;
+    width: root.scelta && root.testo != "" ? 44px + nome.preferred-width : 38px;
     height: 40px;
     animate width { duration: Tema.d-media; easing: ease-out; }
     accessible-role: tab;
@@ -656,6 +656,7 @@ export component StrumentiTelefono {
 
     callback ritaglia();
     callback ritocca();
+    callback maschera();
     callback azzera();
     callback azzera-sezione(int);
 
@@ -753,7 +754,7 @@ export component StrumentiTelefono {
         animate content-x { duration: Tema.d-media; easing: ease-out; }
         // Keeps the chosen group in sight, its neighbours too.
         function mostra(i: int) {
-            self.content-x = -max(0px, min(self.content-width - self.width, (i + 4.5) * 40px - self.width * 0.45));
+            self.content-x = -max(0px, min(self.content-width - self.width, (i + 5.5) * 40px - self.width * 0.45));
         }
         // The chosen one grows to show its name.
         changed content-width => { self.mostra(root.sez); }
@@ -770,6 +771,11 @@ export component StrumentiTelefono {
                 testo: @tr("Remove spots");
                 icona: Icone.macchie;
                 cliccato => { root.ritocca(); }
+            }
+            Linguetta {
+                testo: @tr("Masks");
+                icona: Icone.maschere;
+                cliccato => { root.maschera(); }
             }
             Linguetta {
                 testo: @tr("Rate");

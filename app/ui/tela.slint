@@ -21,7 +21,7 @@ export struct PuntoTela {
 }
 
 export global Tela {
-    // Which tool is open: 0 none, 1 retouching.
+    // Which tool is open: 0 none, 1 retouching, 2 masks.
     in-out property <int> strumento;
     in property <[SegnoTela]> segni;
     in property <[PuntoTela]> punti;
@@ -30,10 +30,12 @@ export global Tela {
     // The brush over the photo: its radius and that of its full core, as fractions of the width.
     in property <float> raggio;
     in property <float> raggio-dentro;
-    // What a press would do here: 0 the brush, 1 move, 2 resize.
+    // What a press would do here: 0 the brush, 1 move, 2 resize, 3 draw or pick, 4 nothing.
     in property <int> puntatore;
     // Space is held: a drag moves the photo.
     in-out property <bool> spazio;
+    // Alt was held at the last press.
+    in-out property <bool> alt;
 
     callback apri(int);
     // The pointer, in fractions of what is shown; `trascina`: it moves the photo.
@@ -73,6 +75,22 @@ export component StratoTela inherits Rectangle {
         }
     }
 
+    // What can be held.
+    if !Tela.nascosti: Rectangle {
+        for p in Tela.punti: Rectangle {
+            property <length> lato: (Tema.android ? 18px : 13px) * (p.scelto ? 1.3 : 1);
+            animate lato { duration: Tema.d-rapida; easing: ease-out; }
+            x: p.px * root.width - self.width / 2;
+            y: p.py * root.height - self.height / 2;
+            width: self.lato;
+            height: self.lato;
+            border-radius: self.lato / 2;
+            background: p.scelto ? Tema.rosso : white;
+            border-width: 2px;
+            border-color: p.scelto ? white : #000000a0;
+        }
+    }
+
     property <float> r: Tela.raggio;
     property <bool> prova;
     // The brush changed from the panel: it shows for a moment in the middle of the photo.
@@ -95,7 +113,7 @@ export component StratoTela inherits Rectangle {
         property <bool> trascina;
         property <length> px;
         property <length> py;
-        mouse-cursor: self.trascina ? grabbing : Tela.spazio ? grab : Tela.puntatore == 1 ? move : Tela.puntatore == 2 ? nwse-resize : MouseCursor.none;
+        mouse-cursor: self.trascina ? grabbing : Tela.spazio ? grab : Tela.puntatore == 1 ? move : Tela.puntatore == 2 ? nwse-resize : Tela.puntatore == 3 ? crosshair : Tela.puntatore == 4 ? default : MouseCursor.none;
         pointer-event(e) => {
             if (e.kind == PointerEventKind.down) {
                 if (self.trascina || e.button == PointerEventButton.right) {
@@ -105,6 +123,7 @@ export component StratoTela inherits Rectangle {
                 self.px = self.mouse-x;
                 self.py = self.mouse-y;
                 root.premuto();
+                Tela.alt = e.modifiers.alt;
                 Tela.premi(self.mouse-x / self.width, self.mouse-y / self.height, self.trascina);
             } else if (e.kind == PointerEventKind.up) {
                 self.trascina = false;
@@ -263,6 +282,7 @@ export component Punta {
 // The top of a tool's panel: its name (or, on a phone, its pages), the eye and Done.
 export component Testata inherits HorizontalLayout {
     in property <string> titolo;
+    in property <bool> senza-occhio;
     height: 44px;
     spacing: 4px;
     cross-axis-alignment: center;
@@ -277,7 +297,7 @@ export component Testata inherits HorizontalLayout {
         overflow: elide;
     }
     @children
-    IconaPulsante {
+    if !root.senza-occhio: IconaPulsante {
         descrizione: Tela.nascosti ? @tr("Show outlines") : @tr("Hide outlines");
         scorciatoia: Tema.android ? "" : "H";
         icona: Tela.nascosti ? Icone.occhio-chiuso : Icone.occhio;

@@ -65,6 +65,7 @@ export component Barra {
     in property <bool> prima-dopo;
     in property <bool> ritaglio;
     in property <bool> macchie;
+    in property <bool> maschere;
     in property <bool> puo-annullare;
     in property <bool> puo-ripristinare;
     in property <bool> puo-aprire;
@@ -76,6 +77,7 @@ export component Barra {
     callback commuta-prima-dopo();
     callback commuta-ritaglio();
     callback commuta-macchie();
+    callback commuta-maschere();
     callback annulla();
     callback ripristina();
     callback esporta();
@@ -193,6 +195,14 @@ export component Barra {
             icona-piena: Icone.macchie-piena;
             premuto: root.macchie;
             cliccato => { root.commuta-macchie(); }
+        }
+        if !root.in-libreria && !root.telefono: IconaPulsante {
+            descrizione: @tr("Masks");
+            scorciatoia: Tema.android ? "" : "M";
+            icona: Icone.maschere;
+            icona-piena: Icone.maschere-piena;
+            premuto: root.maschere;
+            cliccato => { root.commuta-maschere(); }
         }
         if !root.telefono: IconaPulsante {
             descrizione: @tr("Neutral background");

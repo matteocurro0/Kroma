@@ -252,7 +252,7 @@ fn hdr_develops_to_float_above_white() {
     // Brighter, so the snow goes past white.
     kroma_motore::imposta(&mut s, &foto, "light.exposure", 1.5);
     let cache = StageCache::default();
-    let (_, hdr) = kroma_motore::sviluppa_hdr(&foto, &s, 800, 800, None, &cache);
+    let (_, hdr) = kroma_motore::sviluppa_hdr(&foto, &s, 800, 800, None, None, &cache);
     let Some(kroma_motore::FotoHdr::Float { w, h, rgb: px }) = hdr else {
         panic!("no float render in memory");
     };

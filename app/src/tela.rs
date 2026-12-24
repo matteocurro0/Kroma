@@ -17,10 +17,13 @@ use std::sync::Arc;
 /// The tools, as `Tela.strumento` numbers them.
 pub const NESSUNO: i32 = 0;
 pub const MACCHIE: i32 = 1;
+pub const MASCHERE: i32 = 2;
 
 /// A pointer event.
 #[derive(Clone, Copy, Debug)]
 pub struct Colpo {
+    /// Alt is held: the brush erases.
+    pub alt: bool,
     /// Where, in fractions of the whole picture (it may be outside, dragging).
     pub x: f64,
     pub y: f64,
@@ -35,6 +38,10 @@ pub enum Puntatore {
     Punta = 0,
     Sposta = 1,
     Misura = 2,
+    /// Something is about to be drawn or picked.
+    Mira = 3,
+    /// Nothing to do here.
+    Niente = 4,
 }
 
 /// What an outline stands for.
@@ -114,6 +121,34 @@ impl Disegno {
                 y1 - uy
             );
         }
+    }
+}
+
+impl Disegno {
+    /// A line through `punti`.
+    pub fn linea(&mut self, tratto: Tratto, punti: impl IntoIterator<Item = (f64, f64)>) {
+        for (i, p) in punti.into_iter().enumerate() {
+            // Far outside the view it only has to go the right way.
+            let (x, y) = self.posto(p);
+            let lim = |v: f64| v.clamp(-20.0 * UNITA, 20.0 * UNITA);
+            let _ = write!(
+                self.vie[tratto as usize],
+                "{}{:.1} {:.1}",
+                if i == 0 { 'M' } else { 'L' },
+                lim(x),
+                lim(y)
+            );
+        }
+    }
+
+    /// Something to hold.
+    pub fn punto(&mut self, p: (f64, f64), scelto: bool) {
+        let (px, py, pw, ph) = self.parte;
+        self.punti.push(PuntoTela {
+            px: ((p.0 - px) / pw) as f32,
+            py: ((p.1 - py) / ph) as f32,
+            scelto,
+        });
     }
 }
 
@@ -272,6 +307,7 @@ pub fn apri(app: &MainWindow, strumento: i32) {
         g.set_nascosti(false);
     }
     g.set_strumento(nuovo);
+    crate::maschere::inizia(app);
     if nuovo == MACCHIE {
         crate::macchie::inizia(app);
     }
@@ -290,8 +326,10 @@ pub fn chiudi(app: &MainWindow) {
 
 /// The photo or its settings changed under the tools (undo, paste, reset).
 pub fn aggiorna(app: &MainWindow) {
-    if app.global::<Tela>().get_strumento() == MACCHIE {
-        crate::macchie::aggiorna(app);
+    match app.global::<Tela>().get_strumento() {
+        MACCHIE => crate::macchie::aggiorna(app),
+        MASCHERE => crate::maschere::aggiorna(app),
+        _ => {}
     }
 }
 
@@ -317,8 +355,9 @@ pub fn ridisegna(app: &MainWindow) {
         return;
     };
     let mut d = Disegno::nuovo(parte, q.aspetto());
-    if strumento == MACCHIE {
-        crate::macchie::disegna(&mut d, &q);
+    match strumento {
+        MACCHIE => crate::macchie::disegna(&mut d, &q),
+        _ => crate::maschere::disegna(&mut d, &q, presa(app, parte.2)),
     }
     let segni: Vec<SegnoTela> = d
         .vie
@@ -334,20 +373,26 @@ pub fn ridisegna(app: &MainWindow) {
     g.set_punti(ModelRc::new(VecModel::from(d.punti)));
 }
 
-fn colpo(app: &MainWindow, x: f32, y: f32) -> Colpo {
-    let (x, y, pw) = STATO.with_borrow(|s| {
-        let (x, y) = s.sulla_foto(f64::from(x), f64::from(y));
-        (x, y, s.parte_mostrata().2)
-    });
+/// How near something counts as under the pointer, as a share of the photo's width.
+fn presa(app: &MainWindow, larghezza: f64) -> f64 {
     let dito = if cfg!(target_os = "android") || app.global::<crate::ui::Tema>().get_android() {
         24.0
     } else {
         12.0
     };
+    dito / f64::from(app.get_riquadro_w()).max(1.0) * larghezza
+}
+
+fn colpo(app: &MainWindow, x: f32, y: f32) -> Colpo {
+    let (x, y, pw) = STATO.with_borrow(|s| {
+        let (x, y) = s.sulla_foto(f64::from(x), f64::from(y));
+        (x, y, s.parte_mostrata().2)
+    });
     Colpo {
+        alt: app.global::<Tela>().get_alt(),
         x,
         y,
-        presa: dito / f64::from(app.get_riquadro_w()).max(1.0) * pw,
+        presa: presa(app, pw),
     }
 }
 
@@ -368,52 +413,72 @@ pub fn avvia(app: &MainWindow) {
         crate::aptica::vibra(TipoAptico::Tocco);
         apri(&app, s);
     });
+    let quale = |app: &MainWindow| app.global::<Tela>().get_strumento();
     collega!(on_premi, |app, x, y, trascina| {
         TRASCINA.set(trascina);
-        if !trascina && app.global::<Tela>().get_strumento() == MACCHIE {
-            crate::macchie::premi(&app, &colpo(&app, x, y));
+        if !trascina {
+            let c = colpo(&app, x, y);
+            match quale(&app) {
+                MACCHIE => crate::macchie::premi(&app, &c),
+                MASCHERE => crate::maschere::premi(&app, &c),
+                _ => {}
+            }
         }
     });
     collega!(on_muovi, |app, x, y| {
-        if !TRASCINA.get() && app.global::<Tela>().get_strumento() == MACCHIE {
-            crate::macchie::muovi(&app, &colpo(&app, x, y));
+        if !TRASCINA.get() {
+            let c = colpo(&app, x, y);
+            match quale(&app) {
+                MACCHIE => crate::macchie::muovi(&app, &c),
+                MASCHERE => crate::maschere::muovi(&app, &c),
+                _ => {}
+            }
         }
     });
     collega!(on_rilascia, |app| {
-        if !TRASCINA.replace(false) && app.global::<Tela>().get_strumento() == MACCHIE {
-            crate::macchie::rilascia(&app);
+        if !TRASCINA.replace(false) {
+            match quale(&app) {
+                MACCHIE => crate::macchie::rilascia(&app),
+                MASCHERE => crate::maschere::rilascia(&app),
+                _ => {}
+            }
         }
     });
     collega!(on_lascia, |app| {
         TRASCINA.set(false);
-        if app.global::<Tela>().get_strumento() == MACCHIE {
-            crate::macchie::lascia(&app);
+        match quale(&app) {
+            MACCHIE => crate::macchie::lascia(&app),
+            MASCHERE => crate::maschere::lascia(&app),
+            _ => {}
         }
     });
     collega!(on_passa, |app, x, y| {
         let g = app.global::<Tela>();
         let c = colpo(&app, x, y);
-        let p = if g.get_nascosti() || g.get_strumento() != MACCHIE {
-            Puntatore::Punta
-        } else {
-            crate::macchie::puntatore(&c)
+        let p = match quale(&app) {
+            MASCHERE => crate::maschere::puntatore(&c, g.get_nascosti()),
+            MACCHIE if !g.get_nascosti() => crate::macchie::puntatore(&c),
+            _ => Puntatore::Punta,
         };
         g.set_puntatore(p as i32);
     });
-    collega!(on_ingrandisci, |app, passi| {
-        if app.global::<Tela>().get_strumento() == MACCHIE {
-            crate::macchie::ingrandisci(&app, f64::from(passi));
-        }
+    collega!(on_ingrandisci, |app, passi| match quale(&app) {
+        MACCHIE => crate::macchie::ingrandisci(&app, f64::from(passi)),
+        MASCHERE => crate::maschere::ingrandisci(&app, f64::from(passi)),
+        _ => {}
     });
-    collega!(on_elimina, |app| {
-        if app.global::<Tela>().get_strumento() == MACCHIE {
-            crate::macchie::elimina(&app);
-        }
+    collega!(on_elimina, |app| match quale(&app) {
+        MACCHIE => crate::macchie::elimina(&app),
+        MASCHERE => crate::maschere::elimina(&app),
+        _ => {}
     });
     // Escape: first nothing chosen, then out of the tool.
     collega!(on_esci, |app| {
-        let scelto =
-            app.global::<Tela>().get_strumento() == MACCHIE && crate::macchie::deseleziona(&app);
+        let scelto = match quale(&app) {
+            MACCHIE => crate::macchie::deseleziona(&app),
+            MASCHERE => crate::maschere::indietro(&app),
+            _ => false,
+        };
         if !scelto {
             chiudi(&app);
         }

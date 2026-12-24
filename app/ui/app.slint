@@ -16,9 +16,10 @@ import { SceltaCartella } from "scelta.slint";
 import { RiquadroRitaglio, StrumentiRitaglio } from "ritaglio.slint";
 import { Tela, StratoTela, SegnoTela, PuntoTela } from "tela.slint";
 import { Macchie, StrumentiMacchie } from "macchie.slint";
+import { Maschere, MascheraDati, ParteDati, StrumentiMaschere } from "maschere.slint";
 import { DialogoEsporta, AvvisoEsporta } from "esporta.slint";
 
-export { Tela, SegnoTela, PuntoTela, Macchie, Tema, Aptica, TipoAptico, Pannello, PuntoCurva, TrattoCurva, SezioneDati, Controllo, Opzione, Miniatura, StatoLibreria }
+export { Tela, SegnoTela, PuntoTela, Macchie, Maschere, MascheraDati, ParteDati, Tema, Aptica, TipoAptico, Pannello, PuntoCurva, TrattoCurva, SezioneDati, Controllo, Opzione, Miniatura, StatoLibreria }
 
 // Why a photo could not be opened (the detail text comes from Rust, in English).
 export enum ErroreApertura { nessuno, non-raw, formato, danneggiato, lettura, gpu, salvataggio }
@@ -426,6 +427,10 @@ export component MainWindow inherits Window {
                     Tela.ingrandisci(-1);
                     return accept;
                 }
+                if (Tela.strumento == 2 && (event.text == "o" || event.text == "O") && Maschere.scelta >= 0) {
+                    Maschere.cambia-velo(!Maschere.velo);
+                    return accept;
+                }
                 if (event.text == "h" || event.text == "H") {
                     Tela.nascosti = !Tela.nascosti;
                     return accept;
@@ -437,6 +442,10 @@ export component MainWindow inherits Window {
             }
             if ((event.text == "q" || event.text == "Q") && !event.modifiers.control && !event.modifiers.meta && !root.in-libreria && root.titolo-foto != "") {
                 Tela.apri(1);
+                return accept;
+            }
+            if ((event.text == "m" || event.text == "M") && !event.modifiers.control && !event.modifiers.meta && !root.in-libreria && root.titolo-foto != "") {
+                Tela.apri(2);
                 return accept;
             }
             if ((event.text == "g" || event.text == "G" || event.text == Key.Escape || event.text == Key.Back) && !root.in-libreria) {
@@ -659,6 +668,12 @@ export component MainWindow inherits Window {
                 source: Macchie.polvere;
                 image-fit: fill;
             }
+            if Tela.strumento == 2 && Maschere.velo && Maschere.velo-pronto: Image {
+                width: parent.width;
+                height: parent.height;
+                source: Maschere.velo-immagine;
+                image-fit: fill;
+            }
             if Tela.strumento != 0: StratoTela {
                 width: parent.width;
                 height: parent.height;
@@ -751,6 +766,12 @@ export component MainWindow inherits Window {
                 height: parent.height;
                 telefono: root.tablet;
             }
+            if Tela.strumento == 2: StrumentiMaschere {
+                width: parent.width;
+                height: parent.height;
+                telefono: root.tablet;
+                stretto: root.basso;
+            }
             if root.ritaglio-attivo: StrumentiRitaglio {
                 width: parent.width;
                 height: parent.height;
@@ -803,6 +824,12 @@ export component MainWindow inherits Window {
                 height: parent.height;
                 telefono: true;
             }
+            if Tela.strumento == 2: StrumentiMaschere {
+                width: parent.width;
+                height: parent.height;
+                telefono: true;
+                stretto: root.basso;
+            }
             if root.ritaglio-attivo: StrumentiRitaglio {
                 width: parent.width;
                 height: parent.height;
@@ -839,6 +866,7 @@ export component MainWindow inherits Window {
                 etichetta-scelta(e) => { root.segna-etichetta(e); }
                 ritaglia => { root.ritaglio-commuta(true); }
                 ritocca => { Tela.apri(1); }
+                maschera => { Tela.apri(2); }
                 azzera => { root.azzera-tutto(); }
             }
         }
@@ -854,6 +882,11 @@ export component MainWindow inherits Window {
             visible: root.interfaccia > 0.01;
 
             if Tela.strumento == 1: StrumentiMacchie {
+                width: parent.width;
+                height: root.foglio-h;
+                telefono: true;
+            }
+            if Tela.strumento == 2: StrumentiMaschere {
                 width: parent.width;
                 height: root.foglio-h;
                 telefono: true;
@@ -903,6 +936,7 @@ export component MainWindow inherits Window {
                 etichetta-scelta(e) => { root.segna-etichetta(e); }
                 ritaglia => { root.ritaglio-commuta(true); }
                 ritocca => { Tela.apri(1); }
+                maschera => { Tela.apri(2); }
                 azzera => { root.azzera-tutto(); }
             }
         }
@@ -952,7 +986,9 @@ export component MainWindow inherits Window {
                 root.prima-dopo-cambiato();
             }
             macchie: Tela.strumento == 1;
+            maschere: Tela.strumento == 2;
             commuta-macchie => { Tela.apri(1); }
+            commuta-maschere => { Tela.apri(2); }
             commuta-ritaglio => { root.ritaglio-commuta(!root.ritaglio-attivo); }
             annulla => { root.annulla(); }
             ripristina => { root.ripristina(); }

@@ -63,7 +63,7 @@ obiettivo da profili (database Lensfun, scaricato a richiesta).
 In ordine di lavoro (✅ = nell'app e provato qui su Linux; telefono e Windows restano da provare):
 
 1. ✅ **Rimozione macchie** (è nel tuo flusso di ogni giorno; tasto Q): tocco sulla macchia, dimensione, sfumatura, sorgente spostabile; correggi e clona; vista ad alto contrasto per trovare la polvere; ricerca automatica della polvere; copia sulle altre foto.
-2. **Maschere manuali:** pennello, lineare, radiale, intervallo di luminanza e di colore; somma, sottrai, interseca; le regolazioni dentro ogni maschera; velo colorato per vederla.
+2. ✅ **Maschere manuali** (tasto M; O per il velo): pennello, lineare, radiale, intervallo di luminanza e di colore; somma, sottrai, interseca; le regolazioni dentro ogni maschera; velo colorato per vederla.
 3. **Colore:** color grading (ombre, medi, luci, globale, fusione, bilanciamento), mix del bianco e nero, calibrazione dei primari e profili colore.
 4. **Preset di Lightroom:** import dei file `.xmp`, con l'elenco di ciò che non si può tradurre.
 5. **Archivio:** indice locale ricostruibile, ricerca, parole chiave, XMP con stelle, etichette e parole chiave.

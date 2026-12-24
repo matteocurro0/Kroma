@@ -103,6 +103,25 @@ export global Etichette {
         if (id == "grain.amount") { return @tr("Grain"); }
         if (id == "grain.size") { return @tr("Size"); }
         if (id == "grain.roughness") { return @tr("Roughness"); }
+        if (id == "mask.exposure") { return @tr("Exposure"); }
+        if (id == "mask.contrast") { return @tr("Contrast"); }
+        if (id == "mask.highlights") { return @tr("Highlights"); }
+        if (id == "mask.shadows") { return @tr("Shadows"); }
+        if (id == "mask.whites") { return @tr("Whites"); }
+        if (id == "mask.blacks") { return @tr("Blacks"); }
+        if (id == "mask.temp") { return @tr("Temperature"); }
+        if (id == "mask.tint") { return @tr("Tint"); }
+        if (id == "mask.hue") { return @tr("Hue"); }
+        if (id == "mask.saturation") { return @tr("Saturation"); }
+        if (id == "mask.texture") { return @tr("Texture"); }
+        if (id == "mask.clarity") { return @tr("Clarity"); }
+        if (id == "mask.dehaze") { return @tr("Dehaze"); }
+        if (id == "mask.sharpness") { return @tr("Sharpness"); }
+        if (id == "mask.noise") { return @tr("Noise"); }
+        if (id == "mask.moire") { return @tr("Moiré"); }
+        if (id == "mask.defringe") { return @tr("Defringe"); }
+        if (id == "mask.amount") { return @tr("Amount"); }
+        if (id == "mask.refine") { return @tr("Refine edges"); }
         return id;
     }
 
@@ -208,6 +227,8 @@ export global Pannello {
     // The whole photo, small; and a strip of film grain from none to full.
     in property <image> anteprima;
     in property <image> grana;
+    // The hue wheel.
+    in property <image> ruota;
 
     // Where a value stands between its ends, 0…1, and a value on the control's steps.
     public pure function posto(c: Controllo, v: float) -> float {

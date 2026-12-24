@@ -1,0 +1,793 @@
+// The masks tool's panel: the photo's masks, and the chosen one's shape and adjustments.
+
+import { Tema, Aptica, TipoAptico } from "tema.slint";
+import { Icone, Icona } from "componenti/icone.slint";
+import { Chip, RigaOpzione } from "componenti/riga.slint";
+import { Cursore } from "componenti/cursore.slint";
+import { Ruota } from "componenti/ruota.slint";
+import { Scelta, Scorrimento } from "componenti/vetro.slint";
+import { Controllo, Pannello, Etichette } from "dati.slint";
+import { Nome, Tondo, Regolazione } from "gruppi/comune.slint";
+import { Linguetta } from "pannello.slint";
+import { Tela, Punta, Testata } from "tela.slint";
+
+export struct MascheraDati {
+    // Empty for the ones named by their number.
+    nome: string,
+    numero: int,
+    // 0 brush, 1 linear, 2 radial, 3 colour, 4 brightness, 5 anything else.
+    tipo: int,
+    parti: int,
+    visibile: bool,
+    modificata: bool,
+}
+
+export struct ParteDati {
+    tipo: int,
+    // 0 added, 1 subtracted, 2 intersected.
+    segno: int,
+}
+
+export global Maschere {
+    in property <[MascheraDati]> elenco;
+    in property <int> scelta: -1;
+    in property <[ParteDati]> parti;
+    in property <int> parte;
+    // What is about to be drawn on the photo, or -1.
+    in property <int> attesa: -1;
+    // The shape in hand: the one awaited, else the chosen part's.
+    in property <int> tipo: -1;
+    // How the next part will be put in: -1 not adding, 0 add, 1 subtract, 2 intersect.
+    in-out property <int> scegliendo: -1;
+    in property <[Controllo]> luce;
+    in property <[Controllo]> colore;
+    in property <[Controllo]> dettaglio;
+    in property <[Controllo]> forza;
+    in property <bool> inversa;
+    in property <bool> parte-inversa;
+
+    in property <float> misura;
+    in property <float> sfumatura;
+    in property <float> flusso;
+    in property <float> densita;
+    in property <bool> automatica;
+    in property <bool> cancella;
+    in property <float> sfuma-radiale;
+    in property <[color]> campioni;
+    in property <float> affina;
+    in property <float> basso;
+    in property <float> alto: 1;
+    in property <float> sfuma-basso;
+    in property <float> sfuma-alto;
+
+    in property <bool> velo;
+    in property <int> colore-velo;
+    in property <[color]> colori;
+    in property <image> velo-immagine;
+    in property <bool> velo-pronto;
+
+    callback nuova(int);
+    callback scegli(int);
+    callback scegli-parte(int);
+    callback indietro();
+    callback elimina();
+    callback elimina-maschera(int);
+    callback mostra-maschera(int, bool);
+    callback duplica();
+    callback inverti();
+    callback inverti-parte();
+    callback cambia-misura(float);
+    callback cambia-sfumatura(float);
+    callback cambia-flusso(float);
+    callback cambia-densita(float);
+    callback cambia-automatica(bool);
+    callback cambia-cancella(bool);
+    callback cambia-radiale(float);
+    callback cambia-affina(float);
+    callback togli-campione(int);
+    callback cambia-fascia(float, float, float, float);
+    callback cambia-velo(bool);
+    callback cambia-colore-velo(int);
+
+    public pure function icona(tipo: int) -> string {
+        return tipo == 0 ? Icone.pennello : tipo == 1 ? Icone.lineare : tipo == 2 ? Icone.radiale : tipo == 3 ? Icone.contagocce : tipo == 4 ? Icone.luminanza : Icone.maschere;
+    }
+    public pure function nome-tipo(tipo: int) -> string {
+        return tipo == 0 ? @tr("Brush") : tipo == 1 ? @tr("Linear") : tipo == 2 ? @tr("Radial") : tipo == 3 ? @tr("Colour") : tipo == 4 ? @tr("Luminance") : @tr("Selection");
+    }
+    public pure function nome(m: MascheraDati) -> string {
+        return m.nome != "" ? m.nome : @tr("Mask {}", m.numero);
+    }
+    public pure function aiuto(tipo: int) -> string {
+        return tipo == 0 ? @tr("Paint on the photo.") : tipo == 1 ? @tr("Drag on the photo, from where the effect is full to where it ends.") : tipo == 2 ? @tr("Drag on the photo, from the middle of the ellipse outwards.") : @tr("Touch a colour in the photo.");
+    }
+}
+
+component Divisore inherits Rectangle {
+    height: 17px;
+    Rectangle { height: 1px; background: Tema.vetro-divisore; }
+}
+
+component Titoletto inherits Text {
+    font-family: Tema.font-ui;
+    font-size: 13px;
+    font-weight: 650;
+    color: Tema.testo;
+    vertical-alignment: center;
+    height: 26px;
+}
+
+// The five shapes, one tile each.
+component Forme inherits HorizontalLayout {
+    spacing: 6px;
+    in property <length> alta: 66px;
+    for t in 5: Rectangle {
+        horizontal-stretch: 1;
+        min-width: 0px;
+        preferred-width: 10px;
+        height: root.alta;
+        border-radius: Tema.raggio-m;
+        background: ta.pressed || ta.has-hover ? Tema.vetro-divisore : Tema.vetro-tasto;
+        animate background { duration: Tema.d-rapida; }
+        accessible-role: button;
+        accessible-label: Maschere.nome-tipo(t);
+        accessible-action-default => { Maschere.nuova(t); }
+        clip: true;
+        Icona {
+            y: 13px;
+            lato: 22px;
+            commands: Maschere.icona(t);
+            colore: Tema.testo;
+            transform-scale-x: ta.pressed ? 88% : 100%;
+            transform-scale-y: self.transform-scale-x;
+            animate transform-scale-x { duration: Tema.d-rapida; easing: ease-out; }
+        }
+        Text {
+            y: parent.height - 24px;
+            width: parent.width - 2px;
+            text: Maschere.nome-tipo(t);
+            font-family: Tema.font-ui;
+            font-size: 10.5px;
+            font-weight: 500;
+            color: Tema.testo-secondario;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+        ta := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { Maschere.nuova(t); }
+        }
+    }
+}
+
+// One mask of the list.
+component Riga inherits Rectangle {
+    in property <MascheraDati> m;
+    in property <int> i;
+    height: 46px;
+    border-radius: Tema.raggio-m;
+    background: ta.pressed ? Tema.vetro-divisore : ta.has-hover ? Tema.vetro-tasto : transparent;
+    animate background { duration: Tema.d-rapida; }
+    accessible-role: button;
+    accessible-label: Maschere.nome(root.m);
+    accessible-action-default => { Maschere.scegli(root.i); }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { Maschere.scegli(root.i); }
+    }
+    HorizontalLayout {
+        padding-left: 6px;
+        spacing: 4px;
+        cross-axis-alignment: center;
+        Rectangle {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: Tema.vetro-tasto;
+            opacity: root.m.visibile ? 1 : 0.4;
+            Icona { lato: 18px; commands: Maschere.icona(root.m.tipo); colore: root.m.modificata ? Tema.rosso-testo : Tema.testo; }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            padding-left: 8px;
+            Text {
+                text: Maschere.nome(root.m);
+                font-family: Tema.font-ui;
+                font-size: 13.5px;
+                font-weight: 600;
+                color: root.m.visibile ? Tema.testo : Tema.testo-terziario;
+                overflow: elide;
+            }
+            Nome {
+                text: root.m.parti > 1 ? @tr("{n} part" | "{n} parts" % root.m.parti) : Maschere.nome-tipo(root.m.tipo);
+                font-size: 11.5px;
+            }
+        }
+        Tondo {
+            descrizione: root.m.visibile ? @tr("Hide mask") : @tr("Show mask");
+            icona: root.m.visibile ? Icone.occhio : Icone.occhio-chiuso;
+            cliccato => { Maschere.mostra-maschera(root.i, !root.m.visibile); }
+        }
+        Tondo {
+            descrizione: @tr("Delete mask");
+            icona: Icone.cestino;
+            cliccato => { Maschere.elimina-maschera(root.i); }
+        }
+    }
+}
+
+// The veil's colours; the one in use turns it off and on.
+component Velo inherits HorizontalLayout {
+    spacing: 8px;
+    alignment: start;
+    for c[i] in Maschere.colori: Rectangle {
+        property <bool> uso: Maschere.velo && Maschere.colore-velo == i;
+        width: 26px;
+        height: 26px;
+        border-radius: 13px;
+        border-width: self.uso ? 2px : 0px;
+        border-color: Tema.testo;
+        animate border-width { duration: Tema.d-rapida; }
+        accessible-role: button;
+        accessible-label: @tr("Overlay colour");
+        accessible-action-default => { Maschere.cambia-colore-velo(i); }
+        Rectangle {
+            width: 18px;
+            height: 18px;
+            border-radius: 9px;
+            background: c;
+        }
+        TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                Aptica.vibra(TipoAptico.tocco);
+                if (parent.uso) { Maschere.cambia-velo(false); } else { Maschere.cambia-colore-velo(i); }
+            }
+        }
+    }
+}
+
+// The parts of the chosen mask in order, each with how it is put in, then what adds another.
+component Parti inherits HorizontalLayout {
+    in property <bool> telefono;
+    property <length> lato: Tema.android ? 40px : 34px;
+    height: root.lato;
+    spacing: 6px;
+    fl := Flickable {
+        horizontal-stretch: 1;
+        content-width: riga.preferred-width;
+        riga := HorizontalLayout {
+            alignment: start;
+            spacing: 6px;
+            for p[i] in Maschere.parti: Rectangle {
+                property <bool> uso: Maschere.parte == i && Maschere.attesa < 0;
+                width: root.lato + (p.segno > 0 ? 12px : 0px);
+                height: root.lato;
+                border-radius: root.lato / 2;
+                background: self.uso ? Tema.testo : tp.has-hover ? Tema.vetro-divisore : Tema.vetro-tasto;
+                animate background { duration: Tema.d-rapida; }
+                accessible-role: tab;
+                accessible-label: Maschere.nome-tipo(p.tipo);
+                accessible-item-selected: self.uso;
+                accessible-action-default => { Maschere.scegli-parte(i); }
+                if p.segno > 0: Icona {
+                    x: 7px;
+                    lato: 11px;
+                    commands: p.segno == 1 ? Icone.meno : Icone.interseca;
+                    colore: parent.uso ? Tema.rosso : Tema.rosso-testo;
+                }
+                Icona {
+                    x: parent.width - self.width - 9px;
+                    lato: 17px;
+                    commands: Maschere.icona(p.tipo);
+                    colore: parent.uso ? Tema.fondo : Tema.testo;
+                }
+                tp := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        Aptica.vibra(TipoAptico.tocco);
+                        Maschere.scegli-parte(i);
+                    }
+                }
+            }
+        }
+    }
+    for o in 3: Tondo {
+        descrizione: o == 0 ? @tr("Add to the mask") : o == 1 ? @tr("Subtract from the mask") : @tr("Intersect with the mask");
+        icona: o == 0 ? Icone.aggiungi : o == 1 ? Icone.meno : Icone.interseca;
+        acceso: Maschere.scegliendo == o;
+        cliccato => { Maschere.scegliendo = Maschere.scegliendo == o ? -1 : o; }
+    }
+    if root.telefono: Tondo {
+        descrizione: @tr("Show the mask's overlay");
+        icona: Maschere.velo ? Icone.occhio : Icone.occhio-chiuso;
+        cliccato => { Maschere.cambia-velo(!Maschere.velo); }
+    }
+    if root.telefono: Tondo {
+        descrizione: Maschere.parti.length > 1 ? @tr("Delete part") : @tr("Delete mask");
+        icona: Icone.cestino;
+        cliccato => { Maschere.elimina(); }
+    }
+}
+
+component Cento inherits Cursore {
+    controllata: true;
+    minimo: 0;
+    massimo: 100;
+    passo: 1;
+    tacca: 10;
+    scala: 1;
+    testo: round(self.value);
+    scrivi(t) => { if (t.is-float()) { self.cambia(max(0, min(100, t.to-float()))); } }
+}
+
+// Brightness from black to white, and what of it is taken: whole between the upper corners, fading
+// to the lower ones. The nearest corner follows; between them the whole range moves.
+component Fascia inherits Rectangle {
+    property <float> a: Maschere.basso - Maschere.sfuma-basso;
+    property <float> b: Maschere.basso;
+    property <float> c: Maschere.alto;
+    property <float> d: Maschere.alto + Maschere.sfuma-alto;
+    property <length> m: 10px;
+    property <length> largo: root.width - 2 * root.m;
+    property <length> cima: 16px;
+    property <length> fondo: root.height - 14px;
+    // What is held: 0…3 the corners, 4 everything.
+    property <int> presa: -1;
+    accessible-role: slider;
+    accessible-label: @tr("Luminance range");
+    accessible-value: round(root.b * 100) + "–" + round(root.c * 100);
+
+    Rectangle {
+        x: root.m;
+        y: root.cima;
+        width: root.largo;
+        height: root.fondo - root.cima;
+        border-radius: 6px;
+        background: @linear-gradient(90deg, #050505 0%, #3a3a3a 35%, #8c8c8c 65%, #f4f4f4 100%);
+    }
+    for sotto in [true, false]: Path {
+        x: root.m;
+        y: root.cima;
+        width: root.largo;
+        height: root.fondo - root.cima;
+        viewbox-width: 10000;
+        viewbox-height: 1000;
+        commands: "M" + Tema.dec(root.a * 1000px) + " 1000L" + Tema.dec(root.b * 1000px) + " 0L" + Tema.dec(root.c * 1000px) + " 0L" + Tema.dec(root.d * 1000px) + " 1000Z";
+        fill: sotto ? #e2342840 : transparent;
+        stroke: sotto ? #000000a0 : white;
+        stroke-width: sotto ? 4px : 2px;
+    }
+    for v[i] in [root.a, root.b, root.c, root.d]: Rectangle {
+        property <bool> su: i == 1 || i == 2;
+        property <bool> viva: root.presa == i || root.presa == 4;
+        property <length> lato: self.viva ? 18px : 14px;
+        animate lato { duration: Tema.d-rapida; easing: ease-out; }
+        x: root.m + v * root.largo - self.width / 2;
+        y: (self.su ? root.cima : root.fondo) - self.height / 2;
+        width: self.lato;
+        height: self.lato;
+        border-radius: self.lato / 2;
+        background: self.su ? #F4F2EE : #2a2a2c;
+        border-width: 2px;
+        border-color: self.viva ? Tema.rosso : self.su ? #00000090 : #F4F2EE;
+        animate border-color { duration: Tema.d-rapida; }
+    }
+    ta := TouchArea {
+        property <float> a0;
+        property <float> b0;
+        property <float> c0;
+        property <float> d0;
+        mouse-cursor: ew-resize;
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down) {
+                let x = (self.mouse-x - root.m) / root.largo;
+                let sopra = self.mouse-y < root.height / 2;
+                let s = 26px / root.largo;
+                let sin = sopra ? root.b : root.a;
+                let des = sopra ? root.c : root.d;
+                // Two handles on the same spot: the one that has room on that side.
+                if (min(abs(x - sin), abs(x - des)) > s && x > root.b && x < root.c) {
+                    root.presa = 4;
+                } else if (abs(x - sin) < abs(x - des) || (sin == des && sin > 0.5)) {
+                    root.presa = sopra ? 1 : 0;
+                } else {
+                    root.presa = sopra ? 2 : 3;
+                }
+                self.a0 = root.a;
+                self.b0 = root.b;
+                self.c0 = root.c;
+                self.d0 = root.d;
+                Tema.presa = true;
+                Aptica.vibra(TipoAptico.tocco);
+            } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
+                root.presa = -1;
+                Tema.presa = false;
+            }
+        }
+        moved => {
+            if (!self.pressed || root.presa < 0) {
+                return;
+            }
+            let v = (self.mouse-x - self.pressed-x) / root.largo;
+            if (root.presa == 0) {
+                Maschere.cambia-fascia(max(0, min(self.b0, self.a0 + v)), self.b0, self.c0, self.d0);
+            } else if (root.presa == 1) {
+                // An upper corner carries its fade along.
+                let n = max(0, min(self.c0, self.b0 + v));
+                Maschere.cambia-fascia(max(0, n - (self.b0 - self.a0)), n, self.c0, self.d0);
+            } else if (root.presa == 2) {
+                let n = max(self.b0, min(1, self.c0 + v));
+                Maschere.cambia-fascia(self.a0, self.b0, n, min(1, n + self.d0 - self.c0));
+            } else if (root.presa == 3) {
+                Maschere.cambia-fascia(self.a0, self.b0, self.c0, max(self.c0, min(1, self.d0 + v)));
+            } else {
+                let k = max(-self.a0, min(1 - self.d0, v));
+                Maschere.cambia-fascia(self.a0 + k, self.b0 + k, self.c0 + k, self.d0 + k);
+            }
+        }
+    }
+}
+
+// The sampled colours; a click takes one away.
+component Campioni inherits HorizontalLayout {
+    height: 40px;
+    spacing: 8px;
+    alignment: start;
+    cross-axis-alignment: center;
+    for c[i] in Maschere.campioni: Rectangle {
+        width: 34px;
+        height: 34px;
+        border-radius: 17px;
+        background: c;
+        border-width: 2px;
+        border-color: tc.has-hover ? Tema.rosso : #ffffff90;
+        animate border-color { duration: Tema.d-rapida; }
+        accessible-role: button;
+        accessible-label: @tr("Remove this colour");
+        accessible-action-default => { Maschere.togli-campione(i); }
+        if tc.has-hover && Maschere.campioni.length > 1: Icona { lato: 14px; commands: Icone.chiudi; }
+        tc := TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                Aptica.vibra(TipoAptico.tocco);
+                Maschere.togli-campione(i);
+            }
+        }
+    }
+    Nome {
+        text: Maschere.campioni.length < 5 ? @tr("Touch the photo to add one") : "";
+    }
+}
+
+// The shape in hand and what it has to set.
+component Forma inherits VerticalLayout {
+    in property <bool> telefono;
+    in property <length> pad: 118px;
+    property <int> tipo: Maschere.tipo;
+    property <bool> attesa: Maschere.attesa >= 0;
+    spacing: 8px;
+
+    if root.attesa: HorizontalLayout {
+        spacing: 8px;
+        cross-axis-alignment: center;
+        Nome {
+            horizontal-stretch: 1;
+            wrap: word-wrap;
+            text: Maschere.aiuto(Maschere.attesa);
+        }
+        Chip {
+            testo: @tr("Cancel");
+            cliccato => { Maschere.indietro(); }
+        }
+    }
+    if root.tipo == 0 && !root.telefono: Scelta {
+        opzioni: [@tr("Paint"), @tr("Erase")];
+        descrizione: @tr("Brush");
+        property <int> dato: Maschere.cancella ? 1 : 0;
+        changed dato => { self.scelta = self.dato; }
+        init => { self.scelta = self.dato; }
+        scelto(i) => { Maschere.cambia-cancella(i == 1); }
+    }
+    if root.tipo == 0: HorizontalLayout {
+        spacing: 14px;
+        Punta {
+            width: root.pad;
+            height: root.telefono ? 112px : self.preferred-height;
+            con-numeri: root.telefono;
+            misura: Maschere.misura;
+            sfumatura: Maschere.sfumatura;
+            cambia-misura(v) => { Maschere.cambia-misura(v); }
+            cambia-sfumatura(v) => { Maschere.cambia-sfumatura(v); }
+        }
+        VerticalLayout {
+            spacing: root.telefono ? 0px : 2px;
+            alignment: start;
+            if !root.telefono: Cento {
+                nome: @tr("Size");
+                partenza: 50;
+                value: Maschere.misura;
+                cambia(v) => { Maschere.cambia-misura(v); }
+            }
+            if !root.telefono: Cento {
+                nome: @tr("Feather");
+                partenza: 60;
+                value: Maschere.sfumatura;
+                cambia(v) => { Maschere.cambia-sfumatura(v); }
+            }
+            Cento {
+                nome: @tr("Flow");
+                partenza: 100;
+                value: Maschere.flusso;
+                cambia(v) => { Maschere.cambia-flusso(max(1, v)); }
+            }
+            Cento {
+                nome: @tr("Density");
+                partenza: 100;
+                value: Maschere.densita;
+                cambia(v) => { Maschere.cambia-densita(v); }
+            }
+        }
+    }
+    if root.tipo == 2 && !root.attesa: Cento {
+        nome: @tr("Feather");
+        partenza: 50;
+        value: Maschere.sfuma-radiale;
+        cambia(v) => { Maschere.cambia-radiale(v); }
+    }
+    if root.tipo == 3 && !root.attesa: Campioni { }
+    if root.tipo == 3 && !root.attesa: Cento {
+        nome: @tr("Range");
+        partenza: 50;
+        value: Maschere.affina;
+        cambia(v) => { Maschere.cambia-affina(v); }
+    }
+    if root.tipo == 4: Fascia { height: root.telefono ? 96px : 86px; }
+    if root.tipo == 4: Nome { text: @tr("Touch the photo to take the brightness of that point."); wrap: word-wrap; }
+    if root.tipo == 1 && !root.attesa: Nome { text: @tr("Full before the first line, nothing after the last. Drag the dots to move and turn it."); wrap: word-wrap; }
+    HorizontalLayout {
+        spacing: 6px;
+        alignment: start;
+        if root.tipo == 0 && root.telefono: Chip {
+            testo: @tr("Erase");
+            scelta: Maschere.cancella;
+            cliccato => { Aptica.vibra(TipoAptico.tocco); Maschere.cambia-cancella(!Maschere.cancella); }
+        }
+        if root.tipo == 0: Chip {
+            testo: @tr("Auto mask");
+            scelta: Maschere.automatica;
+            cliccato => { Aptica.vibra(TipoAptico.tocco); Maschere.cambia-automatica(!Maschere.automatica); }
+        }
+        if !root.attesa: Chip {
+            testo: @tr("Invert");
+            scelta: Maschere.parti.length > 1 ? Maschere.parte-inversa : Maschere.inversa;
+            cliccato => {
+                Aptica.vibra(TipoAptico.tocco);
+                if (Maschere.parti.length > 1) { Maschere.inverti-parte(); } else { Maschere.inverti(); }
+            }
+        }
+        if !root.attesa && Maschere.parti.length > 1: Chip {
+            testo: @tr("Invert all");
+            scelta: Maschere.inversa;
+            cliccato => { Aptica.vibra(TipoAptico.tocco); Maschere.inverti(); }
+        }
+    }
+}
+
+// A slider whose track shows what it does.
+component Colorata inherits Cursore {
+    in property <Controllo> c;
+    controllata: true;
+    colorata: true;
+    nome: Etichette.completo(root.c.id);
+    value: root.c.valore;
+    minimo: root.c.minimo;
+    massimo: root.c.massimo;
+    passo: root.c.passo;
+    partenza: root.c.partenza;
+    tacca: root.c.tacca;
+    testo: root.c.testo;
+    modificato: root.c.modificato;
+    cambia(v) => { Pannello.cambia(root.c.id, v); }
+    scrivi(t) => { Pannello.scrivi(root.c.id, t); }
+}
+
+component Colori inherits HorizontalLayout {
+    in property <length> lato-ruota: 128px;
+    property <[Controllo]> c: Maschere.colore;
+    spacing: 14px;
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: start;
+        spacing: Tema.android ? 0px : 2px;
+        Colorata { c: root.c[0]; pista: @linear-gradient(90deg, #2f62d8 0%, #dfe3ea 50%, #f0a030 100%); }
+        Colorata { c: root.c[1]; pista: @linear-gradient(90deg, #4fa545 0%, #dfe3ea 50%, #d14aa8 100%); }
+        Colorata { c: root.c[2]; pista: @linear-gradient(90deg, #4ac0c0 0%, #4a7ae0 20%, #b050d0 38%, #e04a4a 50%, #e0c040 66%, #50c050 82%, #4ac0c0 100%); }
+        Colorata { c: root.c[3]; pista: @linear-gradient(90deg, #8a8a8a 0%, #c06a5a 50%, #ff3a20 100%); }
+    }
+    VerticalLayout {
+        alignment: center;
+        spacing: 6px;
+        ruota := Ruota {
+            width: root.lato-ruota;
+            height: root.lato-ruota;
+            nome: @tr("Colour tint");
+            tinta: root.c[4].valore;
+            forza: root.c[5].valore;
+            cambia(t, s) => {
+                Pannello.cambia("mask.color_hue", t);
+                Pannello.cambia("mask.color_sat", s);
+            }
+        }
+        Nome { text: @tr("Colour tint"); horizontal-alignment: center; vivo: ruota.presa; }
+    }
+}
+
+// Sliders two by two.
+component Coppie inherits HorizontalLayout {
+    in property <[Controllo]> controlli;
+    // One more at the end of the second column.
+    in property <Controllo> ultimo;
+    in property <bool> con-ultimo;
+    property <int> meta: ceil(root.controlli.length / 2);
+    spacing: 16px;
+    for col in 2: VerticalLayout {
+        width: (root.width - 16px) / 2;
+        alignment: start;
+        for c[i] in root.controlli: Rectangle {
+            property <bool> qui: (col == 0) == (i < root.meta);
+            height: self.qui ? (Tema.android ? 56px : 38px) : 0px;
+            if self.qui: Regolazione { width: parent.width; c: c; }
+        }
+        if root.con-ultimo && col == 1: Regolazione { c: root.ultimo; }
+    }
+}
+
+export component StrumentiMaschere {
+    // One page at a time, short enough for the phone's sheet.
+    in property <bool> telefono;
+    in property <bool> stretto;
+    property <int> pagina;
+    property <bool> dentro: Maschere.scelta >= 0 || Maschere.attesa >= 0;
+    // A new mask starts from its shape.
+    changed dentro => { root.pagina = 0; }
+
+    if !root.telefono: VerticalLayout {
+        padding: Tema.spazio-4;
+        padding-right: 4px;
+        spacing: 10px;
+        HorizontalLayout {
+            padding-right: 12px;
+            Testata { titolo: @tr("Masks"); }
+        }
+        sc := Scorrimento {
+            vertical-stretch: 1;
+            contenuto-h: corpo.preferred-height;
+            corpo := VerticalLayout {
+                padding-right: 12px;
+                alignment: start;
+                if !root.dentro: VerticalLayout {
+                    Titoletto { text: @tr("New mask"); }
+                    Forme { }
+                    Rectangle { height: 10px; }
+                    for m[i] in Maschere.elenco: Riga { m: m; i: i; }
+                    if Maschere.elenco.length == 0: Nome {
+                        text: @tr("A mask is a part of the photo with its own adjustments.");
+                        wrap: word-wrap;
+                    }
+                }
+                if root.dentro: VerticalLayout {
+                    HorizontalLayout {
+                        spacing: 6px;
+                        height: 34px;
+                        cross-axis-alignment: center;
+                        Tondo {
+                            descrizione: @tr("All masks");
+                            icona: Icone.indietro;
+                            cliccato => { Maschere.scegliendo = -1; Maschere.indietro(); }
+                        }
+                        Text {
+                            horizontal-stretch: 1;
+                            text: Maschere.scelta >= 0 ? Maschere.nome(Maschere.elenco[Maschere.scelta]) : Maschere.nome-tipo(Maschere.attesa);
+                            font-family: Tema.font-ui;
+                            font-size: 14px;
+                            font-weight: 650;
+                            color: Tema.testo;
+                            overflow: elide;
+                        }
+                        if Maschere.scelta >= 0: Velo { }
+                        if Maschere.scelta >= 0: Tondo {
+                            descrizione: @tr("Duplicate mask");
+                            icona: Icone.copia;
+                            cliccato => { Maschere.duplica(); }
+                        }
+                        if Maschere.scelta >= 0: Tondo {
+                            descrizione: Maschere.parti.length > 1 ? @tr("Delete part") : @tr("Delete mask");
+                            icona: Icone.cestino;
+                            cliccato => { Maschere.elimina(); }
+                        }
+                    }
+                    Rectangle { height: 10px; }
+                    if Maschere.scelta >= 0: Parti { }
+                    if Maschere.scelta >= 0: Rectangle { height: 10px; }
+                    if Maschere.scegliendo >= 0: Forme { }
+                    if Maschere.scegliendo < 0: Forma { }
+                    if Maschere.scelta >= 0: VerticalLayout {
+                        Divisore { }
+                        for c in Maschere.forza: Regolazione { c: c; }
+                        Divisore { }
+                        Titoletto { text: @tr("Light"); }
+                        for c in Maschere.luce: Regolazione { c: c; }
+                        Divisore { }
+                        Titoletto { text: @tr("Colour"); }
+                        Colori { lato-ruota: 116px; }
+                        Divisore { }
+                        Titoletto { text: @tr("Detail"); }
+                        for c in Maschere.dettaglio: Regolazione { c: c; }
+                    }
+                }
+            }
+        }
+    }
+
+    if root.telefono: VerticalLayout {
+        padding: 12px;
+        padding-top: 8px;
+        padding-bottom: 6px;
+        spacing: 8px;
+        alignment: start;
+        Testata {
+            titolo: root.dentro ? "" : @tr("Masks");
+            senza-occhio: root.dentro;
+            if root.dentro: HorizontalLayout {
+                horizontal-stretch: 1;
+                alignment: start;
+                spacing: root.stretto ? 0px : 4px;
+                cross-axis-alignment: center;
+                Tondo {
+                    descrizione: @tr("All masks");
+                    icona: Icone.indietro;
+                    cliccato => { Maschere.scegliendo = -1; Maschere.indietro(); }
+                }
+                if Maschere.scelta >= 0: HorizontalLayout {
+                    for t in 4: Linguetta {
+                        testo: root.stretto ? "" : t == 0 ? @tr("Shape") : t == 1 ? @tr("Light") : t == 2 ? @tr("Colour") : @tr("Detail");
+                        icona: t == 0 ? Icone.maschere : Icone.gruppo(t == 1 ? "luce" : t == 2 ? "hsl" : "presenza");
+                        scelta: root.pagina == t;
+                        cliccato => { root.pagina = t; }
+                    }
+                }
+            }
+        }
+        if !root.dentro: Forme { alta: 70px; }
+        if !root.dentro && Maschere.elenco.length == 0: Nome {
+            text: @tr("A mask is a part of the photo with its own adjustments.");
+            wrap: word-wrap;
+        }
+        if !root.dentro && Maschere.elenco.length > 0: Scorrimento {
+            height: 142px;
+            contenuto-h: lista.preferred-height;
+            lista := VerticalLayout {
+                alignment: start;
+                for m[i] in Maschere.elenco: Riga { m: m; i: i; }
+            }
+        }
+        if root.dentro && root.pagina == 0: VerticalLayout {
+            spacing: 8px;
+            if Maschere.scelta >= 0: Parti { telefono: true; }
+            if Maschere.scegliendo >= 0: Forme { alta: 70px; }
+            if Maschere.scegliendo < 0: Forma { telefono: true; pad: root.width * 0.42; }
+        }
+        if root.dentro && root.pagina == 1: VerticalLayout {
+            Regolazione { c: Maschere.forza[0]; }
+            Coppie { controlli: Maschere.luce; }
+        }
+        if root.dentro && root.pagina == 2: Colori { lato-ruota: root.stretto ? 116px : 150px; }
+        if root.dentro && root.pagina == 3: Coppie {
+            controlli: Maschere.dettaglio;
+            con-ultimo: true;
+            ultimo: Maschere.forza[1];
+        }
+    }
+}

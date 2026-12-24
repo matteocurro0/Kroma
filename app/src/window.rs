@@ -378,6 +378,7 @@ pub(crate) fn prepara(
     crate::lente::avvia(app);
     crate::tela::avvia(app);
     crate::macchie::avvia(app);
+    crate::maschere::avvia(app);
     crate::libreria::avvia(app, config_dir.clone());
     crate::esportazione::avvia(app, config_dir.clone());
     crate::preset_sviluppo::avvia(app, config_dir.clone());

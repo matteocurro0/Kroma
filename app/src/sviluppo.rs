@@ -7,7 +7,7 @@
 use crate::trattenute::Posto;
 use crate::ui::{MainWindow, Pannello};
 use kroma_gpu::{HaloMode, HaloPipeline, PolverePipeline, TagliPipeline};
-use kroma_motore::{DevelopSettings, Foto, Risultato, StageCache};
+use kroma_motore::{DevelopSettings, Foto, Risultato, StageCache, Velo};
 use slint::ComponentHandle;
 use slint::wgpu_30::wgpu;
 use std::cell::RefCell;
@@ -32,6 +32,8 @@ struct Lavoro {
     finestra: Option<kroma_motore::Finestra>,
     /// `w × h` is half the size wanted: a control is being dragged.
     ridotta: bool,
+    /// The mask to show over it.
+    velo: Option<Velo>,
 }
 
 /// A zoomed view: `scala` output pixels per screen pixel of the full-size photo (1 = 100 %),
@@ -42,6 +44,9 @@ pub struct Vista {
     pub cx: f64,
     pub cy: f64,
 }
+
+/// What a develop was asked for: settings, size, part of the photo, mask shown.
+type Inviato = (DevelopSettings, u32, u32, Option<Vista>, Option<Velo>);
 
 /// State of the open photo (UI thread only).
 #[derive(Default)]
@@ -59,7 +64,9 @@ pub struct Stato {
     /// Its `.kroma` file and undo history.
     pub modifiche: Option<crate::modifiche::Modifiche>,
     /// What was last sent to the worker.
-    inviato: Option<(DevelopSettings, u32, u32, Option<Vista>)>,
+    inviato: Option<Inviato>,
+    /// The mask shown over the photo.
+    pub velo: Option<Velo>,
     /// The zoomed view, if any.
     pub vista: Option<Vista>,
     /// The open photo at full resolution, loaded the first time it is zoomed.
@@ -122,6 +129,7 @@ pub fn avvia(app: &MainWindow) {
                         lavoro.w,
                         lavoro.h,
                         lavoro.finestra,
+                        lavoro.velo,
                         &lavoro.cache,
                     );
                     if hdr.is_none() {
@@ -129,22 +137,14 @@ pub fn avvia(app: &MainWindow) {
                     }
                     (r, hdr.map(PerSchermo::from))
                 } else {
-                    let r = match lavoro.finestra {
-                        Some((intero, f)) => kroma_motore::sviluppa_finestra(
-                            &lavoro.foto,
-                            &lavoro.impostazioni,
-                            intero,
-                            f,
-                            &lavoro.cache,
-                        ),
-                        None => kroma_motore::sviluppa(
-                            &lavoro.foto,
-                            &lavoro.impostazioni,
-                            lavoro.w,
-                            lavoro.h,
-                            &lavoro.cache,
-                        ),
-                    };
+                    let r = kroma_motore::sviluppa_con_velo(
+                        &lavoro.foto,
+                        &lavoro.impostazioni,
+                        (lavoro.w, lavoro.h),
+                        lavoro.finestra,
+                        lavoro.velo,
+                        &lavoro.cache,
+                    );
                     (r, None)
                 };
                 let ms = inizio.elapsed().as_secs_f64() * 1000.0;
@@ -260,7 +260,7 @@ pub fn richiedi(impostazioni: &DevelopSettings, w: u32, h: u32) -> bool {
         // A quarter of the pixels while dragging: four times the updates.
         let (w, h) = if ridotta { (w / 2, h / 2) } else { (w, h) };
         let (w, h) = (w.max(64), h.max(64));
-        if let Some((ultime, uw, uh, uv)) = &s.inviato {
+        if let Some((ultime, uw, uh, uv, velo)) = &s.inviato {
             // A resize under 10 % is not worth a render (unless zoomed: the window must fit).
             let simile = |a: u32, b: u32| a.abs_diff(b) * 10 <= b;
             let stessa_misura = if vista.is_some() {
@@ -268,11 +268,11 @@ pub fn richiedi(impostazioni: &DevelopSettings, w: u32, h: u32) -> bool {
             } else {
                 simile(w, *uw) && simile(h, *uh)
             };
-            if ultime == impostazioni && stessa_misura && *uv == vista {
+            if ultime == impostazioni && stessa_misura && *uv == vista && *velo == s.velo {
                 return false;
             }
         }
-        s.inviato = Some((impostazioni.clone(), w, h, vista));
+        s.inviato = Some((impostazioni.clone(), w, h, vista, s.velo));
         s.parte = None;
         let (foto, finestra, piena) = match vista {
             None => (anteprima, None, false),
@@ -315,6 +315,7 @@ pub fn richiedi(impostazioni: &DevelopSettings, w: u32, h: u32) -> bool {
                 generazione: s.generazione,
                 finestra,
                 ridotta,
+                velo: s.velo,
             });
         }
         ridotta
@@ -372,6 +373,7 @@ fn consegna(app: &MainWindow, arrivo: Arrivo) {
             app.set_taglio_ombre(ombre);
             app.set_taglio_luci(luci);
         }
+        mostra_velo(app, s, &r);
         let (immagine, texture) = in_immagine(s.gpu.as_ref(), r);
         if let Some(img) = immagine {
             // The effects group draws the vignette over the whole photo.
@@ -453,6 +455,25 @@ pub fn in_immagine(
             let texture = gpu.map(|(device, queue)| carica_texture(device, queue, px, w, h));
             (Some(slint::Image::from_rgba8(buf)), texture)
         }
+    }
+}
+
+/// Shows the mask that came with a preview, or takes the last one away.
+fn mostra_velo(app: &MainWindow, s: &Stato, r: &Risultato) {
+    let g = app.global::<crate::ui::Maschere>();
+    let velo = match (r, s.gpu.as_ref()) {
+        (Risultato::Texture { velo: Some(t), .. }, Some((device, queue))) => {
+            Some(per_slint(device, queue, t.clone()))
+        }
+        _ => None,
+    };
+    let img = velo
+        .as_ref()
+        .and_then(|t| slint::Image::try_from(t.clone()).ok());
+    g.set_velo_pronto(img.is_some());
+    if let Some(img) = img {
+        s.posa(Posto::Velo, velo.as_ref());
+        g.set_velo_immagine(img);
     }
 }
 

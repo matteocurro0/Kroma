@@ -10,6 +10,7 @@ pub mod curva;
 pub mod esporta;
 pub mod inquadratura;
 pub mod macchie;
+pub mod maschere;
 pub mod miniature;
 pub mod obiettivi;
 pub mod prelievo;
@@ -170,6 +171,29 @@ pub enum FotoHdr {
     },
 }
 
+/// A mask to show over the photo: which one, and its colour. On the window's GPU it comes as a
+/// picture of its own; from the CPU it is painted on the photo.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Velo {
+    /// [`maschere::Mask::id`].
+    pub maschera: u32,
+    /// sRGB.
+    pub colore: [u8; 3],
+}
+
+impl Velo {
+    fn in_richiesta(velo: Option<Self>, req: &mut RenderRequest) {
+        if let Some((v, id)) = velo.and_then(|v| Some((v, u16::try_from(v.maschera).ok()?))) {
+            req.overlay = lightcraft_pipeline::Overlay::Mask {
+                id,
+                view: lightcraft_pipeline::MaskView::Color,
+                color: v.colore,
+                opacity: 55,
+            };
+        }
+    }
+}
+
 /// A window of the photo: the whole photo's size, then the window's x, y, width and height.
 pub type Finestra = ((u32, u32), (u32, u32, u32, u32));
 
@@ -183,6 +207,7 @@ pub fn sviluppa_hdr(
     max_w: u32,
     max_h: u32,
     finestra: Option<Finestra>,
+    velo: Option<Velo>,
     cache: &StageCache,
 ) -> (Risultato, Option<FotoHdr>) {
     let mut req = match finestra {
@@ -191,11 +216,13 @@ pub fn sviluppa_hdr(
     };
     req.depth = lightcraft_pipeline::OutputDepth::F32Hdr;
     req.space = lightcraft_pipeline::OutputSpace::Srgb;
+    Velo::in_richiesta(velo, &mut req);
     let r = match lightcraft_gpu::render_display(&foto.sorgente, &foto.info, s, &req, Some(cache)) {
         Some(lightcraft_gpu::Output::Display { frame, histogram }) => {
             let r = Risultato::Texture {
                 texture: frame.texture,
                 istogramma: histogram,
+                velo: frame.veil,
             };
             return (r, frame.hdr.map(FotoHdr::Texture));
         }
@@ -225,6 +252,9 @@ pub enum Risultato {
         texture: gpu::wgpu::Texture,
         /// Its histogram.
         istogramma: Histogram,
+        /// The mask asked for with [`Velo`], to lay over the picture (its colour, not
+        /// premultiplied, with the mask in the alpha).
+        velo: Option<gpu::wgpu::Texture>,
     },
     /// Pixels in memory (CPU pipeline, or a GPU render that had to read back).
     Pixel {
@@ -273,6 +303,24 @@ pub fn sviluppa(
     )
 }
 
+/// [`sviluppa`], or [`sviluppa_finestra`] with a `finestra`, with a mask shown over the photo.
+#[must_use]
+pub fn sviluppa_con_velo(
+    foto: &Foto,
+    s: &DevelopSettings,
+    (max_w, max_h): (u32, u32),
+    finestra: Option<Finestra>,
+    velo: Option<Velo>,
+    cache: &StageCache,
+) -> Risultato {
+    let mut req = match finestra {
+        Some((intero, f)) => richiesta_finestra(intero, f),
+        None => RenderRequest::fit(max_w as usize, max_h as usize),
+    };
+    Velo::in_richiesta(velo, &mut req);
+    rendi(foto, s, &req, cache)
+}
+
 /// Width and height of `foto` developed with `s` at full resolution (after the crop): 100 %
 /// zoom, and a full-size export.
 #[must_use]
@@ -315,6 +363,7 @@ fn rendi(foto: &Foto, s: &DevelopSettings, req: &RenderRequest, cache: &StageCac
         Some(lightcraft_gpu::Output::Display { frame, histogram }) => Risultato::Texture {
             texture: frame.texture,
             istogramma: histogram,
+            velo: frame.veil,
         },
         Some(lightcraft_gpu::Output::Image(r)) => Risultato::Pixel {
             immagine: r.image,
@@ -328,6 +377,13 @@ fn rendi(foto: &Foto, s: &DevelopSettings, req: &RenderRequest, cache: &StageCac
             }
         }
     }
+}
+
+/// Develops `req` on the CPU whatever the device: what the GPU is checked against.
+#[must_use]
+pub fn sulla_cpu(foto: &Foto, s: &DevelopSettings, req: &RenderRequest) -> Rgba8 {
+    let cache = StageCache::default();
+    lightcraft_pipeline::render_cached(&foto.sorgente, &foto.info, s, req, &cache).image
 }
 
 /// Mired per step of the relative temperature (LightCraft's scale for rendered files).

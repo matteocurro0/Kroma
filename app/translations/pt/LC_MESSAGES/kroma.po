@@ -1022,3 +1022,137 @@ msgid "{n} spot"
 msgid_plural "{n} spots"
 msgstr[0] "{n} mancha"
 msgstr[1] "{n} manchas"
+
+msgid "A mask is a part of the photo with its own adjustments."
+msgstr "Uma máscara é uma parte da foto com ajustes próprios."
+
+msgid "Add to the mask"
+msgstr "Adicionar à máscara"
+
+msgid "Subtract from the mask"
+msgstr "Subtrair da máscara"
+
+msgid "Intersect with the mask"
+msgstr "Intersectar com a máscara"
+
+msgid "All masks"
+msgstr "Todas as máscaras"
+
+msgid "Amount"
+msgstr "Quantidade"
+
+msgid "Auto mask"
+msgstr "Máscara auto"
+
+msgid "Brush"
+msgstr "Pincel"
+
+msgid "Colour"
+msgstr "Cor"
+
+msgid "Colour tint"
+msgstr "Tom de cor"
+
+msgid "Defringe"
+msgstr "Franjas"
+
+msgid "Delete mask"
+msgstr "Excluir máscara"
+
+msgid "Delete part"
+msgstr "Excluir parte"
+
+msgid "Density"
+msgstr "Densidade"
+
+msgid "Drag on the photo, from the middle of the ellipse outwards."
+msgstr "Arraste na foto, do centro da elipse para fora."
+
+msgid "Drag on the photo, from where the effect is full to where it ends."
+msgstr "Arraste na foto, de onde o efeito é total até onde termina."
+
+msgid "Duplicate mask"
+msgstr "Duplicar máscara"
+
+msgid "Erase"
+msgstr "Apagar"
+
+msgid "Flow"
+msgstr "Fluxo"
+
+msgid "Hide mask"
+msgstr "Ocultar máscara"
+
+msgid "Show mask"
+msgstr "Mostrar máscara"
+
+msgid "Invert"
+msgstr "Inverter"
+
+msgid "Invert all"
+msgstr "Inverter tudo"
+
+msgid "Linear"
+msgstr "Linear"
+
+msgid "Luminance range"
+msgstr "Intervalo de luminância"
+
+msgid "Mask {}"
+msgstr "Máscara {}"
+
+msgid "Masks"
+msgstr "Máscaras"
+
+msgid "Moiré"
+msgstr "Moiré"
+
+msgid "New mask"
+msgstr "Nova máscara"
+
+msgid "Overlay colour"
+msgstr "Cor da sobreposição"
+
+msgid "Paint"
+msgstr "Pintar"
+
+msgid "Paint on the photo."
+msgstr "Pinte sobre a foto."
+
+msgid "Radial"
+msgstr "Radial"
+
+msgid "Range"
+msgstr "Intervalo"
+
+msgid "Refine edges"
+msgstr "Refinar bordas"
+
+msgid "Remove this colour"
+msgstr "Remover esta cor"
+
+msgid "Selection"
+msgstr "Seleção"
+
+msgid "Sharpness"
+msgstr "Nitidez"
+
+msgid "Show the mask's overlay"
+msgstr "Mostrar a sobreposição da máscara"
+
+msgid "Touch a colour in the photo."
+msgstr "Toque em uma cor na foto."
+
+msgid "Touch the photo to add one"
+msgstr "Toque na foto para adicionar"
+
+msgid "Touch the photo to take the brightness of that point."
+msgstr "Toque na foto para usar o brilho daquele ponto."
+
+msgid "Full before the first line, nothing after the last. Drag the dots to move and turn it."
+msgstr "Total antes da primeira linha, nada depois da última. Arraste os pontos para mover e girar."
+
+msgid "{n} part"
+msgid_plural "{n} parts"
+msgstr[0] "{n} parte"
+msgstr[1] "{n} partes"

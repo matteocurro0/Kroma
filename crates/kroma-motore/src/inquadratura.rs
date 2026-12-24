@@ -71,4 +71,23 @@ impl Inquadratura {
     pub fn da_maschere(&self, p: Point) -> (f64, f64) {
         self.da_macchie(self.maschere.mask_to_norm(p))
     }
+
+    /// A mask's point in long edges, the measure its ellipses are kept in, and back.
+    #[must_use]
+    pub fn a_lunghi(&self, p: Point) -> (f64, f64) {
+        let q = self.maschere.norm_to_long(p);
+        (q.x, q.y)
+    }
+
+    /// The other way: the mask point at (`x`, `y`) long edges.
+    #[must_use]
+    pub fn da_lunghi(&self, x: f64, y: f64) -> Point {
+        let (a, b) = self.lati();
+        Point::new(x / a, y / b)
+    }
+
+    /// Puts a mask kept in an older way on the photo as shot, so it can be moved.
+    pub fn fissa(&self, m: &mut crate::maschere::Mask) {
+        lightcraft_pipeline::mask_space::attach(m, &self.spazio);
+    }
 }

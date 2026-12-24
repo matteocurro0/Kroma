@@ -216,3 +216,90 @@ fn every_control_changes_some_photo() {
         "controls with no visible effect on any sample: {finti:?}"
     );
 }
+
+/// The same for a mask's adjustments: each changes the photo inside the mask, and only there.
+#[test]
+fn every_mask_adjustment_changes_only_its_part() {
+    use kroma_motore::maschere::{self, MaskShape, Point};
+    let Some(dir) = std::env::var_os("KROMA_RAW_SAMPLES") else {
+        eprintln!("KROMA_RAW_SAMPLES not set, skipping");
+        return;
+    };
+    let foto: Vec<_> = std::fs::read_dir(&dir)
+        .expect("dir")
+        .filter_map(Result::ok)
+        .map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|e| e != "kroma"))
+        .filter_map(|p| carica(&p, usize::MAX).ok())
+        .take(2)
+        .collect();
+    let mut massimo = vec![0.0f64; maschere::REGOLE.len()];
+    for foto in &foto {
+        let cache = StageCache::default();
+        let mut base = foto.impostazioni_iniziali();
+        // The left half, sharply.
+        maschere::aggiungi(
+            &mut base,
+            MaskShape::Linear {
+                start: Point::new(0.499, 0.5),
+                end: Point::new(0.501, 0.5),
+            },
+        );
+        for (k, r) in maschere::REGOLE.iter().enumerate() {
+            let mut base = base.clone();
+            let m = &mut base.masks[0];
+            match r.id {
+                // These act on another adjustment.
+                "mask.amount" | "mask.refine" => {
+                    maschere::imposta(m, "mask.exposure", 1.0);
+                }
+                "mask.color_hue" => {
+                    maschere::imposta(m, "mask.color_sat", 60.0);
+                }
+                _ => {}
+            }
+            let mut mosso = base.clone();
+            let verso = match r.id {
+                "mask.color_hue" => 180.0,
+                _ => r.max,
+            };
+            maschere::imposta(&mut mosso.masks[0], r.id, verso);
+            let fine = matches!(
+                r.id,
+                "mask.sharpness" | "mask.noise" | "mask.moire" | "mask.defringe" | "mask.refine"
+            );
+            let (a, b) = (
+                rendi(foto, &base, fine, &cache),
+                rendi(foto, &mosso, fine, &cache),
+            );
+            massimo[k] = massimo[k].max(differenza(&a, &b));
+            if !fine && r.id != "mask.refine" {
+                // The right quarter stays as it was.
+                let largo = if foto.sorgente.width >= foto.sorgente.height {
+                    800
+                } else {
+                    a.len() / 3 / 800
+                };
+                let fuori = a
+                    .iter()
+                    .zip(&b)
+                    .enumerate()
+                    .filter(|(i, _)| (i / 3) % largo > largo * 3 / 4)
+                    .map(|(_, (x, y))| x.abs_diff(*y))
+                    .max()
+                    .unwrap_or(0);
+                assert!(fuori <= 2, "{} reaches out of the mask: {fuori}", r.id);
+            }
+        }
+    }
+    for (r, d) in maschere::REGOLE.iter().zip(&massimo) {
+        eprintln!("  {:20} {d:7.3}", r.id);
+    }
+    let finti: Vec<_> = maschere::REGOLE
+        .iter()
+        .zip(&massimo)
+        .filter(|(_, d)| **d < 0.05)
+        .map(|(r, _)| r.id)
+        .collect();
+    assert!(finti.is_empty(), "no visible effect: {finti:?}");
+}

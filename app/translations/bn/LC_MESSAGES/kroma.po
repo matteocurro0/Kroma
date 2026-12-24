@@ -1022,3 +1022,137 @@ msgid "{n} spot"
 msgid_plural "{n} spots"
 msgstr[0] "{n}টি দাগ"
 msgstr[1] "{n}টি দাগ"
+
+msgid "A mask is a part of the photo with its own adjustments."
+msgstr "মাস্ক হলো ছবির একটি অংশ যার নিজস্ব সমন্বয় থাকে।"
+
+msgid "Add to the mask"
+msgstr "মাস্কে যোগ করুন"
+
+msgid "Subtract from the mask"
+msgstr "মাস্ক থেকে বাদ দিন"
+
+msgid "Intersect with the mask"
+msgstr "মাস্কের সাথে ছেদ করুন"
+
+msgid "All masks"
+msgstr "সব মাস্ক"
+
+msgid "Amount"
+msgstr "পরিমাণ"
+
+msgid "Auto mask"
+msgstr "অটো মাস্ক"
+
+msgid "Brush"
+msgstr "ব্রাশ"
+
+msgid "Colour"
+msgstr "রং"
+
+msgid "Colour tint"
+msgstr "রঙের আভা"
+
+msgid "Defringe"
+msgstr "ফ্রিঞ্জ দূর"
+
+msgid "Delete mask"
+msgstr "মাস্ক মুছুন"
+
+msgid "Delete part"
+msgstr "অংশ মুছুন"
+
+msgid "Density"
+msgstr "ঘনত্ব"
+
+msgid "Drag on the photo, from the middle of the ellipse outwards."
+msgstr "ছবির উপর টানুন, উপবৃত্তের মাঝখান থেকে বাইরের দিকে।"
+
+msgid "Drag on the photo, from where the effect is full to where it ends."
+msgstr "ছবির উপর টানুন, যেখানে প্রভাব পূর্ণ সেখান থেকে যেখানে শেষ।"
+
+msgid "Duplicate mask"
+msgstr "মাস্কের প্রতিলিপি"
+
+msgid "Erase"
+msgstr "মুছুন"
+
+msgid "Flow"
+msgstr "প্রবাহ"
+
+msgid "Hide mask"
+msgstr "মাস্ক লুকান"
+
+msgid "Show mask"
+msgstr "মাস্ক দেখান"
+
+msgid "Invert"
+msgstr "উল্টান"
+
+msgid "Invert all"
+msgstr "সব উল্টান"
+
+msgid "Linear"
+msgstr "রৈখিক"
+
+msgid "Luminance range"
+msgstr "উজ্জ্বলতার পরিসর"
+
+msgid "Mask {}"
+msgstr "মাস্ক {}"
+
+msgid "Masks"
+msgstr "মাস্ক"
+
+msgid "Moiré"
+msgstr "মোয়ারে"
+
+msgid "New mask"
+msgstr "নতুন মাস্ক"
+
+msgid "Overlay colour"
+msgstr "ওভারলের রং"
+
+msgid "Paint"
+msgstr "আঁকুন"
+
+msgid "Paint on the photo."
+msgstr "ছবির উপর আঁকুন।"
+
+msgid "Radial"
+msgstr "রেডিয়াল"
+
+msgid "Range"
+msgstr "পরিসর"
+
+msgid "Refine edges"
+msgstr "প্রান্ত নিখুঁত করুন"
+
+msgid "Remove this colour"
+msgstr "এই রং সরান"
+
+msgid "Selection"
+msgstr "নির্বাচন"
+
+msgid "Sharpness"
+msgstr "তীক্ষ্ণতা"
+
+msgid "Show the mask's overlay"
+msgstr "মাস্কের ওভারলে দেখান"
+
+msgid "Touch a colour in the photo."
+msgstr "ছবির একটি রং স্পর্শ করুন।"
+
+msgid "Touch the photo to add one"
+msgstr "যোগ করতে ছবি স্পর্শ করুন"
+
+msgid "Touch the photo to take the brightness of that point."
+msgstr "সেই বিন্দুর উজ্জ্বলতা নিতে ছবি স্পর্শ করুন।"
+
+msgid "Full before the first line, nothing after the last. Drag the dots to move and turn it."
+msgstr "প্রথম রেখার আগে পূর্ণ, শেষটির পরে কিছুই নয়। সরাতে ও ঘোরাতে বিন্দুগুলি টানুন।"
+
+msgid "{n} part"
+msgid_plural "{n} parts"
+msgstr[0] "{n}টি অংশ"
+msgstr[1] "{n}টি অংশ"

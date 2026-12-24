@@ -26,9 +26,11 @@ pub enum Posto {
     Alone,
     /// The dust view.
     Polvere,
+    /// The shown mask's colour.
+    Velo,
 }
 
-const POSTI: usize = 6;
+const POSTI: usize = 7;
 
 #[derive(Default)]
 struct Tenute {

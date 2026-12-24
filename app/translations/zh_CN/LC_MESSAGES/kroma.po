@@ -1015,3 +1015,136 @@ msgstr[0] "已修复 {n} 张照片"
 msgid "{n} spot"
 msgid_plural "{n} spots"
 msgstr[0] "{n} 处污点"
+
+msgid "A mask is a part of the photo with its own adjustments."
+msgstr "蒙版是照片中拥有独立调整的一部分。"
+
+msgid "Add to the mask"
+msgstr "添加到蒙版"
+
+msgid "Subtract from the mask"
+msgstr "从蒙版中减去"
+
+msgid "Intersect with the mask"
+msgstr "与蒙版相交"
+
+msgid "All masks"
+msgstr "所有蒙版"
+
+msgid "Amount"
+msgstr "数量"
+
+msgid "Auto mask"
+msgstr "自动蒙版"
+
+msgid "Brush"
+msgstr "画笔"
+
+msgid "Colour"
+msgstr "颜色"
+
+msgid "Colour tint"
+msgstr "着色"
+
+msgid "Defringe"
+msgstr "去边"
+
+msgid "Delete mask"
+msgstr "删除蒙版"
+
+msgid "Delete part"
+msgstr "删除部分"
+
+msgid "Density"
+msgstr "密度"
+
+msgid "Drag on the photo, from the middle of the ellipse outwards."
+msgstr "在照片上拖动，从椭圆中心向外。"
+
+msgid "Drag on the photo, from where the effect is full to where it ends."
+msgstr "在照片上拖动，从效果最强处到效果结束处。"
+
+msgid "Duplicate mask"
+msgstr "复制蒙版"
+
+msgid "Erase"
+msgstr "擦除"
+
+msgid "Flow"
+msgstr "流量"
+
+msgid "Hide mask"
+msgstr "隐藏蒙版"
+
+msgid "Show mask"
+msgstr "显示蒙版"
+
+msgid "Invert"
+msgstr "反转"
+
+msgid "Invert all"
+msgstr "全部反转"
+
+msgid "Linear"
+msgstr "线性"
+
+msgid "Luminance range"
+msgstr "亮度范围"
+
+msgid "Mask {}"
+msgstr "蒙版 {}"
+
+msgid "Masks"
+msgstr "蒙版"
+
+msgid "Moiré"
+msgstr "摩尔纹"
+
+msgid "New mask"
+msgstr "新建蒙版"
+
+msgid "Overlay colour"
+msgstr "叠加颜色"
+
+msgid "Paint"
+msgstr "绘制"
+
+msgid "Paint on the photo."
+msgstr "在照片上绘制。"
+
+msgid "Radial"
+msgstr "径向"
+
+msgid "Range"
+msgstr "范围"
+
+msgid "Refine edges"
+msgstr "优化边缘"
+
+msgid "Remove this colour"
+msgstr "移除此颜色"
+
+msgid "Selection"
+msgstr "选区"
+
+msgid "Sharpness"
+msgstr "锐度"
+
+msgid "Show the mask's overlay"
+msgstr "显示蒙版叠加"
+
+msgid "Touch a colour in the photo."
+msgstr "点按照片中的一种颜色。"
+
+msgid "Touch the photo to add one"
+msgstr "点按照片以添加"
+
+msgid "Touch the photo to take the brightness of that point."
+msgstr "点按照片以采用该点的亮度。"
+
+msgid "Full before the first line, nothing after the last. Drag the dots to move and turn it."
+msgstr "第一条线之前为完全效果，最后一条线之后无效果。拖动圆点可移动和旋转。"
+
+msgid "{n} part"
+msgid_plural "{n} parts"
+msgstr[0] "{n} 个部分"
