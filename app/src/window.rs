@@ -75,6 +75,7 @@ fn mostra(
     // The photo being left keeps its last change.
     crate::modifiche::registra(app, true);
     app.set_titolo_foto(crate::pannello::titolo(&foto));
+    app.set_nome_foto(foto.nome.clone().into());
     let g = app.global::<crate::ui::Pannello>();
     g.set_obiettivo(foto.obiettivo().into());
     g.set_contagocce(0);
@@ -300,7 +301,7 @@ pub(crate) fn prepara(
     app.set_schermo_hdr(saved.hdr_display);
     app.set_misura_miniature(saved.thumbnail_size.clamp(120.0, 400.0));
     let tema = app.global::<Tema>();
-    tema.set_android(cfg!(target_os = "android"));
+    tema.set_android(cfg!(target_os = "android") || std::env::var_os("KROMA_ANDROID").is_some());
     tema.set_movimento_ridotto(saved.reduce_motion);
     let weak = app.as_weak();
     app.global::<Aptica>().on_vibra(move |kind| {

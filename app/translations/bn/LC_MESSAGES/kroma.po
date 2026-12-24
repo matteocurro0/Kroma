@@ -878,3 +878,33 @@ msgstr "প্রোফাইল পাওয়া গেছে"
 
 msgid "Ticks and clicks when you move and tap controls. Follows the phone's touch feedback setting."
 msgstr "নিয়ন্ত্রণ সরালে ও ছুঁলে হালকা কম্পন। ফোনের টাচ ফিডব্যাক সেটিং অনুসরণ করে।"
+
+msgid "Rate"
+msgstr "রেটিং"
+
+msgid "Stars"
+msgstr "তারা"
+
+msgid "Pick"
+msgstr "বেছে নিন"
+
+msgid "Reject"
+msgstr "বাতিল করুন"
+
+msgid "Colour label"
+msgstr "রঙের লেবেল"
+
+msgid "Red label"
+msgstr "লাল লেবেল"
+
+msgid "Yellow label"
+msgstr "হলুদ লেবেল"
+
+msgid "Green label"
+msgstr "সবুজ লেবেল"
+
+msgid "Blue label"
+msgstr "নীল লেবেল"
+
+msgid "Purple label"
+msgstr "বেগুনি লেবেল"

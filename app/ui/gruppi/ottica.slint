@@ -3,6 +3,7 @@
 // Controls: 0 distortion, 1 vignetting, 2 vignetting midpoint. Options: profile, fringes.
 
 import { Tema, Aptica, TipoAptico } from "../tema.slint";
+import { Icone } from "../componenti/icone.slint";
 import { Controllo, Etichette, Pannello, SezioneDati } from "../dati.slint";
 import { Valore } from "../componenti/valore.slint";
 import { Nome, Regolazione, Svela, Tondo } from "comune.slint";
@@ -71,7 +72,7 @@ export component Ottica inherits VerticalLayout {
         }
         if root.s.opzioni[0].nota == 2: Tondo {
             descrizione: @tr("Lens profiles");
-            icona: "M 12 4 L 12 15 M 7 10.5 L 12 15.5 L 17 10.5 M 5 20 L 19 20";
+            icona: Icone.scarica;
             cliccato => { Pannello.apri-profili(); }
         }
     }

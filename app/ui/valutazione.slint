@@ -1,0 +1,223 @@
+// A photo's marks: stars, picked or rejected, colour label (keys 0–5, P, X, U, 6–9).
+
+import { Tema, Aptica, TipoAptico } from "tema.slint";
+import { Simbolo } from "componenti/simbolo.slint";
+
+// The colour of a label name.
+export global Etichetta {
+    out property <[string]> nomi: ["red", "yellow", "green", "blue", "purple"];
+    public pure function colore(nome: string) -> color {
+        if (nome == "red") { return #e5483b; }
+        if (nome == "yellow") { return #e8c547; }
+        if (nome == "green") { return #5bbf6a; }
+        if (nome == "blue") { return #4f8cff; }
+        if (nome == "purple") { return #a46bd8; }
+        return transparent;
+    }
+    public pure function nome(id: string) -> string {
+        if (id == "red") { return @tr("Red label"); }
+        if (id == "yellow") { return @tr("Yellow label"); }
+        if (id == "green") { return @tr("Green label"); }
+        if (id == "blue") { return @tr("Blue label"); }
+        return @tr("Purple label");
+    }
+}
+
+// Five stars in one control: the ones up to the pointer light up, a drag sets as many as it
+// passes, and a tap on the last one takes them all away.
+export component Stelle {
+    in property <int> stelle;
+    in property <length> lato: 18px;
+    in property <length> passo: 26px;
+    callback scelte(int);
+
+    // What a drag is at; -1 while nothing is held.
+    property <int> tiene: -1;
+    property <int> sotto: ta.has-hover && !Tema.android ? self.indice(ta.mouse-x) : 0;
+    property <int> viste: root.tiene >= 0 ? root.tiene : root.stelle;
+
+    pure function indice(px: length) -> int {
+        return clamp(floor(px / root.passo) + 1, 0, 5);
+    }
+
+    width: 5 * root.passo;
+    accessible-role: slider;
+    accessible-label: @tr("Stars");
+    accessible-value: root.stelle;
+    accessible-value-minimum: 0;
+    accessible-value-maximum: 5;
+    accessible-value-step: 1;
+    accessible-action-increment => { root.scelte(min(5, root.stelle + 1)); }
+    accessible-action-decrement => { root.scelte(max(0, root.stelle - 1)); }
+
+    for n in [1, 2, 3, 4, 5]: Rectangle {
+        x: (n - 1) * root.passo;
+        width: root.passo;
+        property <bool> accesa: n <= root.viste;
+        Simbolo {
+            tipo: "stella-vuota";
+            lato: root.lato;
+            colore: n <= root.sotto ? Tema.ambra-testo : Tema.testo-terziario;
+            opacity: parent.accesa ? 0 : 1;
+            animate opacity, colore { duration: Tema.d-rapida; }
+        }
+        Simbolo {
+            tipo: "stella";
+            lato: root.lato;
+            colore: Tema.ambra-testo;
+            opacity: parent.accesa ? 1 : 0;
+            transform-scale-x: parent.accesa ? 100% : 60%;
+            transform-scale-y: self.transform-scale-x;
+            animate opacity, transform-scale-x { duration: Tema.d-rapida; easing: ease-out; }
+        }
+    }
+
+    ta := TouchArea {
+        property <int> prima;
+        property <bool> mosso;
+        mouse-cursor: pointer;
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) {
+                self.prima = root.stelle;
+                self.mosso = false;
+                root.tiene = root.indice(self.mouse-x);
+                Aptica.vibra(TipoAptico.tacca);
+            } else if (e.kind == PointerEventKind.up && root.tiene >= 0) {
+                root.scelte(!self.mosso && root.tiene == self.prima ? 0 : root.tiene);
+                root.tiene = -1;
+            } else if (e.kind == PointerEventKind.cancel) {
+                root.tiene = -1;
+            }
+        }
+        moved => {
+            if (root.tiene >= 0 && root.indice(self.mouse-x) != root.tiene) {
+                self.mosso = true;
+                root.tiene = root.indice(self.mouse-x);
+                Aptica.vibra(TipoAptico.tacca);
+            }
+        }
+    }
+}
+
+// Picked or rejected.
+export component Segno {
+    in property <bool> rifiuto;
+    in property <bool> acceso;
+    in property <length> lato: 18px;
+    callback cliccato();
+
+    accessible-role: button;
+    accessible-label: root.rifiuto ? @tr("Reject") : @tr("Pick");
+    accessible-checkable: true;
+    accessible-checked: root.acceso;
+    accessible-action-default => { root.cliccato(); }
+
+    Rectangle {
+        border-radius: Tema.raggio-m;
+        background: root.acceso ? (root.rifiuto ? Tema.rosso-velo : Tema.vetro-divisore) : ta.has-hover ? Tema.vetro-tasto : transparent;
+        transform-scale-x: ta.pressed ? 90% : 100%;
+        transform-scale-y: self.transform-scale-x;
+        animate background { duration: Tema.d-rapida; }
+        animate transform-scale-x { duration: Tema.d-rapida; easing: ease-out; }
+        Simbolo {
+            tipo: root.rifiuto ? "rifiuto" : root.acceso ? "bandiera" : "bandiera-vuota";
+            lato: root.lato;
+            colore: !root.acceso ? (ta.has-hover ? Tema.testo : Tema.testo-terziario) : root.rifiuto ? Tema.rosso-testo : Tema.testo;
+            animate colore { duration: Tema.d-rapida; }
+        }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            Aptica.vibra(TipoAptico.tocco);
+            root.cliccato();
+        }
+    }
+}
+
+// The colour label: one dot that opens into the five, and closes on the chosen one.
+export component Colore {
+    in property <string> etichetta;
+    // Always open (the phone's sheet has the room).
+    in property <bool> disteso;
+    in property <length> passo: 28px;
+    in property <length> lato: 14px;
+    callback scelta(string);
+
+    property <bool> aperto: root.disteso;
+    property <float> quanto: root.aperto ? 1 : 0;
+    animate quanto { duration: Tema.d-media; easing: ease-out; }
+    width: root.passo * (1 + 4 * root.quanto);
+    accessible-role: groupbox;
+    accessible-label: @tr("Colour label");
+
+    for e[i] in Etichetta.nomi: Rectangle {
+        // Closed, they all lie under the first place, the chosen one on top.
+        x: i * root.passo * root.quanto;
+        width: root.passo;
+        opacity: root.quanto;
+        visible: self.opacity > 0.01;
+        accessible-role: button;
+        accessible-label: Etichetta.nome(e);
+        accessible-checkable: true;
+        accessible-checked: root.etichetta == e;
+        accessible-action-default => { root.scelta(e); }
+        Rectangle {
+            property <bool> mia: root.etichetta == e;
+            width: root.lato + (self.mia ? 8px : 0px);
+            height: self.width;
+            border-radius: self.width / 2;
+            border-width: self.mia ? 2px : 0px;
+            border-color: Tema.testo;
+            animate width, border-width { duration: Tema.d-rapida; easing: ease-out; }
+            Rectangle {
+                width: root.lato;
+                height: root.lato;
+                border-radius: self.width / 2;
+                background: Etichetta.colore(e);
+                transform-scale-x: ta-e.pressed ? 85% : ta-e.has-hover && !parent.mia ? 115% : 100%;
+                transform-scale-y: self.transform-scale-x;
+                animate transform-scale-x { duration: Tema.d-rapida; easing: ease-out; }
+            }
+        }
+        ta-e := TouchArea {
+            enabled: root.aperto;
+            mouse-cursor: pointer;
+            clicked => {
+                Aptica.vibra(TipoAptico.tocco);
+                root.scelta(e);
+                if (!root.disteso) {
+                    root.aperto = false;
+                }
+            }
+        }
+    }
+
+    if !root.disteso: Rectangle {
+        x: 0;
+        width: root.passo;
+        opacity: 1 - root.quanto;
+        visible: !root.aperto;
+        Rectangle {
+            width: root.lato;
+            height: root.lato;
+            border-radius: self.width / 2;
+            background: Etichetta.colore(root.etichetta);
+            border-width: root.etichetta == "" ? 1.5px : 0px;
+            border-color: ta.has-hover ? Tema.testo : Tema.testo-terziario;
+        }
+        ta := TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                Aptica.vibra(TipoAptico.tocco);
+                root.aperto = true;
+            }
+        }
+    }
+    // Left open with nothing chosen, it closes by itself.
+    Timer {
+        interval: 6s;
+        running: !root.disteso && root.aperto;
+        triggered => { root.aperto = false; }
+    }
+}

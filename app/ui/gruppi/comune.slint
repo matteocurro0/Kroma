@@ -1,6 +1,7 @@
 // Pieces the groups share.
 
 import { Tema, Aptica, TipoAptico } from "../tema.slint";
+import { Icone } from "../componenti/icone.slint";
 import { Controllo, Etichette, Pannello } from "../dati.slint";
 import { Cursore } from "../componenti/cursore.slint";
 
@@ -55,11 +56,9 @@ export component Tondo {
         Path {
             width: 16px;
             height: 16px;
-            viewbox-width: 24;
-            viewbox-height: 24;
-            stroke: parent.segno;
-            stroke-width: 1.5px;
-            stroke-line-cap: round;
+            viewbox-width: 256;
+            viewbox-height: 256;
+            fill: parent.segno;
             commands: root.icona;
         }
     }
@@ -119,11 +118,10 @@ export component Fini inherits VerticalLayout {
             x: parent.width - 14px;
             width: 9px;
             height: 9px;
-            viewbox-width: 24;
-            viewbox-height: 24;
-            stroke: Tema.testo-terziario;
-            stroke-width: 1.5px;
-            commands: "M 4 8 L 12 16 L 20 8";
+            viewbox-width: 256;
+            viewbox-height: 256;
+            fill: Tema.testo-terziario;
+            commands: Icone.giu;
             transform-rotation: root.aperti ? 180deg : 0deg;
             animate transform-rotation { duration: Tema.d-media; easing: ease-out; }
         }

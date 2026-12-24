@@ -3,6 +3,7 @@
 // Controls: 0–7 hue, 8–15 saturation, 16–23 luminance, red to magenta.
 
 import { Tema, Aptica, TipoAptico } from "../tema.slint";
+import { Icone } from "../componenti/icone.slint";
 import { Controllo, Etichette, Pannello, SezioneDati } from "../dati.slint";
 import { Valore } from "../componenti/valore.slint";
 import { Nome, Tondo } from "comune.slint";
@@ -210,7 +211,7 @@ export component Mixer inherits VerticalLayout {
         Rectangle { horizontal-stretch: 1; }
         Tondo {
             descrizione: @tr("Pick a colour in the photo");
-            icona: "M 14 6 L 18 10 M 19 3.5 A 2.2 2.2 0 0 1 20.5 7.5 L 17 11 L 13 7 L 16.5 3.5 A 2.2 2.2 0 0 1 19 3.5 M 14.5 8.5 L 6 17 L 4 20 L 7 18 L 15.5 9.5";
+            icona: Icone.contagocce;
             acceso: Pannello.contagocce == 2;
             cliccato => { Pannello.contagocce = Pannello.contagocce == 2 ? 0 : 2; }
         }

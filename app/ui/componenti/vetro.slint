@@ -5,6 +5,7 @@
 // - is reachable by keyboard and has an accessible role and label.
 
 import { Tema, Aptica, TipoAptico } from "../tema.slint";
+import { Icone, Icona } from "icone.slint";
 
 // A glass panel: translucent fill over the halo, blurred backdrop, thin border.
 // It never sits over the photo.
@@ -133,12 +134,21 @@ export component Pulsante {
     }
 }
 
-// Icon-only button (40×40, 44×44 on phones) with a stroke icon drawn as SVG path commands
-// on a 24 grid, and a tooltip with its name (and shortcut) on desktop.
+// What an icon does while its button is held: a hint of the action itself.
+export enum Moto { nessuno, sinistra, destra, alto, gira, gira-indietro }
+
+// Icon-only button (40×40, 44×44 on phones), with a tooltip with its name (and shortcut) on
+// desktop. While it is on, the icon turns to its filled weight.
 export component IconaPulsante {
     in property <string> descrizione;
     in property <string> scorciatoia;
     in property <string> icona;
+    in property <string> icona-piena: root.icona;
+    in property <Moto> moto: Moto.nessuno;
+    // The tooltip hangs from the button's left edge, for buttons near the window's left side.
+    in property <bool> da-sinistra;
+    // On, but nothing out of the ordinary (a panel that is open): lit without the red.
+    in property <bool> quieto;
     in property <bool> premuto;
     in property <bool> abilitato: true;
     callback cliccato();
@@ -166,20 +176,22 @@ export component IconaPulsante {
 
         Rectangle {
             border-radius: Tema.raggio-m;
-            background: root.premuto ? Tema.rosso-velo : (ta.pressed ? Tema.vetro-divisore : ta.has-hover ? Tema.vetro-tasto : transparent);
+            background: root.premuto ? (root.quieto ? Tema.vetro-tasto : Tema.rosso-velo) : (ta.pressed ? Tema.vetro-divisore : ta.has-hover ? Tema.vetro-tasto : transparent);
             animate background { duration: Tema.d-rapida; }
         }
 
-        Path {
-            x: (parent.width - 18px) / 2;
-            y: (parent.height - 18px) / 2;
-            width: 18px;
-            height: 18px;
-            viewbox-width: 24;
-            viewbox-height: 24;
-            stroke: Tema.testo;
-            stroke-width: 1.6px;
-            commands: root.icona;
+        // The outline and the filled weight, one fading into the other.
+        for piena in [false, true]: Icona {
+            x: (parent.width - 20px) / 2 + (!ta.pressed ? 0px : root.moto == Moto.sinistra ? -3px : root.moto == Moto.destra ? 3px : 0px);
+            y: (parent.height - 20px) / 2 - (ta.pressed && root.moto == Moto.alto ? 3px : 0px);
+            property <angle> giro: !ta.pressed ? 0deg : root.moto == Moto.gira ? 45deg : root.moto == Moto.gira-indietro ? -60deg : 0deg;
+            transform-rotation: self.giro;
+            commands: piena ? root.icona-piena : root.icona;
+            colore: root.premuto && !root.quieto ? Tema.rosso-testo : root.premuto || ta.has-hover ? Tema.testo : Tema.testo.with-alpha(0.86);
+            opacity: piena == root.premuto ? 1 : 0;
+            visible: self.opacity > 0.01;
+            animate x, y, giro { duration: Tema.d-rapida; easing: ease-out; }
+            animate opacity { duration: Tema.d-rapida; }
         }
 
         AnelloFuoco {
@@ -214,63 +226,10 @@ export component IconaPulsante {
     }
 
     Suggerimento {
-        x: root.width - self.width;
+        x: root.da-sinistra ? 0px : root.width - self.width;
         y: root.height + 8px;
         testo: root.scorciatoia == "" ? root.descrizione : root.descrizione + "  ·  " + root.scorciatoia;
         mostra: ta.has-hover && !ta.pressed;
-    }
-}
-
-// The keyboard-key chip ("N"), clickable as a toggle.
-export component Tasto {
-    in property <string> testo;
-    in property <string> descrizione;
-    in property <bool> premuto;
-    callback cliccato();
-
-    accessible-role: button;
-    accessible-label: root.descrizione;
-    accessible-checkable: true;
-    accessible-checked: root.premuto;
-    accessible-action-default => { root.cliccato(); }
-    width: Tema.android ? 44px : 36px;
-    height: self.width;
-
-    Rectangle {
-        width: t.preferred-width + 14px;
-        height: 22px;
-        border-radius: 5px;
-        border-width: 1px;
-        border-color: root.premuto ? Tema.rosso : Tema.ghiera-bordo;
-        background: root.premuto ? Tema.rosso-velo : (ta.has-hover ? Tema.vetro-tasto : transparent);
-        transform-scale-x: ta.pressed ? 88% : 100%;
-        transform-scale-y: self.transform-scale-x;
-        animate background, border-color { duration: Tema.d-rapida; }
-        animate transform-scale-x { duration: Tema.d-rapida; easing: ease-out; }
-
-        t := Text {
-            text: root.testo;
-            font-family: Tema.font-mono;
-            font-size: 11px;
-            font-weight: 600;
-            color: root.premuto ? Tema.rosso-testo : Tema.testo-secondario;
-            animate color { duration: Tema.d-rapida; }
-        }
-    }
-
-    ta := TouchArea {
-        mouse-cursor: pointer;
-        clicked => {
-            Aptica.vibra(root.premuto ? TipoAptico.interruttore-spento : TipoAptico.interruttore-acceso);
-            root.cliccato();
-        }
-    }
-
-    Suggerimento {
-        x: root.width - self.width;
-        y: root.height + 4px;
-        testo: root.descrizione + "  ·  N";
-        mostra: ta.has-hover;
     }
 }
 
@@ -532,11 +491,10 @@ export component Tendina {
             y: (parent.height - 16px) / 2;
             width: 16px;
             height: 16px;
-            viewbox-width: 24;
-            viewbox-height: 24;
-            stroke: Tema.testo-secondario;
-            stroke-width: 1.6px;
-            commands: "M 6 9 L 12 15 L 18 9";
+            viewbox-width: 256;
+            viewbox-height: 256;
+            fill: Tema.testo-secondario;
+            commands: Icone.giu;
         }
 
         AnelloFuoco {
@@ -634,11 +592,10 @@ export component Tendina {
                         y: (parent.height - 16px) / 2;
                         width: 16px;
                         height: 16px;
-                        viewbox-width: 24;
-                        viewbox-height: 24;
-                        stroke: Tema.rosso;
-                        stroke-width: 2px;
-                        commands: "M 5 12 L 10 17 L 19 7";
+                        viewbox-width: 256;
+                        viewbox-height: 256;
+                        fill: Tema.rosso;
+                        commands: Icone.spunta;
                     }
 
                     voce := TouchArea {

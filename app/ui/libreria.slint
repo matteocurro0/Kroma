@@ -5,7 +5,9 @@
 import { Tema, Aptica, TipoAptico } from "tema.slint";
 import { Vetro, IconaPulsante } from "componenti/vetro.slint";
 import { Cursore } from "componenti/cursore.slint";
-import { Chip, Icone } from "pannello.slint";
+import { Chip } from "componenti/riga.slint";
+import { Icone } from "componenti/icone.slint";
+import { Etichetta } from "valutazione.slint";
 import { Simbolo } from "componenti/simbolo.slint";
 
 export struct Miniatura {
@@ -20,18 +22,6 @@ export struct Miniatura {
 }
 
 export enum StatoLibreria { nessuna-cartella, lettura, vuota, illeggibile, pronta }
-
-// The colour of a label name.
-export global Etichetta {
-    public pure function colore(nome: string) -> color {
-        if (nome == "red") { return #e5483b; }
-        if (nome == "yellow") { return #e8c547; }
-        if (nome == "green") { return #5bbf6a; }
-        if (nome == "blue") { return #4f8cff; }
-        if (nome == "purple") { return #a46bd8; }
-        return transparent;
-    }
-}
 
 component Cella {
     in property <Miniatura> m;
@@ -412,87 +402,5 @@ export component Libreria {
             : root.stato == StatoLibreria.illeggibile ? @tr("Kroma cannot read this folder.")
             : root.stato == StatoLibreria.vuota ? @tr("No photos in this folder.")
             : @tr("No photos match the filter.");
-    }
-}
-
-// Stars, pick/reject and colour label of a photo (keys 0–5, P, X, U, 6–9).
-export component BarraValutazione {
-    in property <int> stelle;
-    in property <int> bandiera;
-    in property <string> etichetta;
-    // Narrow windows (phones): everything a little closer, to fit on one line.
-    in property <bool> stretta;
-    out property <length> larghezza: 5 * root.l-stella + 2 * root.l-segno + 5 * root.l-colore + 2 * root.stacco + 24px;
-    property <length> l-stella: root.stretta ? 26px : 27px;
-    property <length> l-segno: root.stretta ? 28px : 32px;
-    property <length> l-colore: root.stretta ? 21px : 25px;
-    property <length> stacco: root.stretta ? 4px : 10px;
-    callback stelle-scelte(int);
-    callback bandiera-scelta(int);
-    callback etichetta-scelta(string);
-
-    Vetro {
-        border-radius: Tema.raggio-pillola;
-        HorizontalLayout {
-            padding-left: 12px;
-            padding-right: 12px;
-            for n in [1, 2, 3, 4, 5]: Rectangle {
-                width: root.l-stella;
-                Simbolo {
-                    tipo: n <= root.stelle ? "stella" : "stella-vuota";
-                    lato: Tema.android ? 20px : 17px;
-                    colore: n <= root.stelle ? Tema.ambra-testo : Tema.testo-secondario;
-                }
-                TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { root.stelle-scelte(root.stelle == n ? 0 : n); }
-                }
-            }
-            Rectangle { width: root.stacco; }
-            Rectangle {
-                width: root.l-segno;
-                border-radius: 8px;
-                background: root.bandiera > 0 ? Tema.rosso-velo : transparent;
-                Simbolo {
-                    tipo: root.bandiera > 0 ? "bandiera" : "bandiera-vuota";
-                    lato: Tema.android ? 18px : 15px;
-                    colore: root.bandiera > 0 ? Tema.testo : Tema.testo-secondario;
-                }
-                TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { root.bandiera-scelta(root.bandiera > 0 ? 0 : 1); }
-                }
-            }
-            Rectangle {
-                width: root.l-segno;
-                border-radius: 8px;
-                background: root.bandiera < 0 ? Tema.rosso-velo : transparent;
-                Simbolo {
-                    tipo: "rifiuto";
-                    lato: Tema.android ? 15px : 13px;
-                    colore: root.bandiera < 0 ? Tema.testo : Tema.testo-secondario;
-                }
-                TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { root.bandiera-scelta(root.bandiera < 0 ? 0 : -1); }
-                }
-            }
-            Rectangle { width: root.stacco; }
-            for e in ["red", "yellow", "green", "blue", "purple"]: Rectangle {
-                width: root.l-colore;
-                Rectangle {
-                    width: root.etichetta == e ? 16px : 11px;
-                    height: self.width;
-                    border-radius: self.width / 2;
-                    background: Etichetta.colore(e);
-                    border-width: root.etichetta == e ? 2px : 0px;
-                    border-color: Tema.testo;
-                }
-                TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { root.etichetta-scelta(e); }
-                }
-            }
-        }
     }
 }

@@ -4,6 +4,7 @@
 // size, roughness).
 
 import { Tema, Aptica, TipoAptico } from "../tema.slint";
+import { Icone } from "../componenti/icone.slint";
 import { Controllo, Etichette, Pannello, SezioneDati } from "../dati.slint";
 import { Valore } from "../componenti/valore.slint";
 import { Fini, Nome } from "comune.slint";
@@ -87,11 +88,10 @@ export component Effetti inherits VerticalLayout {
                 Path {
                     width: 16px;
                     height: 16px;
-                    viewbox-width: 24;
-                    viewbox-height: 24;
-                    stroke: #17171a;
-                    stroke-width: 1.6px;
-                    commands: "M 12 3 L 12 21 M 7 8 L 12 3 L 17 8 M 7 16 L 12 21 L 17 16";
+                    viewbox-width: 256;
+                    viewbox-height: 256;
+                    fill: #17171a;
+                    commands: Icone.verticale;
                 }
             }
         }

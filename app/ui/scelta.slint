@@ -3,6 +3,7 @@
 // page where the user grants it.
 
 import { Tema, Aptica, TipoAptico } from "tema.slint";
+import { Icone } from "componenti/icone.slint";
 import { Vetro, IconaPulsante } from "componenti/vetro.slint";
 import { Chip } from "pannello.slint";
 
@@ -70,7 +71,7 @@ export component SceltaCartella {
                 height: 40px;
                 IconaPulsante {
                     descrizione: @tr("Up");
-                    icona: "M 12 19 L 12 5 M 6 11 L 12 5 L 18 11";
+                    icona: Icone.su;
                     cliccato => { root.su(); }
                 }
                 Text {
@@ -98,11 +99,10 @@ export component SceltaCartella {
                             y: (parent.height - 14px) / 2;
                             width: 14px;
                             height: 14px;
-                            viewbox-width: 24;
-                            viewbox-height: 24;
-                            stroke: Tema.testo-secondario;
-                            stroke-width: 1.6px;
-                            commands: "M 3 6 L 9 6 L 11 8 L 21 8 L 21 19 L 3 19 Z";
+                            viewbox-width: 256;
+                            viewbox-height: 256;
+                            fill: Tema.testo-secondario;
+                            commands: Icone.cartella;
                         }
                         Text {
                             x: 34px;

@@ -874,3 +874,33 @@ msgstr "已找到配置文件"
 
 msgid "Ticks and clicks when you move and tap controls. Follows the phone's touch feedback setting."
 msgstr "移动和点按控件时的轻微震动。遵循手机的触感反馈设置。"
+
+msgid "Rate"
+msgstr "评分"
+
+msgid "Stars"
+msgstr "星级"
+
+msgid "Pick"
+msgstr "选用"
+
+msgid "Reject"
+msgstr "排除"
+
+msgid "Colour label"
+msgstr "色标"
+
+msgid "Red label"
+msgstr "红色标签"
+
+msgid "Yellow label"
+msgstr "黄色标签"
+
+msgid "Green label"
+msgstr "绿色标签"
+
+msgid "Blue label"
+msgstr "蓝色标签"
+
+msgid "Purple label"
+msgstr "紫色标签"

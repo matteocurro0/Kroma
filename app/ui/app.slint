@@ -6,12 +6,12 @@
 // Every user-visible string goes through @tr(); translations live in ../translations.
 
 import { Tema, Aptica, TipoAptico } from "tema.slint";
-import { Marchio } from "componenti/marchio.slint";
-import { Vetro, Tasto, IconaPulsante, Scorrimento } from "componenti/vetro.slint";
+import { Vetro } from "componenti/vetro.slint";
+import { Barra } from "barra.slint";
 import { Impostazioni } from "impostazioni.slint";
-import { Strumenti, PresetVoce, StrumentiTelefono, Icone } from "pannello.slint";
+import { Strumenti, PresetVoce, StrumentiTelefono } from "pannello.slint";
 import { Pannello, SezioneDati, Controllo, Opzione, PuntoCurva, TrattoCurva } from "dati.slint";
-import { Libreria, Miniatura, StatoLibreria, BarraValutazione } from "libreria.slint";
+import { Libreria, Miniatura, StatoLibreria } from "libreria.slint";
 import { SceltaCartella } from "scelta.slint";
 import { RiquadroRitaglio, StrumentiRitaglio } from "ritaglio.slint";
 import { DialogoEsporta, AvvisoEsporta } from "esporta.slint";
@@ -29,7 +29,7 @@ export component MainWindow inherits Window {
     preferred-width: 1280px;
     preferred-height: 800px;
     min-width: 360px;
-    min-height: 480px;
+    min-height: 340px;
     background: root.hdr-attivo ? transparent : Tema.fondo;
     default-font-family: Tema.font-ui;
     forward-focus: tasti;
@@ -44,6 +44,8 @@ export component MainWindow inherits Window {
     in property <string> stats: "…";
     // The open photo's file name; empty while the test scene is shown.
     in property <string> titolo-foto;
+    // Its name alone, for narrow bars.
+    in property <string> nome-foto;
     // The photo's zone, so the preview is developed at the size it is shown.
     out property <length> zona-larghezza: root.zona-w;
     // The photo's rectangle (the HDR window draws the photo there).
@@ -223,9 +225,19 @@ export component MainWindow inherits Window {
     in property <bool> hdr-attivo;
     callback impostazioni-cambiate();
 
-    // Landscape: tools on the right. Portrait (phones): tools in a sheet below the photo.
+    // Four layouts, by the shape of the window and not by the device:
+    // - wide: the bar on top, the cards in a column on the right;
+    // - wide and short (a phone on its side): the bar down the left, so the photo keeps the
+    //   height, and the phone's tools on the right;
+    // - upright and roomy (a tablet): the bar on top, the cards in two columns under the photo;
+    // - upright and narrow (a phone): the photo from edge to edge, the tools in a sheet.
     property <bool> wide: root.width > root.height;
-    property <length> margine: Tema.spazio-3;
+    property <bool> basso: root.wide && root.height < 540px;
+    property <bool> telefono: !root.wide && root.width < 640px;
+    property <bool> tablet: !root.wide && !root.telefono;
+    // The bar goes down the side only beside a photo: the library keeps it on top.
+    property <bool> di-lato: root.basso && !root.in-libreria;
+    property <length> margine: root.telefono || root.basso ? 8px : Tema.spazio-3;
     // Safe area: status bar, notch / camera cutout and navigation bar on phones (0 on
     // desktop). The halo is drawn under them; nothing interactive goes there.
     // prova-* simulate insets on desktop for testing (KROMA_SAFE_AREA=top,bottom,left,right).
@@ -239,28 +251,69 @@ export component MainWindow inherits Window {
     property <length> sicuro-destra: max(root.safe-area-insets.right, root.prova-destra);
     // The usable box, margins included.
     property <length> box-x: root.sicuro-sinistra + root.margine;
-    property <length> box-y: root.sicuro-alto + root.margine;
+    property <length> box-y: root.sicuro-alto + (root.telefono ? 0px : root.margine);
     property <length> box-w: root.width - root.box-x - root.sicuro-destra - root.margine;
     property <length> box-h: root.height - root.box-y - root.sicuro-basso - root.margine;
-    property <length> barra-h: Tema.android ? 52px : 44px;
+    property <length> barra-h: Tema.android ? 50px : 48px;
 
-    // Desktop panel: slides out to the right; the photo grows with it.
-    property <float> pannello: root.panel-open ? 1 : 0;
+    // The photo alone: a tap on it on a touch screen, or key F, sends everything else away.
+    in-out property <bool> solo-foto;
+    property <bool> sola: root.solo-foto && !root.in-libreria && !root.ritaglio-attivo;
+    property <float> interfaccia: root.sola ? 0 : 1;
+    animate interfaccia { duration: Tema.d-media; easing: ease-out; }
+
+    // The panel slides away, to the right or down, and the photo grows with it.
+    property <float> pannello: root.panel-open && !root.sola ? 1 : 0;
     animate pannello { duration: Tema.d-media; easing: ease-out; }
-    property <length> pannello-w: 344px;
-    // Phone sheet: folds down to its chips.
-    property <bool> foglio-aperto: true;
-    property <length> foglio-pieno: min(root.box-h * 0.58, max(390px, root.box-h * 0.46));
-    property <length> foglio-h: root.foglio-aperto ? root.foglio-pieno : 76px;
-    animate foglio-h { duration: Tema.d-media; easing: ease-out; }
+    property <length> pannello-w: root.basso ? min(320px, root.width * 0.38) : 344px;
+    // Under the photo: what a photo as wide as the window leaves free, within reason.
+    property <length> pannello-h: root.ritaglio-attivo ? (Tema.android ? 300px : 272px) : clamp(root.box-h - root.barra-h - 2 * root.margine - root.box-w / root.forma, max(300px, root.box-h * 0.38), root.box-h * 0.54);
 
-    // The photo's zone: everything that is not a panel.
-    property <length> zona-x: root.box-x;
-    property <length> zona-y: root.box-y + root.barra-h + root.margine;
-    property <length> zona-w: root.wide ? root.box-w - (root.pannello-w + root.margine) * root.pannello : root.box-w;
-    property <length> zona-h: root.wide ? root.box-y + root.box-h - root.zona-y : root.box-y + root.box-h - root.zona-y - root.foglio-h - root.margine;
+    // Phone sheet: folded to its row (0), at the height of a control (1), or tall (2).
+    property <int> foglio: 1;
+    property <int> strumento-telefono: 0;
+    property <length> foglio-tirato;
+    property <bool> foglio-in-mano;
+    property <length> foglio-chiuso: 70px + root.sicuro-basso;
+    // A wide photo leaves room under it: the sheet takes it, up to a whole group. A tall one
+    // needs the height itself, and the sheet scrolls.
+    property <length> foglio-libero: root.height - root.box-y - root.barra-h - 4px - 2 * root.margine - root.width / root.forma;
+    property <length> foglio-medio: min(root.height * 0.52, clamp(root.foglio-libero, 292px + root.sicuro-basso, 440px + root.sicuro-basso));
+    property <length> foglio-alto: max(root.foglio-medio, root.height * 0.62);
+    property <length> foglio-fermo: root.foglio == 0 ? root.foglio-chiuso : root.foglio == 1 || root.ritaglio-attivo ? root.foglio-medio : root.foglio-alto;
+    property <length> foglio-h: clamp(root.foglio-fermo + root.foglio-tirato, root.foglio-chiuso, root.foglio-alto);
+    animate pannello-h { duration: Tema.d-media; easing: ease-out; }
+    animate foglio-h { duration: root.foglio-in-mano ? 0ms : Tema.d-media; easing: ease-out; }
+    function lascia-foglio() {
+        let h = clamp(root.foglio-fermo + root.foglio-tirato, root.foglio-chiuso, root.foglio-alto);
+        root.foglio-in-mano = false;
+        root.foglio-tirato = 0px;
+        root.foglio = h < (root.foglio-chiuso + root.foglio-medio) / 2 ? 0 : h < (root.foglio-medio + root.foglio-alto) / 2 ? 1 : 2;
+    }
+
+    // The photo's zone: everything that is not a bar or a panel, and the whole window while the
+    // photo is alone.
+    // Cropping on a touch screen, the frame's sides keep off the edges, where Android takes a swipe as
+    // "back".
+    property <length> scosto: !root.ritaglio-attivo ? 0px : root.telefono ? 24px : Tema.android && !root.basso ? 14px : 0px;
+    animate scosto { duration: Tema.d-media; easing: ease-out; }
+    property <length> zona-x: root.telefono ? root.sicuro-sinistra * root.interfaccia + root.scosto
+        : (root.box-x + (root.basso ? root.barra-h + root.margine : 0px)) * root.interfaccia + root.scosto;
+    property <length> zona-y: root.basso ? root.box-y * root.interfaccia
+        : (root.box-y + root.barra-h + (root.telefono ? 4px : root.margine)) * root.interfaccia;
+    property <length> zona-w: root.width - root.zona-x - root.scosto - (root.telefono ? root.sicuro-destra : root.sicuro-destra + root.margine) * root.interfaccia
+        - (root.wide ? (root.pannello-w + root.margine) * root.pannello : 0px);
+    property <length> zona-h: root.height - root.zona-y - (root.telefono ? (root.foglio-h + root.margine) * root.interfaccia
+        : (root.sicuro-basso + root.margine) * root.interfaccia + (root.tablet ? (root.pannello-h + root.margine) * root.pannello : 0px));
     // The photo fitted inside its zone (contain), so its shadow follows its real edges.
     property <float> img-ratio: root.preview.width > 0 ? root.preview.width / root.preview.height : 1.5;
+    // The whole photo's shape: a zoomed view has the zone's own, which must not move the panels.
+    property <float> forma: 1.5;
+    changed img-ratio => {
+        if (!root.zoom-attivo) {
+            root.forma = root.img-ratio;
+        }
+    }
     property <length> foto-w: min(root.zona-w, root.zona-h * root.img-ratio);
     property <length> foto-h: root.foto-w / root.img-ratio;
     // Whole pixels: half a pixel would leave a dark hairline along the photo.
@@ -314,8 +367,8 @@ export component MainWindow inherits Window {
                 root.chiudi-impostazioni();
                 return accept;
             }
-            if (event.text == Key.Back && !root.wide && !root.foglio-aperto) {
-                root.foglio-aperto = true;
+            if ((event.text == Key.Escape || event.text == Key.Back) && root.sola) {
+                root.solo-foto = false;
                 return accept;
             }
             if ((event.text == "o" || event.text == "O") && (event.modifiers.control || event.modifiers.meta) && !root.impostazioni-aperte) {
@@ -351,6 +404,10 @@ export component MainWindow inherits Window {
             }
             if (event.text == Key.LeftArrow && !root.in-libreria) {
                 root.foto-vicina(-1);
+                return accept;
+            }
+            if ((event.text == "f" || event.text == "F") && !event.modifiers.control && !event.modifiers.meta && !root.in-libreria && !root.ritaglio-attivo) {
+                root.solo-foto = !root.solo-foto;
                 return accept;
             }
             if ((event.text == "e" || event.text == "E") && (event.modifiers.control || event.modifiers.meta)) {
@@ -424,7 +481,7 @@ export component MainWindow inherits Window {
                 root.neutro = !root.neutro;
                 return accept;
             }
-            if ((event.text == "p" || event.text == "P") && root.wide) {
+            if ((event.text == "p" || event.text == "P") && !root.telefono) {
                 root.panel-open = !root.panel-open;
                 return accept;
             }
@@ -487,14 +544,18 @@ export component MainWindow inherits Window {
             TouchArea {
                 property <length> px;
                 property <length> py;
+                property <bool> mossa;
                 mouse-cursor: Pannello.contagocce > 0 ? crosshair : root.zoom-attivo ? (self.pressed ? grabbing : grab) : default;
                 clicked => {
                     if (Pannello.contagocce > 0) {
                         Pannello.preleva(self.mouse-x / self.width, self.mouse-y / self.height);
+                    } else if (Tema.android && !self.mossa) {
+                        attesa.running = true;
                     }
                     tasti.focus();
                 }
                 double-clicked => {
+                    attesa.running = false;
                     if (Pannello.contagocce == 0) {
                         root.zoom-commuta(self.mouse-x / self.width, self.mouse-y / self.height);
                     }
@@ -503,9 +564,13 @@ export component MainWindow inherits Window {
                     if (e.kind == PointerEventKind.down) {
                         self.px = self.mouse-x;
                         self.py = self.mouse-y;
+                        self.mossa = false;
                     }
                 }
                 moved => {
+                    if (abs(self.mouse-x - self.px) + abs(self.mouse-y - self.py) > 8px) {
+                        self.mossa = true;
+                    }
                     if (self.pressed && root.zoom-attivo) {
                         root.zoom-trascina((self.mouse-x - self.px) / 1px, (self.mouse-y - self.py) / 1px);
                         self.px = self.mouse-x;
@@ -518,6 +583,16 @@ export component MainWindow inherits Window {
                         return accept;
                     }
                     reject
+                }
+            }
+
+            // A tap waits to know that it is not the first of two.
+            attesa := Timer {
+                interval: 280ms;
+                running: false;
+                triggered => {
+                    self.running = false;
+                    root.solo-foto = !root.solo-foto;
                 }
             }
 
@@ -574,7 +649,7 @@ export component MainWindow inherits Window {
             misura <=> root.misura-miniature;
             misura-cambiata => { root.impostazioni-cambiate(); }
             x: root.box-x;
-            y: root.box-y + root.barra-h + root.margine;
+            y: root.box-y + root.barra-h + (root.telefono ? 4px : root.margine);
             width: root.box-w;
             height: root.box-y + root.box-h - self.y;
             visible: root.in-libreria;
@@ -602,12 +677,12 @@ export component MainWindow inherits Window {
             scorsa(da, a) => { root.griglia-scorsa(da, a); }
         }
 
-        // Desktop: the tools panel on the right.
-        if root.wide && !root.in-libreria: Vetro {
-            x: root.box-x + root.box-w - root.pannello-w + (root.pannello-w + root.margine + root.sicuro-destra + root.margine) * (1 - root.pannello);
-            y: root.zona-y;
-            width: root.pannello-w;
-            height: root.box-y + root.box-h - root.zona-y;
+        // The cards: on the right of the photo, or under it on an upright tablet.
+        if !root.telefono && !root.basso && !root.in-libreria: Vetro {
+            x: root.tablet ? root.box-x : root.box-x + root.box-w - root.pannello-w + (root.pannello-w + 2 * root.margine + root.sicuro-destra) * (1 - root.pannello);
+            y: root.tablet ? root.height - (root.pannello-h + root.margine + root.sicuro-basso) * root.pannello : root.box-y + root.barra-h + root.margine;
+            width: root.tablet ? root.box-w : root.pannello-w;
+            height: root.tablet ? root.pannello-h : root.box-y + root.box-h - self.y;
             opacity: min(1, root.pannello * 1.5);
             visible: root.pannello > 0.01;
 
@@ -630,6 +705,7 @@ export component MainWindow inherits Window {
             if !root.ritaglio-attivo: Strumenti {
                 width: parent.width;
                 height: parent.height;
+                due-colonne: root.tablet;
                 sezioni: root.sezioni;
                 preset: root.preset-sviluppo;
                 applica-preset(i) => { root.applica-preset(i); }
@@ -649,13 +725,13 @@ export component MainWindow inherits Window {
             }
         }
 
-        // Phone: the tools sheet under the photo.
-        if !root.wide && !root.in-libreria: Vetro {
-            x: root.box-x;
-            y: root.box-y + root.box-h - root.foglio-h;
-            width: root.box-w;
-            height: root.foglio-h;
-            border-radius: Tema.raggio-foglio;
+        // A phone on its side: one group at a time, in a column beside the photo.
+        if root.basso && !root.in-libreria: Vetro {
+            x: root.box-x + root.box-w - root.pannello-w + (root.pannello-w + 2 * root.margine + root.sicuro-destra) * (1 - root.pannello);
+            y: root.box-y;
+            width: root.pannello-w;
+            height: root.box-h;
+            visible: root.pannello > 0.01;
 
             if root.ritaglio-attivo: StrumentiRitaglio {
                 width: parent.width;
@@ -676,7 +752,8 @@ export component MainWindow inherits Window {
             if !root.ritaglio-attivo: StrumentiTelefono {
                 width: parent.width;
                 height: parent.height;
-                aperto <=> root.foglio-aperto;
+                con-maniglia: false;
+                sez <=> root.strumento-telefono;
                 sezioni: root.sezioni;
                 preset: root.preset-sviluppo;
                 applica-preset(i) => { root.applica-preset(i); }
@@ -684,142 +761,126 @@ export component MainWindow inherits Window {
                 elimina-preset(i) => { root.elimina-preset(i); }
                 salva-preset(n) => { root.salva-preset-sviluppo(n); }
                 azzera-sezione(i) => { root.azzera-sezione(i); }
-                ripristina => { root.azzera-tutto(); }
+                stelle: root.val-stelle;
+                bandiera: root.val-bandiera;
+                etichetta: root.val-etichetta;
+                stelle-scelte(n) => { root.segna-stelle(n); }
+                bandiera-scelta(b) => { root.segna-bandiera(b); }
+                etichetta-scelta(e) => { root.segna-etichetta(e); }
+                ritaglia => { root.ritaglio-commuta(true); }
+                azzera => { root.azzera-tutto(); }
             }
         }
 
-        // Top bar, drawn after the panels so its tooltips stay on top.
-        Vetro {
-            x: root.box-x;
-            y: root.box-y;
-            width: root.box-w;
-            height: root.barra-h;
-            border-radius: Tema.raggio-l;
+        // Phone: the tools sheet, from edge to edge down to the bottom of the screen.
+        if root.telefono && !root.in-libreria: Vetro {
+            x: -1px;
+            y: root.height - root.foglio-h * root.interfaccia;
+            width: root.width + 2px;
+            // Taller than its place: the lower corners stay off the screen.
+            height: root.foglio-h + Tema.raggio-foglio;
+            border-radius: Tema.raggio-foglio;
+            visible: root.interfaccia > 0.01;
 
-            HorizontalLayout {
-                padding-left: 16px;
-                padding-right: 4px;
-                spacing: root.wide ? 8px : 4px;
-                cross-axis-alignment: center;
-
-                // On phones the develop view needs the room for its buttons and the title.
-                if root.wide || root.in-libreria: Marchio { font-size: 17px; }
-
-                if !root.in-libreria: IconaPulsante {
-                    descrizione: @tr("Library");
-                    scorciatoia: Tema.android ? "" : "G";
-                    icona: Icone.griglia;
-                    cliccato => { root.torna-libreria(); }
-                }
-
-                Rectangle {
-                    horizontal-stretch: 1;
-                    height: 20px;
-
-                    Text {
-                        // Too little room for a name on a phone: better none than a letter.
-                        visible: parent.width > 80px;
-                        x: 10px;
-                        width: parent.width - 10px;
-                        text: root.apertura-in-corso ? @tr("Opening {}…", root.file-in-apertura)
-                            : root.in-libreria ? (root.cartella-scelta >= 0 && root.cartella-scelta < root.cartelle.length ? root.cartelle[root.cartella-scelta] + " · " + @tr("{n} photo" | "{n} photos" % root.miniature.length) : @tr("Library"))
-                            : root.titolo-foto != "" ? root.titolo-foto : @tr("No photo open");
-                        font-family: Tema.font-ui;
-                        font-size: 13px;
-                        color: Tema.testo-secondario;
-                        vertical-alignment: center;
-                        overflow: elide;
-                        opacity: root.mostra-prestazioni && root.wide ? 0 : 1;
-                        animate opacity { duration: Tema.d-rapida; }
-                    }
-
-                    Text {
-                        x: 10px;
-                        width: parent.width - 10px;
-                        text: root.stats;
-                        font-family: Tema.font-mono;
-                        font-size: 12px;
-                        color: Tema.testo-secondario;
-                        vertical-alignment: center;
-                        overflow: elide;
-                        opacity: root.mostra-prestazioni && root.wide ? 1 : 0;
-                        animate opacity { duration: Tema.d-rapida; }
-                    }
-                }
-
-                if !root.in-libreria && root.wide: IconaPulsante {
-                    descrizione: @tr("Before / after");
-                    scorciatoia: "\\";
-                    icona: "M 12 3 L 12 21 M 4 5 L 20 5 L 20 19 L 4 19 Z";
-                    premuto: root.prima-dopo;
-                    cliccato => {
-                        root.prima-dopo = !root.prima-dopo;
-                        root.prima-dopo-cambiato();
-                    }
-                }
-
-                if !root.in-libreria: IconaPulsante {
-                    descrizione: @tr("Crop");
-                    scorciatoia: Tema.android ? "" : "R";
-                    icona: "M 6 2 L 6 18 L 22 18 M 2 6 L 18 6 L 18 22";
-                    premuto: root.ritaglio-attivo;
-                    cliccato => { root.ritaglio-commuta(!root.ritaglio-attivo); }
-                }
-
-                if !root.in-libreria: IconaPulsante {
-                    descrizione: @tr("Undo");
-                    scorciatoia: Tema.android ? "" : "Ctrl+Z";
-                    icona: Icone.annulla;
-                    abilitato: root.puo-annullare;
-                    cliccato => { root.annulla(); }
-                }
-
-                if !root.in-libreria: IconaPulsante {
-                    descrizione: @tr("Redo");
-                    scorciatoia: Tema.android ? "" : "Ctrl+Shift+Z";
-                    icona: Icone.ripristina-passo;
-                    abilitato: root.puo-ripristinare;
-                    cliccato => { root.ripristina(); }
-                }
-
-                IconaPulsante {
-                    descrizione: @tr("Export");
-                    scorciatoia: Tema.android ? "" : "Ctrl+E";
-                    icona: "M 12 3 L 12 15 M 7 8 L 12 3 L 17 8 M 4 15 L 4 21 L 20 21 L 20 15";
-                    cliccato => { root.esporta-apri(); }
-                }
-
-                if root.puo-aprire: IconaPulsante {
-                    descrizione: @tr("Open photo");
-                    scorciatoia: "Ctrl+O";
-                    icona: Icone.apri;
-                    abilitato: !root.apertura-in-corso;
-                    cliccato => { root.apri(); }
-                }
-
-                Tasto {
-                    testo: "N";
-                    descrizione: @tr("Neutral background");
-                    premuto: root.mostra-neutro;
-                    cliccato => { root.neutro = !root.neutro; }
-                }
-
-                if root.wide && !root.in-libreria: IconaPulsante {
-                    descrizione: root.panel-open ? @tr("Hide panel") : @tr("Show panel");
-                    scorciatoia: "P";
-                    icona: Icone.pannello;
-                    premuto: root.panel-open;
-                    cliccato => { root.panel-open = !root.panel-open; }
-                }
-
-                IconaPulsante {
-                    descrizione: @tr("Settings");
-                    scorciatoia: Tema.android ? "" : "Ctrl+,";
-                    icona: Icone.impostazioni;
-                    premuto: root.impostazioni-aperte;
-                    cliccato => { root.apri-impostazioni(); }
-                }
+            if root.ritaglio-attivo: StrumentiRitaglio {
+                width: parent.width;
+                height: root.foglio-h;
+                aspetto-scelto: root.aspetto-scelto;
+                angolo: root.angolo-raddrizza;
+                angolo-testo: root.angolo-testo;
+                aspetto(i) => { root.ritaglio-aspetto(i); }
+                scambia => { root.ritaglio-scambia(); }
+                angolo-cambiato(a) => { root.ritaglio-angolo(a); }
+                angolo-scritto(t) => { root.ritaglio-angolo-scritto(t); }
+                auto => { root.ritaglio-auto(); }
+                ruota(c) => { root.ritaglio-ruota(c); }
+                rifletti => { root.ritaglio-rifletti(); }
+                azzera => { root.ritaglio-azzera(); }
+                fatto => { root.ritaglio-commuta(false); }
             }
+            if !root.ritaglio-attivo: StrumentiTelefono {
+                width: parent.width;
+                height: root.foglio-h;
+                aperto: root.foglio > 0 || root.foglio-in-mano;
+                margine-basso: root.sicuro-basso;
+                apri => { root.foglio = max(1, root.foglio); }
+                commuta => { root.foglio = root.foglio == 1 ? 0 : 1; }
+                tira(d) => {
+                    root.foglio-in-mano = true;
+                    root.foglio-tirato = d;
+                }
+                lascia => { root.lascia-foglio(); }
+                sez <=> root.strumento-telefono;
+                sezioni: root.sezioni;
+                preset: root.preset-sviluppo;
+                applica-preset(i) => { root.applica-preset(i); }
+                prova-preset(i) => { root.prova-preset(i); }
+                elimina-preset(i) => { root.elimina-preset(i); }
+                salva-preset(n) => { root.salva-preset-sviluppo(n); }
+                azzera-sezione(i) => { root.azzera-sezione(i); }
+                stelle: root.val-stelle;
+                bandiera: root.val-bandiera;
+                etichetta: root.val-etichetta;
+                stelle-scelte(n) => { root.segna-stelle(n); }
+                bandiera-scelta(b) => { root.segna-bandiera(b); }
+                etichetta-scelta(e) => { root.segna-etichetta(e); }
+                ritaglia => { root.ritaglio-commuta(true); }
+                azzera => { root.azzera-tutto(); }
+            }
+        }
+
+        // Behind a phone's icons, which stand on the halo without a glass of their own.
+        if root.telefono: Rectangle {
+            y: 0;
+            height: root.box-y + root.barra-h + 16px;
+            background: @linear-gradient(180deg, #0b0b0ca0 0%, #0b0b0c60 60%, transparent 100%);
+            opacity: root.interfaccia;
+        }
+
+        // The bar, drawn after the panels so its tooltips stay on top.
+        Barra {
+            x: root.di-lato ? root.box-x * root.interfaccia - self.width * (1 - root.interfaccia) : root.telefono ? root.sicuro-sinistra + 4px : root.box-x;
+            y: root.di-lato ? root.box-y : root.box-y * root.interfaccia - (self.height + 8px) * (1 - root.interfaccia);
+            width: root.di-lato ? root.barra-h : root.telefono ? root.width - root.sicuro-sinistra - root.sicuro-destra - 8px : root.box-w;
+            height: root.di-lato ? root.box-h : root.barra-h;
+            visible: root.interfaccia > 0.01;
+            verticale: root.di-lato;
+            telefono: root.telefono || (root.basso && root.in-libreria);
+            in-libreria: root.in-libreria;
+            titolo: root.apertura-in-corso ? @tr("Opening {}…", root.file-in-apertura)
+                : root.in-libreria ? (root.cartella-scelta >= 0 && root.cartella-scelta < root.cartelle.length ? root.cartelle[root.cartella-scelta] + " · " + @tr("{n} photo" | "{n} photos" % root.miniature.length) : @tr("Library"))
+                : root.titolo-foto != "" ? (root.width < 900px ? root.nome-foto : root.titolo-foto) : @tr("No photo open");
+            misure: root.stats;
+            mostra-misure: root.mostra-prestazioni;
+            valutabile: !root.ritaglio-attivo && (!root.in-libreria ? root.titolo-foto != "" : !Tema.android && root.indice-selezionato >= 0);
+            stelle: root.val-stelle;
+            bandiera: root.val-bandiera;
+            etichetta: root.val-etichetta;
+            stelle-scelte(n) => { root.segna-stelle(n); }
+            bandiera-scelta(b) => { root.segna-bandiera(b); }
+            etichetta-scelta(e) => { root.segna-etichetta(e); }
+            prima-dopo: root.prima-dopo;
+            ritaglio: root.ritaglio-attivo;
+            puo-annullare: root.puo-annullare;
+            puo-ripristinare: root.puo-ripristinare;
+            puo-aprire: root.puo-aprire && !root.telefono;
+            apertura-in-corso: root.apertura-in-corso;
+            neutro: root.mostra-neutro;
+            pannello: root.panel-open;
+            impostazioni: root.impostazioni-aperte;
+            torna-libreria => { root.torna-libreria(); }
+            commuta-prima-dopo => {
+                root.prima-dopo = !root.prima-dopo;
+                root.prima-dopo-cambiato();
+            }
+            commuta-ritaglio => { root.ritaglio-commuta(!root.ritaglio-attivo); }
+            annulla => { root.annulla(); }
+            ripristina => { root.ripristina(); }
+            esporta => { root.esporta-apri(); }
+            apri => { root.apri(); }
+            commuta-neutro => { root.neutro = !root.neutro; }
+            commuta-pannello => { root.panel-open = !root.panel-open; }
+            apri-impostazioni => { root.apri-impostazioni(); }
         }
 
         // Why the last photo did not open: under the top bar, until dismissed or 8 s pass.
@@ -870,24 +931,9 @@ export component MainWindow inherits Window {
             }
         }
 
-        // The marks of the open photo (develop view) or of the selected one (grid, desktop).
-        if (!root.in-libreria || (root.wide && root.indice-selezionato >= 0)) && !root.ritaglio-attivo: BarraValutazione {
-            stretta: !root.wide;
-            width: self.larghezza;
-            height: Tema.android ? 44px : 36px;
-            x: root.in-libreria ? root.box-x + (root.box-w - self.width) / 2 : root.zona-x + (root.zona-w - self.width) / 2;
-            y: root.in-libreria ? root.box-y + root.box-h - self.height - 8px : root.zona-y + root.zona-h - self.height - 4px;
-            stelle: root.val-stelle;
-            bandiera: root.val-bandiera;
-            etichetta: root.val-etichetta;
-            stelle-scelte(n) => { root.segna-stelle(n); }
-            bandiera-scelta(b) => { root.segna-bandiera(b); }
-            etichetta-scelta(e) => { root.segna-etichetta(e); }
-        }
-
         if root.esp-in-corso || root.esp-esito != "": AvvisoEsporta {
             x: root.box-x + (root.box-w - self.width) / 2;
-            y: root.box-y + root.box-h - self.height - (root.wide ? 0px : root.foglio-h + root.margine);
+            y: root.in-libreria || root.wide ? root.box-y + root.box-h - self.height : root.zona-y + root.zona-h - self.height - root.margine;
             width: min(root.box-w, 460px);
             height: 52px;
             in-corso: root.esp-in-corso;

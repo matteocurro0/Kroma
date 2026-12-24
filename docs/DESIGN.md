@@ -56,4 +56,18 @@ Notes:
 - The halo is a 96-pixel-wide image computed on the GPU (`kroma-gpu` `HaloPipeline`) after each develop pass and stretched by the UI; it is not recomputed on frames where nothing changed. The background around the photo is a user setting: blurred halo, dominant colours or neutral grey, with key N for a moment of neutral.
 - On Android the app is drawn edge to edge; `Window.safe-area-insets` (status bar, cutout, navigation bar) keeps every control out of them. `KROMA_SAFE_AREA=top,bottom,left,right` simulates insets on desktop.
 - `FocusScope`s that sit beside a `TouchArea` are zero-sized: a full-size scope on top swallowed the clicks.
-- Still open: the full icon set, light theme (not planned for now).
+- Icons: one family, Phosphor (regular weight; the filled weight while something is on), as paths in `componenti/icone.slint`, drawn with `IconaPulsante` or `Icona`. Never glyphs of a font. While pressed, an icon hints at its action (undo leans left, export lifts, the gear turns).
+- Still open: light theme (not planned for now).
+
+## Layouts
+
+Chosen by the shape of the window (`app.slint`), never by the device:
+
+| Window | Bar | Tools |
+| --- | --- | --- |
+| Wide | on top, with the photo's marks in the middle | cards in a column on the right |
+| Wide and under 540 px high (a phone on its side) | down the left, so the photo keeps the height | one group at a time, on the right |
+| Upright, from 640 px (a tablet) | on top | cards in two columns under the photo |
+| Upright and narrower (a phone) | on top, without a glass; the photo runs from edge to edge | a sheet with three heights: only its row, one group, tall |
+
+A photo as wide as the window leaves room under it: the sheet (or the tablet's cards) takes it, and gives it back to an upright photo. A tap on the photo on a touch screen, or key F, leaves the photo alone. Nothing covers the photo: its marks are in the bar, or in the phone's row of tools. While cropping on a touch screen the frame keeps at least 24 px off the edges, where Android reads a swipe as "back". `KROMA_WINDOW`, `KROMA_SAFE_AREA` and `KROMA_ANDROID=1` show all of this on a computer.

@@ -1,0 +1,286 @@
+// The bar with the commands of the photo or of the library: along the top, or down the left side
+// when the window is wide and short (a phone on its side), so the photo keeps the height.
+
+import { Tema } from "tema.slint";
+import { IconaPulsante, Moto, Vetro } from "componenti/vetro.slint";
+import { Icone } from "componenti/icone.slint";
+import { Marchio } from "componenti/marchio.slint";
+import { Stelle, Segno, Colore } from "valutazione.slint";
+
+component Filo inherits Rectangle {
+    width: 13px;
+    Rectangle {
+        width: 1px;
+        height: 18px;
+        background: Tema.vetro-divisore;
+    }
+}
+
+// The marks of the photo: stars, picked or rejected, colour label.
+component Marchi inherits HorizontalLayout {
+    in property <int> stelle;
+    in property <int> bandiera;
+    in property <string> etichetta;
+    callback stelle-scelte(int);
+    callback bandiera-scelta(int);
+    callback etichetta-scelta(string);
+    height: 40px;
+    Stelle {
+        stelle: root.stelle;
+        scelte(n) => { root.stelle-scelte(n); }
+    }
+    Rectangle { width: 4px; }
+    for r in [false, true]: Segno {
+        width: 34px;
+        y: 3px;
+        height: 34px;
+        rifiuto: r;
+        acceso: r ? root.bandiera < 0 : root.bandiera > 0;
+        cliccato => { root.bandiera-scelta(self.acceso ? 0 : r ? -1 : 1); }
+    }
+    Rectangle { width: 2px; }
+    Colore {
+        etichetta: root.etichetta;
+        scelta(e) => { root.etichetta-scelta(e); }
+    }
+}
+
+export component Barra {
+    // Down the side; on a phone; with little room for the photo's name.
+    in property <bool> verticale;
+    in property <bool> telefono;
+    in property <bool> in-libreria;
+    in property <string> titolo;
+    in property <string> misure;
+    in property <bool> mostra-misure;
+
+    in property <bool> valutabile;
+    in property <int> stelle;
+    in property <int> bandiera;
+    in property <string> etichetta;
+    callback stelle-scelte(int);
+    callback bandiera-scelta(int);
+    callback etichetta-scelta(string);
+
+    in property <bool> prima-dopo;
+    in property <bool> ritaglio;
+    in property <bool> puo-annullare;
+    in property <bool> puo-ripristinare;
+    in property <bool> puo-aprire;
+    in property <bool> apertura-in-corso;
+    in property <bool> neutro;
+    in property <bool> pannello;
+    in property <bool> impostazioni;
+    callback torna-libreria();
+    callback commuta-prima-dopo();
+    callback commuta-ritaglio();
+    callback annulla();
+    callback ripristina();
+    callback esporta();
+    callback apri();
+    callback commuta-neutro();
+    callback commuta-pannello();
+    callback apri-impostazioni();
+
+    property <bool> compatta: root.telefono || root.verticale;
+    // Enough width for the wordmark, and for the photo's name beside the marks.
+    property <bool> larga: root.width >= 1240px;
+    // The middle, for the marks with their label closed: it opens to the right.
+    property <length> marchi-x: (root.width - 232px) / 2;
+
+    // On a phone the icons stand on the halo itself: only a shade behind them.
+    if !root.compatta: Vetro { border-radius: Tema.raggio-l; }
+    if root.verticale: Vetro { border-radius: Tema.raggio-l; }
+
+    if !root.verticale: HorizontalLayout {
+        padding-left: root.in-libreria || root.larga ? 16px : 4px;
+        padding-right: 4px;
+        spacing: root.telefono ? 0px : 2px;
+        cross-axis-alignment: center;
+
+        if root.larga || root.in-libreria: Rectangle {
+            width: logo.width + 10px;
+            height: logo.height;
+            logo := Marchio { x: 0; font-size: 17px; }
+        }
+        if !root.in-libreria: IconaPulsante {
+            descrizione: @tr("Library");
+            scorciatoia: Tema.android ? "" : "G";
+            icona: Icone.libreria;
+            da-sinistra: true;
+            cliccato => { root.torna-libreria(); }
+        }
+        if root.puo-aprire: IconaPulsante {
+            descrizione: @tr("Open photo");
+            scorciatoia: "Ctrl+O";
+            icona: Icone.apri;
+            da-sinistra: true;
+            abilitato: !root.apertura-in-corso;
+            cliccato => { root.apri(); }
+        }
+
+        // The name of the photo, or the measures of the performance page.
+        Rectangle {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            height: 20px;
+            for misure in [false, true]: Text {
+                visible: parent.width > 100px && self.opacity > 0.01;
+                x: 8px;
+                width: (root.larga && root.valutabile ? min(parent.width, root.marchi-x - parent.x) : parent.width) - 16px;
+                text: misure ? root.misure : root.titolo;
+                font-family: misure ? Tema.font-mono : Tema.font-ui;
+                font-size: misure ? 12px : 13px;
+                font-weight: misure ? 400 : 550;
+                color: Tema.testo-secondario;
+                vertical-alignment: center;
+                overflow: elide;
+                opacity: misure == (root.mostra-misure && !root.telefono) ? 1 : 0;
+                animate opacity { duration: Tema.d-rapida; }
+            }
+        }
+
+        // On a wide bar the marks stand in its middle instead (below).
+        if root.valutabile && !root.telefono && !root.larga: Marchi {
+            stelle: root.stelle;
+            bandiera: root.bandiera;
+            etichetta: root.etichetta;
+            stelle-scelte(n) => { root.stelle-scelte(n); }
+            bandiera-scelta(b) => { root.bandiera-scelta(b); }
+            etichetta-scelta(e) => { root.etichetta-scelta(e); }
+        }
+        if root.valutabile && !root.telefono && !root.larga: Filo { }
+
+        if !root.in-libreria: IconaPulsante {
+            descrizione: @tr("Undo");
+            scorciatoia: Tema.android ? "" : "Ctrl+Z";
+            icona: Icone.annulla;
+            moto: Moto.sinistra;
+            abilitato: root.puo-annullare;
+            cliccato => { root.annulla(); }
+        }
+        if !root.in-libreria: IconaPulsante {
+            descrizione: @tr("Redo");
+            scorciatoia: Tema.android ? "" : "Ctrl+Shift+Z";
+            icona: Icone.ripristina-passo;
+            moto: Moto.destra;
+            abilitato: root.puo-ripristinare;
+            cliccato => { root.ripristina(); }
+        }
+        if !root.in-libreria && !root.telefono: Filo { }
+        if !root.in-libreria: IconaPulsante {
+            descrizione: @tr("Before / after");
+            scorciatoia: Tema.android ? "" : "\\";
+            icona: Icone.confronto;
+            icona-piena: Icone.confronto-piena;
+            premuto: root.prima-dopo;
+            cliccato => { root.commuta-prima-dopo(); }
+        }
+        if !root.in-libreria && !root.telefono: IconaPulsante {
+            descrizione: @tr("Crop");
+            scorciatoia: Tema.android ? "" : "R";
+            icona: Icone.ritaglio;
+            icona-piena: Icone.ritaglio-piena;
+            premuto: root.ritaglio;
+            cliccato => { root.commuta-ritaglio(); }
+        }
+        if !root.telefono: IconaPulsante {
+            descrizione: @tr("Neutral background");
+            scorciatoia: Tema.android ? "" : "N";
+            icona: Icone.neutro;
+            icona-piena: Icone.neutro-piena;
+            premuto: root.neutro;
+            cliccato => { root.commuta-neutro(); }
+        }
+        if !root.in-libreria && !root.telefono: IconaPulsante {
+            descrizione: root.pannello ? @tr("Hide panel") : @tr("Show panel");
+            scorciatoia: Tema.android ? "" : "P";
+            icona: Icone.strumenti;
+            icona-piena: Icone.strumenti-piena;
+            premuto: root.pannello;
+            quieto: true;
+            cliccato => { root.commuta-pannello(); }
+        }
+        if !root.telefono: Filo { }
+        IconaPulsante {
+            descrizione: @tr("Export");
+            scorciatoia: Tema.android ? "" : "Ctrl+E";
+            icona: Icone.esporta;
+            moto: Moto.alto;
+            cliccato => { root.esporta(); }
+        }
+        IconaPulsante {
+            descrizione: @tr("Settings");
+            scorciatoia: Tema.android ? "" : "Ctrl+,";
+            icona: Icone.impostazioni;
+            icona-piena: Icone.impostazioni-piena;
+            moto: Moto.gira;
+            premuto: root.impostazioni;
+            cliccato => { root.apri-impostazioni(); }
+        }
+    }
+
+    if root.valutabile && root.larga && !root.verticale: Marchi {
+        x: root.marchi-x;
+        stelle: root.stelle;
+        bandiera: root.bandiera;
+        etichetta: root.etichetta;
+        stelle-scelte(n) => { root.stelle-scelte(n); }
+        bandiera-scelta(b) => { root.bandiera-scelta(b); }
+        etichetta-scelta(e) => { root.etichetta-scelta(e); }
+    }
+
+    if root.verticale: VerticalLayout {
+        padding-top: 4px;
+        padding-bottom: 4px;
+        cross-axis-alignment: center;
+        IconaPulsante {
+            descrizione: @tr("Library");
+            icona: Icone.libreria;
+            da-sinistra: true;
+            cliccato => { root.torna-libreria(); }
+        }
+        Rectangle { vertical-stretch: 1; }
+        IconaPulsante {
+            descrizione: @tr("Undo");
+            icona: Icone.annulla;
+            moto: Moto.sinistra;
+            da-sinistra: true;
+            abilitato: root.puo-annullare;
+            cliccato => { root.annulla(); }
+        }
+        IconaPulsante {
+            descrizione: @tr("Redo");
+            icona: Icone.ripristina-passo;
+            moto: Moto.destra;
+            da-sinistra: true;
+            abilitato: root.puo-ripristinare;
+            cliccato => { root.ripristina(); }
+        }
+        IconaPulsante {
+            descrizione: @tr("Before / after");
+            icona: Icone.confronto;
+            icona-piena: Icone.confronto-piena;
+            da-sinistra: true;
+            premuto: root.prima-dopo;
+            cliccato => { root.commuta-prima-dopo(); }
+        }
+        Rectangle { vertical-stretch: 1; }
+        IconaPulsante {
+            descrizione: @tr("Export");
+            icona: Icone.esporta;
+            moto: Moto.alto;
+            da-sinistra: true;
+            cliccato => { root.esporta(); }
+        }
+        IconaPulsante {
+            descrizione: @tr("Settings");
+            icona: Icone.impostazioni;
+            icona-piena: Icone.impostazioni-piena;
+            moto: Moto.gira;
+            da-sinistra: true;
+            premuto: root.impostazioni;
+            cliccato => { root.apri-impostazioni(); }
+        }
+    }
+}

@@ -878,3 +878,33 @@ msgstr "प्रोफ़ाइल मिली"
 
 msgid "Ticks and clicks when you move and tap controls. Follows the phone's touch feedback setting."
 msgstr "नियंत्रण हिलाने और छूने पर हल्का कंपन। फ़ोन की टच फ़ीडबैक सेटिंग के अनुसार।"
+
+msgid "Rate"
+msgstr "रेटिंग"
+
+msgid "Stars"
+msgstr "सितारे"
+
+msgid "Pick"
+msgstr "चुनें"
+
+msgid "Reject"
+msgstr "अस्वीकार करें"
+
+msgid "Colour label"
+msgstr "रंग लेबल"
+
+msgid "Red label"
+msgstr "लाल लेबल"
+
+msgid "Yellow label"
+msgstr "पीला लेबल"
+
+msgid "Green label"
+msgstr "हरा लेबल"
+
+msgid "Blue label"
+msgstr "नीला लेबल"
+
+msgid "Purple label"
+msgstr "बैंगनी लेबल"

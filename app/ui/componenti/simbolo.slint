@@ -1,6 +1,6 @@
-// Small symbols drawn as paths. The interface fonts have no ★ ☆ ⚑ ✓, and each system fills the
-// gap with a font of its own (on many phones an emoji, or an empty box): as paths they look the
-// same everywhere.
+// The marks of a photo, by name.
+
+import { Icone } from "icone.slint";
 
 export component Simbolo inherits Path {
     // "stella", "stella-vuota", "bandiera", "bandiera-vuota", "rifiuto", "spunta".
@@ -10,17 +10,13 @@ export component Simbolo inherits Path {
 
     width: root.lato;
     height: root.lato;
-    viewbox-width: 24;
-    viewbox-height: 24;
-    commands: root.tipo == "stella" || root.tipo == "stella-vuota"
-        ? "M12 2.8 L14.8 8.7 L21.2 9.5 L16.5 14 L17.7 20.4 L12 17.3 L6.3 20.4 L7.5 14 L2.8 9.5 L9.2 8.7 Z"
-        : root.tipo == "bandiera" || root.tipo == "bandiera-vuota"
-        ? "M5.5 21.5 L5.5 3 M5.5 4 L18.5 4 L15.8 8.5 L18.5 13 L5.5 13 Z"
-        : root.tipo == "rifiuto"
-        ? "M6 6 L18 18 M18 6 L6 18"
-        : "M4.5 12.5 L9.5 17.5 L19.5 6.5";
-    fill: root.tipo == "stella" || root.tipo == "bandiera" ? root.colore : transparent;
-    stroke: root.colore;
-    stroke-width: root.tipo == "rifiuto" || root.tipo == "spunta" ? root.lato / 8 : root.lato / 11;
-    stroke-line-cap: round;
+    viewbox-width: 256;
+    viewbox-height: 256;
+    commands: root.tipo == "stella" ? Icone.stella-piena
+        : root.tipo == "stella-vuota" ? Icone.stella
+        : root.tipo == "bandiera" ? Icone.bandiera-piena
+        : root.tipo == "bandiera-vuota" ? Icone.bandiera
+        : root.tipo == "rifiuto" ? Icone.chiudi
+        : Icone.spunta;
+    fill: root.colore;
 }

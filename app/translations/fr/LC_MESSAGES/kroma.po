@@ -878,3 +878,33 @@ msgstr "Profil trouvé"
 
 msgid "Ticks and clicks when you move and tap controls. Follows the phone's touch feedback setting."
 msgstr "De petits retours quand vous bougez et touchez les commandes. Suit le réglage du retour tactile du téléphone."
+
+msgid "Rate"
+msgstr "Noter"
+
+msgid "Stars"
+msgstr "Étoiles"
+
+msgid "Pick"
+msgstr "Retenir"
+
+msgid "Reject"
+msgstr "Rejeter"
+
+msgid "Colour label"
+msgstr "Étiquette de couleur"
+
+msgid "Red label"
+msgstr "Étiquette rouge"
+
+msgid "Yellow label"
+msgstr "Étiquette jaune"
+
+msgid "Green label"
+msgstr "Étiquette verte"
+
+msgid "Blue label"
+msgstr "Étiquette bleue"
+
+msgid "Purple label"
+msgstr "Étiquette violette"

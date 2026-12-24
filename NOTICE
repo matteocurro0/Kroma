@@ -22,6 +22,10 @@ Fonts in app/ui/fonts/ (Manrope, JetBrains Mono, Krona One, Noto Sans Devanagari
 Noto Sans Bengali) are licensed under the SIL Open Font License 1.1; each licence text sits
 beside its font as OFL-*.txt.
 
+The icons in app/ui/componenti/icone.slint are shapes from Phosphor Icons
+(https://github.com/phosphor-icons/core), Copyright (c) 2023 Phosphor Icons, MIT License; the text
+is in app/ui/componenti/LICENSE-phosphor.txt.
+
 The ArtCraft and LightCraft names are trademarks of the ArtCraft Team and are used here only to
 identify the source of the material above.
 
