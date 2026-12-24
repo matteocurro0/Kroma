@@ -908,3 +908,15 @@ msgstr "নীল লেবেল"
 
 msgid "Purple label"
 msgstr "বেগুনি লেবেল"
+
+msgid "Loupe"
+msgstr "লুপ"
+
+msgid "Profile"
+msgstr "প্রোফাইল"
+
+msgid "By hand"
+msgstr "ম্যানুয়াল"
+
+msgid "Shape"
+msgstr "আকৃতি"

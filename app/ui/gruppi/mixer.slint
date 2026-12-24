@@ -10,12 +10,14 @@ import { Nome, Tondo } from "comune.slint";
 
 export component Mixer inherits VerticalLayout {
     in property <SezioneDati> s;
+    // Phone: the height it has to fit in, so that nothing asks for a taller sheet.
+    in property <length> spazio: 226px;
     property <[float]> tinte: [4, 28, 52, 120, 180, 218, 268, 318];
     property <int> q: Pannello.colore;
     property <Controllo> h: root.s.controlli[root.q];
     property <Controllo> a: root.s.controlli[root.q + 8];
     property <Controllo> l: root.s.controlli[root.q + 16];
-    spacing: 10px;
+    spacing: Pannello.compatto ? 8px : 10px;
 
     // A colour as the mixer turns it: hue shifted by up to 32°, saturation and lightness scaled.
     pure function colore(i: int, dh: float, ds: float, dl: float) -> color {
@@ -26,7 +28,7 @@ export component Mixer inherits VerticalLayout {
     fila := Rectangle {
         property <length> passo: (self.width - 28px) / 9;
         property <bool> ferma: !tp.pressed && !tl.pressed;
-        height: Tema.android ? 44px : 38px;
+        height: Pannello.compatto ? 40px : Tema.android ? 44px : 38px;
         for i in 8: Rectangle {
             property <bool> scelto: i == root.q;
             property <bool> toccato: root.s.controlli[i].modificato || root.s.controlli[i + 8].modificato || root.s.controlli[i + 16].modificato;
@@ -70,7 +72,7 @@ export component Mixer inherits VerticalLayout {
 
     HorizontalLayout {
         spacing: 12px;
-        height: Pannello.compatto ? 170px : 164px;
+        height: Pannello.compatto ? clamp(root.spazio - 40px - 40px - 16px, 110px, 280px) : 164px;
         // Hue across, saturation up.
         Rectangle {
             horizontal-stretch: 1;
@@ -200,13 +202,13 @@ export component Mixer inherits VerticalLayout {
     }
 
     HorizontalLayout {
-        spacing: 4px;
+        spacing: Pannello.compatto ? 2px : 4px;
         cross-axis-alignment: center;
         for i in 3: HorizontalLayout {
             property <Controllo> c: root.s.controlli[root.q + 8 * i];
             cross-axis-alignment: center;
             Nome { text: i == 0 ? @tr("Hue") : i == 1 ? @tr("Sat.") : @tr("Lum."); vivo: i == 2 ? tl.pressed : tp.pressed; }
-            Valore { c: c; nome: Etichette.controllo(root.h.id) + " " + (i == 0 ? @tr("Hue") : i == 1 ? @tr("Saturation") : @tr("Luminance")); min-width: 40px; attivo: i == 2 ? tl.pressed : tp.pressed; }
+            Valore { c: c; nome: Etichette.controllo(root.h.id) + " " + (i == 0 ? @tr("Hue") : i == 1 ? @tr("Saturation") : @tr("Luminance")); min-width: Pannello.compatto ? 33px : 40px; attivo: i == 2 ? tl.pressed : tp.pressed; }
         }
         Rectangle { horizontal-stretch: 1; }
         Tondo {

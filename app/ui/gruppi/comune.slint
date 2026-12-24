@@ -141,3 +141,73 @@ export component Fini inherits VerticalLayout {
         }
     }
 }
+
+// Phone: a group with more controls than fit at once shows them a page at a time. Its tabs stand
+// beside the page, or above it where there is no width, and carry the value each page is about.
+export component Pagine inherits Rectangle {
+    in property <length> spazio;
+    in property <[string]> nomi;
+    in property <[string]> valori;
+    // The page whose value is being moved.
+    in property <int> vivo: -1;
+    in-out property <int> pagina;
+    // Tabs above even where there is width beside: the page needs it whole.
+    in property <bool> sopra;
+    property <bool> in-piedi: !root.sopra && root.width >= 300px;
+    property <length> alta: root.sopra ? 34px : root.n > 3 ? 48px : 42px;
+    property <int> n: root.nomi.length;
+    property <length> passo: root.in-piedi ? min(56px, (root.spazio + 6px) / root.n) : (root.width + 6px) / root.n;
+    out property <length> area-h: root.in-piedi ? root.spazio : root.spazio - root.alta - 6px;
+    height: root.spazio;
+
+    VerticalLayout {
+        x: 0;
+        y: root.in-piedi ? 0px : root.alta + 6px;
+        width: root.in-piedi ? root.width - 100px : root.width;
+        height: root.area-h;
+        alignment: center;
+        @children
+    }
+    for nome[i] in root.nomi: linguetta := Rectangle {
+        property <bool> scelta: root.pagina == i;
+        x: root.in-piedi ? root.width - self.width : i * root.passo;
+        y: root.in-piedi ? (root.spazio + 6px - root.n * root.passo) / 2 + i * root.passo : 0px;
+        width: root.in-piedi ? 90px : root.passo - 6px;
+        height: root.in-piedi ? root.passo - 6px : root.alta;
+        border-radius: 12px;
+        background: self.scelta ? Tema.testo : tp.pressed ? Tema.vetro-divisore : Tema.vetro-tasto;
+        animate background { duration: Tema.d-rapida; }
+        accessible-role: tab;
+        accessible-label: nome;
+        accessible-value: root.valori[i];
+        accessible-item-selected: self.scelta;
+        accessible-action-default => { root.pagina = i; }
+        VerticalLayout {
+            alignment: center;
+            padding-left: 5px;
+            padding-right: 5px;
+            Nome {
+                text: nome;
+                color: linguetta.scelta ? Tema.fondo : Tema.testo;
+                font-size: root.in-piedi || root.sopra ? 11.5px : 10.5px;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+            if root.valori[i] != "": Text {
+                text: root.valori[i];
+                font-family: Tema.font-mono;
+                font-size: 11.5px;
+                horizontal-alignment: center;
+                color: root.vivo == i ? (linguetta.scelta ? Tema.rosso-pieno : Tema.rosso-testo) : linguetta.scelta ? Tema.fondo : Tema.testo-secondario;
+                animate color { duration: Tema.d-rapida; }
+            }
+        }
+        tp := TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                Aptica.vibra(TipoAptico.tocco);
+                root.pagina = i;
+            }
+        }
+    }
+}

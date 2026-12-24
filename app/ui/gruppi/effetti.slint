@@ -7,14 +7,14 @@ import { Tema, Aptica, TipoAptico } from "../tema.slint";
 import { Icone } from "../componenti/icone.slint";
 import { Controllo, Etichette, Pannello, SezioneDati } from "../dati.slint";
 import { Valore } from "../componenti/valore.slint";
-import { Fini, Nome } from "comune.slint";
+import { Fini, Nome, Pagine, Regolazione } from "comune.slint";
 
-export component Effetti inherits VerticalLayout {
+component Vignetta inherits VerticalLayout {
     in property <SezioneDati> s;
+    in property <length> spazio;
     property <Controllo> v: root.s.controlli[0];
     property <Controllo> m: root.s.controlli[1];
     property <Controllo> f: root.s.controlli[3];
-    property <Controllo> g: root.s.controlli[5];
     // 1 strength, 2 width, 3 softness.
     property <int> preso: 0;
     property <int> sopra: 0;
@@ -22,7 +22,7 @@ export component Effetti inherits VerticalLayout {
 
     quadro := Rectangle {
         property <float> forma: Pannello.anteprima.width > 0 ? Pannello.anteprima.width / Pannello.anteprima.height : 1.5;
-        height: min(self.width / self.forma, Pannello.compatto ? 150px : 240px);
+        height: min(self.width / self.forma, Pannello.compatto ? root.spazio - 46px : 240px);
         property <length> fw: self.height * self.forma;
         // Half axes, as a fraction of the picture's half diagonal.
         property <float> r1: 0.3 + 0.7 * Pannello.posto(root.m, root.m.valore);
@@ -151,6 +151,12 @@ export component Effetti inherits VerticalLayout {
             Valore { c: c; nome: Etichette.completo(c.id); attivo: root.preso == i + 1; }
         }
     }
+}
+
+component Grana inherits VerticalLayout {
+    in property <SezioneDati> s;
+    property <Controllo> g: root.s.controlli[5];
+    spacing: 8px;
 
     // Grain.
     Rectangle {
@@ -205,7 +211,28 @@ export component Effetti inherits VerticalLayout {
         Nome { text: Etichette.controllo(root.g.id); vivo: tg.pressed; }
         Valore { c: root.g; nome: Etichette.controllo(root.g.id); attivo: tg.pressed; }
     }
-    Fini {
+}
+
+export component Effetti inherits VerticalLayout {
+    in property <SezioneDati> s;
+    // Phone: the height it has to fit in, so that nothing asks for a taller sheet.
+    in property <length> spazio: 226px;
+    spacing: 8px;
+
+    if Pannello.compatto: pag := Pagine {
+        spazio: root.spazio;
+        nomi: [Etichette.controllo("vignette.amount"), @tr("Shape"), Etichette.controllo("grain.amount")];
+        valori: [root.s.controlli[0].testo, "", root.s.controlli[5].testo];
+        if pag.pagina == 0: Vignetta { s: root.s; spazio: pag.area-h; }
+        if pag.pagina == 2: Grana { s: root.s; }
+        for i in pag.pagina == 1 ? [2, 4] : pag.pagina == 2 ? [6, 7] : []: Regolazione {
+            nome: Etichette.controllo(root.s.controlli[i].id);
+            c: root.s.controlli[i];
+        }
+    }
+    if !Pannello.compatto: Vignetta { s: root.s; }
+    if !Pannello.compatto: Grana { s: root.s; }
+    if !Pannello.compatto: Fini {
         controlli: root.s.controlli;
         quali: [2, 4, 6, 7];
     }

@@ -926,3 +926,15 @@ msgstr ""
 
 msgid "Purple label"
 msgstr ""
+
+msgid "Loupe"
+msgstr ""
+
+msgid "Profile"
+msgstr ""
+
+msgid "By hand"
+msgstr ""
+
+msgid "Shape"
+msgstr ""

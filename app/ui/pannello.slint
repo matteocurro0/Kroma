@@ -8,6 +8,7 @@ import { Simbolo } from "componenti/simbolo.slint";
 import { Icone } from "componenti/icone.slint";
 import { Stelle, Segno, Colore } from "valutazione.slint";
 import { Chip, RigaOpzione } from "componenti/riga.slint";
+import { Tondo } from "gruppi/comune.slint";
 import { Luce } from "gruppi/luce.slint";
 import { Bianco } from "gruppi/bianco.slint";
 import { Presenza } from "gruppi/presenza.slint";
@@ -143,15 +144,16 @@ component Scheda inherits Rectangle {
 // The control of a group, the same on the desktop and on the phone.
 component Gruppo inherits VerticalLayout {
     in property <SezioneDati> s;
+    in property <length> spazio;
     callback azzera();
-    if root.s.id == "luce": Luce { s: root.s; }
-    if root.s.id == "bianco": Bianco { s: root.s; scatto => { root.azzera(); } }
-    if root.s.id == "presenza": Presenza { s: root.s; }
-    if root.s.id == "curva": Curva { s: root.s; }
-    if root.s.id == "hsl" && root.s.controlli.length >= 24: Mixer { s: root.s; }
-    if root.s.id == "dettaglio": Dettaglio { s: root.s; }
-    if root.s.id == "ottica": Ottica { s: root.s; }
-    if root.s.id == "effetti": Effetti { s: root.s; }
+    if root.s.id == "luce": Luce { s: root.s; spazio: root.spazio; }
+    if root.s.id == "bianco": Bianco { s: root.s; spazio: root.spazio; scatto => { root.azzera(); } }
+    if root.s.id == "presenza": Presenza { s: root.s; spazio: root.spazio; }
+    if root.s.id == "curva": Curva { s: root.s; spazio: root.spazio; }
+    if root.s.id == "hsl" && root.s.controlli.length >= 24: Mixer { s: root.s; spazio: root.spazio; }
+    if root.s.id == "dettaglio": Dettaglio { s: root.s; spazio: root.spazio; }
+    if root.s.id == "ottica": Ottica { s: root.s; spazio: root.spazio; }
+    if root.s.id == "effetti": Effetti { s: root.s; spazio: root.spazio; }
 }
 
 // A develop preset, in the list's order (its groups together).
@@ -660,6 +662,8 @@ export component StrumentiTelefono {
     in property <bool> aperto: true;
     in property <bool> con-maniglia: true;
     in property <length> margine-basso;
+    // The height the groups are laid out for: they fit in it whole.
+    in property <length> riposo: root.height;
     callback apri();
     callback commuta();
     // How far the handle has been pulled up from where it was taken.
@@ -673,8 +677,12 @@ export component StrumentiTelefono {
         Pannello.lente-aperta = false;
     }
     // The loupe is developed only while its group is the one shown.
-    changed s => { Pannello.lente-aperta = root.s.id == "dettaglio"; }
+    changed sez => {
+        if (root.s.id != "dettaglio") { Pannello.lente-aperta = false; }
+    }
     property <SezioneDati> s: root.sezioni.length > 0 && root.sez >= 0 ? root.sezioni[min(root.sez, root.sezioni.length - 1)] : { };
+
+    property <bool> azzerabile: root.sez >= 0 && root.s.modificata && root.aperto;
 
     function scegli(i: int) {
         if (root.sez != i) {
@@ -737,7 +745,8 @@ export component StrumentiTelefono {
     fila := Flickable {
         x: 10px;
         y: maniglia.height;
-        width: root.width - 20px;
+        width: root.width - 20px - (root.azzerabile ? 44px : 0px);
+        animate width { duration: Tema.d-media; easing: ease-out; }
         height: 40px;
         content-width: chips-sez.preferred-width;
         animate content-x { duration: Tema.d-media; easing: ease-out; }
@@ -747,6 +756,7 @@ export component StrumentiTelefono {
         }
         // The chosen one grows to show its name.
         changed content-width => { self.mostra(root.sez); }
+        changed width => { self.mostra(root.sez); }
         chips-sez := HorizontalLayout {
             spacing: 2px;
             alignment: start;
@@ -788,6 +798,22 @@ export component StrumentiTelefono {
         }
     }
 
+    // Resets the group shown, once there is something to reset.
+    Rectangle {
+        x: root.width - self.width - 10px;
+        y: fila.y;
+        width: 40px;
+        height: 40px;
+        opacity: root.azzerabile ? 1 : 0;
+        visible: self.opacity > 0.01;
+        animate opacity { duration: Tema.d-media; }
+        Tondo {
+            descrizione: @tr("Reset {}", Etichette.sezione(root.s.id));
+            icona: Icone.cancella;
+            cliccato => { root.azzera-sezione(root.sez); }
+        }
+    }
+
     elenco := Flickable {
         x: Tema.spazio-4;
         y: fila.y + fila.height + 4px;
@@ -821,20 +847,8 @@ export component StrumentiTelefono {
             }
             if root.sez >= 0 && root.s.id != "": Gruppo {
                 s: root.s;
+                spazio: root.riposo - elenco.y - root.margine-basso - 8px;
                 azzera => { root.azzera-sezione(root.sez); }
-            }
-            if root.sez >= 0 && root.s.modificata: HorizontalLayout {
-                alignment: center;
-                padding-top: 6px;
-                padding-bottom: 12px;
-                Chip {
-                    testo: @tr("Reset {}", Etichette.sezione(root.s.id));
-                    scelta: false;
-                    cliccato => {
-                        Aptica.vibra(TipoAptico.conferma);
-                        root.azzera-sezione(root.sez);
-                    }
-                }
             }
         }
     }

@@ -6,7 +6,7 @@
 import { Tema, Aptica, TipoAptico } from "../tema.slint";
 import { Controllo, Etichette, Pannello, SezioneDati } from "../dati.slint";
 import { Valore } from "../componenti/valore.slint";
-import { Fini, Nome } from "comune.slint";
+import { Fini, Nome, Pagine, Regolazione } from "comune.slint";
 
 component Anello {
     in property <length> raggio;
@@ -69,22 +69,23 @@ component Anello {
     }
 }
 
-export component Dettaglio inherits VerticalLayout {
+// The loupe and its two rings.
+component Ghiere inherits VerticalLayout {
     in property <SezioneDati> s;
+    in property <length> massimo: 300px;
     property <Controllo> n: root.s.controlli[0];
     property <Controllo> d: root.s.controlli[4];
-    property <int> preso: 0;
+    // 1 sharpening, 2 noise: held, and under the pointer.
+    in-out property <int> preso: 0;
     property <int> sopra: 0;
     // The rings follow the hand at once, and turn by themselves to a typed or reset value.
     property <float> gn: Pannello.posto(root.n, root.n.valore);
     property <float> gd: Pannello.posto(root.d, root.d.valore);
     animate gn, gd { duration: root.preso > 0 ? 0ms : Tema.d-lenta; easing: ease-out; }
-    spacing: 8px;
-
     init => { Pannello.lente-aperta = true; }
 
     ghiere := Rectangle {
-        property <length> lato: min(self.width, Pannello.compatto ? 232px : 300px);
+        property <length> lato: min(self.width, root.massimo);
         height: self.lato;
         property <length> est: self.lato / 2 - 12px;
         property <length> int: self.est - 28px;
@@ -213,8 +214,29 @@ export component Dettaglio inherits VerticalLayout {
             animate border-color { duration: Tema.d-rapida; }
         }
     }
+}
 
-    HorizontalLayout {
+export component Dettaglio inherits VerticalLayout {
+    in property <SezioneDati> s;
+    // Phone: the height it has to fit in, so that nothing asks for a taller sheet.
+    in property <length> spazio: 226px;
+    property <int> preso: 0;
+    spacing: 8px;
+
+    if Pannello.compatto: pag := Pagine {
+        spazio: root.spazio;
+        nomi: [@tr("Loupe"), Etichette.controllo("detail.sharpenAmount"), Etichette.controllo("detail.nrLuminance"), Etichette.controllo("detail.nrColor")];
+        valori: ["", root.s.controlli[0].testo, root.s.controlli[4].testo, root.s.controlli[7].testo];
+        vivo: root.preso > 0 ? root.preso : -1;
+        // The loupe is developed only while it shows.
+        changed pagina => { Pannello.lente-aperta = self.pagina == 0; }
+        if pag.pagina == 0: Ghiere { s: root.s; massimo: pag.area-h; preso <=> root.preso; }
+        for i in pag.pagina == 0 ? [] : pag.pagina == 1 ? [0, 1, 2, 3] : pag.pagina == 2 ? [4, 5, 6] : [7, 8, 9]: Regolazione {
+            c: root.s.controlli[i];
+        }
+    }
+    if !Pannello.compatto: Ghiere { s: root.s; preso <=> root.preso; }
+    if !Pannello.compatto: HorizontalLayout {
         alignment: space-around;
         // By position: a list of the controls themselves would be made anew at every change, and
         // the number being used would lose the keyboard.
@@ -225,7 +247,7 @@ export component Dettaglio inherits VerticalLayout {
             Valore { c: c; nome: Etichette.controllo(c.id); corpo: 14px; attivo: root.preso == i + 1; }
         }
     }
-    Fini {
+    if !Pannello.compatto: Fini {
         controlli: root.s.controlli;
         quali: [1, 2, 3, 5, 6, 7, 8, 9];
     }

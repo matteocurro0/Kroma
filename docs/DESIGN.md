@@ -70,4 +70,6 @@ Chosen by the shape of the window (`app.slint`), never by the device:
 | Upright, from 640 px (a tablet) | on top | cards in two columns under the photo |
 | Upright and narrower (a phone) | on top, without a glass; the photo runs from edge to edge | a sheet with three heights: only its row, one group, tall |
 
+On a phone every group fits whole in the sheet at its middle height: its main control takes the height left (`spazio`), and a group with more controls than fit shows them in pages (`Pagine`), whose tabs carry their value. Nothing there may ask to pull the sheet up; only the presets scroll. Resetting the group is the eraser at the end of the row of tools.
+
 A photo as wide as the window leaves room under it: the sheet (or the tablet's cards) takes it, and gives it back to an upright photo. A tap on the photo on a touch screen, or key F, leaves the photo alone. Nothing covers the photo: its marks are in the bar, or in the phone's row of tools. While cropping on a touch screen the frame keeps at least 24 px off the edges, where Android reads a swipe as "back". `KROMA_WINDOW`, `KROMA_SAFE_AREA` and `KROMA_ANDROID=1` show all of this on a computer.

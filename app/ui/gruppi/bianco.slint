@@ -27,6 +27,8 @@ component Luci inherits HorizontalLayout {
 
 export component Bianco inherits VerticalLayout {
     in property <SezioneDati> s;
+    // Phone: the height it has to fit in, so that nothing asks for a taller sheet.
+    in property <length> spazio: 226px;
     callback scatto();
     property <Controllo> t: root.s.controlli[0];
     property <Controllo> n: root.s.controlli[1];
@@ -41,7 +43,7 @@ export component Bianco inherits VerticalLayout {
     spacing: 8px;
 
     Rectangle {
-        height: Pannello.compatto ? 190px : 178px;
+        height: Pannello.compatto ? clamp(root.spazio - 40px - 36px - 16px, 110px, 280px) : 178px;
         border-radius: Tema.raggio-m;
         clip: true;
         background: @linear-gradient(90deg, #2f62d8 0%, #dfe3ea 50%, #f0a030 100%);

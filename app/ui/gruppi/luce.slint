@@ -7,7 +7,7 @@ import { Controllo, Etichette, Pannello, SezioneDati } from "../dati.slint";
 import { Valore } from "../componenti/valore.slint";
 import { Manopola } from "../componenti/manopola.slint";
 import { Nome, Regolazione } from "comune.slint";
-import { RigaOpzione } from "../componenti/riga.slint";
+import { Chip, RigaOpzione } from "../componenti/riga.slint";
 
 component Console {
     in property <[Controllo]> k;
@@ -129,53 +129,86 @@ component Console {
     }
 }
 
+component Contrasto inherits VerticalLayout {
+    in property <bool> largo;
+    in property <Controllo> c;
+    width: Pannello.compatto && !root.largo ? 72px : 84px;
+    alignment: start;
+    Rectangle {
+        height: Pannello.compatto ? 64px : 76px;
+        man := Manopola { c: root.c; }
+    }
+    Nome { text: Etichette.controllo("light.contrast"); vivo: man.premuta; horizontal-alignment: center; }
+    Valore { c: root.c; nome: Etichette.controllo("light.contrast"); attivo: man.premuta; }
+}
+
 export component Luce inherits VerticalLayout {
     in property <SezioneDati> s;
+    // Phone: the height it has to fit in, so that nothing asks for a taller sheet.
+    in property <length> spazio: 226px;
     property <[int]> ordine: [6, 4, 1, 3, 5];
     property <bool> hdr: root.s.opzioni.length > 0 && root.s.opzioni[0].attiva;
+    // Contrast and HDR beside the faders, instead of under them.
+    property <bool> affiancato: Pannello.compatto && root.width >= 300px;
+    property <length> largo: root.width - (root.affiancato ? 78px : 0px);
     spacing: 6px;
 
-    con := Console {
-        height: Pannello.compatto ? 148px : 196px;
-        k: root.s.controlli;
-    }
     HorizontalLayout {
-        for i[q] in root.ordine: VerticalLayout {
-            width: root.width / 5;
-            // A little wider than its column: long names have short neighbours.
-            Rectangle {
-                height: n.preferred-height;
-                n := Nome {
-                    x: -5px;
-                    width: parent.width + 10px;
-                    text: Etichette.controllo(root.s.controlli[i].id);
-                    vivo: con.preso == q;
-                    font-size: 11px;
-                    horizontal-alignment: center;
-                    wrap: word-wrap;
+        spacing: 6px;
+        VerticalLayout {
+            width: root.largo;
+            spacing: 6px;
+            con := Console {
+                height: !Pannello.compatto ? 196px : clamp(root.spazio - nomi.preferred-height - 6px - (!root.affiancato ? 120px : root.hdr ? 62px : 0px), 96px, 260px);
+                k: root.s.controlli;
+            }
+            nomi := HorizontalLayout {
+                for i[q] in root.ordine: VerticalLayout {
+                    width: root.largo / 5;
+                    // A little wider than its column: long names have short neighbours.
+                    Rectangle {
+                        height: n.preferred-height;
+                        n := Nome {
+                            x: root.affiancato ? -8px : -5px;
+                            width: parent.width - 2 * self.x;
+                            text: Etichette.controllo(root.s.controlli[i].id);
+                            vivo: con.preso == q;
+                            font-size: root.affiancato ? 10.5px : 11px;
+                            horizontal-alignment: center;
+                            wrap: word-wrap;
+                        }
+                    }
+                    Valore {
+                        c: root.s.controlli[i];
+                        nome: Etichette.controllo(root.s.controlli[i].id);
+                        attivo: con.preso == q;
+                    }
                 }
             }
-            Valore {
-                c: root.s.controlli[i];
-                nome: Etichette.controllo(root.s.controlli[i].id);
-                attivo: con.preso == q;
+        }
+        if root.affiancato: VerticalLayout {
+            alignment: center;
+            spacing: 10px;
+            Contrasto { c: root.s.controlli[2]; }
+            HorizontalLayout {
+                alignment: center;
+                Chip {
+                    testo: Etichette.opzione("hdr.enabled");
+                    scelta: root.hdr;
+                    cliccato => {
+                        Aptica.vibra(root.hdr ? TipoAptico.interruttore-spento : TipoAptico.interruttore-acceso);
+                        Pannello.opzione("hdr.enabled", !root.hdr);
+                    }
+                }
             }
         }
     }
-    Rectangle { height: 1px; background: Tema.vetro-divisore; }
-    HorizontalLayout {
+    if root.affiancato && root.hdr: Regolazione { c: root.s.controlli[0]; }
+    if !root.affiancato: Rectangle { height: 1px; background: Tema.vetro-divisore; }
+    if !root.affiancato: HorizontalLayout {
         padding-top: 6px;
         spacing: 16px;
-        VerticalLayout {
-            width: 84px;
-            alignment: start;
-            Rectangle {
-                height: Pannello.compatto ? 64px : 76px;
-                man := Manopola { c: root.s.controlli[2]; }
-            }
-            Nome { text: Etichette.controllo("light.contrast"); vivo: man.premuta; horizontal-alignment: center; }
-            Valore { c: root.s.controlli[2]; nome: Etichette.controllo("light.contrast"); attivo: man.premuta; }
-        }
+        Contrasto { c: root.s.controlli[2]; largo: true; }
         VerticalLayout {
             horizontal-stretch: 1;
             alignment: start;

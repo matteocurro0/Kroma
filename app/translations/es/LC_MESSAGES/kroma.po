@@ -908,3 +908,15 @@ msgstr "Etiqueta azul"
 
 msgid "Purple label"
 msgstr "Etiqueta morada"
+
+msgid "Loupe"
+msgstr "Lupa"
+
+msgid "Profile"
+msgstr "Perfil"
+
+msgid "By hand"
+msgstr "Manual"
+
+msgid "Shape"
+msgstr "Forma"

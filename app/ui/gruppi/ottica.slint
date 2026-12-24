@@ -6,20 +6,11 @@ import { Tema, Aptica, TipoAptico } from "../tema.slint";
 import { Icone } from "../componenti/icone.slint";
 import { Controllo, Etichette, Pannello, SezioneDati } from "../dati.slint";
 import { Valore } from "../componenti/valore.slint";
-import { Nome, Regolazione, Svela, Tondo } from "comune.slint";
+import { Nome, Pagine, Regolazione, Svela, Tondo } from "comune.slint";
 import { RigaOpzione } from "../componenti/riga.slint";
 
-export component Ottica inherits VerticalLayout {
+component Profilo inherits VerticalLayout {
     in property <SezioneDati> s;
-    property <Controllo> d: root.s.controlli[0];
-    property <Controllo> v: root.s.controlli[1];
-    // 1 distortion, 2 vignetting: held, and under the pointer.
-    property <int> preso: 0;
-    property <int> sopra: 0;
-    property <int> vivo: root.preso > 0 ? root.preso : root.sopra;
-    property <float> fd: root.d.valore / max(1, root.d.massimo);
-    property <float> fv: root.v.valore / max(1, root.v.massimo);
-    animate fd, fv { duration: ta.pressed ? 0ms : Tema.d-media; easing: ease-out; }
     spacing: 8px;
 
     // The lens.
@@ -83,10 +74,25 @@ export component Ottica inherits VerticalLayout {
         animate opacity { duration: Tema.d-media; }
         cambia(x) => { Pannello.opzione(o.id, x); }
     }
+}
+
+component Griglia inherits VerticalLayout {
+    in property <SezioneDati> s;
+    in property <length> spazio;
+    property <Controllo> d: root.s.controlli[0];
+    property <Controllo> v: root.s.controlli[1];
+    // 1 distortion, 2 vignetting: held, and under the pointer.
+    property <int> preso: 0;
+    property <int> sopra: 0;
+    property <int> vivo: root.preso > 0 ? root.preso : root.sopra;
+    property <float> fd: root.d.valore / max(1, root.d.massimo);
+    property <float> fv: root.v.valore / max(1, root.v.massimo);
+    animate fd, fv { duration: ta.pressed ? 0ms : Tema.d-media; easing: ease-out; }
+    spacing: 8px;
 
     // The grid.
     griglia := Rectangle {
-        height: Pannello.compatto ? 150px : self.width * 0.66;
+        height: Pannello.compatto ? clamp(root.spazio - 23px - 56px - 16px, 76px, 260px) : self.width * 0.66;
         border-radius: Tema.raggio-m;
         clip: true;
         background: #5d6b80;
@@ -196,11 +202,28 @@ export component Ottica inherits VerticalLayout {
         // Only with some vignetting to place. It never folds during a drag: the panel would move
         // under the pointer.
         sv := Svela {
-            aperto: root.v.valore != 0 || (root.preso == 2 && ta.era-aperto);
+            aperto: Pannello.compatto || root.v.valore != 0 || (root.preso == 2 && ta.era-aperto);
             if sv.mostra: VerticalLayout {
                 padding-top: 8px;
                 Regolazione { c: root.s.controlli[2]; }
             }
         }
     }
+}
+
+export component Ottica inherits VerticalLayout {
+    in property <SezioneDati> s;
+    // Phone: the height it has to fit in, so that nothing asks for a taller sheet.
+    in property <length> spazio: 226px;
+    spacing: 8px;
+
+    if Pannello.compatto: pag := Pagine {
+        spazio: root.spazio;
+        sopra: true;
+        nomi: [@tr("Profile"), @tr("By hand")];
+        if pag.pagina == 0: Profilo { s: root.s; }
+        if pag.pagina == 1: Griglia { s: root.s; spazio: pag.area-h; }
+    }
+    if !Pannello.compatto: Profilo { s: root.s; }
+    if !Pannello.compatto: Griglia { s: root.s; }
 }

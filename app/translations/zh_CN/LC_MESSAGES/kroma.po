@@ -904,3 +904,15 @@ msgstr "蓝色标签"
 
 msgid "Purple label"
 msgstr "紫色标签"
+
+msgid "Loupe"
+msgstr "放大镜"
+
+msgid "Profile"
+msgstr "配置文件"
+
+msgid "By hand"
+msgstr "手动"
+
+msgid "Shape"
+msgstr "形状"

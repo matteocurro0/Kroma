@@ -6,19 +6,21 @@ import { Tema, Aptica, TipoAptico } from "../tema.slint";
 import { Controllo, Etichette, Pannello, SezioneDati } from "../dati.slint";
 import { Valore } from "../componenti/valore.slint";
 import { Nome } from "comune.slint";
-import { RigaOpzione } from "../componenti/riga.slint";
+import { Chip, RigaOpzione } from "../componenti/riga.slint";
 
 export component Presenza inherits VerticalLayout {
     in property <SezioneDati> s;
+    // Phone: the height it has to fit in, so that nothing asks for a taller sheet.
+    in property <length> spazio: 226px;
     property <int> preso: -1;
     property <int> sopra: -1;
     spacing: 4px;
 
     campo := Rectangle {
         property <length> cx: self.width / 2;
-        property <length> cy: Pannello.compatto ? 116px : 126px;
-        property <length> r: Pannello.compatto ? 78px : 86px;
-        height: Pannello.compatto ? 216px : 238px;
+        property <length> cy: Pannello.compatto ? self.r + 38px : 126px;
+        property <length> r: Pannello.compatto ? (self.height - 75px) / 1.809 : 86px;
+        height: Pannello.compatto ? clamp(root.spazio, 180px, 280px) : 238px;
         property <float> v0: root.s.controlli[0].valore / root.s.controlli[0].massimo;
         property <float> v1: root.s.controlli[1].valore / root.s.controlli[1].massimo;
         property <float> v2: root.s.controlli[2].valore / root.s.controlli[2].massimo;
@@ -156,12 +158,24 @@ export component Presenza inherits VerticalLayout {
                 Valore { c: root.s.controlli[i]; nome: Etichette.controllo(root.s.controlli[i].id); attivo: root.preso == i; height: 19px; allinea: i == 0 ? center : i < 3 ? left : right; }
             }
         }
+
+        // Black and white, in the corner the shape leaves free.
+        if Pannello.compatto && root.s.opzioni.length > 0: Chip {
+            x: parent.width - self.width;
+            y: 0;
+            testo: Etichette.opzione(root.s.opzioni[0].id);
+            scelta: root.s.opzioni[0].attiva;
+            cliccato => {
+                Aptica.vibra(self.scelta ? TipoAptico.interruttore-spento : TipoAptico.interruttore-acceso);
+                Pannello.opzione(root.s.opzioni[0].id, !self.scelta);
+            }
+        }
     }
     function muovi(c: Controllo, v: float) {
         Pannello.muovi(c, v * c.massimo, ta.fine == 1 ? 4 : 0);
     }
 
-    for o in root.s.opzioni: RigaOpzione {
+    for o in Pannello.compatto ? [] : root.s.opzioni: RigaOpzione {
         testo: Etichette.opzione(o.id);
         attiva: o.attiva;
         cambia(v) => { Pannello.opzione(o.id, v); }

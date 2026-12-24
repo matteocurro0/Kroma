@@ -278,7 +278,7 @@ export component MainWindow inherits Window {
     // A wide photo leaves room under it: the sheet takes it, up to a whole group. A tall one
     // needs the height itself, and the sheet scrolls.
     property <length> foglio-libero: root.height - root.box-y - root.barra-h - 4px - 2 * root.margine - root.width / root.forma;
-    property <length> foglio-medio: min(root.height * 0.52, clamp(root.foglio-libero, 292px + root.sicuro-basso, 440px + root.sicuro-basso));
+    property <length> foglio-medio: min(root.height * 0.52, clamp(root.foglio-libero, 300px + root.sicuro-basso, 440px + root.sicuro-basso));
     property <length> foglio-alto: max(root.foglio-medio, root.height * 0.62);
     property <length> foglio-fermo: root.foglio == 0 ? root.foglio-chiuso : root.foglio == 1 || root.ritaglio-attivo ? root.foglio-medio : root.foglio-alto;
     property <length> foglio-h: clamp(root.foglio-fermo + root.foglio-tirato, root.foglio-chiuso, root.foglio-alto);
@@ -803,6 +803,7 @@ export component MainWindow inherits Window {
                 height: root.foglio-h;
                 aperto: root.foglio > 0 || root.foglio-in-mano;
                 margine-basso: root.sicuro-basso;
+                riposo: max(root.foglio-medio, root.foglio-h);
                 apri => { root.foglio = max(1, root.foglio); }
                 commuta => { root.foglio = root.foglio == 1 ? 0 : 1; }
                 tira(d) => {

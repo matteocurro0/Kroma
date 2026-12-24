@@ -1,6 +1,6 @@
 # Kroma: roadmap
 
-Stato al 23 dicembre 2026. Le feature e le loro versioni vengono da `docs/FEATURES.md` e dal
+Stato al 24 dicembre 2026. Le feature e le loro versioni vengono da `docs/FEATURES.md` e dal
 catalogo condiviso ("Kroma – catalogo feature"); qui sono messe in ordine di lavoro, con lo
 stato vero del codice. Una voce è **fatta** solo se funziona nell'app ed è stata provata.
 
@@ -16,7 +16,7 @@ Provato da te su Linux (23 dicembre): la foto sviluppata sulla GPU vera, l'HDR n
 fluidità dell'esposizione in 4K HDR a schermo intero.
 
 Da provare su hardware vero, prima di chiamarla 0.1:
-- i nuovi controlli dei gruppi sul telefono (provati in una finestra stretta col mouse, non con le dita);
+- i gruppi sul telefono ad altezza normale, senza tirare su il pannello (provati in una finestra stretta col mouse, non con le dita);
 - Windows: sviluppo sulla GPU e HDR (scRGB o PQ);
 - Android sul tuo telefono: la versione con le correzioni (foto sulla GPU, simboli disegnati, interruttore HDR) e l'HDR;
 - il pizzico per lo zoom su un telefono vero;
@@ -57,13 +57,18 @@ libreria.
 
 ## 0.2: il resto degli strumenti classici
 
-- Color grading (ombre, medi, luci, globale), effetti (vignettatura, grana), calibrazione, bianco e nero.
-- Correzioni obiettivo da profili (fonte e licenza da verificare).
-- Nitidezza, riduzione rumore classica.
-- Rimozione macchie con la vista per trovare la polvere: è nel tuo flusso di ogni giorno.
-- Maschere manuali: pennello, lineare, radiale, intervallo di luminanza e colore.
-- Ricerca su tutto l'archivio (indice locale ricostruibile), XMP, parole chiave.
-- Import dei preset di Lightroom.
+Già arrivati con la 0.1: vignettatura e grana, nitidezza, riduzione rumore classica, correzioni
+obiettivo da profili (database Lensfun, scaricato a richiesta).
+
+Il motore ha già il calcolo di quasi tutto; quello che manca è l'interfaccia, il disegno sulla
+foto e le prove. In ordine di lavoro:
+
+1. **Rimozione macchie** (è nel tuo flusso di ogni giorno): tocco sulla macchia, dimensione, sfumatura, sorgente spostabile; correggi e clona; vista ad alto contrasto per trovare la polvere; ricerca automatica della polvere; copia sulle altre foto.
+2. **Maschere manuali:** pennello, lineare, radiale, intervallo di luminanza e di colore; somma, sottrai, interseca; le regolazioni dentro ogni maschera; velo colorato per vederla.
+3. **Colore:** color grading (ombre, medi, luci, globale, fusione, bilanciamento), mix del bianco e nero, calibrazione dei primari e profili colore.
+4. **Preset di Lightroom:** import dei file `.xmp`, con l'elenco di ciò che non si può tradurre.
+5. **Archivio:** indice locale ricostruibile, ricerca, parole chiave, XMP con stelle, etichette e parole chiave.
+6. **Cronologia** come lista visibile (rimasta dalla 0.1).
 
 ## 0.3: più dispositivi
 
@@ -95,5 +100,5 @@ libreria.
 
 ## Prossimo passo
 
-Chiudere il punto 1 (JPEG/PNG/TIFF), poi il punto 2, la pipeline colore vera, e il 3,
-cartelle e libreria, che porta l'apertura delle foto anche su Android.
+Chiudere le prove sul campo della 0.1 (elenco in alto), confrontare Alteluci con Lightroom, poi il
+punto 1 della 0.2: la rimozione macchie.
