@@ -15,7 +15,7 @@ Come si pubblica una versione di Kroma e cosa contiene.
 ## Pubblicare una versione
 
 1. Aggiorna `version` in `Cargo.toml` (la radice) e la data in `packaging/linux/io.github.matteocurro0.kroma.metainfo.xml`. Il `versionCode` di Android deriva dalla versione e deve solo crescere.
-2. Crea il tag e mandalo su GitHub: `git tag v0.1.0 && git push origin v0.1.0`.
+2. Crea il tag e mandalo su GitHub: `git tag v0.2.0 && git push origin v0.2.0`.
 3. Il workflow **Release** compila tutto e prepara una release in bozza con i file. Controllala, poi pubblicala dalla pagina Releases.
 
 Il workflow si può anche lanciare a mano (Actions > Release > Run workflow): compila i pacchetti senza creare la release, e li lascia come artefatti.
@@ -33,7 +33,7 @@ Poi in GitHub > Settings > Secrets and variables > Actions aggiungi:
 - `ANDROID_KEYSTORE_BASE64`: il file della chiave in base64 (`base64 -w0 ~/kroma-release.keystore`);
 - `ANDROID_KEYSTORE_PASSWORD`: la sua password.
 
-Tieni una copia del file e della password fuori da GitHub (gestore di password e una copia offline): se la chiave si perde, chi ha Kroma installato deve disinstallarlo per avere la versione nuova. Senza i due secret il workflow si ferma invece di firmare con un'altra chiave.
+Tieni una copia del file e della password fuori da GitHub (gestore di password e una copia offline): se la chiave si perde, chi ha Kroma installato deve disinstallarlo per avere la versione nuova. Senza i due secret il workflow prepara la release senza APK, invece di firmarlo con un'altra chiave: va aggiunto a mano, insieme alla sua riga in `SHA256SUMS.txt`.
 
 Gli APK della CI normale sono firmati con una chiave usa e getta: servono per provare, non si aggiornano tra loro.
 

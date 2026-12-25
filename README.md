@@ -13,9 +13,10 @@
 Kroma is a fast, non-destructive RAW photo editor for **Windows** (x64 and ARM64), **Linux**
 (x64 and ARM64) and **Android**. Free and open source.
 
-> **Status: early development.** The develop pipeline runs on the GPU and the UI works on
-> every target, but RAW decoding is not integrated yet: the app shows a synthetic test scene.
-> See the [feature plan](docs/FEATURES.md) and the [roadmap](docs/ROADMAP.md).
+> **Status: early development, version 0.2.** Kroma opens, develops and exports RAW files, with
+> smart masks, object removal and sky replacement that run on the device. Much is still missing,
+> sync between devices first of all: see the [roadmap](docs/ROADMAP.md).
+> Packages are on the [releases page](https://github.com/matteocurro0/Kroma/releases).
 
 <p align="center">
   <img src="docs/screenshots/app-desktop.png" alt="Kroma on desktop: the photo in its own zone, a glass panel with dials, and the photo's light around it" width="860">

@@ -101,28 +101,33 @@ jobs:
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
           echo "ANDROID_JAR=$ANDROID_HOME/platforms/android-35/android.jar" >> "$GITHUB_ENV"
       # The release key lives only in the repository secrets (see docs/RILASCIO.md). Without it
-      # the job stops: an APK signed with another key would not install over the previous one.
+      # no APK is made: one signed with another key would not install over the previous one.
       - name: Release signing key
+        id: chiave
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
-            echo "::error::Secrets ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD are not set (see docs/RILASCIO.md)"
-            exit 1
+            echo "::warning::No APK: ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD are not set (see docs/RILASCIO.md)"
+            exit 0
           fi
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
           echo "CARGO_APK_RELEASE_KEYSTORE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
           echo "CARGO_APK_RELEASE_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "pronta=1" >> "$GITHUB_OUTPUT"
       - name: Build APK
+        if: steps.chiave.outputs.pronta == '1'
         working-directory: app
         run: cargo apk2 build --release --lib
       - name: Rename
+        if: steps.chiave.outputs.pronta == '1'
         run: |
           VERSION=$(cargo pkgid -p kroma | sed 's/.*[#@]//')
           cp target/release/apk/kroma.apk "Kroma-$VERSION-android-arm64.apk"
           rm -f "$RUNNER_TEMP/release.keystore"
       - uses: actions/upload-artifact@v4
+        if: steps.chiave.outputs.pronta == '1'
         with:
           name: android
           path: Kroma-*.apk
