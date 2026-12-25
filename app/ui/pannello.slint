@@ -2,7 +2,7 @@
 // desktop shows them one under the other, the phone one at a time.
 
 import { Tema, Aptica, TipoAptico } from "tema.slint";
-import { SezioneDati, Etichette, Pannello, Importa, Prova } from "dati.slint";
+import { SezioneDati, Etichette, Pannello, Importa, Stile, Prova } from "dati.slint";
 import { IconaPulsante, Moto, Scorrimento, Campo } from "componenti/vetro.slint";
 import { Simbolo } from "componenti/simbolo.slint";
 import { Icone } from "componenti/icone.slint";
@@ -195,6 +195,7 @@ export struct PresetVoce {
 // Translated names of LightCraft's built-in presets and their groups.
 global NomiPreset {
     public pure function gruppo(g: string) -> string {
+        if (g == "Adaptive") { return @tr("For what is in the photo"); }
         if (g == "Color") { return @tr("Colour looks"); }
         if (g == "Film") { return @tr("Film"); }
         if (g == "B&W") { return @tr("Black & white"); }
@@ -209,6 +210,12 @@ global NomiPreset {
         return g;
     }
     public pure function nome(n: string) -> string {
+        if (n == "Dramatic Sky") { return @tr("Dramatic Sky"); }
+        if (n == "Epic Vista") { return @tr("Epic Vista"); }
+        if (n == "Subject Pop") { return @tr("Subject Pop"); }
+        if (n == "Natural Portrait") { return @tr("Natural Portrait"); }
+        if (n == "Magazine Portrait") { return @tr("Magazine Portrait"); }
+        if (n == "Quiet Background") { return @tr("Quiet Background"); }
         if (n == "Warm Glow") { return @tr("Warm Glow"); }
         if (n == "Cool Morning") { return @tr("Cool Morning"); }
         if (n == "Teal & Orange") { return @tr("Teal & Orange"); }
@@ -396,6 +403,30 @@ export component ListaPreset inherits VerticalLayout {
                 root.salva-nome(nome.text);
                 nome.text = "";
             }
+        }
+    }
+    if Stile.cerca: Text {
+        height: 26px;
+        text: @tr("Looking at the photo…");
+        font-family: Tema.font-ui;
+        font-size: 12px;
+        color: Tema.testo-secondario;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    // The look of another photo: chosen in the library, or here among the files.
+    if !root.sola && (Stile.nome != "" || !Tema.android): HorizontalLayout {
+        padding-top: 6px;
+        spacing: 6px;
+        alignment: start;
+        if Stile.nome != "": Chip {
+            testo: Stile.errore ? @tr("Cannot read {}", Stile.nome) : Stile.al-lavoro ? @tr("Working…") : @tr("Like {}", Stile.nome);
+            scelta: !Stile.errore;
+            cliccato => { Aptica.vibra(TipoAptico.tocco); Stile.applica(); }
+        }
+        if !Tema.android: Chip {
+            testo: Stile.nome == "" ? @tr("Style of a photo…") : @tr("Another…");
+            cliccato => { Stile.scegli(@tr("Style of a photo…")); }
         }
     }
     // Presets from Lightroom and others.

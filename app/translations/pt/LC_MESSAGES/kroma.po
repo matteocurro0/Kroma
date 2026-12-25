@@ -2046,3 +2046,104 @@ msgstr[1] "Adicionar {n} fotos a"
 
 msgid "Next"
 msgstr "Próxima"
+
+msgid "Style of another photo"
+msgstr "Estilo de outra foto"
+
+msgid "Use as style"
+msgstr "Usar como estilo"
+
+msgid "Cannot read {}"
+msgstr "Não foi possível ler {}"
+
+msgid "Working…"
+msgstr "Trabalhando…"
+
+msgid "Like {}"
+msgstr "Como {}"
+
+msgid "Style of a photo…"
+msgstr "Estilo de uma foto…"
+
+msgid "Another…"
+msgstr "Outra…"
+
+msgid "No subject"
+msgstr "Sem assunto"
+
+msgid "Suggested {}/{}"
+msgstr "Sugestão {}/{}"
+
+msgid "Suggest"
+msgstr "Sugerir"
+
+msgid "Add {}"
+msgstr "Adicionar {}"
+
+msgid "Fewer: {}"
+msgstr "Menos: {}"
+
+msgid "More: {}"
+msgstr "Mais: {}"
+
+msgid "Print"
+msgstr "Impressão"
+
+msgid "Print…"
+msgstr "Imprimir…"
+
+msgid "Across"
+msgstr "Colunas"
+
+msgid "Down"
+msgstr "Linhas"
+
+msgid "Margins"
+msgstr "Margens"
+
+msgid "{} mm"
+msgstr "{} mm"
+
+msgid "Landscape paper"
+msgstr "Papel na horizontal"
+
+msgid "Fill the space"
+msgstr "Preencher o espaço"
+
+msgid "File names"
+msgstr "Nomes dos arquivos"
+
+msgid "Page by page: {} of {}"
+msgstr "Página por página: {} de {}"
+
+msgid "Create the PDF"
+msgstr "Criar o PDF"
+
+msgid "{n} page"
+msgid_plural "{n} pages"
+msgstr[0] "{n} página"
+msgstr[1] "{n} páginas"
+
+msgid "For what is in the photo"
+msgstr "Conforme o que há na foto"
+
+msgid "Dramatic Sky"
+msgstr "Céu dramático"
+
+msgid "Epic Vista"
+msgstr "Paisagem épica"
+
+msgid "Subject Pop"
+msgstr "Assunto em destaque"
+
+msgid "Natural Portrait"
+msgstr "Retrato natural"
+
+msgid "Magazine Portrait"
+msgstr "Retrato de capa"
+
+msgid "Quiet Background"
+msgstr "Fundo discreto"
+
+msgid "Looking at the photo…"
+msgstr "Analisando a foto…"

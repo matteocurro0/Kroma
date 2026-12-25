@@ -328,6 +328,44 @@ impl Archivio {
         v
     }
 
+    /// Keywords `foto` may want: those of the photos taken close to it in time or kept with it,
+    /// and those that go with the ones it has.
+    #[must_use]
+    pub fn suggerite(&self, foto: &Path, ha: &[String], quante: usize) -> Vec<String> {
+        let mia = self.schede.get(foto);
+        let giorno = mia.and_then(|s| s.quando.get(..10));
+        let ora = mia.and_then(|s| s.quando.get(..13));
+        let ha: Vec<String> = ha.iter().map(|p| piano(p)).collect();
+        let mut punti: BTreeMap<String, (String, f64)> = BTreeMap::new();
+        for (p, s) in &self.schede {
+            if p == foto || s.parole.is_empty() {
+                continue;
+            }
+            let mut n = 0.0;
+            if ora.is_some() && s.quando.get(..13) == ora {
+                n += 4.0;
+            } else if giorno.is_some() && s.quando.get(..10) == giorno {
+                n += 2.0;
+            }
+            if p.parent() == foto.parent() {
+                n += 1.0;
+            }
+            n += 1.5 * s.parole.iter().filter(|p| ha.contains(&piano(p))).count() as f64;
+            if n == 0.0 {
+                continue;
+            }
+            for p in &s.parole {
+                let k = piano(p);
+                if !ha.contains(&k) {
+                    punti.entry(k).or_insert_with(|| (p.clone(), 0.0)).1 += n;
+                }
+            }
+        }
+        let mut v: Vec<_> = punti.into_values().collect();
+        v.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+        v.into_iter().take(quante).map(|(p, _)| p).collect()
+    }
+
     /// The card of `foto`.
     #[must_use]
     pub fn scheda(&self, foto: &Path) -> Option<&Scheda> {
@@ -421,5 +459,32 @@ mod tests {
         std::fs::write(&f, "{").expect("write");
         assert_eq!(Archivio::carica(&f).quante(), 0);
         let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn keywords_come_from_the_photos_close_by() {
+        let mut a = Archivio::default();
+        for (p, quando, parole) in [
+            ("/x/1.jpg", "2024-07-13 18:20", &["Mare", "Tramonto"][..]),
+            ("/y/2.jpg", "2024-07-13 09:00", &["Colazione"]),
+            ("/y/3.jpg", "2021-01-01 10:00", &["Neve"]),
+            ("/z/4.jpg", "2020-01-01 10:00", &["mare", "Barca"]),
+            ("/x/5.jpg", "2024-07-13 18:40", &[]),
+        ] {
+            a.schede.insert(
+                p.into(),
+                Scheda {
+                    quando: quando.to_owned(),
+                    parole: parole.iter().map(|p| (*p).to_owned()).collect(),
+                    ..Scheda::default()
+                },
+            );
+        }
+        let f = Path::new("/x/5.jpg");
+        assert_eq!(a.suggerite(f, &[], 9), ["Mare", "Tramonto", "Colazione"]);
+        assert_eq!(
+            a.suggerite(f, &["MARE".to_owned()], 9),
+            ["Tramonto", "Colazione", "Barca"]
+        );
     }
 }

@@ -2,10 +2,11 @@
 //! over it; handles resize, the inside moves, the panel sets the aspect and the angle.
 
 use crate::sviluppo::STATO;
-use crate::ui::MainWindow;
+use crate::ui::{MainWindow, Ritagli};
 use kroma_motore::ritaglio::{self, Maniglia};
 use slint::ComponentHandle;
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
+use std::path::PathBuf;
 
 /// Aspect choices, in the panel's order: original, free, then fixed ratios.
 const ASPETTI: &[Option<(u32, u32)>] = &[
@@ -22,6 +23,89 @@ type Presa = (Maniglia, f64, f64, (f64, f64, f64, f64));
 
 thread_local! {
     static PRESA: Cell<Option<Presa>> = const { Cell::new(None) };
+}
+
+/// Where the subject of a photo is, as [`ritaglio::soggetto`] says.
+type Soggetto = ((f64, f64, f64, f64), bool);
+
+#[derive(Default)]
+struct Proposte {
+    /// The photo, how it was turned, and its subject once looked for.
+    di: Option<(PathBuf, u8, Option<Soggetto>)>,
+    /// The aspect they were made for, and which one is shown.
+    aspetto: Option<(u32, u32)>,
+    quale: usize,
+}
+
+thread_local! {
+    static PROPOSTE: RefCell<Proposte> = RefCell::default();
+}
+
+/// Connects the crops proposed.
+pub fn avvia(app: &MainWindow) {
+    let weak = app.as_weak();
+    app.global::<Ritagli>().on_proponi(move || {
+        if let Some(app) = weak.upgrade() {
+            proponi(&app);
+        }
+    });
+}
+
+/// Shows the next crop worth trying; the subject is looked for first, on a worker.
+fn proponi(app: &MainWindow) {
+    let g = app.global::<Ritagli>();
+    let Some((foto, s)) =
+        STATO.with_borrow(|s| s.foto.clone().map(|f| (f, s.impostazioni.clone())))
+    else {
+        return;
+    };
+    if g.get_al_lavoro() {
+        return;
+    }
+    let giro = s.orientation as u8;
+    let noto = PROPOSTE.with_borrow(|p| {
+        p.di.as_ref()
+            .filter(|(f, o, _)| *f == foto.percorso && *o == giro)
+            .map(|(_, _, a)| *a)
+    });
+    let Some(area) = noto else {
+        g.set_al_lavoro(true);
+        let weak = app.as_weak();
+        std::thread::spawn(move || {
+            let area = ritaglio::soggetto(&crate::maschere::occhio(&foto, &s));
+            let _ = weak.upgrade_in_event_loop(move |app| {
+                PROPOSTE.set(Proposte {
+                    di: Some((foto.percorso.clone(), giro, area)),
+                    ..Proposte::default()
+                });
+                app.global::<Ritagli>().set_al_lavoro(false);
+                let ancora = STATO
+                    .with_borrow(|s| s.foto.as_ref().is_some_and(|f| f.percorso == foto.percorso));
+                if ancora && app.get_ritaglio_attivo() {
+                    proponi(&app);
+                }
+            });
+        });
+        return;
+    };
+    let tutte = area.map_or_else(Vec::new, |a| ritaglio::proposte(&s, &foto, a));
+    if tutte.is_empty() {
+        g.set_quale(-1);
+        return;
+    }
+    let i = PROPOSTE.with_borrow_mut(|p| {
+        if p.aspetto != s.crop.aspect {
+            p.aspetto = s.crop.aspect;
+            p.quale = 0;
+        }
+        let i = p.quale % tutte.len();
+        p.quale = i + 1;
+        i
+    });
+    let r = tutte[i];
+    modifica(app, |s, f| ritaglio::metti(s, f, r));
+    g.set_quanti(tutte.len() as i32);
+    g.set_quale(i as i32 + 1);
 }
 
 /// Shows the crop box and the angle from the settings.
@@ -85,6 +169,8 @@ pub fn commuta(app: &MainWindow, aperto: bool) {
         crate::zoom::azzera(app);
     }
     app.set_ritaglio_attivo(aperto);
+    app.global::<Ritagli>().set_quale(0);
+    PROPOSTE.with_borrow_mut(|p| p.quale = 0);
     aggiorna(app);
     app.window().request_redraw();
 }

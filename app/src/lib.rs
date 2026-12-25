@@ -37,6 +37,8 @@ mod ritaglio;
 mod scelta_cartella;
 mod selezione;
 mod settings;
+mod stampa;
+mod stile;
 mod storia;
 mod sviluppo;
 mod tela;

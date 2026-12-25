@@ -246,6 +246,8 @@ export global Archivio {
     in property <[string]> parole;
     // Whether every photo selected has the keyword.
     in property <[bool]> parole-di-tutte;
+    // Keywords this photo may want, from those close to it.
+    in property <[string]> suggerite;
     callback cerca(string);
     in-out property <string> titolo;
     in-out property <string> didascalia;
@@ -291,6 +293,59 @@ export global Raccolte {
     callback aggiungi(int);
     callback togli-foto();
     callback elimina(int);
+}
+
+// The look of one photo given to another.
+export global Stile {
+    // The photo it comes from, "" none yet.
+    in property <string> nome;
+    in property <bool> al-lavoro;
+    in property <bool> errore;
+    // A preset is looking for what it works on in the photo.
+    in property <bool> cerca;
+    // Takes it from the photo selected in the library.
+    callback prendi();
+    // Asks for a file, with the title of the dialog, and gives its look to the open photo.
+    callback scegli(string);
+    callback applica();
+}
+
+// Crops worth trying, one at each press.
+export global Ritagli {
+    in property <bool> al-lavoro;
+    // The one shown, from 1; −1 when the photo has no subject to go by.
+    in property <int> quale;
+    in property <int> quanti;
+    callback proponi();
+}
+
+// Prints and contact sheets.
+export global Stampa {
+    in property <bool> aperta;
+    in property <[string]> carte;
+    in-out property <int> carta;
+    in-out property <bool> orizzontale;
+    in-out property <int> colonne: 1;
+    in-out property <int> righe: 1;
+    // Millimetres.
+    in-out property <float> margine: 10;
+    in-out property <bool> nomi;
+    in-out property <bool> riempi;
+    // The page shown, how many there are, and its width over its height.
+    in-out property <int> pagina;
+    in property <int> pagine: 1;
+    in property <int> quante;
+    in property <float> forma: 0.7;
+    in property <image> foglio;
+    // Photos on paper so far: −1 not writing, more than there are when done.
+    in property <int> fatte: -1;
+    in property <string> scritto;
+    in property <string> errore;
+    in-out property <string> nome-file;
+    callback apri();
+    callback chiudi();
+    callback cambia();
+    callback scrivi();
 }
 
 // The slideshow.

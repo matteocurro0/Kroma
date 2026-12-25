@@ -10,7 +10,7 @@ import { Vetro } from "componenti/vetro.slint";
 import { Barra } from "barra.slint";
 import { Impostazioni } from "impostazioni.slint";
 import { Strumenti, PresetVoce, StrumentiTelefono } from "pannello.slint";
-import { Assistita, Importazione, Prova, Migliora, Miglioria, Raccolte, RaccoltaDati, Presentazione, Confronto, ConfrontoDati, Esporto, FileFoto, Miniatura, Pannello, SezioneDati, Gruppi, TintaDati, ProfiloDati, Archivio, Selezione, ParolaDati, Storia, PassoDati, Importa, Mancante, Controllo, Opzione, PuntoCurva, TrattoCurva } from "dati.slint";
+import { Assistita, Importazione, Prova, Migliora, Miglioria, Raccolte, RaccoltaDati, Presentazione, Stile, Ritagli, Stampa, Confronto, ConfrontoDati, Esporto, FileFoto, Miniatura, Pannello, SezioneDati, Gruppi, TintaDati, ProfiloDati, Archivio, Selezione, ParolaDati, Storia, PassoDati, Importa, Mancante, Controllo, Opzione, PuntoCurva, TrattoCurva } from "dati.slint";
 import { AvvisoFile, Provino, Rinomina, AggiungiRaccolta } from "file.slint";
 import { Libreria, StatoLibreria } from "libreria.slint";
 import { TargaInsieme } from "selezione.slint";
@@ -22,12 +22,13 @@ import { Macchie, StrumentiMacchie } from "macchie.slint";
 import { Maschere, MascheraDati, ParteDati, StrumentiMaschere } from "maschere.slint";
 import { SceltaAssistita } from "assistita.slint";
 import { VistaPresentazione } from "presentazione.slint";
+import { DialogoStampa } from "stampa.slint";
 import { DialogoImporta } from "importazione.slint";
 import { VistaConfronto } from "confronto.slint";
 import { StrumentiGuide } from "guide.slint";
 import { DialogoEsporta, AvvisoEsporta } from "esporta.slint";
 
-export { Tela, SegnoTela, PuntoTela, Macchie, Maschere, MascheraDati, ParteDati, Tema, Aptica, TipoAptico, Pannello, Gruppi, TintaDati, ProfiloDati, Archivio, Selezione, Assistita, Importazione, Prova, Migliora, Miglioria, Raccolte, RaccoltaDati, Presentazione, Confronto, ConfrontoDati, Esporto, FileFoto, ParolaDati, Storia, PassoDati, Importa, Mancante, PuntoCurva, TrattoCurva, SezioneDati, Controllo, Opzione, Miniatura, StatoLibreria }
+export { Tela, SegnoTela, PuntoTela, Macchie, Maschere, MascheraDati, ParteDati, Tema, Aptica, TipoAptico, Pannello, Gruppi, TintaDati, ProfiloDati, Archivio, Selezione, Assistita, Importazione, Prova, Migliora, Miglioria, Raccolte, RaccoltaDati, Presentazione, Stile, Ritagli, Stampa, Confronto, ConfrontoDati, Esporto, FileFoto, ParolaDati, Storia, PassoDati, Importa, Mancante, PuntoCurva, TrattoCurva, SezioneDati, Controllo, Opzione, Miniatura, StatoLibreria }
 
 // Why a photo could not be opened (the detail text comes from Rust, in English).
 export enum ErroreApertura { nessuno, non-raw, formato, danneggiato, lettura, gpu, salvataggio }
@@ -410,6 +411,14 @@ export component MainWindow inherits Window {
                 if (event.text == Key.RightArrow || event.text == Key.DownArrow) { Presentazione.vai(1); }
                 if (event.text == Key.LeftArrow || event.text == Key.UpArrow) { Presentazione.vai(-1); }
                 if (event.text == " ") { Presentazione.pausa = !Presentazione.pausa; }
+                return accept;
+            }
+            if (Stampa.aperta) {
+                if (event.text == Key.Escape || event.text == Key.Back) { Stampa.chiudi(); }
+                return accept;
+            }
+            if (event.text == "p" && event.modifiers.control) {
+                Stampa.apri();
                 return accept;
             }
             if (Raccolte.scegliendo) {
@@ -1265,6 +1274,13 @@ export component MainWindow inherits Window {
             width: root.width;
             height: root.height;
             chiudi => { Raccolte.scegliendo = false; tasti.focus(); }
+        }
+
+        if Stampa.aperta: DialogoStampa {
+            width: root.width;
+            height: root.height;
+            sicuro-alto: root.sicuro-alto;
+            sicuro-basso: root.sicuro-basso;
         }
 
         if Presentazione.aperta: VistaPresentazione {

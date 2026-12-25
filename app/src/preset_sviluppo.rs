@@ -107,7 +107,10 @@ pub fn prova(app: &MainWindow, i: i32) {
         .and_then(|i| tutti().get(i).cloned());
     STATO.with_borrow_mut(|s| {
         s.prova = match (p, s.foto.as_ref()) {
-            (Some(p), Some(foto)) => Some(preset::applica(&p, &s.impostazioni, foto)),
+            (Some(p), Some(foto)) => Some(preset::subito(
+                &preset::applica(&p, &s.impostazioni, foto),
+                &s.impostazioni,
+            )),
             _ => None,
         };
     });
@@ -192,7 +195,7 @@ pub fn metti(app: &MainWindow, nota: &str, nuove: kroma_motore::DevelopSettings)
 }
 
 /// Applies `nuove` settings to the open photo as one undo step, and shows them.
-fn usa(
+pub fn usa(
     app: &MainWindow,
     nota: &str,
     f: impl FnOnce(&kroma_motore::DevelopSettings, &kroma_motore::Foto) -> kroma_motore::DevelopSettings,
@@ -222,6 +225,48 @@ fn usa(
     app.window().request_redraw();
 }
 
+/// Puts `p` on the open photo. When its masks have to look at the photo, the rest is shown at
+/// once and all of it is one step when they are done.
+fn metti_preset(app: &MainWindow, nota: &str, p: Preset) {
+    let Some((foto, prima)) =
+        STATO.with_borrow(|s| s.foto.clone().map(|f| (f, s.impostazioni.clone())))
+    else {
+        return;
+    };
+    let nuove = preset::applica(&p, &prima, &foto);
+    if !preset::da_completare(&nuove, &prima) {
+        usa(app, nota, |s, f| preset::applica(&p, s, f));
+        return;
+    }
+    STATO.with_borrow_mut(|s| s.prova = Some(preset::subito(&nuove, &prima)));
+    app.window().request_redraw();
+    app.global::<crate::ui::Stile>().set_cerca(true);
+    let (weak, nota) = (app.as_weak(), nota.to_owned());
+    std::thread::spawn(move || {
+        let mut trovate = nuove;
+        preset::completa(&mut trovate, &prima, &foto);
+        let _ = weak.upgrade_in_event_loop(move |app| {
+            app.global::<crate::ui::Stile>().set_cerca(false);
+            let ancora = STATO.with_borrow(|s| {
+                s.foto.as_ref().is_some_and(|f| f.percorso == foto.percorso)
+                    && s.impostazioni.orientation == prima.orientation
+            });
+            if ancora {
+                usa(&app, &nota, |s, f| {
+                    // What was changed meanwhile stays.
+                    let mut n = preset::applica(&p, s, f);
+                    if *s == prima {
+                        n.masks = trovate.masks;
+                    } else {
+                        preset::riporta(&mut n, &trovate);
+                    }
+                    n
+                });
+            }
+        });
+    });
+}
+
 /// Applies preset `i` (built-ins first, then the user's).
 pub fn applica(app: &MainWindow, i: i32) {
     let Some(p) = tutti()
@@ -230,7 +275,7 @@ pub fn applica(app: &MainWindow, i: i32) {
     else {
         return;
     };
-    usa(app, &p.name, |s, f| preset::applica(&p, s, f));
+    metti_preset(app, &p.name, p.clone());
 }
 
 /// Saves the open photo's look as a preset called `nome`.
@@ -307,5 +352,5 @@ pub fn incolla(app: &MainWindow) {
     let Some(p) = appunti() else {
         return;
     };
-    usa(app, "@incolla", |s, f| preset::applica(&p, s, f));
+    metti_preset(app, "@incolla", p);
 }

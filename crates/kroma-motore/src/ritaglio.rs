@@ -2,6 +2,8 @@
 //! aspect, the straighten angle, quarter turns and flips, as LightCraft keeps them, with its
 //! rule that a crop always stays inside the rotated photo.
 
+use crate::intelligenti::{Cosa, Vista, trova};
+use crate::maschere::MaskShape;
 use crate::{DevelopSettings, Foto};
 use lightcraft_geom::{CropGeometry, MIN_CROP_FRACTION, Rect};
 
@@ -107,6 +109,111 @@ pub fn ruota(s: &mut DevelopSettings, oraria: bool) {
 /// Mirrors the photo left to right.
 pub fn rifletti(s: &mut DevelopSettings) {
     s.crop.flip_h = !s.crop.flip_h;
+}
+
+/// Where the photo's subject is, as fractions of the frame `(x0, y0, x1, y1)`: the face when
+/// there is one (`true`), else the subject. Slow: call it on a worker.
+#[must_use]
+pub fn soggetto(v: &Vista) -> Option<((f64, f64, f64, f64), bool)> {
+    let area = |c| {
+        let MaskShape::Prompt { seg, detail, .. } = trova(v, c)? else {
+            return None;
+        };
+        // The closer looks know the edges better: all the faces, or the one subject.
+        let griglie = match &seg {
+            Some(g) if detail.len() != 1 => std::slice::from_ref(g),
+            _ => &detail[..],
+        };
+        let mut r: Option<(f64, f64, f64, f64)> = None;
+        for g in griglie {
+            let (Some(b), Some(l)) = (g.bounds(), g.logits()) else {
+                continue;
+            };
+            let n = g.side as usize;
+            for (i, _) in l.iter().enumerate().filter(|(_, v)| **v > 0.0) {
+                let su = |k: usize, da: f64, a: f64| da + (a - da) * k as f64 / n as f64;
+                let (x, y) = (i % n, i / n);
+                let q = (
+                    su(x, b[0], b[2]),
+                    su(y, b[1], b[3]),
+                    su(x + 1, b[0], b[2]),
+                    su(y + 1, b[1], b[3]),
+                );
+                r = Some(r.map_or(q, |r| {
+                    (r.0.min(q.0), r.1.min(q.1), r.2.max(q.2), r.3.max(q.3))
+                }));
+            }
+        }
+        r
+    };
+    area(Cosa::Viso)
+        .map(|a| (a, true))
+        .or_else(|| area(Cosa::Soggetto).map(|a| (a, false)))
+}
+
+/// Crops worth trying around what [`soggetto`] found, each `(x, y, w, h)` in fractions of the
+/// frame, in the aspect locked or the photo's own: on a third, in the middle, and closer.
+#[must_use]
+pub fn proposte(
+    s: &DevelopSettings,
+    foto: &Foto,
+    ((x0, y0, x1, y1), viso): ((f64, f64, f64, f64), bool),
+) -> Vec<(f64, f64, f64, f64)> {
+    // Hair is above a face.
+    let y0 = if viso {
+        (y0 - (y1 - y0) * 0.45).max(0.0)
+    } else {
+        y0
+    };
+    let (w, h) = cornice(foto, s);
+    let a = aspetto_frazioni(s, w, h).unwrap_or(1.0);
+    // The largest box of that aspect.
+    let (mw, mh) = if a > 1.0 { (1.0, 1.0 / a) } else { (a, 1.0) };
+    let (cx, cy) = (f64::midpoint(x0, x1), f64::midpoint(y0, y1));
+    let (sw, sh) = (x1 - x0, y1 - y0);
+    // How large the subject is to be in the box: a face is not cut close.
+    let (vicino, medio) = if viso { (0.55, 0.32) } else { (0.8, 0.55) };
+    let mut v: Vec<(f64, f64, f64, f64)> = Vec::new();
+    let terzo = 1.0 / 3.0;
+    // The third nearest to where the subject is now comes first.
+    let lato = if cx < 0.5 { terzo } else { 1.0 - terzo };
+    let alto = if viso { 0.42 } else { 0.5 };
+    let sopra = if viso || cy < 0.5 { terzo } else { 1.0 - terzo };
+    for (px, py, quanto) in [
+        (lato, sopra, medio),
+        (0.5, alto, medio),
+        (1.0 - lato, sopra, medio),
+        (0.5, alto, vicino),
+    ] {
+        let grande = (sw / mw).max(sh / mh);
+        // A subject that is large already still gets a crop that moves it.
+        let k = (grande / quanto).clamp(0.3, (grande / 0.92).clamp(0.8, 1.0));
+        let (bw, bh) = (mw * k, mh * k);
+        let x = (cx - bw * px).clamp(0.0, 1.0 - bw);
+        let y = (cy - bh * py).clamp(0.0, 1.0 - bh);
+        // Whole subjects only, unless the aspect cannot hold them.
+        let dentro = x <= x0 + 0.01 && x + bw >= x1 - 0.01 && y <= y0 + 0.01 && y + bh >= y1 - 0.01;
+        let troppo = sw > mw || sh > mh;
+        let nuova = v.iter().all(|o| {
+            (o.0 - x).abs() + (o.1 - y).abs() + (o.2 - bw).abs() + (o.3 - bh).abs() > 0.06
+        });
+        if (dentro || troppo) && nuova && k < 0.97 {
+            v.push((x, y, bw, bh));
+        }
+    }
+    v
+}
+
+/// Puts the box at `r` (see [`proposte`]), kept inside the straightened photo.
+pub fn metti(s: &mut DevelopSettings, foto: &Foto, r: (f64, f64, f64, f64)) {
+    let (w, h) = cornice(foto, s);
+    s.crop.geometry.rect = Rect {
+        x0: r.0,
+        y0: r.1,
+        x1: r.0 + r.2,
+        y1: r.1 + r.3,
+    };
+    vincola(s, w, h);
 }
 
 /// No crop, no angle, no turn.
@@ -273,5 +380,31 @@ mod tests {
         ruota(&mut t, true);
         assert_eq!(cornice(&f, &t), (200.0, 300.0));
         assert!(t.crop.geometry.is_identity());
+    }
+
+    #[test]
+    fn crops_are_proposed_around_the_subject() {
+        let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/foto");
+        for (nome, volto) in [("astronauta.jpg", true), ("razzo.jpg", false)] {
+            let f = crate::carica(&p.join(nome), 1200).expect("photo");
+            for aspetto in [None, Some((4, 5))] {
+                let mut s = DevelopSettings::default();
+                s.crop.aspect = aspetto;
+                let v = crate::intelligenti::vista(&f, &s);
+                let (area, viso) = soggetto(&v).expect("a subject");
+                assert_eq!(viso, volto, "{nome}");
+                let tutte = proposte(&s, &f, (area, viso));
+                eprintln!("{nome}: {area:.2?} -> {tutte:.2?}");
+                assert!(tutte.len() >= 2, "{nome}");
+                for r in tutte {
+                    metti(&mut s, &f, r);
+                    let q = rettangolo(&s);
+                    assert!((q.0 - r.0).abs() < 0.01 && (q.2 - r.2).abs() < 0.01);
+                    let (w, h) = cornice(&f, &s);
+                    let a = aspetto.map_or(w / h, |(a, b)| f64::from(a) / f64::from(b));
+                    assert!((q.2 * w / (q.3 * h) - a).abs() < 0.02, "the aspect stays");
+                }
+            }
+        }
     }
 }

@@ -267,7 +267,7 @@ fn mostra_esempio(app: &MainWindow) {
 
 /// The folder exports go to by default: "Kroma export" beside the photos (desktop), or
 /// Pictures/Kroma (Android).
-fn cartella_predefinita(prima: Option<&PathBuf>) -> PathBuf {
+pub fn cartella_predefinita(prima: Option<&PathBuf>) -> PathBuf {
     if cfg!(target_os = "android") {
         return kroma_android::radice().join("Pictures").join("Kroma");
     }

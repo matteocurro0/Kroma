@@ -29,6 +29,8 @@ pub mod scelta;
 pub mod scheda;
 pub mod segni;
 pub mod sidecar;
+pub mod stampa;
+pub mod stile;
 pub mod unioni;
 
 use std::path::{Path, PathBuf};

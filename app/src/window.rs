@@ -427,6 +427,9 @@ pub(crate) fn prepara(
     crate::gestione::avvia(app);
     crate::confronto::avvia(app);
     crate::presentazione::avvia(app);
+    crate::stile::avvia(app);
+    crate::stampa::avvia(app);
+    crate::ritaglio::avvia(app);
     crate::raccolte::avvia(app, config_dir.as_deref());
     crate::assistita::avvia(app);
     crate::importazione::avvia(app);
@@ -899,7 +902,7 @@ pub(crate) fn prima_del_disegno(app: &MainWindow, avvio: Instant) {
 
 /// Opens a file with the program the system associates with it.
 #[cfg(not(target_os = "android"))]
-fn apri_con_il_sistema(p: &std::path::Path) {
+pub fn apri_con_il_sistema(p: &std::path::Path) {
     #[cfg(target_os = "windows")]
     let esito = std::process::Command::new("explorer").arg(p).spawn();
     #[cfg(target_os = "macos")]

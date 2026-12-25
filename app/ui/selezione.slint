@@ -187,7 +187,7 @@ export component BarraSelezione {
                     cliccato => { root.bandiera-scelta(self.acceso ? 0 : r ? -1 : 1); }
                 }
             }
-            // Every place is as wide as the others.
+            // Every place is as wide as the others. On a narrow phone two are in the menu only.
             HorizontalLayout {
                 height: 48px;
                 alignment: space-between;
@@ -199,8 +199,8 @@ export component BarraSelezione {
                     cliccato => { root.preset-aperti = !root.preset-aperti; }
                 }
                 IconaPulsante { descrizione: @tr("Copy settings"); icona: Icone.copia; cliccato => { Selezione.copia(); } }
-                IconaPulsante { descrizione: @tr("Paste settings"); icona: Icone.incolla; abilitato: Selezione.c-e-copia; cliccato => { Selezione.incolla(); } }
-                IconaPulsante { descrizione: @tr("Reset"); icona: Icone.ripristina; moto: Moto.gira-indietro; cliccato => { Selezione.azzera(); } }
+                if root.width >= 396px: IconaPulsante { descrizione: @tr("Paste settings"); icona: Icone.incolla; abilitato: Selezione.c-e-copia; cliccato => { Selezione.incolla(); } }
+                if root.width >= 396px: IconaPulsante { descrizione: @tr("Reset"); icona: Icone.ripristina; moto: Moto.gira-indietro; cliccato => { Selezione.azzera(); } }
                 IconaPulsante { descrizione: @tr("Undo"); icona: Icone.annulla; moto: Moto.sinistra; abilitato: Selezione.annullabile; cliccato => { Selezione.annulla(); } }
                 IconaPulsante { descrizione: @tr("Select all"); icona: Icone.tutte; cliccato => { Selezione.tutte(); } }
                 IconaPulsante { descrizione: @tr("Move to the trash"); icona: Icone.cestino; cliccato => { FileFoto.cestina(); } }

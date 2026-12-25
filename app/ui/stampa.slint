@@ -1,0 +1,179 @@
+// Prints and contact sheets: the page as it will be, and what is on it.
+
+import { Tema, Aptica, TipoAptico } from "tema.slint";
+import { Stampa } from "dati.slint";
+import { Icone } from "componenti/icone.slint";
+import { Chip } from "componenti/riga.slint";
+import { Vetro, Pulsante, Interruttore, IconaPulsante } from "componenti/vetro.slint";
+import { Cursore } from "componenti/cursore.slint";
+
+component Titolo inherits Text {
+    font-family: Tema.font-ui;
+    font-size: 12px;
+    font-weight: 600;
+    color: Tema.testo-secondario;
+    vertical-alignment: center;
+}
+
+// A small number, with less and more beside it.
+component Quanti inherits HorizontalLayout {
+    in property <string> nome;
+    in-out property <int> valore;
+    callback cambiato();
+    function passo(d: int) {
+        if (root.valore + d >= 1 && root.valore + d <= 8) {
+            Aptica.vibra(TipoAptico.scatto);
+            root.valore += d;
+            root.cambiato();
+        }
+    }
+    spacing: 2px;
+    cross-axis-alignment: center;
+    Titolo { text: root.nome; horizontal-stretch: 1; }
+    IconaPulsante { icona: Icone.meno; descrizione: @tr("Fewer: {}", root.nome); quieto: true; cliccato => { root.passo(-1); } }
+    Text {
+        width: 18px;
+        horizontal-alignment: center;
+        text: root.valore;
+        font-family: Tema.font-mono;
+        font-size: 14px;
+        color: Tema.testo;
+    }
+    IconaPulsante { icona: Icone.piu; descrizione: @tr("More: {}", root.nome); quieto: true; cliccato => { root.passo(1); } }
+}
+
+export component DialogoStampa {
+    property <float> entrata: 0;
+    init => { self.entrata = 1; }
+    animate entrata { duration: Tema.d-media; easing: ease-out; }
+    opacity: root.entrata;
+    // Side by side, or the page over the choices.
+    property <bool> affianco: root.width >= 760px;
+    property <bool> in-corso: Stampa.fatte >= 0 && Stampa.fatte <= Stampa.quante;
+    property <bool> finita: Stampa.fatte > Stampa.quante;
+    in property <length> sicuro-alto;
+    in property <length> sicuro-basso;
+
+    Rectangle {
+        background: #000000a0;
+        TouchArea { clicked => { if (!root.in-corso) { Stampa.chiudi(); } } }
+    }
+    finestra := Vetro {
+        width: min(root.width - 24px, root.affianco ? 820px : 460px);
+        height: min(root.height - root.sicuro-alto - root.sicuro-basso - 24px, root.affianco ? 600px : 860px);
+        x: (root.width - self.width) / 2;
+        y: root.sicuro-alto + (root.height - root.sicuro-alto - root.sicuro-basso - self.height) / 2 + (1 - root.entrata) * 10px;
+        border-radius: Tema.raggio-l;
+        background: Tema.superficie-alta;
+        clip: true;
+        TouchArea { }
+
+        tavolo := Rectangle {
+            x: 0;
+            y: 0;
+            width: root.affianco ? parent.width - 320px : parent.width;
+            height: root.affianco ? parent.height : parent.height - scelte.preferred-height;
+            background: #00000040;
+            property <length> spazio-h: self.height - 32px - (Stampa.pagine > 1 ? 44px : 0px);
+            foglio := Rectangle {
+                y: 16px + (tavolo.spazio-h - self.height) / 2;
+                width: min(parent.width - 32px, tavolo.spazio-h * Stampa.forma);
+                height: self.width / Stampa.forma;
+                background: white;
+                drop-shadow-blur: 24px;
+                drop-shadow-color: #00000080;
+                drop-shadow-offset-y: 6px;
+                animate width, height { duration: Tema.d-media; easing: ease-out; }
+                Image {
+                    width: parent.width;
+                    height: parent.height;
+                    source: Stampa.foglio;
+                    image-fit: fill;
+                }
+            }
+            if Stampa.pagine > 1: HorizontalLayout {
+                y: parent.height - 48px;
+                height: 44px;
+                alignment: center;
+                cross-axis-alignment: center;
+                IconaPulsante { icona: Icone.indietro-foto; descrizione: @tr("Back"); quieto: true; cliccato => { if (Stampa.pagina > 0) { Stampa.pagina -= 1; Stampa.cambia(); } } }
+                Text {
+                    width: 64px;
+                    horizontal-alignment: center;
+                    text: (Stampa.pagina + 1) + "/" + Stampa.pagine;
+                    font-family: Tema.font-mono;
+                    font-size: 13px;
+                    color: Tema.testo;
+                }
+                IconaPulsante { icona: Icone.avanti; descrizione: @tr("Next"); quieto: true; cliccato => { if (Stampa.pagina < Stampa.pagine - 1) { Stampa.pagina += 1; Stampa.cambia(); } } }
+            }
+        }
+
+        scelte := VerticalLayout {
+            x: root.affianco ? parent.width - self.width : 0px;
+            y: root.affianco ? 0px : parent.height - self.height;
+            width: root.affianco ? 320px : parent.width;
+            height: root.affianco ? parent.height : self.preferred-height;
+            padding: 16px;
+            spacing: root.affianco ? 10px : 4px;
+            alignment: start;
+            if root.affianco: Text {
+                text: @tr("Print");
+                font-family: Tema.font-ui;
+                font-size: 17px;
+                font-weight: 700;
+                color: Tema.testo;
+            }
+            for riga in 2: HorizontalLayout {
+                spacing: 6px;
+                alignment: start;
+                for k in 3: Chip {
+                    testo: Stampa.carte[riga * 3 + k];
+                    scelta: Stampa.carta == riga * 3 + k;
+                    cliccato => { Stampa.carta = riga * 3 + k; Stampa.cambia(); }
+                }
+            }
+            HorizontalLayout {
+                spacing: 12px;
+                Quanti { nome: @tr("Across"); valore <=> Stampa.colonne; cambiato => { Stampa.cambia(); } }
+                Quanti { nome: @tr("Down"); valore <=> Stampa.righe; cambiato => { Stampa.cambia(); } }
+            }
+            Cursore {
+                nome: @tr("Margins");
+                value: Stampa.margine;
+                minimo: 0;
+                massimo: 30;
+                passo: 1;
+                scala: 1;
+                decimali: 0;
+                testo: @tr("{} mm", round(Stampa.margine));
+                controllata: true;
+                cambia(v) => { Stampa.margine = v; Stampa.cambia(); }
+            }
+            Interruttore { testo: @tr("Landscape paper"); acceso <=> Stampa.orizzontale; cambiato => { Stampa.cambia(); } }
+            Interruttore { testo: @tr("Fill the space"); acceso <=> Stampa.riempi; cambiato => { Stampa.cambia(); } }
+            Interruttore { testo: @tr("File names"); acceso <=> Stampa.nomi; cambiato => { Stampa.cambia(); } }
+            Text {
+                wrap: word-wrap;
+                text: Stampa.errore != "" ? Stampa.errore
+                    : root.finita ? Stampa.scritto
+                    : root.in-corso ? @tr("Page by page: {} of {}", Stampa.fatte, Stampa.quante)
+                    : @tr("{n} photo" | "{n} photos" % Stampa.quante) + " · " + @tr("{n} page" | "{n} pages" % Stampa.pagine) + " · PDF";
+                font-family: Tema.font-ui;
+                font-size: 12px;
+                color: Stampa.errore != "" ? Tema.rosso : Tema.testo-secondario;
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: end;
+                Pulsante { testo: root.finita ? @tr("Done") : root.in-corso ? @tr("Stop") : @tr("Cancel"); cliccato => { Stampa.chiudi(); } }
+                if !root.finita: Pulsante {
+                    testo: @tr("Create the PDF");
+                    tipo: "primario";
+                    abilitato: !root.in-corso;
+                    cliccato => { Stampa.nome-file = @tr("Print"); Stampa.scrivi(); }
+                }
+            }
+        }
+    }
+}

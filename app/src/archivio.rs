@@ -18,6 +18,9 @@ static GIRO: AtomicU64 = AtomicU64::new(0);
 /// Keywords listed beside the folders.
 const PAROLE: usize = 40;
 
+/// Keywords suggested for a photo.
+const IDEE: usize = 6;
+
 thread_local! {
     /// The index as last made (`None` until it is read from the disk).
     static INDICE: RefCell<Option<Arc<Archivio>>> = const { RefCell::new(None) };
@@ -213,6 +216,14 @@ pub fn mostra_scheda(app: &MainWindow, foto: Option<&Path>, parole: &[(String, b
     g.set_parole(ModelRc::new(VecModel::from(nomi)));
     g.set_parole_di_tutte(ModelRc::new(VecModel::from(tutte)));
     g.set_c_e(foto.is_some());
+    let ha: Vec<String> = parole.iter().map(|(p, _)| p.clone()).collect();
+    let idee: Vec<SharedString> = INDICE
+        .with_borrow(|i| Some(i.as_ref()?.suggerite(foto?, &ha, IDEE)))
+        .unwrap_or_default()
+        .iter()
+        .map(SharedString::from)
+        .collect();
+    g.set_suggerite(ModelRc::new(VecModel::from(idee)));
     let sep = crate::pannello::separatore(app);
     let s = INDICE.with_borrow(|i| {
         foto.and_then(|f| i.as_ref()?.scheda(f).cloned())

@@ -102,12 +102,19 @@ pub fn incolla() {
 fn applica(p: Preset, nota: String) {
     // White balance in Kelvin depends on each photo's camera: only then the file is opened.
     let bianco = p.settings.get("wb").is_some();
+    // Masks look at each photo.
+    let maschere = p.settings.get("masks").is_some();
     cambia(&nota, move |foto, s| {
-        if !bianco {
+        if !bianco && !maschere {
             return Ok(p.apply(s, 1.0));
         }
-        let f = kroma_motore::carica(foto, 64).map_err(|e| e.to_string())?;
-        Ok(kroma_motore::preset::applica(&p, s, &f))
+        let f = kroma_motore::carica(foto, if maschere { 1600 } else { 64 })
+            .map_err(|e| e.to_string())?;
+        let mut n = kroma_motore::preset::applica(&p, s, &f);
+        if kroma_motore::preset::da_completare(&n, s) {
+            kroma_motore::preset::completa(&mut n, s, &f);
+        }
+        Ok(n)
     });
 }
 

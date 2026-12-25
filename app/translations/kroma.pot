@@ -2064,3 +2064,104 @@ msgstr[1] ""
 
 msgid "Next"
 msgstr ""
+
+msgid "Style of another photo"
+msgstr ""
+
+msgid "Use as style"
+msgstr ""
+
+msgid "Cannot read {}"
+msgstr ""
+
+msgid "Working…"
+msgstr ""
+
+msgid "Like {}"
+msgstr ""
+
+msgid "Style of a photo…"
+msgstr ""
+
+msgid "Another…"
+msgstr ""
+
+msgid "No subject"
+msgstr ""
+
+msgid "Suggested {}/{}"
+msgstr ""
+
+msgid "Suggest"
+msgstr ""
+
+msgid "Add {}"
+msgstr ""
+
+msgid "Fewer: {}"
+msgstr ""
+
+msgid "More: {}"
+msgstr ""
+
+msgid "Print"
+msgstr ""
+
+msgid "Print…"
+msgstr ""
+
+msgid "Across"
+msgstr ""
+
+msgid "Down"
+msgstr ""
+
+msgid "Margins"
+msgstr ""
+
+msgid "{} mm"
+msgstr ""
+
+msgid "Landscape paper"
+msgstr ""
+
+msgid "Fill the space"
+msgstr ""
+
+msgid "File names"
+msgstr ""
+
+msgid "Page by page: {} of {}"
+msgstr ""
+
+msgid "Create the PDF"
+msgstr ""
+
+msgid "{n} page"
+msgid_plural "{n} pages"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "For what is in the photo"
+msgstr ""
+
+msgid "Dramatic Sky"
+msgstr ""
+
+msgid "Epic Vista"
+msgstr ""
+
+msgid "Subject Pop"
+msgstr ""
+
+msgid "Natural Portrait"
+msgstr ""
+
+msgid "Magazine Portrait"
+msgstr ""
+
+msgid "Quiet Background"
+msgstr ""
+
+msgid "Looking at the photo…"
+msgstr ""

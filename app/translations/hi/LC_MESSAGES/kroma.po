@@ -2046,3 +2046,104 @@ msgstr[1] "{n} फ़ोटो जोड़ें"
 
 msgid "Next"
 msgstr "अगला"
+
+msgid "Style of another photo"
+msgstr "दूसरी फ़ोटो की शैली"
+
+msgid "Use as style"
+msgstr "शैली के रूप में इस्तेमाल करें"
+
+msgid "Cannot read {}"
+msgstr "{} पढ़ा नहीं जा सका"
+
+msgid "Working…"
+msgstr "काम जारी है…"
+
+msgid "Like {}"
+msgstr "{} जैसा"
+
+msgid "Style of a photo…"
+msgstr "किसी फ़ोटो की शैली…"
+
+msgid "Another…"
+msgstr "दूसरी…"
+
+msgid "No subject"
+msgstr "कोई विषय नहीं"
+
+msgid "Suggested {}/{}"
+msgstr "सुझाव {}/{}"
+
+msgid "Suggest"
+msgstr "सुझाव दें"
+
+msgid "Add {}"
+msgstr "{} जोड़ें"
+
+msgid "Fewer: {}"
+msgstr "कम: {}"
+
+msgid "More: {}"
+msgstr "ज़्यादा: {}"
+
+msgid "Print"
+msgstr "प्रिंट"
+
+msgid "Print…"
+msgstr "प्रिंट करें…"
+
+msgid "Across"
+msgstr "कॉलम"
+
+msgid "Down"
+msgstr "पंक्तियाँ"
+
+msgid "Margins"
+msgstr "हाशिये"
+
+msgid "{} mm"
+msgstr "{} मिमी"
+
+msgid "Landscape paper"
+msgstr "आड़ा काग़ज़"
+
+msgid "Fill the space"
+msgstr "जगह भरें"
+
+msgid "File names"
+msgstr "फ़ाइल के नाम"
+
+msgid "Page by page: {} of {}"
+msgstr "पन्ना दर पन्ना: {} / {}"
+
+msgid "Create the PDF"
+msgstr "PDF बनाएँ"
+
+msgid "{n} page"
+msgid_plural "{n} pages"
+msgstr[0] "{n} पन्ना"
+msgstr[1] "{n} पन्ने"
+
+msgid "For what is in the photo"
+msgstr "फ़ोटो में जो है उसके लिए"
+
+msgid "Dramatic Sky"
+msgstr "नाटकीय आसमान"
+
+msgid "Epic Vista"
+msgstr "भव्य नज़ारा"
+
+msgid "Subject Pop"
+msgstr "उभरता विषय"
+
+msgid "Natural Portrait"
+msgstr "स्वाभाविक पोर्ट्रेट"
+
+msgid "Magazine Portrait"
+msgstr "मैगज़ीन पोर्ट्रेट"
+
+msgid "Quiet Background"
+msgstr "शांत पृष्ठभूमि"
+
+msgid "Looking at the photo…"
+msgstr "फ़ोटो देखी जा रही है…"

@@ -2046,3 +2046,104 @@ msgstr[1] "{n}টি ছবি যোগ করুন"
 
 msgid "Next"
 msgstr "পরের"
+
+msgid "Style of another photo"
+msgstr "অন্য ছবির শৈলী"
+
+msgid "Use as style"
+msgstr "শৈলী হিসেবে ব্যবহার করুন"
+
+msgid "Cannot read {}"
+msgstr "{} পড়া যাচ্ছে না"
+
+msgid "Working…"
+msgstr "কাজ চলছে…"
+
+msgid "Like {}"
+msgstr "{}-এর মতো"
+
+msgid "Style of a photo…"
+msgstr "কোনো ছবির শৈলী…"
+
+msgid "Another…"
+msgstr "অন্যটি…"
+
+msgid "No subject"
+msgstr "কোনো বিষয় নেই"
+
+msgid "Suggested {}/{}"
+msgstr "প্রস্তাব {}/{}"
+
+msgid "Suggest"
+msgstr "পরামর্শ দিন"
+
+msgid "Add {}"
+msgstr "{} যোগ করুন"
+
+msgid "Fewer: {}"
+msgstr "কম: {}"
+
+msgid "More: {}"
+msgstr "বেশি: {}"
+
+msgid "Print"
+msgstr "প্রিন্ট"
+
+msgid "Print…"
+msgstr "প্রিন্ট করুন…"
+
+msgid "Across"
+msgstr "কলাম"
+
+msgid "Down"
+msgstr "সারি"
+
+msgid "Margins"
+msgstr "মার্জিন"
+
+msgid "{} mm"
+msgstr "{} মিমি"
+
+msgid "Landscape paper"
+msgstr "আড়াআড়ি কাগজ"
+
+msgid "Fill the space"
+msgstr "জায়গা ভরাট করুন"
+
+msgid "File names"
+msgstr "ফাইলের নাম"
+
+msgid "Page by page: {} of {}"
+msgstr "পাতা ধরে ধরে: {} / {}"
+
+msgid "Create the PDF"
+msgstr "PDF তৈরি করুন"
+
+msgid "{n} page"
+msgid_plural "{n} pages"
+msgstr[0] "{n}টি পাতা"
+msgstr[1] "{n}টি পাতা"
+
+msgid "For what is in the photo"
+msgstr "ছবিতে যা আছে তার জন্য"
+
+msgid "Dramatic Sky"
+msgstr "নাটকীয় আকাশ"
+
+msgid "Epic Vista"
+msgstr "মহাকাব্যিক দৃশ্য"
+
+msgid "Subject Pop"
+msgstr "উজ্জ্বল বিষয়"
+
+msgid "Natural Portrait"
+msgstr "স্বাভাবিক প্রতিকৃতি"
+
+msgid "Magazine Portrait"
+msgstr "ম্যাগাজিন প্রতিকৃতি"
+
+msgid "Quiet Background"
+msgstr "শান্ত পটভূমি"
+
+msgid "Looking at the photo…"
+msgstr "ছবি দেখা হচ্ছে…"

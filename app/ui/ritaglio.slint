@@ -6,6 +6,7 @@ import { Icone } from "componenti/icone.slint";
 import { Cursore } from "componenti/cursore.slint";
 import { IconaPulsante } from "componenti/vetro.slint";
 import { Chip } from "pannello.slint";
+import { Ritagli } from "dati.slint";
 
 // The box over the photo; coordinates are fractions of the photo.
 export component RiquadroRitaglio {
@@ -129,6 +130,13 @@ export component StrumentiRitaglio {
                 vertical-alignment: center;
                 horizontal-stretch: 1;
             }
+            // Each press shows the next crop worth trying.
+            Chip {
+                testo: Ritagli.al-lavoro ? @tr("Working…") : Ritagli.quale < 0 ? @tr("No subject") : Ritagli.quale > 0 ? @tr("Suggested {}/{}", Ritagli.quale, Ritagli.quanti) : @tr("Suggest");
+                scelta: false;
+                cliccato => { Aptica.vibra(TipoAptico.tocco); Ritagli.proponi(); }
+            }
+            Rectangle { width: 6px; }
             Chip {
                 testo: @tr("Done");
                 scelta: true;

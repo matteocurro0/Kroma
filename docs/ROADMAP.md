@@ -81,7 +81,7 @@ Ogni voce del catalogo condiviso, con lo stato vero del codice al 25 dicembre 20
 ### Metadati
 - ✅ Scheda della foto, parole chiave, XMP nei due sensi con Lightroom
 - 🔶 Titolo e didascalia · autore e diritti all'esportazione (da provare nell'app)
-- ⬜ Suggerimenti di parole chiave · ⬜ mappa e GPS · ⬜ correzione di data e ora · ⬜ volti
+- ✅ Suggerimenti di parole chiave, dalle foto vicine nel tempo e nella cartella · ⬜ mappa e GPS · ⬜ correzione di data e ora · ⬜ volti
 
 ### Colore
 - ✅ 22 profili, avviso di luci e ombre tagliate, istogramma
@@ -122,12 +122,12 @@ Ogni voce del catalogo condiviso, con lo stato vero del codice al 25 dicembre 20
 ### Flusso di lavoro
 - ✅ Annulla, cronologia salvata con la foto, copia e incolla, preset (anche di Lightroom), salvataggio continuo
 - 🔶 Modifica di più foto insieme (test passati; nell'app provata la selezione, non ogni azione)
-- 🔶 Istantanee (da provare nell'app) · ⬜ copie virtuali · ⬜ preset che si adattano alla foto
+- 🔶 Istantanee (da provare nell'app) · ⬜ copie virtuali · ✅ preset che si adattano alla foto (sei pronti, e i tuoi: cielo, soggetto e viso si ritrovano su ogni foto)
 
 ### Esportazione
 - ✅ JPEG, PNG, TIFF 16 bit, ridimensionamento, coda, preset
 - 🔶 AVIF, JPEG XL, WebP, PSD, DNG; nitidezza di uscita, peso massimo, filigrana, nome dal modello, scelta di metadati e luogo (motore provato, finestra da provare). Il DNG porta il RAW con titolo, stelle e parole chiave, non le regolazioni
-- ⬜ HEIF · 🔶 condividi da Android (scritto, mai provato su un telefono) · ⬜ stampa · ✅ presentazione
+- ⬜ HEIF · 🔶 condividi da Android (scritto, mai provato su un telefono) · ✅ stampa e provini in PDF (i nomi dei file in cinese, hindi e bengalese non si scrivono ancora sul foglio) · ✅ presentazione
 
 ### Più dispositivi (0.3)
 - ⬜ Associazione con QR · ⬜ sync delle cartelle · ⬜ RAW ridotti · ⬜ modifica da remoto · ⬜ conflitti
@@ -141,7 +141,7 @@ Ogni voce del catalogo condiviso, con lo stato vero del codice al 25 dicembre 20
 
 ### Idee tue
 - ✅ Migliora, con un cursore ciascuno: cielo, soggetto, sfondo, pelle, occhi, labbra, denti, capelli · ⬜ sostituisci cielo · ⬜ nebbia che cresce con la distanza · ⬜ sfocatura di tratto (significato da chiarire)
-- ⬜ LUT da una foto di riferimento · ⬜ impara il mio stile · ⬜ assistente di ritaglio
+- ✅ Stile da una foto di riferimento, come curve e saturazione modificabili · ⬜ impara il mio stile · ✅ assistente di ritaglio, intorno al soggetto o al viso
 - ⬜ Nitidezza avanzata senza aloni · ⬜ gamma dinamica in 3 zone · ⬜ laboratorio degli esperimenti
 
 ### Ispirate a Luminar

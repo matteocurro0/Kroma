@@ -84,6 +84,17 @@ impl Cosa {
     }
 }
 
+/// `cosa` still to be found: what [`ritrova`] looks for on a photo.
+#[must_use]
+pub fn da_cercare(cosa: Cosa) -> MaskShape {
+    MaskShape::Prompt {
+        text: cosa.id().to_owned(),
+        seg: None,
+        detail: Vec::new(),
+        edge: 0.0,
+    }
+}
+
 type Modello = Arc<TypedRunnableModel>;
 
 fn modello(

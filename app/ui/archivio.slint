@@ -135,6 +135,38 @@ export component Parole inherits VerticalLayout {
             }
         }
     }
+    // Those the photos close by have: a press adds one.
+    if Archivio.suggerite.length > 0: Flickable {
+        height: Tema.android ? 32px : 26px;
+        content-width: idee.preferred-width;
+        interactive: self.content-width > self.width;
+        idee := HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+            for p in Archivio.suggerite: Rectangle {
+                width: idea.preferred-width + 20px;
+                border-radius: self.height / 2;
+                border-width: 1px;
+                border-color: tps.has-hover ? Tema.testo-secondario : Tema.vetro-divisore;
+                animate border-color { duration: Tema.d-rapida; }
+                idea := Text {
+                    text: "+ " + p;
+                    font-family: Tema.font-ui;
+                    font-size: 12px;
+                    color: tps.has-hover ? Tema.testo : Tema.testo-secondario;
+                }
+                tps := TouchArea {
+                    mouse-cursor: pointer;
+                    accessible-role: button;
+                    accessible-label: @tr("Add {}", p);
+                    clicked => {
+                        Aptica.vibra(TipoAptico.scatto);
+                        Archivio.aggiungi-parole(p);
+                    }
+                }
+            }
+        }
+    }
     Rectangle {
         height: campo.height;
         campo := Campo {

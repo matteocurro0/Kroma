@@ -2019,3 +2019,103 @@ msgstr[0] "将 {n} 张照片添加到"
 
 msgid "Next"
 msgstr "下一张"
+
+msgid "Style of another photo"
+msgstr "另一张照片的风格"
+
+msgid "Use as style"
+msgstr "用作风格"
+
+msgid "Cannot read {}"
+msgstr "无法读取 {}"
+
+msgid "Working…"
+msgstr "处理中…"
+
+msgid "Like {}"
+msgstr "仿照 {}"
+
+msgid "Style of a photo…"
+msgstr "照片的风格…"
+
+msgid "Another…"
+msgstr "换一张…"
+
+msgid "No subject"
+msgstr "没有主体"
+
+msgid "Suggested {}/{}"
+msgstr "建议 {}/{}"
+
+msgid "Suggest"
+msgstr "建议"
+
+msgid "Add {}"
+msgstr "添加 {}"
+
+msgid "Fewer: {}"
+msgstr "减少：{}"
+
+msgid "More: {}"
+msgstr "增加：{}"
+
+msgid "Print"
+msgstr "打印"
+
+msgid "Print…"
+msgstr "打印…"
+
+msgid "Across"
+msgstr "列"
+
+msgid "Down"
+msgstr "行"
+
+msgid "Margins"
+msgstr "页边距"
+
+msgid "{} mm"
+msgstr "{} 毫米"
+
+msgid "Landscape paper"
+msgstr "横向纸张"
+
+msgid "Fill the space"
+msgstr "填满空间"
+
+msgid "File names"
+msgstr "文件名"
+
+msgid "Page by page: {} of {}"
+msgstr "逐页处理：{} / {}"
+
+msgid "Create the PDF"
+msgstr "创建 PDF"
+
+msgid "{n} page"
+msgid_plural "{n} pages"
+msgstr[0] "{n} 页"
+
+msgid "For what is in the photo"
+msgstr "按照片内容"
+
+msgid "Dramatic Sky"
+msgstr "戏剧性天空"
+
+msgid "Epic Vista"
+msgstr "壮丽风光"
+
+msgid "Subject Pop"
+msgstr "突出主体"
+
+msgid "Natural Portrait"
+msgstr "自然人像"
+
+msgid "Magazine Portrait"
+msgstr "杂志人像"
+
+msgid "Quiet Background"
+msgstr "安静的背景"
+
+msgid "Looking at the photo…"
+msgstr "正在分析照片…"

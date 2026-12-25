@@ -3,12 +3,12 @@
 // strip of photos under the one open.
 
 import { Tema, Aptica, TipoAptico } from "tema.slint";
-import { Vetro, IconaPulsante, Campo, Pulsante } from "componenti/vetro.slint";
+import { Vetro, IconaPulsante, Campo, Pulsante, Scorrimento } from "componenti/vetro.slint";
 import { Chip } from "componenti/riga.slint";
 import { Icone, Icona } from "componenti/icone.slint";
 import { Simbolo } from "componenti/simbolo.slint";
 import { Etichetta } from "valutazione.slint";
-import { Confronto, FileFoto, Miniatura, Presentazione, Raccolte, Selezione } from "dati.slint";
+import { Confronto, FileFoto, Miniatura, Presentazione, Raccolte, Selezione, Stampa, Stile } from "dati.slint";
 
 // One line of a menu.
 component VoceMenu {
@@ -86,7 +86,9 @@ component Foglietto {
     init => { self.entrata = 1; }
     animate entrata { duration: Tema.d-media; easing: ease-out; }
     opacity: root.entrata;
-    height: root.contenuto-h + 12px;
+    // The room there is: longer than it, it scrolls.
+    in property <length> alto-max: 4000px;
+    height: min(root.contenuto-h + 12px, root.alto-max);
     TouchArea {
         x: -4000px;
         y: -4000px;
@@ -107,14 +109,20 @@ component Foglietto {
         x: 6px;
         y: 6px;
         width: parent.width - 12px;
-        height: root.contenuto-h;
-        @children
+        height: root.height - 12px;
+        Scorrimento {
+            width: parent.width;
+            height: parent.height;
+            contenuto-h: root.contenuto-h;
+            @children
+        }
     }
 }
 
 export component MenuFoto {
     in property <bool> in-su;
     in property <bool> in-raccolta;
+    in property <length> alto-max: 4000px;
     callback apri();
     callback chiudi();
     callback esporta();
@@ -122,11 +130,13 @@ export component MenuFoto {
     height: f.height;
     f := Foglietto {
         in-su: root.in-su;
+        alto-max: root.alto-max;
         width: parent.width;
         contenuto-h: voci.preferred-height;
         chiudi => { root.chiudi(); }
         voci := VerticalLayout {
             y: 0;
+            width: f.width - 12px;
             alignment: start;
             height: self.preferred-height;
             if Selezione.quante < 2: VoceMenu { testo: @tr("Open"); icona: Icone.aspetto; scorciatoia: "↵"; cliccato => { root.chiudi(); root.apri(); } }
@@ -142,7 +152,9 @@ export component MenuFoto {
             VoceMenu { testo: @tr("Rename…"); icona: Icone.etichetta; scorciatoia: "F2"; cliccato => { root.chiudi(); FileFoto.esempio-chiesto(); FileFoto.rinomina-aperta = true; } }
             VoceMenu { testo: @tr("Add to a collection…"); icona: Icone.raccolta; cliccato => { root.chiudi(); Raccolte.scegliendo = true; } }
             if root.in-raccolta: VoceMenu { testo: @tr("Remove from the collection"); icona: Icone.chiudi; cliccato => { root.chiudi(); Raccolte.togli-foto(); } }
+            VoceMenu { testo: @tr("Print…"); icona: Icone.stampa; scorciatoia: "Ctrl+P"; cliccato => { root.chiudi(); Stampa.apri(); } }
             VoceMenu { testo: @tr("Slideshow"); icona: Icone.vai; scorciatoia: "F5"; cliccato => { root.chiudi(); Presentazione.apri(); } }
+            if Selezione.quante <= 1: VoceMenu { testo: @tr("Use as style"); icona: Icone.bacchetta; cliccato => { root.chiudi(); Stile.prendi(); } }
             if Selezione.quante > 1: VoceMenu { testo: @tr("Compare"); icona: Icone.affianca; scorciatoia: "C"; cliccato => { root.chiudi(); Confronto.apri(); } }
             if Selezione.quante > 1: VoceMenu { testo: @tr("Merge into an HDR photo"); icona: Icone.luminanza; abilitato: !FileFoto.in-corso; cliccato => { root.chiudi(); FileFoto.unisci(5); } }
             if Selezione.quante > 1: VoceMenu { testo: @tr("Merge into a panorama"); icona: Icone.provino; abilitato: !FileFoto.in-corso; cliccato => { root.chiudi(); FileFoto.unisci(6); } }
@@ -170,6 +182,7 @@ export component SceltaOrdine {
         chiudi => { root.chiudi(); }
         voci := VerticalLayout {
             y: 0;
+            width: f.width - 12px;
             alignment: start;
             height: self.preferred-height;
             for i in 8: VoceMenu {
