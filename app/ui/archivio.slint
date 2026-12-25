@@ -62,9 +62,38 @@ export component CampoRicerca {
     }
 }
 
+// A line kept as it is typed, once Enter is pressed or another field is chosen.
+component Testo {
+    in property <string> valore;
+    in property <string> suggerimento;
+    callback scritto(string);
+    height: c.height;
+    changed valore => { c.text = root.valore; }
+    init => { c.text = root.valore; }
+    c := Campo {
+        width: parent.width;
+        suggerimento: root.suggerimento;
+        accettato => { root.scritto(self.text); }
+        annullato => { self.text = root.valore; }
+        lasciato => {
+            if (self.text != root.valore) { root.scritto(self.text); }
+        }
+    }
+}
+
 // The photo's keywords: each one goes with its cross, new ones are written after them.
 export component Parole inherits VerticalLayout {
     spacing: 6px;
+    Testo {
+        suggerimento: @tr("Title");
+        valore: Archivio.titolo;
+        scritto(t) => { Archivio.scrivi-titolo(t); }
+    }
+    Testo {
+        suggerimento: @tr("Caption");
+        valore: Archivio.didascalia;
+        scritto(t) => { Archivio.scrivi-didascalia(t); }
+    }
     if Archivio.parole.length > 0: Flickable {
         height: 32px;
         content-width: fila.preferred-width;
@@ -82,7 +111,8 @@ export component Parole inherits VerticalLayout {
                     text: p;
                     font-family: Tema.font-ui;
                     font-size: 13px;
-                    color: Tema.testo;
+                    color: i < Archivio.parole-di-tutte.length && !Archivio.parole-di-tutte[i] ? Tema.testo-terziario : Tema.testo;
+                    font-italic: i < Archivio.parole-di-tutte.length && !Archivio.parole-di-tutte[i];
                     vertical-alignment: center;
                     height: parent.height;
                 }

@@ -3,6 +3,7 @@
 //! own adjustments. The calculation is LightCraft's; this is what an interface needs around it.
 
 use crate::develop::controls::{ControlSpec, Section, Track};
+use crate::intelligenti::Cosa;
 use crate::{DevelopSettings, Foto, RenderRequest};
 use lightcraft_color::perceptual::{oklab_from_2020, oklab_to_2020};
 
@@ -22,10 +23,14 @@ pub enum Tipo {
     Colore,
     /// A range of brightness.
     Luminanza,
+    /// The object under some touches.
+    Oggetto,
+    /// Something found by itself.
+    Trovata(Cosa),
 }
 
 impl Tipo {
-    /// In the order the interface shows them.
+    /// Those drawn or measured by hand, in the order the interface shows them.
     pub const TUTTI: [Self; 5] = [
         Self::Pennello,
         Self::Lineare,
@@ -34,7 +39,7 @@ impl Tipo {
         Self::Luminanza,
     ];
 
-    /// The type of `forma`; `None` for those only an imported edit can have (AI selections).
+    /// The type of `forma`; `None` for those only an imported edit can have.
     #[must_use]
     pub fn di(forma: &MaskShape) -> Option<Self> {
         Some(match forma {
@@ -43,7 +48,8 @@ impl Tipo {
             MaskShape::Radial { .. } => Self::Radiale,
             MaskShape::ColorRange { .. } => Self::Colore,
             MaskShape::LuminanceRange { .. } => Self::Luminanza,
-            _ => return None,
+            MaskShape::Object { .. } => Self::Oggetto,
+            f => Self::Trovata(Cosa::di(f)?),
         })
     }
 }
@@ -360,6 +366,7 @@ mod tests {
             }),
             info: crate::SourceInfo::default(),
             meta: lightcraft_meta::Metadata::default(),
+            profilo: String::new(),
         }
     }
 

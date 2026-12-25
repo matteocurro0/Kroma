@@ -17,6 +17,7 @@ fn positive_distortion_pushes_the_corners_outwards() {
         sorgente: std::sync::Arc::new(img),
         info: SourceInfo::default(),
         meta: Default::default(),
+        profilo: String::new(),
     };
     let mut s = DevelopSettings::default();
     assert!(controls::set(&mut s, "optics.distortion", 60.0));

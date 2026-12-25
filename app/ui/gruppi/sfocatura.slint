@@ -1,0 +1,175 @@
+// Lens blur: a diaphragm that opens as the background melts, beside the photo with what stays
+// sharp drawn on it, to be put elsewhere.
+// Controls: 0 amount, 1 boost, 2 transition, 3 the focus's size.
+
+import { Tema, Aptica, TipoAptico } from "../tema.slint";
+import { Controllo, Etichette, Gruppi, Pannello, SezioneDati } from "../dati.slint";
+import { Valore } from "../componenti/valore.slint";
+import { Scelta } from "../componenti/vetro.slint";
+import { Nome, Pagine, Regolazione } from "comune.slint";
+
+component Diaframma inherits VerticalLayout {
+    in property <Controllo> c;
+    in property <length> lato: 112px;
+    property <float> aperto: 0.16 + 0.62 * root.c.valore / 100;
+    animate aperto { duration: ta.pressed ? 0ms : Tema.d-media; easing: ease-out; }
+    property <angle> giro: root.aperto * 50deg;
+    pure function vx(i: int) -> int { return round(1000 * root.aperto * cos(root.giro + i * 45deg)); }
+    pure function vy(i: int) -> int { return round(1000 * root.aperto * sin(root.giro + i * 45deg)); }
+    pure function v(i: int) -> string { return root.vx(i) + " " + root.vy(i); }
+    alignment: center;
+    disco := Rectangle {
+        width: root.lato;
+        height: root.lato;
+        border-radius: self.width / 2;
+        background: @linear-gradient(180deg, #38383c 0%, #1b1b1e 100%);
+        Rectangle {
+            width: parent.width - 12px;
+            height: self.width;
+            border-radius: self.width / 2;
+            clip: true;
+            background: @linear-gradient(135deg, #2b2b30 0%, #131316 100%);
+            // The opening, and the light that comes through it.
+            Path {
+                viewbox-x: -1000;
+                viewbox-y: -1000;
+                viewbox-width: 2000;
+                viewbox-height: 2000;
+                fill: @radial-gradient(circle, #fff6e2 0%, #f0c98a 45%, #b0673a 100%);
+                commands: "M" + root.v(0) + "L" + root.v(1) + "L" + root.v(2) + "L" + root.v(3) + "L" + root.v(4) + "L" + root.v(5) + "L" + root.v(6) + "L" + root.v(7) + "Z";
+            }
+            for i in 8: Path {
+                viewbox-x: -1000;
+                viewbox-y: -1000;
+                viewbox-width: 2000;
+                viewbox-height: 2000;
+                stroke: ta.pressed ? #ffffffa0 : #ffffff55;
+                stroke-width: 1px;
+                commands: "M" + root.v(i) + "L" + round(1000 * cos(root.giro + i * 45deg + 62deg)) + " " + round(1000 * sin(root.giro + i * 45deg + 62deg));
+            }
+        }
+        ta := TouchArea {
+            property <float> da;
+            property <float> fine;
+            mouse-cursor: ns-resize;
+            pointer-event(e) => {
+                Tema.presa = e.kind == PointerEventKind.down || (e.kind == PointerEventKind.move && Tema.presa);
+                if (e.kind == PointerEventKind.down) {
+                    self.da = root.c.valore;
+                    self.fine = e.modifiers.shift ? 0.2 : 1;
+                }
+            }
+            moved => {
+                if (self.pressed) {
+                    let n = self.da + (self.pressed-y - self.mouse-y + (self.mouse-x - self.pressed-x)) / 1px * 0.6 * self.fine;
+                    Pannello.muovi(root.c, n, 0);
+                }
+            }
+            double-clicked => {
+                Aptica.vibra(TipoAptico.conferma);
+                Pannello.azzera(root.c.id);
+            }
+        }
+    }
+    HorizontalLayout {
+        alignment: center;
+        Valore { c: root.c; nome: Etichette.controllo(root.c.id); corpo: 14px; attivo: ta.pressed; }
+    }
+}
+
+// The photo, small, with what stays sharp.
+component Dove inherits Rectangle {
+    property <float> rapporto: Pannello.anteprima.width > 0 ? Pannello.anteprima.width / Pannello.anteprima.height : 1.5;
+    foto := Rectangle {
+        width: min(root.width, root.height * root.rapporto);
+        height: self.width / root.rapporto;
+        border-radius: 8px;
+        clip: true;
+        Image {
+            width: parent.width;
+            height: parent.height;
+            source: Pannello.anteprima;
+            opacity: Gruppi.fuoco == 0 ? 1 : 0.75;
+        }
+        if Gruppi.fuoco > 0: Rectangle {
+            x: Gruppi.fuoco-x * parent.width - self.width / 2;
+            y: Gruppi.fuoco-y * parent.height - self.height / 2;
+            width: 2 * Gruppi.fuoco-rx * parent.width;
+            height: 2 * Gruppi.fuoco-ry * parent.width;
+            // An ellipse, whatever its sides.
+            Path {
+                width: parent.width;
+                height: parent.height;
+                viewbox-width: Tema.dec(self.width);
+                viewbox-height: Tema.dec(self.height);
+                stroke: tf.pressed ? Tema.rosso : white;
+                stroke-width: 2px;
+                fill: #ffffff18;
+                property <string> raggi: "A" + Tema.dec(self.width / 2) + " " + Tema.dec(self.height / 2) + " 0 1 1 ";
+                commands: "M0 " + Tema.dec(self.height / 2) + self.raggi + Tema.dec(self.width) + " " + Tema.dec(self.height / 2) + self.raggi + "0 " + Tema.dec(self.height / 2) + "Z";
+            }
+        }
+        tf := TouchArea {
+            mouse-cursor: crosshair;
+            pointer-event(e) => {
+                Tema.presa = e.kind == PointerEventKind.down || (e.kind == PointerEventKind.move && Tema.presa);
+                if (e.kind == PointerEventKind.down) {
+                    Aptica.vibra(TipoAptico.tocco);
+                    Gruppi.sposta-fuoco(self.mouse-x / self.width, self.mouse-y / self.height);
+                }
+            }
+            moved => {
+                if (self.pressed) {
+                    Gruppi.sposta-fuoco(max(0, min(1, self.mouse-x / self.width)), max(0, min(1, self.mouse-y / self.height)));
+                }
+            }
+        }
+    }
+}
+
+component Fuochi inherits VerticalLayout {
+    spacing: 4px;
+    Scelta {
+        descrizione: @tr("What stays sharp");
+        opzioni: [@tr("Subject"), @tr("Circle"), @tr("Wide"), @tr("Tall")];
+        scelta <=> Gruppi.fuoco;
+        scelto(i) => { Gruppi.metti-fuoco(i); }
+    }
+    if Gruppi.soggetto > 0: Nome {
+        text: Gruppi.soggetto == 1 ? @tr("Looking for the subject…") : @tr("No subject found: touch what has to stay sharp.");
+        font-size: 11.5px;
+        wrap: word-wrap;
+    }
+}
+
+export component Sfocatura inherits VerticalLayout {
+    in property <SezioneDati> s;
+    in property <length> spazio: 226px;
+    spacing: 8px;
+    if Pannello.compatto: pag := Pagine {
+        spazio: root.spazio;
+        sopra: true;
+        nomi: [@tr("Blur"), @tr("Focus")];
+        valori: [root.s.controlli[0].testo, ""];
+        if pag.pagina == 0: HorizontalLayout {
+            height: pag.area-h;
+            spacing: 12px;
+            Diaframma { c: root.s.controlli[0]; lato: clamp(pag.area-h - 28px, 70px, 180px); }
+            Dove { }
+        }
+        if pag.pagina == 1: Fuochi { }
+        if pag.pagina == 1: Regolazione { c: root.s.controlli[3]; }
+        if pag.pagina == 1: Regolazione { c: root.s.controlli[2]; }
+        if pag.pagina == 1 && pag.area-h > 200px: Regolazione { c: root.s.controlli[1]; }
+    }
+    if !Pannello.compatto: HorizontalLayout {
+        height: 138px;
+        spacing: 12px;
+        Diaframma { c: root.s.controlli[0]; }
+        Dove { }
+    }
+    if !Pannello.compatto: Fuochi { }
+    if !Pannello.compatto: Regolazione { c: root.s.controlli[3]; }
+    if !Pannello.compatto: Regolazione { c: root.s.controlli[2]; }
+    if !Pannello.compatto: Regolazione { c: root.s.controlli[1]; }
+}

@@ -17,10 +17,17 @@ lightcraft-color.workspace = true
 lightcraft-geom.workspace = true
 lightcraft-raw.workspace = true
 lightcraft-codecs.workspace = true
+lightcraft-merge.workspace = true
 lightcraft-meta.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 unicode-normalization = "0.1"
+# Runs the models of `modelli/`, in Rust on every platform.
+tract-onnx = "0.23.4"
+
+# The system's trash (Android has its own way, in `file.rs`).
+[target.'cfg(not(target_os = "android"))'.dependencies]
+trash = "5"
 
 [lints]
 workspace = true

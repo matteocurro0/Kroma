@@ -6,35 +6,58 @@ use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 
+/// What the folder is for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Scopo {
+    /// Added to the library.
+    Libreria,
+    /// Its presets are imported.
+    Preset,
+    /// Its camera profiles and LUTs are imported.
+    Profili,
+    /// The photos chosen move there.
+    Sposta,
+    /// The photos chosen are copied there.
+    Copia,
+}
+
 thread_local! {
-    /// The folder is for importing presets, not for the library.
-    static PER_PRESET: Cell<bool> = const { Cell::new(false) };
+    static SCOPO: Cell<Scopo> = const { Cell::new(Scopo::Libreria) };
     static CORRENTE: RefCell<PathBuf> = const { RefCell::new(PathBuf::new()) };
     static SOTTO: RefCell<Vec<PathBuf>> = const { RefCell::new(Vec::new()) };
 }
 
-/// Opens the picker to import the presets of a folder.
-pub fn apri_per_preset(app: &MainWindow) {
-    mostra(app, true);
+/// Opens the picker for `scopo`.
+pub fn apri_per(app: &MainWindow, scopo: Scopo) {
+    mostra(app, scopo);
 }
 
 /// Opens the picker to add a folder to the library.
 pub fn apri(app: &MainWindow) {
-    mostra(app, false);
+    mostra(app, Scopo::Libreria);
 }
 
 /// Opens the picker: the access explanation first if needed, else the photo folders. Asking
 /// Android (Java) happens on a worker: repeated calls from the UI thread broke rendering.
-fn mostra(app: &MainWindow, per_preset: bool) {
-    PER_PRESET.set(per_preset);
-    app.set_scelta_preset(per_preset);
+fn mostra(app: &MainWindow, scopo: Scopo) {
+    SCOPO.set(scopo);
+    app.set_scelta_preset(matches!(scopo, Scopo::Preset | Scopo::Profili));
+    app.set_scelta_verso(match scopo {
+        Scopo::Sposta => 1,
+        Scopo::Copia => 2,
+        _ => 0,
+    });
     app.set_scelta_aperta(true);
     let weak = app.as_weak();
     std::thread::spawn(move || {
         let accesso = kroma_android::ha_accesso();
         let partenza = accesso.then(|| {
             let radice = kroma_android::radice();
-            let dcim = radice.join(if per_preset { "Download" } else { "DCIM" });
+            let dcim = radice.join(if matches!(scopo, Scopo::Preset | Scopo::Profili) {
+                "Download"
+            } else {
+                "DCIM"
+            });
             if dcim.is_dir() { dcim } else { radice }
         });
         let _ = slint::invoke_from_event_loop(move || {
@@ -65,7 +88,7 @@ pub fn controlla(app: &MainWindow) {
                 if let Some(app) = weak.upgrade()
                     && app.get_scelta_aperta()
                 {
-                    mostra(&app, PER_PRESET.get());
+                    mostra(&app, SCOPO.get());
                 }
             });
         }
@@ -91,12 +114,12 @@ pub fn vai(app: &MainWindow, cartella: PathBuf) {
     let foto = std::fs::read_dir(&cartella)
         .map(|d| {
             d.filter_map(Result::ok)
-                .filter(|e| {
-                    if PER_PRESET.get() {
-                        kroma_motore::importa::e_preset(&e.path())
-                    } else {
+                .filter(|e| match SCOPO.get() {
+                    Scopo::Libreria | Scopo::Sposta | Scopo::Copia => {
                         crate::libreria::e_foto(&e.path())
                     }
+                    Scopo::Preset => kroma_motore::importa::e_preset(&e.path()),
+                    Scopo::Profili => kroma_motore::miei_profili::e_profilo(&e.path()),
                 })
                 .count()
         })
@@ -135,10 +158,12 @@ pub fn su(app: &MainWindow) {
 pub fn usa(app: &MainWindow) {
     let cartella = CORRENTE.with_borrow(Clone::clone);
     app.set_scelta_aperta(false);
-    if PER_PRESET.get() {
-        crate::preset_sviluppo::importa(app, vec![cartella]);
-        return;
+    match SCOPO.get() {
+        Scopo::Libreria => crate::libreria::aggiungi(app, cartella),
+        Scopo::Preset => crate::preset_sviluppo::importa(app, vec![cartella]),
+        Scopo::Profili => crate::profili::importa(app, vec![cartella]),
+        Scopo::Sposta => crate::gestione::verso(app, true, cartella),
+        Scopo::Copia => crate::gestione::verso(app, false, cartella),
     }
-    crate::libreria::aggiungi(app, cartella);
     app.window().request_redraw();
 }

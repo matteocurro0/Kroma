@@ -40,3 +40,10 @@ vendor/lightcraft-gpu
   A copy of LightCraft's GPU crate (MIT OR Apache-2.0, same revision as the dependency),
   changed so HDR previews stay on the GPU. Its changes are listed in
   vendor/lightcraft-gpu/KROMA.md; its licences are beside it.
+
+Models for the masks that find things by themselves (crates/kroma-motore/modelli/)
+  U2-Net small (https://github.com/xuebinqin/U-2-Net) by Xuebin Qin and others, and MagicTouch,
+  SelfieMulticlass and Face Mesh V2 of MediaPipe (https://github.com/google-ai-edge/mediapipe) by
+  Google, all under the Apache License 2.0. Converted to ONNX with half-precision weights; where
+  each comes from is in LEGGIMI.md beside them. They run on the device through tract
+  (https://github.com/sonos/tract, MIT OR Apache-2.0).

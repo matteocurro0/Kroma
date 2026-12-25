@@ -3,6 +3,8 @@
 
 import { Tema, Aptica, TipoAptico } from "../tema.slint";
 import { Icone } from "../componenti/icone.slint";
+import { Tondo } from "comune.slint";
+import { Campo } from "../componenti/vetro.slint";
 import { Etichette, PassoDati, Storia } from "../dati.slint";
 
 component Passo inherits Rectangle {
@@ -16,6 +18,8 @@ component Passo inherits Rectangle {
         if (root.p.tipo == "inizio") { return @tr("Opened"); }
         if (root.p.tipo == "@azzera") { return @tr("Reset all"); }
         if (root.p.tipo == "@incolla") { return @tr("Pasted settings"); }
+        if (root.p.tipo == "@annulla") { return @tr("Undo"); }
+        if (root.p.tipo == "@macchie") { return @tr("Remove spots"); }
         if (root.p.tipo == "preset") { return root.p.nota; }
         if (root.p.tipo == "ritaglio") { return @tr("Crop"); }
         if (root.p.tipo == "macchie") { return @tr("Remove spots"); }
@@ -91,10 +95,102 @@ component Passo inherits Rectangle {
     }
 }
 
+// The edits set aside: cards to go back to, and the one that sets this edit aside.
+component Versioni inherits VerticalLayout {
+    property <bool> nomina;
+    spacing: 6px;
+    padding-bottom: 8px;
+    HorizontalLayout {
+        height: Tema.android ? 40px : 32px;
+        spacing: 8px;
+        Text {
+            text: @tr("Versions");
+            font-family: Tema.font-ui;
+            font-size: 12px;
+            font-weight: 500;
+            color: Tema.testo-secondario;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        Tondo {
+            descrizione: @tr("Set this edit aside");
+            icona: Icone.piu;
+            acceso: root.nomina;
+            cliccato => { root.nomina = !root.nomina; }
+        }
+    }
+    if root.nomina: campo := Campo {
+        suggerimento: @tr("Name of this version");
+        text: @tr("Version {}", Storia.versioni.length + 1);
+        init => { self.focus(); }
+        accettato => {
+            if (self.text != "") {
+                Storia.salva-versione(self.text);
+                root.nomina = false;
+            }
+        }
+        annullato => { root.nomina = false; }
+    }
+    for nome[i] in Storia.versioni: Rectangle {
+        property <bool> qui: i == Storia.versione;
+        height: Tema.android ? 42px : 32px;
+        border-radius: Tema.raggio-s;
+        background: self.qui ? Tema.rosso-velo : tv.has-hover ? Tema.vetro-divisore : Tema.vetro-tasto;
+        animate background { duration: Tema.d-rapida; }
+        accessible-role: button;
+        accessible-label: nome;
+        accessible-action-default => { Storia.usa-versione(i); }
+        tv := TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                Aptica.vibra(TipoAptico.scatto);
+                Storia.usa-versione(i);
+            }
+            changed has-hover => {
+                if (!Tema.android) { Storia.prova-versione(self.has-hover ? i : -1); }
+            }
+        }
+        Text {
+            x: 10px;
+            width: parent.width - 50px;
+            text: nome;
+            font-family: Tema.font-ui;
+            font-size: 13px;
+            font-weight: parent.qui ? 600 : 400;
+            color: Tema.testo;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        Rectangle {
+            x: parent.width - self.width;
+            width: 36px;
+            Path {
+                width: 13px;
+                height: 13px;
+                viewbox-width: 256;
+                viewbox-height: 256;
+                commands: Icone.cestino;
+                fill: tt.has-hover ? Tema.rosso-testo : Tema.testo-terziario;
+                animate fill { duration: Tema.d-rapida; }
+            }
+            tt := TouchArea {
+                mouse-cursor: pointer;
+                accessible-role: button;
+                accessible-label: @tr("Delete {}", nome);
+                clicked => {
+                    Aptica.vibra(TipoAptico.conferma);
+                    Storia.togli-versione(i);
+                }
+            }
+        }
+    }
+}
+
 export component Cronologia inherits VerticalLayout {
     // At most this tall, then it scrolls by itself; 0 as tall as its steps.
     in property <length> alta;
     padding-bottom: 8px;
+    Versioni { }
     Flickable {
         height: root.alta > 0px ? min(root.alta, elenco.preferred-height) : elenco.preferred-height;
         content-height: elenco.preferred-height;

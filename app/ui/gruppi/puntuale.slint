@@ -1,0 +1,165 @@
+// Point colour: the colours picked in the photo stand as drops, each half as it was and half as
+// it is now. The chosen one moves on a field of its own hues: across for the hue, up for strength.
+// Controls (of the chosen colour): 0 hue, 1 saturation, 2 luminance, 3 variance, 4 range, then
+// the hue's, the saturation's and the luminance's own range.
+
+import { Tema, Aptica, TipoAptico } from "../tema.slint";
+import { Icone } from "../componenti/icone.slint";
+import { Controllo, Etichette, Gruppi, Pannello, SezioneDati } from "../dati.slint";
+import { Valore } from "../componenti/valore.slint";
+import { Fini, Nome, Pagine, Regolazione, Tondo } from "comune.slint";
+
+component Campo2 inherits VerticalLayout {
+    in property <length> alta: 120px;
+    property <Controllo> h: Gruppi.punto[0];
+    property <Controllo> f: Gruppi.punto[1];
+    property <float> px: Pannello.posto(root.h, root.h.valore);
+    property <float> py: 1 - Pannello.posto(root.f, root.f.valore);
+    animate px, py { duration: ta.pressed ? 0ms : Tema.d-media; easing: ease-out; }
+    spacing: 6px;
+    campo := Rectangle {
+        height: root.alta;
+        border-radius: Tema.raggio-m;
+        clip: true;
+        Image {
+            width: parent.width;
+            height: parent.height;
+            source: Gruppi.piano;
+            image-fit: fill;
+        }
+        // Where the colour started.
+        Rectangle {
+            width: 1px;
+            background: #ffffff50;
+        }
+        Rectangle {
+            height: 1px;
+            background: #ffffff50;
+        }
+        Rectangle {
+            property <length> d: ta.pressed ? 28px : ta.has-hover ? 24px : 22px;
+            animate d { duration: Tema.d-rapida; easing: ease-out; }
+            x: 11px + root.px * (parent.width - 22px) - self.width / 2;
+            y: 11px + root.py * (parent.height - 22px) - self.height / 2;
+            width: self.d;
+            height: self.d;
+            border-radius: self.d / 2;
+            border-width: 3px;
+            border-color: white;
+            background: Gruppi.tinta >= 0 && Gruppi.tinta < Gruppi.tinte.length ? Gruppi.tinte[Gruppi.tinta].dopo : transparent;
+            drop-shadow-blur: 6px;
+            drop-shadow-color: #000000a0;
+        }
+        ta := TouchArea {
+            property <float> x0;
+            property <float> y0;
+            property <float> fine;
+            mouse-cursor: self.pressed ? grabbing : grab;
+            pointer-event(e) => {
+                Tema.presa = e.kind == PointerEventKind.down || (e.kind == PointerEventKind.move && Tema.presa);
+                if (e.kind == PointerEventKind.down) {
+                    self.x0 = root.h.valore;
+                    self.y0 = root.f.valore;
+                    self.fine = e.modifiers.shift ? 0.2 : 1;
+                }
+            }
+            moved => {
+                if (self.pressed) {
+                    Pannello.muovi(root.h, self.x0 + (self.mouse-x - self.pressed-x) / (self.width - 22px) * 200 * self.fine, self.fine == 1 ? 3 : 0);
+                    Pannello.muovi(root.f, self.y0 - (self.mouse-y - self.pressed-y) / (self.height - 22px) * 200 * self.fine, self.fine == 1 ? 3 : 0);
+                }
+            }
+            double-clicked => {
+                Aptica.vibra(TipoAptico.conferma);
+                Pannello.azzera(root.h.id);
+                Pannello.azzera(root.f.id);
+            }
+        }
+    }
+    HorizontalLayout {
+        alignment: space-around;
+        for c in [root.h, root.f]: HorizontalLayout {
+            Nome { text: Etichette.controllo(c.id); vivo: ta.pressed; }
+            Valore { c: c; nome: Etichette.controllo(c.id); corpo: 13px; attivo: ta.pressed; }
+        }
+    }
+}
+
+export component Puntuale inherits VerticalLayout {
+    in property <SezioneDati> s;
+    in property <length> spazio: 226px;
+    property <bool> scelta: Gruppi.punto.length >= 8;
+    spacing: 8px;
+
+    HorizontalLayout {
+        height: Tema.android ? 40px : 34px;
+        spacing: 6px;
+        cross-axis-alignment: center;
+        Tondo {
+            descrizione: @tr("Pick a colour in the photo");
+            icona: Icone.contagocce;
+            acceso: Pannello.contagocce == 3;
+            cliccato => { Pannello.contagocce = Pannello.contagocce == 3 ? 0 : 3; }
+        }
+        gocce := Rectangle {
+            horizontal-stretch: 1;
+            height: 34px;
+            property <length> passo: min(34px, self.width / 8);
+            for t[i] in Gruppi.tinte: Rectangle {
+                property <bool> qui: Gruppi.tinta == i;
+                property <length> d: min(gocce.passo - 5px, self.qui ? 28px : tg.has-hover ? 25px : 22px);
+                animate d { duration: Tema.d-rapida; easing: ease-out; }
+                x: i * gocce.passo + (gocce.passo - self.width) / 2;
+                width: self.d;
+                height: self.d;
+                border-radius: self.d / 2;
+                border-width: self.qui ? 2.5px : 1px;
+                border-color: self.qui ? white : #ffffff50;
+                background: @linear-gradient(90deg, t.prima 0%, t.prima 50%, t.dopo 50%, t.dopo 100%);
+                accessible-role: tab;
+                accessible-label: @tr("Colour {}", i + 1);
+                accessible-item-selected: self.qui;
+                accessible-action-default => { Gruppi.scegli-tinta(i); }
+                tg := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        Aptica.vibra(TipoAptico.scatto);
+                        Gruppi.scegli-tinta(i);
+                    }
+                }
+            }
+            if Gruppi.tinte.length == 0: Nome {
+                x: 4px;
+                width: parent.width - 4px;
+                height: parent.height;
+                text: Pannello.contagocce == 3 ? @tr("Touch the colour in the photo") : @tr("Pick a colour: only that one changes");
+                wrap: word-wrap;
+            }
+        }
+        if root.scelta: Tondo {
+            descrizione: @tr("Remove this colour");
+            icona: Icone.cestino;
+            cliccato => { Gruppi.togli-tinta(Gruppi.tinta); }
+        }
+    }
+    if root.scelta && Pannello.compatto: pag := Pagine {
+        spazio: root.spazio - 48px;
+        sopra: true;
+        nomi: [@tr("Colour"), @tr("Reach")];
+        valori: ["", ""];
+        if pag.pagina == 0: Campo2 { alta: max(48px, pag.area-h - 72px); }
+        if pag.pagina == 0: Regolazione { c: Gruppi.punto[2]; }
+        if pag.pagina == 1: Regolazione { c: Gruppi.punto[4]; }
+        if pag.pagina == 1: Regolazione { c: Gruppi.punto[3]; }
+        if pag.pagina == 1 && pag.area-h > 180px: Regolazione { c: Gruppi.punto[5]; }
+        if pag.pagina == 1 && pag.area-h > 230px: Regolazione { c: Gruppi.punto[6]; }
+        if pag.pagina == 1 && pag.area-h > 280px: Regolazione { c: Gruppi.punto[7]; }
+    }
+    if root.scelta && !Pannello.compatto: VerticalLayout {
+        spacing: 4px;
+        Campo2 { }
+        Regolazione { c: Gruppi.punto[2]; }
+        Regolazione { c: Gruppi.punto[4]; }
+        Fini { controlli: Gruppi.punto; quali: [3, 5, 6, 7]; }
+    }
+}

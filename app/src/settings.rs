@@ -25,6 +25,12 @@ pub struct Settings {
     pub thumbnail_size: f32,
     /// Write stars, labels and keywords in `.xmp` files too, for other editors.
     pub write_xmp: bool,
+    /// Show a RAW and the camera's JPEG of the same shot as one photo.
+    pub pair_raw_jpeg: bool,
+    /// Go to the next photo after giving stars, a flag or a label in the develop view.
+    pub auto_advance: bool,
+    /// The strip of photos under the one open.
+    pub filmstrip: bool,
 }
 
 impl Default for Settings {
@@ -39,6 +45,9 @@ impl Default for Settings {
             hdr_display: false,
             thumbnail_size: 190.0,
             write_xmp: false,
+            pair_raw_jpeg: true,
+            auto_advance: false,
+            filmstrip: true,
         }
     }
 }
@@ -106,6 +115,9 @@ mod tests {
             hdr_display: true,
             thumbnail_size: 250.0,
             write_xmp: true,
+            pair_raw_jpeg: false,
+            auto_advance: true,
+            filmstrip: false,
         };
         s.save(&dir).expect("save");
         assert_eq!(Settings::load(Some(&dir)), s);

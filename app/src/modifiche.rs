@@ -47,7 +47,7 @@ impl Modifiche {
         }
         Self {
             percorso: sidecar::percorso(foto),
-            cronologia: Cronologia::nuova(file.impostazioni.clone()),
+            cronologia: Cronologia::ripresa(file.cronologia.as_ref(), &file.impostazioni),
             file,
             cambiato: None,
             nota: String::new(),
@@ -86,8 +86,10 @@ pub fn registra(app: &MainWindow, subito: bool) {
         }
         m.cambiato = None;
         let nota = std::mem::take(&mut m.nota);
+        crate::selezione::propaga(m.cronologia.attuale(), &s.impostazioni, &nota);
         m.cronologia.registra_con(&s.impostazioni, nota);
         m.file.impostazioni = s.impostazioni.clone();
+        m.file.cronologia = m.cronologia.salvata();
         Some((!m.sola_lettura).then(|| (m.percorso.clone(), m.file.clone())))
     });
     aggiorna_pulsanti(app);
@@ -105,6 +107,9 @@ pub fn registra(app: &MainWindow, subito: bool) {
 static SCRITTI: Mutex<BTreeMap<PathBuf, u64>> = Mutex::new(BTreeMap::new());
 static NUMERO: AtomicU64 = AtomicU64::new(1);
 
+/// What Kroma wrote in each photo's `.xmp` in this session.
+static BASI: Mutex<BTreeMap<PathBuf, kroma_motore::segni::Marchi>> = Mutex::new(BTreeMap::new());
+
 /// Whether the marks go in `.xmp` files too (a setting).
 pub static XMP: AtomicBool = AtomicBool::new(false);
 
@@ -120,13 +125,20 @@ fn salva(percorso: &Path, file: &Sidecar, n: u64) -> Result<(), sidecar::ErroreS
     if scritti.get(percorso).is_some_and(|u| *u > n) {
         return Ok(());
     }
-    sidecar::scrivi(percorso, file)?;
-    scritti.insert(percorso.to_path_buf(), n);
-    if XMP.load(Ordering::Relaxed)
-        && let Err(e) = kroma_motore::segni::scrivi_xmp(&percorso.with_extension(""), file)
-    {
-        avviso!("cannot write the .xmp of {}: {e}", percorso.display());
+    let mut file = file.clone();
+    if XMP.load(Ordering::Relaxed) {
+        if let Err(e) = kroma_motore::segni::scrivi_xmp(&percorso.with_extension(""), &mut file) {
+            avviso!("cannot write the .xmp of {}: {e}", percorso.display());
+        }
+        if let (Ok(mut b), Some(m)) = (BASI.lock(), &file.xmp) {
+            b.insert(percorso.to_path_buf(), m.clone());
+        }
+    } else if let Some(m) = BASI.lock().ok().and_then(|b| b.get(percorso).cloned()) {
+        // Written there earlier in this session: the copy in memory does not know.
+        file.xmp = Some(m);
     }
+    sidecar::scrivi(percorso, &file)?;
+    scritti.insert(percorso.to_path_buf(), n);
     Ok(())
 }
 
@@ -134,6 +146,7 @@ fn salva(percorso: &Path, file: &Sidecar, n: u64) -> Result<(), sidecar::ErroreS
 /// file as it is now.
 pub fn modifica_file(
     foto: &Path,
+    nota: &str,
     f: impl FnOnce(&mut kroma_motore::DevelopSettings) -> Result<(), String>,
 ) -> Result<Sidecar, String> {
     let percorso = sidecar::percorso(foto);
@@ -141,7 +154,10 @@ pub fn modifica_file(
     let mut file = sidecar::leggi(&percorso)
         .map_err(|e| e.to_string())?
         .unwrap_or_else(|| Sidecar::nuovo(kroma_motore::DevelopSettings::default()));
+    let mut c = Cronologia::ripresa(file.cronologia.as_ref(), &file.impostazioni);
     f(&mut file.impostazioni)?;
+    c.registra_con(&file.impostazioni, nota.to_owned());
+    file.cronologia = c.salvata();
     salva(&percorso, &file, n).map_err(|e| e.to_string())?;
     Ok(file)
 }
@@ -150,8 +166,11 @@ pub fn modifica_file(
 pub fn scrivi(app: &MainWindow, percorso: PathBuf, file: Sidecar) {
     let weak = app.as_weak();
     let n = prenota();
+    IN_VOLO.fetch_add(1, Ordering::SeqCst);
     std::thread::spawn(move || {
-        if let Err(e) = salva(&percorso, &file, n) {
+        let esito = salva(&percorso, &file, n);
+        IN_VOLO.fetch_sub(1, Ordering::SeqCst);
+        if let Err(e) = esito {
             avviso!("cannot save {}: {e}", percorso.display());
             let testo = format!("{}: {e}", percorso.display());
             let _ = slint::invoke_from_event_loop(move || {
@@ -167,6 +186,31 @@ pub fn scrivi(app: &MainWindow, percorso: PathBuf, file: Sidecar) {
                 }
             });
         }
+    });
+}
+
+/// Saves asked for and not finished.
+static IN_VOLO: AtomicU64 = AtomicU64::new(0);
+
+/// Waits, on a worker, until every save asked for is on the disk (or takes far too long).
+pub fn attendi() {
+    let da = std::time::Instant::now();
+    while IN_VOLO.load(Ordering::SeqCst) > 0 && da.elapsed().as_secs() < 20 {
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+}
+
+/// Writes many files on one worker thread, one after the other.
+pub fn scrivi_molti(file: Vec<(PathBuf, Sidecar)>) {
+    let file: Vec<_> = file.into_iter().map(|(p, f)| (prenota(), p, f)).collect();
+    IN_VOLO.fetch_add(1, Ordering::SeqCst);
+    std::thread::spawn(move || {
+        for (n, p, f) in file {
+            if let Err(e) = salva(&p, &f, n) {
+                avviso!("cannot save {}: {e}", p.display());
+            }
+        }
+        IN_VOLO.fetch_sub(1, Ordering::SeqCst);
     });
 }
 
@@ -196,8 +240,11 @@ fn sposta(
     registra(app, true);
     let mosso = STATO.with_borrow_mut(|s| {
         let m = s.modifiche.as_mut()?;
+        let prima = m.cronologia.attuale().clone();
         let nuove = f(&mut m.cronologia)?;
+        crate::selezione::propaga(&prima, &nuove, "");
         m.file.impostazioni = nuove.clone();
+        m.file.cronologia = m.cronologia.salvata();
         let file = (m.percorso.clone(), m.file.clone());
         s.impostazioni = nuove;
         Some((file, m.sola_lettura))
@@ -219,13 +266,37 @@ fn sposta(
     app.window().request_redraw();
 }
 
+/// Takes the settings of `file`, written outside the develop view, for the open photo.
+pub fn riprendi(app: &MainWindow, file: &Sidecar) {
+    STATO.with_borrow_mut(|s| {
+        s.impostazioni = file.impostazioni.clone();
+        s.prova = None;
+        if let Some(m) = s.modifiche.as_mut() {
+            m.cronologia = Cronologia::ripresa(file.cronologia.as_ref(), &file.impostazioni);
+            m.file = file.clone();
+            m.cambiato = None;
+        }
+    });
+    crate::pannello::aggiorna(app);
+    crate::curva::disegna(app);
+    crate::ritaglio::aggiorna(app);
+    crate::tela::aggiorna(app);
+    aggiorna_pulsanti(app);
+    crate::profili::aggiorna(app);
+    crate::storia::mostra(app);
+    app.window().request_redraw();
+}
+
 /// Saves a pending change right away, on this thread (the window is closing).
 pub fn salva_ora() {
     let da_scrivere = STATO.with_borrow_mut(|s| {
         let impostazioni = s.impostazioni.clone();
         let m = s.modifiche.as_mut()?;
         m.cambiato.take()?;
+        let nota = std::mem::take(&mut m.nota);
+        m.cronologia.registra_con(&impostazioni, nota);
         m.file.impostazioni = impostazioni;
+        m.file.cronologia = m.cronologia.salvata();
         (!m.sola_lettura).then(|| (m.percorso.clone(), m.file.clone()))
     });
     if let Some((percorso, file)) = da_scrivere

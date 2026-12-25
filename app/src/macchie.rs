@@ -411,7 +411,7 @@ fn sulle_scelte(app: &MainWindow) {
     std::thread::spawn(move || {
         let mut fatte = Vec::new();
         for p in foto {
-            let esito = crate::modifiche::modifica_file(&p, |s| {
+            let esito = crate::modifiche::modifica_file(&p, "@macchie", |s| {
                 let a = Verso::di_file(&p, s).map_err(|e| e.to_string())?;
                 macchie::unisci(&mut s.spots, macchie::per_altra(&spots, da, a));
                 Ok(())

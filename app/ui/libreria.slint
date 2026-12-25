@@ -9,19 +9,11 @@ import { Chip } from "componenti/riga.slint";
 import { Icone } from "componenti/icone.slint";
 import { Etichetta } from "valutazione.slint";
 import { CampoRicerca, SchedaFoto } from "archivio.slint";
-import { Archivio } from "dati.slint";
+import { Archivio, Selezione, Miniatura } from "dati.slint";
+import { MenuFoto, SceltaOrdine, TastoOrdine } from "file.slint";
+import { PresetVoce } from "pannello.slint";
+import { BarraSelezione, SceltaPreset } from "selezione.slint";
 import { Simbolo } from "componenti/simbolo.slint";
-
-export struct Miniatura {
-    nome: string,
-    immagine: image,
-    pronta: bool,
-    // Stars 0–5; flag 1 picked, −1 rejected; colour label name; has saved edits.
-    valutazione: int,
-    bandiera: int,
-    etichetta: string,
-    modificata: bool,
-}
 
 export enum StatoLibreria { nessuna-cartella, lettura, vuota, illeggibile, pronta }
 
@@ -30,10 +22,21 @@ component Cella {
     in property <bool> aperta;
     in property <bool> selezionata;
     callback apri();
-    callback seleziona();
+    // 0 this one alone, 1 this one too, 2 up to this one.
+    callback seleziona(int);
+    // The right button, at this place of the cell.
+    callback menu(length, length);
+    out property <bool> premuta: ta.pressed;
+    // The long press just selected it: the finger going up does nothing more.
+    in property <bool> tenuta;
+    callback giu();
+
+    property <bool> maiuscolo;
+    property <bool> controllo;
 
     accessible-role: button;
     accessible-label: root.m.nome;
+    accessible-item-selected: root.m.scelta;
     accessible-action-default => { root.apri(); }
 
     Rectangle {
@@ -42,10 +45,13 @@ component Cella {
         width: parent.width - 8px;
         height: parent.height - 8px;
         border-radius: Tema.raggio-m;
-        background: root.selezionata ? Tema.vetro-divisore : ta.has-hover ? Tema.vetro-tasto : transparent;
+        background: root.m.scelta && Selezione.quante > 1 ? Tema.rosso-velo : root.selezionata ? Tema.vetro-divisore : ta.has-hover ? Tema.vetro-tasto : transparent;
         border-width: root.aperta || root.selezionata ? 1.5px : 0px;
         border-color: root.selezionata ? Tema.testo : Tema.rosso;
         animate background { duration: Tema.d-rapida; }
+        transform-scale-x: ta.pressed && Tema.android ? 97% : 100%;
+        transform-scale-y: self.transform-scale-x;
+        animate transform-scale-x { duration: Tema.d-rapida; easing: ease-out; }
 
         Image {
             x: 6px;
@@ -82,6 +88,13 @@ component Cella {
                 vertical-alignment: center;
                 horizontal-stretch: 1;
             }
+            if root.m.gemella != "": Text {
+                text: "+" + root.m.gemella;
+                font-family: Tema.font-mono;
+                font-size: 9px;
+                color: Tema.testo-terziario;
+                vertical-alignment: center;
+            }
             if root.m.bandiera != 0: Rectangle {
                 width: 12px;
                 Simbolo {
@@ -113,18 +126,51 @@ component Cella {
             }
         }
 
+        // The tick of the selected ones, when there are several.
+        Rectangle {
+            property <float> quanto: root.m.scelta && Selezione.in-corso ? 1 : 0;
+            animate quanto { duration: Tema.d-rapida; easing: ease-out; }
+            x: parent.width - self.width - 10px;
+            y: 10px;
+            width: 22px;
+            height: 22px;
+            border-radius: 11px;
+            background: Tema.rosso-pieno;
+            opacity: self.quanto;
+            visible: self.quanto > 0.01;
+            transform-scale-x: 60% + 40% * self.quanto;
+            transform-scale-y: self.transform-scale-x;
+            Simbolo { tipo: "spunta"; lato: 12px; colore: Tema.su-rosso; }
+        }
+
         // Phones open with a tap; desktop selects with a click and opens with a double click.
         ta := TouchArea {
             mouse-cursor: pointer;
             clicked => {
-                Aptica.vibra(TipoAptico.tocco);
-                if (Tema.android) {
+                if (root.tenuta) {
+                    // Selected already.
+                } else if (Tema.android && !Selezione.in-corso) {
+                    Aptica.vibra(TipoAptico.tocco);
                     root.apri();
                 } else {
-                    root.seleziona();
+                    Aptica.vibra(TipoAptico.tocco);
+                    root.seleziona(root.maiuscolo ? 2 : root.controllo || Tema.android ? 1 : 0);
                 }
             }
-            double-clicked => { root.apri(); }
+            pointer-event(e) => {
+                if (e.kind == PointerEventKind.down && e.button == PointerEventButton.right) {
+                    root.menu(self.mouse-x + 4px, self.mouse-y + 4px);
+                } else if (e.kind == PointerEventKind.down) {
+                    root.giu();
+                    root.maiuscolo = e.modifiers.shift;
+                    root.controllo = e.modifiers.control || e.modifiers.meta;
+                }
+            }
+            double-clicked => {
+                if (!Tema.android && !root.maiuscolo && !root.controllo) {
+                    root.apri();
+                }
+            }
         }
     }
 }
@@ -147,7 +193,26 @@ export component Libreria {
     callback filtro-nascondi-cambiato(bool);
     callback filtro-modificate-cambiato(bool);
     callback filtro-etichetta-cambiata(string);
-    callback seleziona(int);
+    callback seleziona(int, int);
+    // For the selection's bar: the presets, the marks of the photo shown, exporting.
+    in property <[PresetVoce]> preset;
+    in property <int> val-stelle;
+    in property <int> val-bandiera;
+    in property <string> val-etichetta;
+    callback segna-stelle(int);
+    callback segna-bandiera(int);
+    callback segna-etichetta(string);
+    callback esporta();
+    in property <int> ordine;
+    in property <bool> ordine-inverso;
+    callback ordina(int);
+    property <bool> ordine-aperto;
+    // A photo's menu, and where.
+    property <bool> menu-aperto;
+    property <length> menu-x;
+    property <length> menu-y;
+    property <bool> preset-aperti;
+    property <length> barra-sel-h: 104px;
     out property <int> colonne-griglia: root.colonne;
     callback aggiungi();
     callback scegli(int);
@@ -170,6 +235,9 @@ export component Libreria {
     property <length> cella-h: root.cella * 0.82 + 24px;
     property <length> testa-h: (root.wide ? 0px : 48px) + root.filtri-h;
     property <length> filtri-h: 44px;
+    // Desktop: the selection's bar takes the filter's place.
+    property <float> testa-filtri: root.wide && Selezione.in-corso ? 0 : 1;
+    animate testa-filtri { duration: Tema.d-rapida; }
 
     // Tells Rust which thumbnails are on screen.
     public function aggiorna() {
@@ -352,6 +420,8 @@ export component Libreria {
 
     // The filter: minimum stars, picked, hide rejected, edited, colour label.
     filtri := Flickable {
+        visible: root.testa-filtri > 0.01;
+        opacity: root.testa-filtri;
         x: root.wide ? root.colonna-w + Tema.spazio-3 : 0px;
         y: root.testa-h - root.filtri-h;
         width: root.griglia-w - (root.wide ? 150px : 0px);
@@ -361,6 +431,12 @@ export component Libreria {
             spacing: 6px;
             alignment: start;
             padding-top: 4px;
+            TastoOrdine {
+                nome: nomi-ordine.nome(root.ordine);
+                inverso: root.ordine-inverso;
+                aperto: root.ordine-aperto;
+                cliccato => { root.ordine-aperto = !root.ordine-aperto; }
+            }
             // Five stars in one control: at least this many; the same star again clears it.
             Rectangle {
                 height: 36px;
@@ -399,6 +475,7 @@ export component Libreria {
                 width: 30px;
                 height: 32px;
                 Rectangle {
+                    y: 18px - self.height / 2;
                     width: root.filtro-etichetta == e ? 20px : 14px;
                     height: self.width;
                     border-radius: self.width / 2;
@@ -440,7 +517,7 @@ export component Libreria {
         x: root.wide ? root.colonna-w + Tema.spazio-3 : 0px;
         y: root.testa-h;
         width: root.griglia-w;
-        height: root.height - root.testa-h;
+        height: root.height - root.testa-h - (!root.wide && Selezione.in-corso ? root.barra-sel-h + 8px : 0px);
         content-height: ceil(root.miniature.length / root.colonne) * root.cella-h;
         changed content-y => { root.aggiorna(); }
         changed height => { root.aggiorna(); }
@@ -458,8 +535,83 @@ export component Libreria {
             aperta: i == root.aperta;
             selezionata: i == root.selezionata;
             apri => { root.apri(i); }
-            seleziona => { root.seleziona(i); }
+            seleziona(modo) => { root.seleziona(i, modo); }
+            menu(mx, my) => {
+                if (!m.scelta) {
+                    root.seleziona(i, 0);
+                }
+                root.menu-x = fl.x + self.x + mx;
+                root.menu-y = fl.y + fl.content-y + self.y + my;
+                root.menu-aperto = true;
+            }
+            changed premuta => { root.premuta-riga = self.premuta ? i : -1; }
+            tenuta: root.tenuta-riga == i;
+            giu => { root.tenuta-riga = -1; }
         }
+    }
+
+    // Touch: holding a photo selects it, and more are added with a tap.
+    property <int> premuta-riga: -1;
+    property <int> tenuta-riga: -1;
+    Timer {
+        interval: 420ms;
+        running: Tema.android && root.premuta-riga >= 0;
+        triggered => {
+            root.tenuta-riga = root.premuta-riga;
+            root.premuta-riga = -1;
+            Aptica.vibra(TipoAptico.conferma);
+            root.seleziona(root.tenuta-riga, Selezione.in-corso ? 1 : 0);
+            Selezione.attiva = true;
+        }
+    }
+
+    // What is done to the photos selected.
+    if Selezione.in-corso: BarraSelezione {
+        x: root.wide ? fl.x : 0px;
+        y: root.wide ? root.testa-h - root.filtri-h : root.height - root.barra-sel-h;
+        width: root.wide ? root.griglia-w - 150px : root.width;
+        height: root.wide ? root.filtri-h : root.barra-sel-h;
+        telefono: !root.wide;
+        preset-aperti <=> root.preset-aperti;
+        stelle: root.val-stelle;
+        bandiera: root.val-bandiera;
+        etichetta: root.val-etichetta;
+        stelle-scelte(n) => { root.segna-stelle(n); }
+        bandiera-scelta(b) => { root.segna-bandiera(b); }
+        etichetta-scelta(e) => { root.segna-etichetta(e); }
+        esporta => { root.esporta(); }
+        menu(mx) => {
+            root.menu-x = self.x + mx;
+            root.menu-y = root.wide ? self.y + self.height : self.y - 8px;
+            root.menu-aperto = !root.menu-aperto;
+        }
+    }
+    if Selezione.in-corso && root.preset-aperti: SceltaPreset {
+        x: root.wide ? fl.x + 200px : 0px;
+        y: root.wide ? root.testa-h : root.height - root.barra-sel-h - 8px - self.height;
+        width: root.wide ? 280px : root.width;
+        height: min(root.height * 0.62, self.contenuto + 16px);
+        preset: root.preset;
+        scelto(i) => { Selezione.preset(i); }
+        chiudi => { root.preset-aperti = false; }
+    }
+
+    nomi-ordine := SceltaOrdine { visible: false; }
+    if root.ordine-aperto: SceltaOrdine {
+        x: filtri.x + clamp(filtri.content-x, -200px, 0px);
+        y: root.testa-h + 2px;
+        ordine: root.ordine;
+        inverso: root.ordine-inverso;
+        scelto(i) => { root.ordina(i); }
+        chiudi => { root.ordine-aperto = false; }
+    }
+    if root.menu-aperto: MenuFoto {
+        x: clamp(root.menu-x, 4px, root.width - self.width - 4px);
+        y: !root.wide ? max(0px, root.menu-y - self.height) : clamp(root.menu-y, 0px, max(0px, root.height - self.height - 4px));
+        in-su: !root.wide;
+        apri => { root.apri(root.selezionata); }
+        esporta => { root.esporta(); }
+        chiudi => { root.menu-aperto = false; }
     }
 
     // What the grid shows when it has no photo.

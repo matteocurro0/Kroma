@@ -108,6 +108,7 @@ fn leggi(foto: &Path, impronta: [u64; 4]) -> Scheda {
     ]
     .into_iter()
     .flatten()
+    .chain(salvati.iter().flat_map(|s| [&s.titolo, &s.didascalia]))
     .cloned()
     .collect::<Vec<_>>()
     .join(" ");
@@ -331,6 +332,13 @@ impl Archivio {
     #[must_use]
     pub fn scheda(&self, foto: &Path) -> Option<&Scheda> {
         self.schede.get(foto)
+    }
+
+    /// The title or caption of `foto` changed: `testo` is added to what is searched.
+    pub fn scrivi_testo(&mut self, foto: &Path, testo: &str) {
+        if let Some(s) = self.schede.get_mut(foto) {
+            testo.clone_into(&mut s.testo);
+        }
     }
 
     /// Gives `foto` its new keywords without waiting for the next update.

@@ -1335,3 +1335,458 @@ msgid "{n} photo in the index"
 msgid_plural "{n} photos in the index"
 msgstr[0] "{n} foto nell'indice"
 msgstr[1] "{n} foto nell'indice"
+
+msgid "Clear the selection"
+msgstr "Annulla la selezione"
+
+msgid "{n} selected"
+msgid_plural "{n} selected"
+msgstr[0] "{n} selezionata"
+msgstr[1] "{n} selezionate"
+
+msgid "Edit together"
+msgstr "Modifica insieme"
+
+msgid "Stop editing together"
+msgstr "Smetti di modificare insieme"
+
+msgid "Editing {n} photo"
+msgid_plural "Editing {n} photos together"
+msgstr[0] "Modifichi {n} foto"
+msgstr[1] "Modifichi {n} foto insieme"
+
+msgid "Copy settings"
+msgstr "Copia impostazioni"
+
+msgid "Paste settings"
+msgstr "Incolla impostazioni"
+
+msgid "Select all"
+msgstr "Seleziona tutte"
+
+msgid "No profiles imported"
+msgstr "Nessun profilo importato"
+
+msgid "{n} profile imported"
+msgid_plural "{n} profiles imported"
+msgstr[0] "{n} profilo importato"
+msgstr[1] "{n} profili importati"
+
+msgid "They are in Colour profile, under My profiles."
+msgstr "Li trovi in Profilo colore, sotto I miei profili."
+
+msgid "My profiles"
+msgstr "I miei profili"
+
+msgid "Import profiles"
+msgstr "Importa profili"
+
+msgid "Delete profile"
+msgstr "Elimina profilo"
+
+msgid "{n} more is for another camera"
+msgid_plural "{n} more are for other cameras"
+msgstr[0] "Un altro è per un’altra fotocamera"
+msgstr[1] "Altri {n} sono per altre fotocamere"
+
+msgid "Object"
+msgstr "Oggetto"
+
+msgid "Subject"
+msgstr "Soggetto"
+
+msgid "Sky"
+msgstr "Cielo"
+
+msgid "People"
+msgstr "Persone"
+
+msgid "Face skin"
+msgstr "Pelle del viso"
+
+msgid "Body skin"
+msgstr "Pelle del corpo"
+
+msgid "Hair"
+msgstr "Capelli"
+
+msgid "Clothes"
+msgstr "Vestiti"
+
+msgid "Eyes"
+msgstr "Occhi"
+
+msgid "Lips"
+msgstr "Labbra"
+
+msgid "Teeth"
+msgstr "Denti"
+
+msgid "Eyebrows"
+msgstr "Sopracciglia"
+
+msgid "Touch an object in the photo."
+msgstr "Tocca un oggetto nella foto."
+
+msgid "Looking in the photo…"
+msgstr "Cerco nella foto…"
+
+msgid "There is no sky in this photo."
+msgstr "In questa foto non c’è cielo."
+
+msgid "Not found: nobody shows it in this photo."
+msgstr "Non trovato: nessuno lo mostra in questa foto."
+
+msgid "Nothing stands out in this photo."
+msgstr "Niente spicca in questa foto."
+
+msgid "Take away"
+msgstr "Togli"
+
+msgid "Edge"
+msgstr "Bordo"
+
+msgid "Touch other parts to add them. A touch on a dot takes it back."
+msgstr "Tocca altre parti per aggiungerle. Un tocco su un punto lo toglie."
+
+msgid "Add"
+msgstr "Aggiungi"
+
+msgid "Move to a folder…"
+msgstr "Sposta in una cartella…"
+
+msgid "Copy to a folder…"
+msgstr "Copia in una cartella…"
+
+msgid "Show in its folder"
+msgstr "Mostra nella cartella"
+
+msgid "Move to the trash"
+msgstr "Sposta nel cestino"
+
+msgid "Del"
+msgstr "Canc"
+
+msgid "More"
+msgstr "Altro"
+
+msgid "Name"
+msgstr "Nome"
+
+msgid "Capture time"
+msgstr "Data di scatto"
+
+msgid "Edit time"
+msgstr "Data di modifica"
+
+msgid "Camera"
+msgstr "Fotocamera"
+
+msgid "Lens"
+msgstr "Obiettivo"
+
+msgid "File type"
+msgstr "Tipo di file"
+
+msgid "Order"
+msgstr "Ordine"
+
+msgid "Working on the files…"
+msgstr "Lavoro sui file…"
+
+msgid "Not taken back: {}"
+msgstr "Non annullato: {}"
+
+msgid "Nothing was changed: {}"
+msgstr "Nessuna modifica: {}"
+
+msgid "They are in this folder already"
+msgstr "Sono già in questa cartella"
+
+msgid "Move here"
+msgstr "Sposta qui"
+
+msgid "Copy here"
+msgstr "Copia qui"
+
+msgid "RAW and JPEG as one photo"
+msgstr "RAW e JPEG come una foto sola"
+
+msgid "When the camera saves both, the library shows the RAW and moves, copies or deletes the JPEG with it."
+msgstr "Quando la fotocamera salva entrambi, la libreria mostra il RAW e sposta, copia o elimina il JPEG insieme a lui."
+
+msgid "Next photo after each mark"
+msgstr "Foto successiva dopo ogni segno"
+
+msgid "In the develop view, giving stars, a flag or a label goes on to the next photo."
+msgstr "Nello sviluppo, dare stelle, una bandierina o un’etichetta passa alla foto successiva."
+
+msgid "Hide the photo strip"
+msgstr "Nascondi la striscia di foto"
+
+msgid "Show the photo strip"
+msgstr "Mostra la striscia di foto"
+
+msgid "{n} photo in the trash"
+msgid_plural "{n} photos in the trash"
+msgstr[0] "{n} foto nel cestino"
+msgstr[1] "{n} foto nel cestino"
+
+msgid "{n} photo moved to {}"
+msgid_plural "{n} photos moved to {}"
+msgstr[0] "{n} foto spostata in {}"
+msgstr[1] "{n} foto spostate in {}"
+
+msgid "{n} photo copied to {}"
+msgid_plural "{n} photos copied to {}"
+msgstr[0] "{n} foto copiata in {}"
+msgstr[1] "{n} foto copiate in {}"
+
+msgid "{n} failed"
+msgid_plural "{n} failed"
+msgstr[0] "{n} non riuscita"
+msgstr[1] "{n} non riuscite"
+
+msgid "Quality (lossless)"
+msgstr "Qualità (senza perdita)"
+
+msgid "HDR, with a normal photo for other screens"
+msgstr "HDR, con una foto normale per gli altri schermi"
+
+msgid "The RAW as it is, without the edits, with title, keywords and stars. Photos that are not RAW are skipped."
+msgstr "Il RAW com’è, senza le modifiche, con titolo, parole chiave e stelle. Le foto non RAW vengono saltate."
+
+msgid "Largest file"
+msgstr "Peso massimo"
+
+msgid "Any"
+msgstr "Libero"
+
+msgid "Sharpen for"
+msgstr "Nitidezza per"
+
+msgid "Nothing"
+msgstr "Nessuna"
+
+msgid "Screen"
+msgstr "Schermo"
+
+msgid "Matte paper"
+msgstr "Carta opaca"
+
+msgid "Glossy paper"
+msgstr "Carta lucida"
+
+msgid "File name"
+msgstr "Nome del file"
+
+msgid "The photo's own name"
+msgstr "Il nome della foto"
+
+msgid "Number"
+msgstr "Numero"
+
+msgid "Date"
+msgstr "Data"
+
+msgid "Time"
+msgstr "Ora"
+
+msgid "Watermark"
+msgstr "Filigrana"
+
+msgid "Words on the photo, none if empty"
+msgstr "Scritta sulla foto, vuoto per nessuna"
+
+msgid "Information in the file (camera, title, keywords)"
+msgstr "Informazioni nel file (fotocamera, titolo, parole chiave)"
+
+msgid "Where it was taken too"
+msgstr "Anche dove è stata scattata"
+
+msgid "Author"
+msgstr "Autore"
+
+msgid "Copyright"
+msgstr "Copyright"
+
+msgid "Title"
+msgstr "Titolo"
+
+msgid "Caption"
+msgstr "Didascalia"
+
+msgid "Aspect"
+msgstr "Proporzioni"
+
+msgid "Automatic light"
+msgstr "Luce automatica"
+
+msgid "Background blur"
+msgstr "Sfocatura dello sfondo"
+
+msgid "Blur"
+msgstr "Sfocatura"
+
+msgid "Brighter lights"
+msgstr "Luci più vive"
+
+msgid "Circle"
+msgstr "Cerchio"
+
+msgid "Colour {}"
+msgstr "Colore {}"
+
+msgid "Crop the empty edges"
+msgstr "Taglia i bordi vuoti"
+
+msgid "Evenness"
+msgstr "Uniformità"
+
+msgid "Focus"
+msgstr "Fuoco"
+
+msgid "Focus size"
+msgstr "Ampiezza del fuoco"
+
+msgid "Frame"
+msgstr "Inquadratura"
+
+msgid "Fringes"
+msgstr "Frange"
+
+msgid "Green fringes"
+msgstr "Frange verdi"
+
+msgid "Green from"
+msgstr "Verde da"
+
+msgid "Green to"
+msgstr "Verde a"
+
+msgid "Horizontal"
+msgstr "Orizzontale"
+
+msgid "Hue range"
+msgstr "Gamma di tonalità"
+
+msgid "Level"
+msgstr "Livella"
+
+msgid "Lines"
+msgstr "Linee"
+
+msgid "Looking for the subject…"
+msgstr "Cerco il soggetto…"
+
+msgid "Move across"
+msgstr "Sposta di lato"
+
+msgid "Move up and down"
+msgstr "Sposta in verticale"
+
+msgid "No subject found: touch what has to stay sharp."
+msgstr "Nessun soggetto trovato: tocca ciò che deve restare nitido."
+
+msgid "Not enough straight lines in this photo: set it by hand."
+msgstr "In questa foto non ci sono abbastanza linee dritte: regola a mano."
+
+msgid "Off"
+msgstr "No"
+
+msgid "Perspective"
+msgstr "Prospettiva"
+
+msgid "Pick a colour: only that one changes"
+msgstr "Prendi un colore: cambia solo quello"
+
+msgid "Point colour"
+msgstr "Colore puntuale"
+
+msgid "Purple fringes"
+msgstr "Frange viola"
+
+msgid "Purple from"
+msgstr "Viola da"
+
+msgid "Purple to"
+msgstr "Viola a"
+
+msgid "Reach"
+msgstr "Estensione"
+
+msgid "Rotation"
+msgstr "Rotazione"
+
+msgid "Saturation range"
+msgstr "Gamma di saturazione"
+
+msgid "Scale"
+msgstr "Scala"
+
+msgid "Tall"
+msgstr "Alto"
+
+msgid "Touch the colour in the photo"
+msgstr "Tocca il colore nella foto"
+
+msgid "Transition"
+msgstr "Passaggio"
+
+msgid "Vertical"
+msgstr "Verticale"
+
+msgid "What stays sharp"
+msgstr "Cosa resta nitido"
+
+msgid "Wide"
+msgstr "Largo"
+
+msgid "Rename…"
+msgstr "Rinomina…"
+
+msgid "Rename"
+msgstr "Rinomina"
+
+msgid "Merge into an HDR photo"
+msgstr "Unisci in una foto HDR"
+
+msgid "Merge into a panorama"
+msgstr "Unisci in un panorama"
+
+msgid "Merging into HDR…"
+msgstr "Unisco in HDR…"
+
+msgid "Merging into a panorama…"
+msgstr "Unisco il panorama…"
+
+msgid "Made {}"
+msgstr "Creata {}"
+
+msgid "Rename {n} photo"
+msgid_plural "Rename {n} photos"
+msgstr[0] "Rinomina {n} foto"
+msgstr[1] "Rinomina {n} foto"
+
+msgid "{n} photo renamed"
+msgid_plural "{n} photos renamed"
+msgstr[0] "{n} foto rinominata"
+msgstr[1] "{n} foto rinominate"
+
+msgid "Versions"
+msgstr "Versioni"
+
+msgid "Set this edit aside"
+msgstr "Metti da parte questa modifica"
+
+msgid "Name of this version"
+msgstr "Nome della versione"
+
+msgid "Version {}"
+msgstr "Versione {}"
+
+msgid "Delete {}"
+msgstr "Elimina {}"
+
+msgid "Share"
+msgstr "Condividi"

@@ -6,6 +6,7 @@ import { Icone } from "componenti/icone.slint";
 import { Cursore } from "componenti/cursore.slint";
 import { Vetro, IconaPulsante, Scelta, Campo, Pulsante } from "componenti/vetro.slint";
 import { Chip, RigaOpzione } from "pannello.slint";
+import { Esporto } from "dati.slint";
 
 component Etichetta inherits Text {
     font-family: Tema.font-ui;
@@ -14,18 +15,66 @@ component Etichetta inherits Text {
     color: Tema.testo-secondario;
 }
 
+// The formats, in two rows of four.
+component Formati {
+    property <[string]> nomi: ["JPEG", "PNG", "TIFF 16", "AVIF", "JPEG XL", "WebP", "PSD 16", "DNG"];
+    property <length> alta: Tema.android ? 44px : 34px;
+    property <length> larga: (root.width - 18px) / 4;
+    height: 2 * root.alta + 6px;
+    accessible-role: tab-list;
+    accessible-label: @tr("Format");
+    // The mark that glides to the one chosen.
+    Rectangle {
+        x: mod(Esporto.formato, 4) * (root.larga + 6px);
+        y: floor(Esporto.formato / 4) * (root.alta + 6px);
+        width: root.larga;
+        height: root.alta;
+        border-radius: Tema.raggio-s;
+        background: Tema.rosso-pieno;
+        animate x, y { duration: Tema.d-media; easing: ease-out; }
+    }
+    for n[i] in root.nomi: Rectangle {
+        x: mod(i, 4) * (root.larga + 6px);
+        y: floor(i / 4) * (root.alta + 6px);
+        width: root.larga;
+        height: root.alta;
+        border-radius: Tema.raggio-s;
+        background: Esporto.formato == i ? transparent : tf.has-hover ? Tema.vetro-divisore : Tema.vetro-tasto;
+        animate background { duration: Tema.d-rapida; }
+        accessible-role: tab;
+        accessible-label: n;
+        accessible-item-selected: Esporto.formato == i;
+        accessible-action-default => { tf.clicked(); }
+        Text {
+            text: n;
+            font-family: Tema.font-ui;
+            font-size: 13px;
+            font-weight: Esporto.formato == i ? 600 : 400;
+            color: Esporto.formato == i ? Tema.su-rosso : Tema.testo;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+        }
+        tf := TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                if (Esporto.formato != i) {
+                    Aptica.vibra(TipoAptico.tocco);
+                    Esporto.formato = i;
+                    Esporto.nome-cambiato();
+                }
+            }
+        }
+    }
+}
+
 export component DialogoEsporta {
     in property <int> quante;
     in property <[string]> preset;
-    in-out property <int> formato;
-    in-out property <float> qualita;
-    in-out property <int> spazio;
-    in-out property <int> lato;
-    in-out property <bool> metadati;
     in property <string> cartella;
     // Opened from the library: the choice of exporting only the picked photos.
     in property <bool> da-libreria;
     in-out property <bool> solo-scelte;
+    property <bool> porta-hdr: Esporto.formato == 0 || Esporto.formato == 1 || Esporto.formato == 3 || Esporto.formato == 4;
     callback preset-scelto(int);
     callback salva-preset(string);
     callback scegli-cartella();
@@ -83,14 +132,10 @@ export component DialogoEsporta {
                     }
 
                     Etichetta { text: @tr("Format"); }
-                    Scelta {
-                        descrizione: @tr("Format");
-                        opzioni: ["JPEG", "PNG", @tr("TIFF 16-bit")];
-                        scelta <=> root.formato;
-                    }
-                    if root.formato == 0: Cursore {
-                        nome: @tr("Quality");
-                        value <=> root.qualita;
+                    Formati { }
+                    if Esporto.formato == 0 || Esporto.formato == 3 || Esporto.formato == 4: Cursore {
+                        nome: Esporto.formato == 4 && Esporto.qualita >= 100 ? @tr("Quality (lossless)") : @tr("Quality");
+                        value <=> Esporto.qualita;
                         minimo: 1;
                         massimo: 100;
                         passo: 1;
@@ -98,25 +143,149 @@ export component DialogoEsporta {
                         tacca: 5;
                         scala: 1;
                     }
-
-                    Etichetta { text: @tr("Colour space"); }
-                    Scelta {
-                        descrizione: @tr("Colour space");
-                        opzioni: ["sRGB", "Display P3", "Adobe RGB"];
-                        scelta <=> root.spazio;
+                    if Esporto.c-e-hdr && root.porta-hdr: RigaOpzione {
+                        testo: Esporto.formato == 0 ? @tr("HDR, with a normal photo for other screens") : @tr("HDR");
+                        attiva: Esporto.hdr;
+                        cambia(v) => { Esporto.hdr = v; }
+                    }
+                    if Esporto.formato == 7: Text {
+                        text: @tr("The RAW as it is, without the edits, with title, keywords and stars. Photos that are not RAW are skipped.");
+                        font-family: Tema.font-ui;
+                        font-size: 12px;
+                        color: Tema.testo-secondario;
+                        wrap: word-wrap;
                     }
 
-                    Etichetta { text: @tr("Size (long edge)"); }
-                    Scelta {
-                        descrizione: @tr("Size (long edge)");
-                        opzioni: [@tr("Full"), "4096 px", "2048 px", "1080 px"];
-                        scelta <=> root.lato;
+                    if Esporto.formato == 0: VerticalLayout {
+                        spacing: 10px;
+                        Etichetta { text: @tr("Largest file"); }
+                        Scelta {
+                            descrizione: @tr("Largest file");
+                            opzioni: [@tr("Any"), "500 KB", "1 MB", "3 MB", "10 MB"];
+                            scelta <=> Esporto.limite;
+                        }
+                    }
+
+                    // An HDR file other than JPEG has its own space, AVIF is sRGB.
+                    if Esporto.formato != 7 && Esporto.formato != 3 && !(Esporto.c-e-hdr && Esporto.hdr && (Esporto.formato == 1 || Esporto.formato == 4)): VerticalLayout {
+                        spacing: 10px;
+                        Etichetta { text: @tr("Colour space"); }
+                        Scelta {
+                            descrizione: @tr("Colour space");
+                            opzioni: ["sRGB", "Display P3", "Adobe RGB"];
+                            scelta <=> Esporto.spazio;
+                        }
+                    }
+
+                    if Esporto.formato != 7: VerticalLayout {
+                        spacing: 10px;
+                        Etichetta { text: @tr("Size (long edge)"); }
+                        Scelta {
+                            descrizione: @tr("Size (long edge)");
+                            opzioni: [@tr("Full"), "4096 px", "2048 px", "1080 px"];
+                            scelta <=> Esporto.lato;
+                        }
+                        Etichetta { text: @tr("Sharpen for"); }
+                        Scelta {
+                            descrizione: @tr("Sharpen for");
+                            opzioni: [@tr("Nothing"), @tr("Screen"), @tr("Matte paper"), @tr("Glossy paper")];
+                            scelta <=> Esporto.nitidezza;
+                        }
+                    }
+
+                    Etichetta { text: @tr("File name"); }
+                    Campo {
+                        suggerimento: @tr("The photo's own name");
+                        text <=> Esporto.nome;
+                        modificato => { Esporto.nome-cambiato(); }
+                    }
+                    Flickable {
+                        height: 40px;
+                        content-width: pezzi.preferred-width + 8px;
+                        pezzi := HorizontalLayout {
+                            spacing: 6px;
+                            alignment: start;
+                            for p in [
+                                { t: @tr("Name"), s: "{name}" },
+                                { t: @tr("Number"), s: "{seq}" },
+                                { t: @tr("Date"), s: "{date}" },
+                                { t: @tr("Time"), s: "{time}" },
+                                { t: @tr("Camera"), s: "{camera}" },
+                                { t: @tr("Lens"), s: "{lens}" },
+                                { t: "ISO", s: "{iso}" },
+                            ]: Chip {
+                                testo: p.t;
+                                scelta: false;
+                                cliccato => {
+                                    Aptica.vibra(TipoAptico.tocco);
+                                    Esporto.nome += (Esporto.nome == "" ? "" : "-") + p.s;
+                                    Esporto.nome-cambiato();
+                                }
+                            }
+                        }
+                    }
+                    Text {
+                        text: Esporto.esempio;
+                        font-family: Tema.font-mono;
+                        font-size: 11px;
+                        color: Tema.testo-secondario;
+                        overflow: elide;
+                    }
+
+                    if Esporto.formato != 7: VerticalLayout {
+                        spacing: 10px;
+                        Etichetta { text: @tr("Watermark"); }
+                        Campo {
+                            suggerimento: @tr("Words on the photo, none if empty");
+                            text <=> Esporto.filigrana;
+                        }
+                        if Esporto.filigrana != "": VerticalLayout {
+                            spacing: 10px;
+                            Scelta {
+                                descrizione: @tr("Watermark");
+                                opzioni: ["↘", "↙", "•", "↖", "↗"];
+                                scelta <=> Esporto.posto;
+                            }
+                            Cursore {
+                                nome: @tr("Opacity");
+                                value <=> Esporto.opacita;
+                                minimo: 5;
+                                massimo: 100;
+                                passo: 1;
+                                partenza: 70;
+                                tacca: 5;
+                                scala: 1;
+                            }
+                            Cursore {
+                                nome: @tr("Size");
+                                value <=> Esporto.misura;
+                                minimo: 1;
+                                massimo: 20;
+                                passo: 1;
+                                partenza: 4;
+                                tacca: 1;
+                                scala: 1;
+                            }
+                        }
                     }
 
                     RigaOpzione {
-                        testo: @tr("Camera metadata (EXIF)");
-                        attiva: root.metadati;
-                        cambia(v) => { root.metadati = v; }
+                        testo: @tr("Information in the file (camera, title, keywords)");
+                        attiva: Esporto.metadati;
+                        cambia(v) => { Esporto.metadati = v; }
+                    }
+                    if Esporto.metadati: VerticalLayout {
+                        spacing: 10px;
+                        RigaOpzione {
+                            testo: @tr("Where it was taken too");
+                            attiva: Esporto.luogo;
+                            cambia(v) => { Esporto.luogo = v; }
+                        }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            Campo { horizontal-stretch: 1; suggerimento: @tr("Author"); text <=> Esporto.autore; }
+                            Campo { horizontal-stretch: 1; suggerimento: @tr("Copyright"); text <=> Esporto.diritti; }
+                        }
                     }
                     if root.da-libreria: RigaOpzione {
                         testo: @tr("Only picked photos");
@@ -189,6 +358,7 @@ export component AvvisoEsporta {
     in property <string> cartella;
     callback ferma();
     callback mostra-cartella();
+    callback condividi();
     callback chiudi();
 
     Vetro {
@@ -210,6 +380,7 @@ export component AvvisoEsporta {
             }
             if root.in-corso: Chip { testo: @tr("Stop"); scelta: false; cliccato => { root.ferma(); } }
             if !root.in-corso && !Tema.android: Chip { testo: @tr("Show folder"); scelta: false; cliccato => { root.mostra-cartella(); } }
+            if !root.in-corso && Tema.android && root.riuscite > 0: Chip { testo: @tr("Share"); scelta: false; cliccato => { root.condividi(); } }
             if !root.in-corso: IconaPulsante {
                 descrizione: @tr("Close");
                 icona: Icone.chiudi;

@@ -434,5 +434,6 @@ fn tavola() -> kroma_motore::Foto {
         }),
         info: kroma_motore::SourceInfo::default(),
         meta: Default::default(),
+        profilo: String::new(),
     }
 }

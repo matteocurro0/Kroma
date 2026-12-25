@@ -73,6 +73,8 @@ pub struct Stato {
     pub piena: Option<Arc<Foto>>,
     pub caricando_piena: bool,
     pub cache_piena: Arc<StageCache>,
+    /// The photo is being decoded again with another camera profile.
+    ridecodifica: bool,
     /// The last window's whole size, for panning.
     pub intero: (u32, u32),
     /// The part of the photo last shown zoomed: x, y, width and height as fractions.
@@ -223,11 +225,71 @@ pub fn apri(foto: Foto, iniziali: DevelopSettings, modifiche: crate::modifiche::
         s.piena = None;
         s.caricando_piena = false;
         s.cache_piena = Arc::new(StageCache::default());
+        s.ridecodifica = false;
         s.lente = crate::lente::Lente::default();
         s.modifiche = Some(modifiche);
         s.iniziali = iniziali;
         s.prova = None;
         s.inviato = None;
+    });
+}
+
+/// The photo shown is gone from the disk: none is open.
+pub fn chiudi(app: &MainWindow) {
+    STATO.with_borrow_mut(|s| {
+        s.generazione += 1;
+        s.foto = None;
+        s.modifiche = None;
+        s.vista = None;
+        s.piena = None;
+        s.prova = None;
+        s.inviato = None;
+    });
+    app.set_titolo_foto(slint::SharedString::new());
+}
+
+/// Decodes the open photo again when `impostazioni` ask for another camera profile than the one
+/// it was decoded with; until then it shows as it is.
+pub fn ridecodifica(app: &MainWindow, impostazioni: &DevelopSettings) {
+    let chiesto = STATO.with_borrow_mut(|s| {
+        let foto = s.foto.as_ref()?;
+        if s.ridecodifica || foto.profilo == kroma_motore::profilo_di(impostazioni) {
+            return None;
+        }
+        s.ridecodifica = true;
+        Some((foto.percorso.clone(), s.generazione))
+    });
+    let Some((percorso, generazione)) = chiesto else {
+        return;
+    };
+    let (weak, impostazioni) = (app.as_weak(), impostazioni.clone());
+    std::thread::spawn(move || {
+        let esito =
+            kroma_motore::carica_per(&percorso, crate::window::lato_sorgente(), &impostazioni);
+        let _ = weak.upgrade_in_event_loop(move |app| {
+            STATO.with_borrow_mut(|s| {
+                if s.generazione != generazione {
+                    return;
+                }
+                s.ridecodifica = false;
+                match esito {
+                    Ok(f) => {
+                        s.foto = Some(Arc::new(f));
+                        s.cache = Arc::new(StageCache::default());
+                        s.piena = None;
+                        s.caricando_piena = false;
+                        s.cache_piena = Arc::new(StageCache::default());
+                        s.inviato = None;
+                    }
+                    Err(e) => avviso!("cannot decode with the profile: {e}"),
+                }
+            });
+            let zoom = STATO.with_borrow(|s| s.vista.is_some());
+            if zoom {
+                crate::zoom::carica_piena(&app);
+            }
+            app.window().request_redraw();
+        });
     });
 }
 

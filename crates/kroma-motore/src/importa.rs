@@ -116,7 +116,20 @@ fn aggiungi(esito: &mut Importati, mut p: Preset, mancanti: Vec<String>) {
                     serde_json::json!({"id": id, "amount": quanto}),
                 );
             }
-            None => mancanti.push(format!("Look: {nome}")),
+            None => match crate::miei_profili::elenco()
+                .iter()
+                .find(|p| p.nome.eq_ignore_ascii_case(nome))
+            {
+                // A profile of the user's by that name.
+                Some(p) => {
+                    let quanto = look.get("amount").cloned().unwrap_or_else(|| 100.into());
+                    o.insert(
+                        "profile".into(),
+                        serde_json::json!({"id": p.id, "amount": quanto}),
+                    );
+                }
+                None => mancanti.push(format!("Look: {nome}")),
+            },
         }
     }
     for m in mancanti {

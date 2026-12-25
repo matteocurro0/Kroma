@@ -1,0 +1,299 @@
+// The photos selected in the library: the bar with what is done to all of them (in place of the
+// filter on desktop, at the bottom on a phone), the presets to choose from, and the tag that says
+// several photos are being edited together.
+
+import { Tema, Aptica, TipoAptico } from "tema.slint";
+import { Vetro, IconaPulsante, Moto, Scorrimento } from "componenti/vetro.slint";
+import { Icone, Icona } from "componenti/icone.slint";
+import { Stelle, Segno, Colore } from "valutazione.slint";
+import { ListaPreset, PresetVoce } from "pannello.slint";
+import { FileFoto, Selezione } from "dati.slint";
+
+// An action: its icon and its name.
+component Azione {
+    in property <string> testo;
+    in property <string> icona;
+    in property <bool> premuto;
+    in property <bool> abilitato: true;
+    callback cliccato();
+    accessible-role: button;
+    accessible-label: root.testo;
+    accessible-enabled: root.abilitato;
+    accessible-action-default => { root.cliccato(); }
+    width: riga.preferred-width + 22px;
+    height: 36px;
+    opacity: root.abilitato ? 1 : 0.4;
+    animate opacity { duration: Tema.d-rapida; }
+    Rectangle {
+        height: 32px;
+        border-radius: Tema.raggio-pillola;
+        background: root.premuto ? Tema.rosso-velo : ta.has-hover ? Tema.vetro-divisore : Tema.vetro-tasto;
+        transform-scale-x: ta.pressed ? 95% : 100%;
+        transform-scale-y: self.transform-scale-x;
+        animate background { duration: Tema.d-rapida; }
+        animate transform-scale-x { duration: Tema.d-rapida; easing: ease-out; }
+        riga := HorizontalLayout {
+            spacing: 7px;
+            alignment: center;
+            cross-axis-alignment: center;
+            Icona { lato: 16px; commands: root.icona; colore: root.premuto ? Tema.rosso-testo : Tema.testo; }
+            Text {
+                text: root.testo;
+                font-family: Tema.font-ui;
+                font-size: 13px;
+                font-weight: 550;
+                color: root.premuto ? Tema.rosso-testo : Tema.testo;
+                vertical-alignment: center;
+            }
+        }
+    }
+    ta := TouchArea {
+        enabled: root.abilitato;
+        mouse-cursor: pointer;
+        clicked => {
+            Aptica.vibra(TipoAptico.tocco);
+            root.cliccato();
+        }
+    }
+}
+
+// How many are selected; a press lets them go.
+component Quante {
+    accessible-role: button;
+    accessible-label: @tr("Clear the selection");
+    accessible-action-default => { root.via(); }
+    width: riga.preferred-width + 20px;
+    height: 36px;
+    function via() {
+        Aptica.vibra(TipoAptico.scatto);
+        Selezione.attiva = false;
+        Selezione.nessuna();
+    }
+    Rectangle {
+        height: 32px;
+        border-radius: Tema.raggio-pillola;
+        background: ta.has-hover ? Tema.rosso : Tema.rosso-pieno;
+        clip: true;
+        animate background { duration: Tema.d-rapida; }
+        // How far along the work is.
+        Rectangle {
+            x: 0;
+            width: parent.width * Selezione.avanzamento;
+            background: #ffffff33;
+            opacity: Selezione.avanzamento < 1 ? 1 : 0;
+            animate opacity { duration: Tema.d-lenta; }
+        }
+        riga := HorizontalLayout {
+            spacing: 7px;
+            alignment: center;
+            cross-axis-alignment: center;
+            Icona { lato: 13px; commands: Icone.chiudi; colore: Tema.su-rosso; }
+            Text {
+                text: @tr("{n} selected" | "{n} selected" % Selezione.quante);
+                font-family: Tema.font-ui;
+                font-size: 13px;
+                font-weight: 600;
+                color: Tema.su-rosso;
+                vertical-alignment: center;
+            }
+        }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.via(); }
+    }
+}
+
+export component BarraSelezione {
+    in property <bool> telefono;
+    in-out property <bool> preset-aperti;
+    in property <int> stelle;
+    in property <int> bandiera;
+    in property <string> etichetta;
+    callback stelle-scelte(int);
+    callback bandiera-scelta(int);
+    callback etichetta-scelta(string);
+    callback esporta();
+    // The other commands, from this place of the bar.
+    callback menu(length);
+
+    property <float> entrata: 0;
+    init => { self.entrata = 1; }
+    animate entrata { duration: Tema.d-media; easing: ease-out; }
+    opacity: root.entrata;
+
+    if !root.telefono: Flickable {
+        y: 0;
+        width: parent.width - 40px;
+        content-width: riga.preferred-width + 8px;
+        interactive: self.content-width > self.width;
+        riga := HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+            padding-top: 4px;
+            Quante { }
+            Azione { testo: @tr("Edit together"); icona: Icone.insieme; cliccato => { Selezione.modifica-insieme(true); } }
+            Azione {
+                testo: @tr("Presets");
+                icona: Icone.preset;
+                premuto: root.preset-aperti;
+                cliccato => { root.preset-aperti = !root.preset-aperti; }
+            }
+            Azione { testo: @tr("Copy settings"); icona: Icone.copia; cliccato => { Selezione.copia(); } }
+            Azione { testo: @tr("Paste settings"); icona: Icone.incolla; abilitato: Selezione.c-e-copia; cliccato => { Selezione.incolla(); } }
+            Azione { testo: @tr("Reset"); icona: Icone.ripristina; cliccato => { Selezione.azzera(); } }
+            IconaPulsante { descrizione: @tr("Undo"); icona: Icone.annulla; moto: Moto.sinistra; abilitato: Selezione.annullabile; cliccato => { Selezione.annulla(); } }
+            IconaPulsante { descrizione: @tr("Select all"); icona: Icone.tutte; cliccato => { Selezione.tutte(); } }
+            IconaPulsante { descrizione: @tr("Move to the trash"); scorciatoia: @tr("Del"); icona: Icone.cestino; cliccato => { FileFoto.cestina(); } }
+        }
+        // Always in sight, however narrow the bar is.
+        property <length> fine-riga: min(self.width, riga.preferred-width);
+        changed fine-riga => { root.fine-riga = self.fine-riga; }
+        init => { root.fine-riga = self.fine-riga; }
+    }
+    property <length> fine-riga;
+    if !root.telefono: altro := IconaPulsante {
+        x: root.fine-riga + 4px;
+        y: 4px;
+        width: 32px;
+        height: 32px;
+        descrizione: @tr("More");
+        icona: Icone.punti;
+        cliccato => { root.menu(self.x); }
+    }
+
+    if root.telefono: Vetro {
+        y: (1 - root.entrata) * 40px;
+        border-radius: Tema.raggio-l;
+        VerticalLayout {
+            padding-top: 6px;
+            padding-left: 8px;
+            padding-right: 8px;
+            HorizontalLayout {
+                height: 44px;
+                cross-axis-alignment: center;
+                Quante { }
+                Rectangle { horizontal-stretch: 1; }
+                Stelle {
+                    passo: 24px;
+                    stelle: root.stelle;
+                    scelte(n) => { root.stelle-scelte(n); }
+                }
+                for r in [false, true]: Segno {
+                    width: 34px;
+                    height: 40px;
+                    rifiuto: r;
+                    acceso: r ? root.bandiera < 0 : root.bandiera > 0;
+                    cliccato => { root.bandiera-scelta(self.acceso ? 0 : r ? -1 : 1); }
+                }
+            }
+            // Every place is as wide as the others.
+            HorizontalLayout {
+                height: 48px;
+                alignment: space-between;
+                IconaPulsante { descrizione: @tr("Edit together"); icona: Icone.insieme; cliccato => { Selezione.modifica-insieme(true); } }
+                IconaPulsante {
+                    descrizione: @tr("Presets");
+                    icona: Icone.preset;
+                    premuto: root.preset-aperti;
+                    cliccato => { root.preset-aperti = !root.preset-aperti; }
+                }
+                IconaPulsante { descrizione: @tr("Copy settings"); icona: Icone.copia; cliccato => { Selezione.copia(); } }
+                IconaPulsante { descrizione: @tr("Paste settings"); icona: Icone.incolla; abilitato: Selezione.c-e-copia; cliccato => { Selezione.incolla(); } }
+                IconaPulsante { descrizione: @tr("Reset"); icona: Icone.ripristina; moto: Moto.gira-indietro; cliccato => { Selezione.azzera(); } }
+                IconaPulsante { descrizione: @tr("Undo"); icona: Icone.annulla; moto: Moto.sinistra; abilitato: Selezione.annullabile; cliccato => { Selezione.annulla(); } }
+                IconaPulsante { descrizione: @tr("Select all"); icona: Icone.tutte; cliccato => { Selezione.tutte(); } }
+                IconaPulsante { descrizione: @tr("Move to the trash"); icona: Icone.cestino; cliccato => { FileFoto.cestina(); } }
+                IconaPulsante { descrizione: @tr("More"); icona: Icone.punti; cliccato => { root.menu(root.width); } }
+            }
+        }
+    }
+}
+
+// The presets, to put one on all the selected photos.
+export component SceltaPreset {
+    in property <[PresetVoce]> preset;
+    callback scelto(int);
+    callback chiudi();
+    out property <length> contenuto: lista.preferred-height;
+    property <float> entrata: 0;
+    init => { self.entrata = 1; }
+    animate entrata { duration: Tema.d-media; easing: ease-out; }
+    opacity: root.entrata;
+    // Beside it, a press closes it.
+    TouchArea {
+        x: -3000px;
+        y: -3000px;
+        width: 6000px;
+        height: 6000px;
+        clicked => { root.chiudi(); }
+    }
+    Vetro {
+        y: (1 - root.entrata) * -8px;
+        border-radius: Tema.raggio-l;
+        background: Tema.superficie-alta;
+        TouchArea { }
+        Scorrimento {
+            x: 8px;
+            y: 8px;
+            width: parent.width - 16px;
+            height: parent.height - 16px;
+            contenuto-h: lista.preferred-height;
+            VerticalLayout {
+                y: 0;
+                alignment: start;
+                width: root.width - 16px;
+                height: self.preferred-height;
+                lista := ListaPreset {
+                    sola: true;
+                    preset: root.preset;
+                    applica(i) => { root.scelto(i); }
+                }
+            }
+        }
+    }
+}
+
+// Says that the open photo takes others along; a press ends it.
+export component TargaInsieme {
+    width: riga.preferred-width + 26px;
+    height: 32px;
+    accessible-role: button;
+    accessible-label: @tr("Stop editing together");
+    accessible-action-default => { Selezione.modifica-insieme(false); }
+    Vetro {
+        border-radius: Tema.raggio-pillola;
+        background: ta.has-hover ? Tema.rosso-pieno : Tema.rosso-pieno.with-alpha(0.85);
+        clip: true;
+        animate background { duration: Tema.d-rapida; }
+        Rectangle {
+            x: 0;
+            width: parent.width * Selezione.avanzamento;
+            background: #ffffff33;
+            opacity: Selezione.avanzamento < 1 ? 1 : 0;
+            animate opacity { duration: Tema.d-lenta; }
+        }
+        riga := HorizontalLayout {
+            alignment: center;
+            spacing: 7px;
+            cross-axis-alignment: center;
+            Icona { lato: 15px; commands: Icone.insieme-piena; colore: Tema.su-rosso; }
+            Text {
+                text: @tr("Editing {n} photo" | "Editing {n} photos together" % Selezione.quante);
+                font-family: Tema.font-ui;
+                font-size: 12px;
+                font-weight: 600;
+                color: Tema.su-rosso;
+                vertical-alignment: center;
+            }
+            Icona { lato: 11px; commands: Icone.chiudi; colore: Tema.su-rosso; }
+        }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            Aptica.vibra(TipoAptico.scatto);
+            Selezione.modifica-insieme(false);
+        }
+    }
+}

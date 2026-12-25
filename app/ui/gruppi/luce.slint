@@ -6,7 +6,8 @@ import { Tema, Aptica, TipoAptico } from "../tema.slint";
 import { Controllo, Etichette, Pannello, SezioneDati } from "../dati.slint";
 import { Valore } from "../componenti/valore.slint";
 import { Manopola } from "../componenti/manopola.slint";
-import { Nome, Regolazione } from "comune.slint";
+import { Nome, Regolazione, Tondo } from "comune.slint";
+import { Icone } from "../componenti/icone.slint";
 import { Chip, RigaOpzione } from "../componenti/riga.slint";
 
 component Console {
@@ -192,6 +193,14 @@ export component Luce inherits VerticalLayout {
             Contrasto { c: root.s.controlli[2]; }
             HorizontalLayout {
                 alignment: center;
+                Tondo {
+                    descrizione: @tr("Automatic light");
+                    icona: Icone.bacchetta;
+                    cliccato => { Pannello.tono-auto(); }
+                }
+            }
+            HorizontalLayout {
+                alignment: center;
                 Chip {
                     testo: Etichette.opzione("hdr.enabled");
                     scelta: root.hdr;
@@ -213,6 +222,16 @@ export component Luce inherits VerticalLayout {
             horizontal-stretch: 1;
             alignment: start;
             spacing: 4px;
+            HorizontalLayout {
+                spacing: 8px;
+                cross-axis-alignment: center;
+                Nome { text: @tr("Automatic light"); horizontal-stretch: 1; }
+                Tondo {
+                    descrizione: @tr("Automatic light");
+                    icona: Icone.bacchetta;
+                    cliccato => { Pannello.tono-auto(); }
+                }
+            }
             RigaOpzione {
                 testo: Etichette.opzione("hdr.enabled");
                 attiva: root.hdr;

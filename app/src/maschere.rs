@@ -5,10 +5,12 @@ use crate::sviluppo::STATO;
 use crate::tela::{self, Colpo, Disegno, Puntatore, Tratto};
 use crate::ui::{Controllo, MainWindow, MascheraDati, Maschere, ParteDati, TipoAptico};
 use kroma_motore::inquadratura::Inquadratura;
+use kroma_motore::intelligenti::{self, Cosa, Vista};
 use kroma_motore::maschere::{self, MISURA, Mask, MaskOp, MaskShape, Point, Punta, Tipo};
-use kroma_motore::{DevelopSettings, Velo};
+use kroma_motore::{DevelopSettings, Foto, Velo};
 use slint::{Color, ComponentHandle, Model, ModelRc, VecModel};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
+use std::sync::{Arc, Mutex};
 
 /// Where a shape about to be drawn goes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -67,6 +69,88 @@ thread_local! {
     }) };
 }
 
+/// What the models look at, ready for the open photo: preparing it takes longer than a touch.
+static OCCHIO: Mutex<Option<Occhio>> = Mutex::new(None);
+
+/// The photo, how it is turned, and what the models look at.
+type Occhio = (Arc<Foto>, u8, Arc<Vista>);
+
+thread_local! {
+    /// The search under way, by number: an older one that ends late counts for nothing.
+    static CERCA: Cell<u32> = const { Cell::new(0) };
+    /// The touches being looked at, shown before the answer.
+    static PUNTI: RefCell<(Vec<Point>, Vec<Point>)> =
+        const { RefCell::new((Vec::new(), Vec::new())) };
+}
+
+fn occhio(foto: &Arc<Foto>, s: &DevelopSettings) -> Arc<Vista> {
+    let giro = s.orientation as u8;
+    let mut o = OCCHIO
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some((f, g, v)) = &*o
+        && *g == giro
+        && Arc::ptr_eq(f, foto)
+    {
+        return v.clone();
+    }
+    let v = Arc::new(intelligenti::vista(foto, s));
+    *o = Some((foto.clone(), giro, v.clone()));
+    v
+}
+
+/// Runs `f` on the open photo off the UI thread, then `poi` with what it found, unless another
+/// search or another photo came in between. `tipo` is what the panel shows as being looked for.
+pub fn cerca(
+    app: &MainWindow,
+    tipo: i32,
+    f: impl FnOnce(&Vista) -> Option<MaskShape> + Send + 'static,
+    poi: impl FnOnce(&MainWindow, Option<MaskShape>) + Send + 'static,
+) {
+    let Some((foto, s)) =
+        STATO.with_borrow(|s| s.foto.clone().map(|f| (f, s.impostazioni.clone())))
+    else {
+        return;
+    };
+    let n = CERCA.get().wrapping_add(1);
+    CERCA.set(n);
+    let g = app.global::<Maschere>();
+    g.set_cercando(tipo);
+    g.set_niente(-1);
+    let weak = app.as_weak();
+    std::thread::spawn(move || {
+        let r = f(&occhio(&foto, &s));
+        let _ = weak.upgrade_in_event_loop(move |app| {
+            let aperta =
+                STATO.with_borrow(|s| s.foto.as_ref().is_some_and(|f| f.percorso == foto.percorso));
+            if CERCA.get() != n || !aperta {
+                return;
+            }
+            let g = app.global::<Maschere>();
+            g.set_cercando(-1);
+            if r.is_none() {
+                g.set_niente(tipo);
+            }
+            crate::aptica::vibra(if r.is_some() {
+                TipoAptico::Conferma
+            } else {
+                TipoAptico::Scatto
+            });
+            poi(&app, r);
+        });
+    });
+}
+
+/// The search under way counts for nothing any more.
+pub fn smetti(app: &MainWindow) {
+    app.global::<crate::ui::Gruppi>().set_soggetto(0);
+    PUNTI.set((Vec::new(), Vec::new()));
+    CERCA.set(CERCA.get().wrapping_add(1));
+    let g = app.global::<Maschere>();
+    g.set_cercando(-1);
+    g.set_niente(-1);
+}
+
 /// The veil's colours, as `Maschere.colori` shows them.
 const COLORI: [[u8; 3]; 4] = [
     [226, 52, 40],
@@ -111,8 +195,23 @@ fn da_cursore(v: f64) -> f64 {
 }
 
 fn numero(t: Option<Tipo>) -> i32 {
-    t.and_then(|t| Tipo::TUTTI.iter().position(|u| *u == t))
-        .map_or(5, |i| i as i32)
+    match t {
+        Some(Tipo::Oggetto) => 5,
+        Some(Tipo::Trovata(c)) => 10 + Cosa::TUTTE.iter().position(|u| *u == c).unwrap_or(0) as i32,
+        t => t
+            .and_then(|t| Tipo::TUTTI.iter().position(|u| *u == t))
+            .map_or(6, |i| i as i32),
+    }
+}
+
+/// The other way.
+fn da_numero(t: i32) -> Tipo {
+    let i = t.max(0) as usize;
+    match i {
+        0..=4 => Tipo::TUTTI[i],
+        5 => Tipo::Oggetto,
+        _ => Tipo::Trovata(Cosa::TUTTE[(i.max(10) - 10).min(Cosa::TUTTE.len() - 1)]),
+    }
 }
 
 fn segno(op: MaskOp) -> i32 {
@@ -174,6 +273,7 @@ pub fn inizia(app: &MainWindow) {
         l.velo = false;
     });
     app.global::<Maschere>().set_scegliendo(-1);
+    smetti(app);
     aggiorna(app);
 }
 
@@ -281,6 +381,9 @@ pub fn aggiorna(app: &MainWindow) {
     });
     g.set_parte_inversa(c.is_some_and(|c| c.invert));
     match c.map(|c| &c.shape) {
+        Some(MaskShape::Object { edge, .. } | MaskShape::Prompt { edge, .. }) => {
+            g.set_bordo(*edge as f32);
+        }
         Some(MaskShape::Radial { feather, .. }) => g.set_sfuma_radiale(*feather as f32),
         Some(MaskShape::ColorRange { samples, refine }) => {
             g.set_affina(*refine as f32);
@@ -343,7 +446,23 @@ fn nuova(app: &MainWindow, tipo: Tipo, dove: Dove) {
         l.cancella = false;
         l.attesa = Some((tipo, dove));
     });
-    if tipo == Tipo::Luminanza {
+    smetti(app);
+    if let Tipo::Trovata(cosa) = tipo {
+        cerca(
+            app,
+            numero(Some(tipo)),
+            move |v| intelligenti::trova(v, cosa),
+            |app, f| match f {
+                Some(f) => metti(app, f),
+                None => {
+                    // Back to where it was asked from, with the reason shown there.
+                    LAVORO.with_borrow_mut(|l| l.attesa = None);
+                    aggiorna(app);
+                }
+            },
+        );
+        aggiorna(app);
+    } else if tipo == Tipo::Luminanza {
         metti(
             app,
             MaskShape::LuminanceRange {
@@ -492,6 +611,7 @@ fn spillo(q: &Inquadratura, m: &Mask) -> Option<(f64, f64)> {
             }
             MaskShape::Linear { start, end } => mezzo(*start, *end),
             MaskShape::Radial { center, .. } => *center,
+            MaskShape::Object { hint, .. } => *hint.first()?,
             _ => return None,
         }))
     })
@@ -591,9 +711,66 @@ pub fn premi(app: &MainWindow, c: &Colpo) {
             }
         }
         Some(t @ (Tipo::Colore | Tipo::Luminanza)) => campiona(app, t, c.x, c.y),
-        None => {}
+        Some(Tipo::Oggetto) => tocca(app, &q, c),
+        Some(Tipo::Trovata(_)) | None => {}
     }
     crate::aptica::vibra(TipoAptico::Tocco);
+}
+
+/// A touch on an object: the first finds it, the next add to it or, with the eraser, take away
+/// what they touch. A touch on an earlier one takes that back.
+fn tocca(app: &MainWindow, q: &Inquadratura, c: &Colpo) {
+    let p = q.a_maschere(c.x, c.y);
+    let vicino = |u: &Point| {
+        let (x, y) = q.da_maschere(*u);
+        (x - c.x).hypot((y - c.y) / q.aspetto()) < c.presa
+    };
+    let (era, togli) = LAVORO.with_borrow(|l| {
+        let f = STATO.with_borrow(|s| forma_scelta(&s.impostazioni, l));
+        (f, l.cancella || c.alt)
+    });
+    let (mut si, mut no) = match &era {
+        Some(MaskShape::Object { hint, exclude, .. }) => (hint.clone(), exclude.clone()),
+        _ => (Vec::new(), Vec::new()),
+    };
+    if let Some(i) = no.iter().position(vicino) {
+        no.remove(i);
+    } else if let Some(i) = si.iter().position(vicino) {
+        if si.len() == 1 {
+            return;
+        }
+        si.remove(i);
+    } else if togli && !si.is_empty() {
+        no.push(p);
+    } else {
+        si.push(p);
+    }
+    PUNTI.set((si.clone(), no.clone()));
+    cerca(
+        app,
+        5,
+        move |v| intelligenti::tocca(v, &si, &no),
+        move |app, f| {
+            PUNTI.set((Vec::new(), Vec::new()));
+            let Some(mut f) = f else {
+                tela::ridisegna(app);
+                return;
+            };
+            if let Some(MaskShape::Object { edge: era, .. }) = era {
+                if let MaskShape::Object { edge, .. } = &mut f {
+                    *edge = era;
+                }
+                alla_forma(app, |g| {
+                    if matches!(g, MaskShape::Object { .. }) {
+                        *g = f;
+                    }
+                });
+            } else if LAVORO.with_borrow(|l| l.attesa.is_some_and(|(t, _)| t == Tipo::Oggetto)) {
+                metti(app, f);
+            }
+        },
+    );
+    tela::ridisegna(app);
 }
 
 /// Reads the photo under the pointer for a range, off the UI thread.
@@ -768,6 +945,7 @@ pub fn puntatore(c: &Colpo, nascosti: bool) -> Puntatore {
                         Some(_) => Puntatore::Sposta,
                     }
                 }
+                Some(Tipo::Trovata(_)) => Puntatore::Niente,
                 Some(_) => Puntatore::Mira,
                 None if !nascosti && spillo_sotto(&q, s, c).is_some() => Puntatore::Sposta,
                 None => Puntatore::Niente,
@@ -785,6 +963,7 @@ pub fn ingrandisci(app: &MainWindow, passi: f64) {
 }
 
 fn scegli(app: &MainWindow, id: u32) {
+    smetti(app);
     LAVORO.with_borrow_mut(|l| {
         l.scelta = Some(id);
         l.parte = 0;
@@ -821,6 +1000,7 @@ pub fn indietro(app: &MainWindow) -> bool {
         g.set_scegliendo(-1);
         return true;
     }
+    smetti(app);
     let c = LAVORO.with_borrow_mut(|l| l.attesa.take().is_some() || l.scelta.take().is_some());
     aggiorna(app);
     c
@@ -855,7 +1035,7 @@ pub fn avvia(app: &MainWindow) {
             2 => Dove::Parte(MaskOp::Intersect),
             _ => Dove::Nuova,
         };
-        nuova(&app, Tipo::TUTTI[(t.max(0) as usize).min(4)], dove);
+        nuova(&app, da_numero(t), dove);
     });
     collega!(on_scegli, |app, i| {
         let id = STATO.with_borrow(|s| s.impostazioni.masks.get(i as usize).map(|m| m.id));
@@ -923,6 +1103,11 @@ pub fn avvia(app: &MainWindow) {
             *feather = f64::from(v);
         }
     }));
+    collega!(on_cambia_bordo, |app, v| alla_forma(&app, |f| {
+        if let MaskShape::Object { edge, .. } | MaskShape::Prompt { edge, .. } = f {
+            *edge = f64::from(v);
+        }
+    }));
     collega!(on_cambia_affina, |app, v| alla_forma(&app, |f| {
         if let MaskShape::ColorRange { refine, .. } = f {
             *refine = f64::from(v);
@@ -973,7 +1158,24 @@ pub fn disegna(d: &mut Disegno, q: &Inquadratura, vicino: f64) {
                 }
                 return;
             }
+            let segna = |d: &mut Disegno, si: &[Point], no: &[Point]| {
+                for p in si {
+                    d.punto(q.da_maschere(*p), false);
+                }
+                for p in no {
+                    d.punto(q.da_maschere(*p), true);
+                }
+            };
+            let (si, no) = PUNTI.with_borrow(Clone::clone);
+            if !si.is_empty() {
+                segna(d, &si, &no);
+                return;
+            }
             let Some(f) = forma_scelta(s, l) else { return };
+            if let MaskShape::Object { hint, exclude, .. } = &f {
+                segna(d, hint, exclude);
+                return;
+            }
             match &f {
                 MaskShape::Linear { start, end } => {
                     let (a, b) = (q.a_lunghi(*start), q.a_lunghi(*end));
@@ -1046,6 +1248,7 @@ mod tests {
             }),
             info: Default::default(),
             meta: Default::default(),
+            profilo: String::new(),
         };
         let mut s = DevelopSettings::default();
         s.crop.geometry.angle = 5.0;

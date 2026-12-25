@@ -86,6 +86,8 @@ pub const SEZIONI: &[(&str, &[&str], &[&str])] = &[
         ],
         &[],
     ),
+    // Its controls are the chosen colour's: `crate::gruppi` shows them.
+    ("puntuale", &[], &[]),
     (
         "viraggio",
         &[
@@ -128,8 +130,37 @@ pub const SEZIONI: &[(&str, &[&str], &[&str])] = &[
             "optics.distortion",
             "optics.vignetting",
             "optics.vignettingMidpoint",
+            "optics.defringePurple",
+            "optics.defringeGreen",
+            "optics.defringePurpleHueLo",
+            "optics.defringePurpleHueHi",
+            "optics.defringeGreenHueLo",
+            "optics.defringeGreenHueHi",
         ],
         &["optics.lensProfile", "optics.removeCa"],
+    ),
+    (
+        "prospettiva",
+        &[
+            "geometry.vertical",
+            "geometry.horizontal",
+            "geometry.rotate",
+            "geometry.aspect",
+            "geometry.scale",
+            "geometry.offsetX",
+            "geometry.offsetY",
+        ],
+        &["geometry.constrain"],
+    ),
+    (
+        "sfocatura",
+        &[
+            "lensBlur.amount",
+            "lensBlur.boost",
+            "lensBlur.transition",
+            "fuoco.misura",
+        ],
+        &[],
     ),
     (
         "effetti",
@@ -175,6 +206,10 @@ fn inerte(s: &DevelopSettings, id: &str) -> bool {
         "detail.nrDetail" | "detail.nrContrast" => "detail.nrLuminance",
         "detail.nrColorDetail" | "detail.nrColorSmoothness" => "detail.nrColor",
         "optics.vignettingMidpoint" => "optics.vignetting",
+        "optics.defringePurpleHueLo" | "optics.defringePurpleHueHi" => "optics.defringePurple",
+        "optics.defringeGreenHueLo" | "optics.defringeGreenHueHi" => "optics.defringeGreen",
+        "lensBlur.boost" | "lensBlur.transition" => "lensBlur.amount",
+        "fuoco.misura" => return kroma_motore::automatico::fuoco(s) == 0,
         "vignette.midpoint" | "vignette.roundness" | "vignette.feather" | "vignette.highlights" => {
             "vignette.amount"
         }
@@ -314,6 +349,7 @@ pub fn avvia(app: &MainWindow) {
     app.global::<Pannello>().set_grana(striscia_grana());
     app.global::<Pannello>().set_ruota(ruota());
     crate::profili::avvia(app);
+    crate::gruppi::avvia(app);
 }
 
 /// Fills the panel for the open photo. The rows are made once and then only updated, so the
@@ -354,6 +390,7 @@ pub fn ricostruisci(app: &MainWindow) {
 /// Brings every control's shown value up to date, touching only the rows that changed.
 pub fn aggiorna(app: &MainWindow) {
     crate::profili::aggiorna_scelta(app);
+    crate::gruppi::aggiorna(app);
     let sep = separatore(app);
     let sezioni = app.get_sezioni();
     STATO.with_borrow(|st| {
@@ -392,6 +429,9 @@ pub fn cambia(app: &MainWindow, id: &str, valore: f32) {
         crate::maschere::regola(app, id, f64::from(valore));
         return;
     }
+    let vero = crate::gruppi::vero(id);
+    let id = vero.as_deref().unwrap_or(id);
+    let prima = STATO.with_borrow(|st| st.impostazioni.lens_blur.clone());
     STATO.with_borrow_mut(|st| {
         let Some(foto) = st.foto.clone() else { return };
         let mut v = f64::from(valore);
@@ -402,6 +442,15 @@ pub fn cambia(app: &MainWindow, id: &str, valore: f32) {
         }
         kroma_motore::imposta(&mut st.impostazioni, &foto, id, v);
     });
+    // The first blur needs to know what to keep sharp.
+    if id == "lensBlur.amount"
+        && prima.amount <= 0.0
+        && valore > 0.0
+        && prima.focus_mask.is_none()
+        && STATO.with_borrow(|st| kroma_motore::automatico::fuoco(&st.impostazioni) == 0)
+    {
+        crate::gruppi::soggetto(app);
+    }
     cambiate(app);
 }
 
@@ -414,6 +463,8 @@ pub fn scrivi(app: &MainWindow, id: &str, testo: &str) {
         crate::maschere::regola(app, id, v);
         return;
     }
+    let vero = crate::gruppi::vero(id);
+    let id = vero.as_deref().unwrap_or(id);
     STATO.with_borrow_mut(|st| {
         let Some(foto) = st.foto.clone() else { return };
         if let Some(spec) = kroma_motore::specifica(&foto, id) {
@@ -442,6 +493,17 @@ pub fn numero(testo: &str) -> Option<f64> {
 pub fn azzera(app: &MainWindow, id: &str) {
     if let Some(r) = kroma_motore::maschere::specifica(id) {
         crate::maschere::regola(app, id, r.default);
+        return;
+    }
+    // A picked colour has no value of its own on the photo as it came.
+    if let Some(vero) = crate::gruppi::vero(id) {
+        STATO.with_borrow_mut(|st| {
+            let Some(foto) = st.foto.clone() else { return };
+            if let Some(r) = kroma_motore::specifica(&foto, &vero) {
+                kroma_motore::imposta(&mut st.impostazioni, &foto, &vero, r.default);
+            }
+        });
+        cambiate(app);
         return;
     }
     STATO.with_borrow_mut(|st| {
@@ -497,6 +559,13 @@ pub fn preleva(app: &MainWindow, x: f32, y: f32) {
     use crate::ui::{Pannello, TipoAptico};
     use slint::ComponentHandle;
     let g = app.global::<Pannello>();
+    if g.get_contagocce() == 3 {
+        let (x, y) = STATO.with_borrow(|st| st.sulla_foto(f64::from(x), f64::from(y)));
+        g.set_contagocce(0);
+        crate::gruppi::pizzica(app, x, y);
+        crate::aptica::vibra(TipoAptico::Conferma);
+        return;
+    }
     let bianco = g.get_contagocce() == 1;
     let colore = STATO.with_borrow_mut(|st| {
         let foto = st.foto.clone()?;
@@ -581,6 +650,12 @@ pub fn azzera_sezione(app: &MainWindow, i: usize) {
             "profilo" => st.impostazioni.profile = iniziali.profile,
             // The parametric curve and the points.
             "curva" => st.impostazioni.curve = iniziali.curve,
+            "puntuale" => st.impostazioni.point_colors = iniziali.point_colors,
+            // The lines found, besides the controls.
+            "prospettiva" => st.impostazioni.geometry = iniziali.geometry,
+            "sfocatura" => {
+                kroma_motore::automatico::togli_sfocatura(&mut st.impostazioni, &iniziali);
+            }
             _ => {
                 for id in *controlli {
                     if let Some(v) = kroma_motore::valore(&iniziali, &foto, id) {
@@ -610,6 +685,9 @@ fn modificata(
         "bianco" => s.wb != iniziali.wb,
         "profilo" => s.profile != iniziali.profile,
         "curva" => s.curve != iniziali.curve,
+        "puntuale" => s.point_colors != iniziali.point_colors,
+        "prospettiva" => s.geometry != iniziali.geometry,
+        "sfocatura" => s.lens_blur != iniziali.lens_blur,
         _ => {
             let valore = kroma_motore::controls::get;
             controlli

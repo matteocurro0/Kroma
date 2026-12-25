@@ -28,6 +28,7 @@ fn paesaggio(w: usize, h: usize) -> Foto {
         }),
         info: SourceInfo::default(),
         meta: Default::default(),
+        profilo: String::new(),
     }
 }
 

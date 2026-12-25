@@ -683,6 +683,8 @@ export component Campo {
     // Typed in, letter by letter; and Escape pressed.
     callback modificato();
     callback annullato();
+    // The writing went elsewhere.
+    callback lasciato();
     // Room kept on the left for a symbol.
     in property <length> rientro: 10px;
     height: Tema.android ? 40px : 32px;
@@ -720,6 +722,9 @@ export component Campo {
             accessible-label: root.suggerimento;
             accepted => { root.accettato(); }
             edited => { root.modificato(); }
+            changed has-focus => {
+                if (!self.has-focus) { root.lasciato(); }
+            }
             key-pressed(e) => {
                 if (e.text == Key.Escape) {
                     root.annullato();

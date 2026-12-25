@@ -6,13 +6,17 @@
 //! on the CPU otherwise. This crate is the narrow surface the app uses.
 
 pub mod archivio;
+pub mod automatico;
 pub mod cronologia;
 pub mod curva;
 pub mod esporta;
+pub mod file;
 pub mod importa;
 pub mod inquadratura;
+pub mod intelligenti;
 pub mod macchie;
 pub mod maschere;
+pub mod miei_profili;
 pub mod miniature;
 pub mod obiettivi;
 pub mod prelievo;
@@ -21,12 +25,14 @@ pub mod profili;
 pub mod ritaglio;
 pub mod segni;
 pub mod sidecar;
+pub mod unioni;
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 pub use lightcraft_develop::{self as develop, DevelopSettings, WbMode, controls};
 pub use lightcraft_gpu as gpu;
+pub use lightcraft_meta::Metadata as Metadati;
 pub use lightcraft_pipeline::{DeepSamples as Campioni, OutputDepth as Profondita};
 pub use lightcraft_pipeline::{RenderRequest, SourceInfo, StageCache};
 pub use lightcraft_raster::{Histogram, Rgb32f, Rgba8};
@@ -44,6 +50,8 @@ pub struct Foto {
     pub info: SourceInfo,
     /// EXIF and XMP facts (camera, lens, exposure, date).
     pub meta: lightcraft_meta::Metadata,
+    /// The user's camera profile it was decoded with, or "" (see [`miei_profili`]).
+    pub profilo: String,
 }
 
 impl Foto {
@@ -126,14 +134,42 @@ pub fn carica(path: &Path, lato_max: usize) -> Result<Foto, ErroreCarica> {
     carica_byte(path, &bytes, lato_max)
 }
 
+/// [`carica`] for a photo with settings `s`: a camera profile of the user's is part of decoding.
+pub fn carica_per(path: &Path, lato_max: usize, s: &DevelopSettings) -> Result<Foto, ErroreCarica> {
+    let bytes = std::fs::read(path).map_err(ErroreCarica::Lettura)?;
+    carica_byte_con(path, &bytes, lato_max, &s.profile.id)
+}
+
+/// The camera profile a photo with settings `s` is decoded with: what [`Foto::profilo`] says of
+/// one that is.
+#[must_use]
+pub fn profilo_di(s: &DevelopSettings) -> &str {
+    if miei_profili::dcp(&s.profile.id).is_some() {
+        &s.profile.id
+    } else {
+        ""
+    }
+}
+
 /// [`carica`] from bytes already read.
 pub fn carica_byte(path: &Path, bytes: &[u8], lato_max: usize) -> Result<Foto, ErroreCarica> {
+    carica_byte_con(path, bytes, lato_max, "")
+}
+
+fn carica_byte_con(
+    path: &Path,
+    bytes: &[u8],
+    lato_max: usize,
+    profilo: &str,
+) -> Result<Foto, ErroreCarica> {
+    let dcp = miei_profili::dcp(profilo);
     if !e_foto(bytes) {
         return Err(ErroreCarica::NonImmagine);
     }
     let meta = lightcraft_meta::extract(bytes);
     let (img, mut info) =
-        lightcraft_engine::files::load_bytes(bytes, lato_max).map_err(ErroreCarica::Danneggiato)?;
+        lightcraft_engine::files::load_bytes_with(bytes, lato_max, dcp.as_deref())
+            .map_err(ErroreCarica::Danneggiato)?;
     // A reduced source still knows the photo's real size: 100 % zoom and the preview's
     // spatial adjustments (sharpening, noise reduction) follow the full-size picture.
     if info.native_size.is_none()
@@ -158,6 +194,7 @@ pub fn carica_byte(path: &Path, bytes: &[u8], lato_max: usize) -> Result<Foto, E
         sorgente: Arc::new(img),
         info,
         meta,
+        profilo: dcp.map_or_else(String::new, |_| profilo.to_owned()),
     })
 }
 
@@ -419,6 +456,15 @@ pub fn imposta(s: &mut DevelopSettings, foto: &Foto, id: &str, valore: f64) -> b
             return controls::set(s, id, valore.clamp(-100.0, 100.0));
         }
     }
+    match id {
+        "fuoco.misura" => {
+            automatico::imposta_misura(s, valore);
+            return true;
+        }
+        // Blurring is having some of it.
+        "lensBlur.amount" => s.lens_blur.enabled = valore > 0.0,
+        _ => {}
+    }
     controls::set(s, id, valore)
 }
 
@@ -441,12 +487,18 @@ pub fn valore(s: &DevelopSettings, foto: &Foto, id: &str) -> Option<f64> {
             _ => k.clamp(-100.0, 100.0),
         });
     }
+    if id == "fuoco.misura" {
+        return Some(automatico::misura(s));
+    }
     controls::get(s, id)
 }
 
 /// The range, default and step of control `id` as the panel shows it for `foto`.
 #[must_use]
 pub fn specifica(foto: &Foto, id: &str) -> Option<controls::ControlSpec> {
+    if id == automatico::FUOCO_MISURA.id {
+        return Some(automatico::FUOCO_MISURA);
+    }
     let spec = *controls::find(id)?;
     Some(match id {
         "wb.temp" if foto.bianco_in_kelvin() => controls::ControlSpec {
@@ -483,6 +535,7 @@ pub fn imposta_opzione(s: &mut DevelopSettings, id: &str, attiva: bool) -> bool 
     match id {
         "optics.lensProfile" => s.optics.lens_profile = attiva,
         "optics.removeCa" => s.optics.remove_ca = attiva,
+        "geometry.constrain" => s.geometry.constrain_crop = attiva,
         "hdr.enabled" => s.hdr.enabled = attiva,
         "treatment.bw" => {
             s.treatment = if attiva {
@@ -503,6 +556,7 @@ pub fn opzione(s: &DevelopSettings, id: &str) -> bool {
         "optics.lensProfile" => s.optics.lens_profile,
         "optics.removeCa" => s.optics.remove_ca,
         "treatment.bw" => s.treatment == develop::Treatment::Bw,
+        "geometry.constrain" => s.geometry.constrain_crop,
         "hdr.enabled" => s.hdr.enabled,
         _ => false,
     }

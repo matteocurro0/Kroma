@@ -15,7 +15,9 @@ export struct MascheraDati {
     // Empty for the ones named by their number.
     nome: string,
     numero: int,
-    // 0 brush, 1 linear, 2 radial, 3 colour, 4 brightness, 5 anything else.
+    // 0 brush, 1 linear, 2 radial, 3 colour, 4 brightness, 5 an object, 6 anything else; from 10
+    // what is found by itself: subject, background, sky, people, face skin, body skin, hair,
+    // clothes, eyes, lips, teeth, eyebrows.
     tipo: int,
     parti: int,
     visibile: bool,
@@ -39,6 +41,11 @@ export global Maschere {
     in property <int> tipo: -1;
     // How the next part will be put in: -1 not adding, 0 add, 1 subtract, 2 intersect.
     in-out property <int> scegliendo: -1;
+    // What is being looked for in the photo, and what was looked for and is not there; or -1.
+    in property <int> cercando: -1;
+    in property <int> niente: -1;
+    // The edge of what was found: crisp below 0, soft above.
+    in property <float> bordo;
     in property <[Controllo]> luce;
     in property <[Controllo]> colore;
     in property <[Controllo]> dettaglio;
@@ -84,22 +91,23 @@ export global Maschere {
     callback cambia-cancella(bool);
     callback cambia-radiale(float);
     callback cambia-affina(float);
+    callback cambia-bordo(float);
     callback togli-campione(int);
     callback cambia-fascia(float, float, float, float);
     callback cambia-velo(bool);
     callback cambia-colore-velo(int);
 
     public pure function icona(tipo: int) -> string {
-        return tipo == 0 ? Icone.pennello : tipo == 1 ? Icone.lineare : tipo == 2 ? Icone.radiale : tipo == 3 ? Icone.contagocce : tipo == 4 ? Icone.luminanza : Icone.maschere;
+        return tipo == 0 ? Icone.pennello : tipo == 1 ? Icone.lineare : tipo == 2 ? Icone.radiale : tipo == 3 ? Icone.contagocce : tipo == 4 ? Icone.luminanza : tipo == 5 ? Icone.oggetto : tipo == 10 ? Icone.soggetto : tipo == 11 ? Icone.sfondo : tipo == 12 ? Icone.cielo : tipo == 13 ? Icone.persone : tipo == 14 ? Icone.viso : tipo == 15 ? Icone.corpo : tipo == 16 ? Icone.capelli : tipo == 17 ? Icone.vestiti : tipo == 18 ? Icone.occhio : tipo == 19 ? Icone.labbra : tipo == 20 ? Icone.denti : tipo == 21 ? Icone.sopracciglia : Icone.maschere;
     }
     public pure function nome-tipo(tipo: int) -> string {
-        return tipo == 0 ? @tr("Brush") : tipo == 1 ? @tr("Linear") : tipo == 2 ? @tr("Radial") : tipo == 3 ? @tr("Colour") : tipo == 4 ? @tr("Luminance") : @tr("Selection");
+        return tipo == 0 ? @tr("Brush") : tipo == 1 ? @tr("Linear") : tipo == 2 ? @tr("Radial") : tipo == 3 ? @tr("Colour") : tipo == 4 ? @tr("Luminance") : tipo == 5 ? @tr("Object") : tipo == 10 ? @tr("Subject") : tipo == 11 ? @tr("Background") : tipo == 12 ? @tr("Sky") : tipo == 13 ? @tr("People") : tipo == 14 ? @tr("Face skin") : tipo == 15 ? @tr("Body skin") : tipo == 16 ? @tr("Hair") : tipo == 17 ? @tr("Clothes") : tipo == 18 ? @tr("Eyes") : tipo == 19 ? @tr("Lips") : tipo == 20 ? @tr("Teeth") : tipo == 21 ? @tr("Eyebrows") : @tr("Selection");
     }
     public pure function nome(m: MascheraDati) -> string {
         return m.nome != "" ? m.nome : @tr("Mask {}", m.numero);
     }
     public pure function aiuto(tipo: int) -> string {
-        return tipo == 0 ? @tr("Paint on the photo.") : tipo == 1 ? @tr("Drag on the photo, from where the effect is full to where it ends.") : tipo == 2 ? @tr("Drag on the photo, from the middle of the ellipse outwards.") : @tr("Touch a colour in the photo.");
+        return tipo == 0 ? @tr("Paint on the photo.") : tipo == 1 ? @tr("Drag on the photo, from where the effect is full to where it ends.") : tipo == 2 ? @tr("Drag on the photo, from the middle of the ellipse outwards.") : tipo == 5 ? @tr("Touch an object in the photo.") : tipo >= 10 ? @tr("Looking in the photo…") : @tr("Touch a colour in the photo.");
     }
 }
 
@@ -117,11 +125,19 @@ component Titoletto inherits Text {
     height: 26px;
 }
 
-// The five shapes, one tile each.
-component Forme inherits HorizontalLayout {
+// A row of tiles, one for each kind of mask.
+component Tessere inherits HorizontalLayout {
     spacing: 6px;
+    in property <[int]> tipi;
     in property <length> alta: 66px;
-    for t in 5: Rectangle {
+    // The tile that opens what people are made of, instead of making a mask.
+    in property <int> apre: -1;
+    callback aperta();
+    function premi(t: int) {
+        if (t == root.apre) { root.aperta(); } else { Maschere.nuova(t); }
+    }
+    for t in root.tipi: Rectangle {
+        property <bool> cerca: Maschere.cercando == t;
         horizontal-stretch: 1;
         min-width: 0px;
         preferred-width: 10px;
@@ -131,8 +147,13 @@ component Forme inherits HorizontalLayout {
         animate background { duration: Tema.d-rapida; }
         accessible-role: button;
         accessible-label: Maschere.nome-tipo(t);
-        accessible-action-default => { Maschere.nuova(t); }
+        accessible-action-default => { root.premi(t); }
         clip: true;
+        // Looking: the tile breathes.
+        Rectangle {
+            background: Tema.rosso;
+            opacity: parent.cerca ? 0.18 + 0.14 * sin(360deg * mod(animation-tick(), 1400ms) / 1400ms) : 0;
+        }
         Icona {
             y: 13px;
             lato: 22px;
@@ -155,8 +176,49 @@ component Forme inherits HorizontalLayout {
         }
         ta := TouchArea {
             mouse-cursor: pointer;
-            clicked => { Maschere.nuova(t); }
+            clicked => { root.premi(t); }
         }
+    }
+}
+
+// What a mask can start from: what the photo shows, found by itself, then what is drawn by hand.
+component Forme inherits VerticalLayout {
+    in property <length> alta: 66px;
+    property <bool> persone;
+    spacing: 6px;
+    if !root.persone: Tessere {
+        alta: root.alta;
+        tipi: [10, 12, 11, 5, 13];
+        apre: 13;
+        aperta => { root.persone = true; }
+    }
+    if root.persone: HorizontalLayout {
+        spacing: 6px;
+        Rectangle {
+            width: 34px;
+            Tondo {
+                descrizione: @tr("Back");
+                icona: Icone.indietro;
+                cliccato => { root.persone = false; }
+            }
+        }
+        fp := Flickable {
+            height: root.alta;
+            content-width: 9 * 70px - 6px;
+            Tessere {
+                x: 0;
+                y: 0;
+                width: 9 * 70px - 6px;
+                alta: root.alta;
+                tipi: [13, 14, 15, 16, 18, 19, 20, 21, 17];
+            }
+        }
+    }
+    Tessere { alta: root.alta; tipi: [0, 1, 2, 3, 4]; }
+    if Maschere.niente >= 0: Nome {
+        text: Maschere.niente == 12 ? @tr("There is no sky in this photo.") : Maschere.niente >= 13 ? @tr("Not found: nobody shows it in this photo.") : @tr("Nothing stands out in this photo.");
+        wrap: word-wrap;
+        color: Tema.rosso-testo;
     }
 }
 
@@ -482,8 +544,8 @@ component Forma inherits VerticalLayout {
             cliccato => { Maschere.indietro(); }
         }
     }
-    if root.tipo == 0 && !root.telefono: Scelta {
-        opzioni: [@tr("Paint"), @tr("Erase")];
+    if (root.tipo == 0 && !root.telefono) || (root.tipo == 5 && !root.attesa): Scelta {
+        opzioni: root.tipo == 5 ? [@tr("Add"), @tr("Take away")] : [@tr("Paint"), @tr("Erase")];
         descrizione: @tr("Brush");
         property <int> dato: Maschere.cancella ? 1 : 0;
         changed dato => { self.scelta = self.dato; }
@@ -543,6 +605,15 @@ component Forma inherits VerticalLayout {
         value: Maschere.affina;
         cambia(v) => { Maschere.cambia-affina(v); }
     }
+    if root.tipo >= 5 && root.tipo != 6 && !root.attesa: Cento {
+        nome: @tr("Edge");
+        minimo: -100;
+        partenza: 0;
+        value: Maschere.bordo;
+        scrivi(t) => { if (t.is-float()) { self.cambia(max(-100, min(100, t.to-float()))); } }
+        cambia(v) => { Maschere.cambia-bordo(v); }
+    }
+    if root.tipo == 5 && !root.attesa: Nome { text: @tr("Touch other parts to add them. A touch on a dot takes it back."); wrap: word-wrap; }
     if root.tipo == 4: Fascia { height: root.telefono ? 96px : 86px; }
     if root.tipo == 4: Nome { text: @tr("Touch the photo to take the brightness of that point."); wrap: word-wrap; }
     if root.tipo == 1 && !root.attesa: Nome { text: @tr("Full before the first line, nothing after the last. Drag the dots to move and turn it."); wrap: word-wrap; }

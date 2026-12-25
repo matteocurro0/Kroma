@@ -1,12 +1,13 @@
 // Lens corrections: the lens the photo was taken with, and a grid that bends as the picture
 // does. The middle pulls the distortion, the four corners lighten or darken the edges.
-// Controls: 0 distortion, 1 vignetting, 2 vignetting midpoint. Options: profile, fringes.
+// Controls: 0 distortion, 1 vignetting, 2 vignetting midpoint, 3 purple and 4 green fringes, then
+// the hues each takes. Options: profile, fringes.
 
 import { Tema, Aptica, TipoAptico } from "../tema.slint";
 import { Icone } from "../componenti/icone.slint";
 import { Controllo, Etichette, Pannello, SezioneDati } from "../dati.slint";
 import { Valore } from "../componenti/valore.slint";
-import { Nome, Pagine, Regolazione, Svela, Tondo } from "comune.slint";
+import { Fini, Nome, Pagine, Regolazione, Svela, Tondo } from "comune.slint";
 import { RigaOpzione } from "../componenti/riga.slint";
 
 component Profilo inherits VerticalLayout {
@@ -211,6 +212,36 @@ component Griglia inherits VerticalLayout {
     }
 }
 
+// A dark edge against the light, with the fringes a lens leaves on it: they fade as the sliders
+// take them away.
+component Frange inherits VerticalLayout {
+    in property <SezioneDati> s;
+    in property <bool> stretto;
+    spacing: 4px;
+    Rectangle {
+        height: 30px;
+        border-radius: 9px;
+        clip: true;
+        background: #efece6;
+        for lato in 2: Rectangle {
+            property <float> resta: 1 - root.s.controlli[3 + lato].valore / 20;
+            animate resta { duration: Tema.d-rapida; easing: ease-out; }
+            x: lato == 0 ? parent.width * 0.28 : parent.width * 0.72 - self.width;
+            width: 16px;
+            opacity: self.resta;
+            background: lato == 0 ? @linear-gradient(90deg, #a040d000 0%, #a040d0 80%) : @linear-gradient(90deg, #30b050 20%, #30b05000 100%);
+        }
+        Rectangle {
+            x: parent.width * 0.28 + 15px;
+            width: parent.width * 0.44 - 30px;
+            background: #1b1b1f;
+        }
+    }
+    Regolazione { c: root.s.controlli[3]; }
+    Regolazione { c: root.s.controlli[4]; }
+    if !root.stretto: Fini { controlli: root.s.controlli; quali: [5, 6, 7, 8]; }
+}
+
 export component Ottica inherits VerticalLayout {
     in property <SezioneDati> s;
     // Phone: the height it has to fit in, so that nothing asks for a taller sheet.
@@ -220,10 +251,12 @@ export component Ottica inherits VerticalLayout {
     if Pannello.compatto: pag := Pagine {
         spazio: root.spazio;
         sopra: true;
-        nomi: [@tr("Profile"), @tr("By hand")];
+        nomi: [@tr("Profile"), @tr("By hand"), @tr("Fringes")];
         if pag.pagina == 0: Profilo { s: root.s; }
         if pag.pagina == 1: Griglia { s: root.s; spazio: pag.area-h; }
+        if pag.pagina == 2: Frange { s: root.s; stretto: pag.area-h < 300px; }
     }
     if !Pannello.compatto: Profilo { s: root.s; }
     if !Pannello.compatto: Griglia { s: root.s; }
+    if !Pannello.compatto: Frange { s: root.s; }
 }

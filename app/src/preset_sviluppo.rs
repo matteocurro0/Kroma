@@ -42,14 +42,14 @@ pub fn avvia(app: &MainWindow, config: Option<PathBuf>) {
     #[cfg(target_os = "android")]
     g.on_scegli(move |_, _| {
         if let Some(app) = weak.upgrade() {
-            crate::scelta_cartella::apri_per_preset(&app);
+            crate::scelta_cartella::apri_per(&app, crate::scelta_cartella::Scopo::Preset);
         }
     });
     #[cfg(not(target_os = "android"))]
     g.on_scegli(move |cartella, titolo| {
         if std::env::var("KROMA_SCELTA").is_ok_and(|v| v == "2") {
             if let Some(app) = weak.upgrade() {
-                crate::scelta_cartella::apri_per_preset(&app);
+                crate::scelta_cartella::apri_per(&app, crate::scelta_cartella::Scopo::Preset);
             }
             return;
         }
@@ -177,12 +177,18 @@ pub fn importa(app: &MainWindow, percorsi: Vec<PathBuf>) {
                 })
                 .collect();
             let g = app.global::<Importa>();
+            g.set_profili(false);
             g.set_letti(i32::try_from(letti).unwrap_or(i32::MAX));
             g.set_mancanti(ModelRc::new(VecModel::from(mancanti)));
             g.set_falliti(ModelRc::new(VecModel::from(falliti)));
             g.set_rapporto(true);
         });
     });
+}
+
+/// Gives the open photo the settings `nuove`, as one undo step called `nota`.
+pub fn metti(app: &MainWindow, nota: &str, nuove: kroma_motore::DevelopSettings) {
+    usa(app, nota, |_, _| nuove);
 }
 
 /// Applies `nuove` settings to the open photo as one undo step, and shows them.
@@ -260,18 +266,45 @@ fn scrivi() {
     });
 }
 
-/// Copies the open photo's settings (all but its crop, turns and retouching).
-pub fn copia() {
-    let p = STATO.with_borrow(|s| s.foto.as_ref().map(|_| preset::copia(&s.impostazioni)));
+/// The preset shown as number `i`.
+pub fn numero(i: i32) -> Option<Preset> {
+    tutti().get(usize::try_from(i).ok()?).cloned()
+}
+
+/// What Copy took.
+pub fn appunti() -> Option<Preset> {
+    APPUNTI.with_borrow(Clone::clone)
+}
+
+/// Copies the settings of the photo open, or of the one shown in the grid (all but its crop,
+/// turns and retouching).
+pub fn copia(app: &MainWindow) {
+    let p = if app.get_in_libreria() {
+        crate::libreria::attiva().map(|f| {
+            let s = kroma_motore::sidecar::leggi(&kroma_motore::sidecar::percorso(&f))
+                .ok()
+                .flatten()
+                .map(|f| f.impostazioni)
+                .unwrap_or_default();
+            preset::copia(&s)
+        })
+    } else {
+        STATO.with_borrow(|s| s.foto.as_ref().map(|_| preset::copia(&s.impostazioni)))
+    };
     if p.is_some() {
         crate::aptica::vibra(crate::ui::TipoAptico::Scatto);
     }
     APPUNTI.with_borrow_mut(|a| *a = p.or_else(|| a.take()));
+    crate::selezione::mostra(app);
 }
 
 /// Pastes the copied settings onto the open photo.
 pub fn incolla(app: &MainWindow) {
-    let Some(p) = APPUNTI.with_borrow(Clone::clone) else {
+    if app.get_in_libreria() {
+        crate::selezione::incolla();
+        return;
+    }
+    let Some(p) = appunti() else {
         return;
     };
     usa(app, "@incolla", |s, f| preset::applica(&p, s, f));

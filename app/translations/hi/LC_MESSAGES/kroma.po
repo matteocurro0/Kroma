@@ -1335,3 +1335,458 @@ msgid "{n} photo in the index"
 msgid_plural "{n} photos in the index"
 msgstr[0] "सूचकांक में {n} फ़ोटो"
 msgstr[1] "सूचकांक में {n} फ़ोटो"
+
+msgid "Clear the selection"
+msgstr "चयन हटाएँ"
+
+msgid "{n} selected"
+msgid_plural "{n} selected"
+msgstr[0] "{n} चयनित"
+msgstr[1] "{n} चयनित"
+
+msgid "Edit together"
+msgstr "साथ में संपादित करें"
+
+msgid "Stop editing together"
+msgstr "साथ में संपादन बंद करें"
+
+msgid "Editing {n} photo"
+msgid_plural "Editing {n} photos together"
+msgstr[0] "{n} फ़ोटो संपादित हो रही है"
+msgstr[1] "{n} फ़ोटो साथ में संपादित हो रही हैं"
+
+msgid "Copy settings"
+msgstr "सेटिंग कॉपी करें"
+
+msgid "Paste settings"
+msgstr "सेटिंग पेस्ट करें"
+
+msgid "Select all"
+msgstr "सभी चुनें"
+
+msgid "No profiles imported"
+msgstr "कोई प्रोफ़ाइल आयात नहीं हुई"
+
+msgid "{n} profile imported"
+msgid_plural "{n} profiles imported"
+msgstr[0] "{n} प्रोफ़ाइल आयात हुई"
+msgstr[1] "{n} प्रोफ़ाइलें आयात हुईं"
+
+msgid "They are in Colour profile, under My profiles."
+msgstr "वे रंग प्रोफ़ाइल में, मेरी प्रोफ़ाइलें के नीचे हैं।"
+
+msgid "My profiles"
+msgstr "मेरी प्रोफ़ाइलें"
+
+msgid "Import profiles"
+msgstr "प्रोफ़ाइल आयात करें"
+
+msgid "Delete profile"
+msgstr "प्रोफ़ाइल हटाएँ"
+
+msgid "{n} more is for another camera"
+msgid_plural "{n} more are for other cameras"
+msgstr[0] "{n} और दूसरे कैमरे के लिए है"
+msgstr[1] "{n} और दूसरे कैमरों के लिए हैं"
+
+msgid "Object"
+msgstr "वस्तु"
+
+msgid "Subject"
+msgstr "विषय"
+
+msgid "Sky"
+msgstr "आकाश"
+
+msgid "People"
+msgstr "लोग"
+
+msgid "Face skin"
+msgstr "चेहरे की त्वचा"
+
+msgid "Body skin"
+msgstr "शरीर की त्वचा"
+
+msgid "Hair"
+msgstr "बाल"
+
+msgid "Clothes"
+msgstr "कपड़े"
+
+msgid "Eyes"
+msgstr "आँखें"
+
+msgid "Lips"
+msgstr "होंठ"
+
+msgid "Teeth"
+msgstr "दाँत"
+
+msgid "Eyebrows"
+msgstr "भौंहें"
+
+msgid "Touch an object in the photo."
+msgstr "फ़ोटो में किसी वस्तु को छुएँ।"
+
+msgid "Looking in the photo…"
+msgstr "फ़ोटो में खोज रहे हैं…"
+
+msgid "There is no sky in this photo."
+msgstr "इस फ़ोटो में आकाश नहीं है।"
+
+msgid "Not found: nobody shows it in this photo."
+msgstr "नहीं मिला: इस फ़ोटो में किसी का यह नहीं दिखता।"
+
+msgid "Nothing stands out in this photo."
+msgstr "इस फ़ोटो में कुछ भी अलग नहीं दिखता।"
+
+msgid "Take away"
+msgstr "हटाएँ"
+
+msgid "Edge"
+msgstr "किनारा"
+
+msgid "Touch other parts to add them. A touch on a dot takes it back."
+msgstr "दूसरे हिस्से जोड़ने के लिए उन्हें छुएँ। बिंदु को छूने से वह हट जाता है।"
+
+msgid "Add"
+msgstr "जोड़ें"
+
+msgid "Move to a folder…"
+msgstr "फ़ोल्डर में ले जाएँ…"
+
+msgid "Copy to a folder…"
+msgstr "फ़ोल्डर में कॉपी करें…"
+
+msgid "Show in its folder"
+msgstr "फ़ोल्डर में दिखाएँ"
+
+msgid "Move to the trash"
+msgstr "ट्रैश में डालें"
+
+msgid "Del"
+msgstr "Del"
+
+msgid "More"
+msgstr "और"
+
+msgid "Name"
+msgstr "नाम"
+
+msgid "Capture time"
+msgstr "खींचने का समय"
+
+msgid "Edit time"
+msgstr "संपादन का समय"
+
+msgid "Camera"
+msgstr "कैमरा"
+
+msgid "Lens"
+msgstr "लेंस"
+
+msgid "File type"
+msgstr "फ़ाइल का प्रकार"
+
+msgid "Order"
+msgstr "क्रम"
+
+msgid "Working on the files…"
+msgstr "फ़ाइलों पर काम हो रहा है…"
+
+msgid "Not taken back: {}"
+msgstr "वापस नहीं हुआ: {}"
+
+msgid "Nothing was changed: {}"
+msgstr "कुछ नहीं बदला: {}"
+
+msgid "They are in this folder already"
+msgstr "वे पहले से इसी फ़ोल्डर में हैं"
+
+msgid "Move here"
+msgstr "यहाँ ले जाएँ"
+
+msgid "Copy here"
+msgstr "यहाँ कॉपी करें"
+
+msgid "RAW and JPEG as one photo"
+msgstr "RAW और JPEG एक ही फ़ोटो"
+
+msgid "When the camera saves both, the library shows the RAW and moves, copies or deletes the JPEG with it."
+msgstr "जब कैमरा दोनों सहेजता है, लाइब्रेरी RAW दिखाती है और JPEG को उसके साथ ले जाती, कॉपी करती या हटाती है।"
+
+msgid "Next photo after each mark"
+msgstr "हर निशान के बाद अगली फ़ोटो"
+
+msgid "In the develop view, giving stars, a flag or a label goes on to the next photo."
+msgstr "डेवलप दृश्य में तारे, झंडा या लेबल देने पर अगली फ़ोटो खुलती है।"
+
+msgid "Hide the photo strip"
+msgstr "फ़ोटो पट्टी छिपाएँ"
+
+msgid "Show the photo strip"
+msgstr "फ़ोटो पट्टी दिखाएँ"
+
+msgid "{n} photo in the trash"
+msgid_plural "{n} photos in the trash"
+msgstr[0] "{n} फ़ोटो ट्रैश में"
+msgstr[1] "{n} फ़ोटो ट्रैश में"
+
+msgid "{n} photo moved to {}"
+msgid_plural "{n} photos moved to {}"
+msgstr[0] "{n} फ़ोटो {} में ले जाई गई"
+msgstr[1] "{n} फ़ोटो {} में ले जाई गईं"
+
+msgid "{n} photo copied to {}"
+msgid_plural "{n} photos copied to {}"
+msgstr[0] "{n} फ़ोटो {} में कॉपी हुई"
+msgstr[1] "{n} फ़ोटो {} में कॉपी हुईं"
+
+msgid "{n} failed"
+msgid_plural "{n} failed"
+msgstr[0] "{n} विफल"
+msgstr[1] "{n} विफल"
+
+msgid "Quality (lossless)"
+msgstr "गुणवत्ता (बिना हानि)"
+
+msgid "HDR, with a normal photo for other screens"
+msgstr "HDR, दूसरी स्क्रीन के लिए सामान्य फ़ोटो के साथ"
+
+msgid "The RAW as it is, without the edits, with title, keywords and stars. Photos that are not RAW are skipped."
+msgstr "RAW जैसा है, बिना संपादन के, शीर्षक, कीवर्ड और तारों के साथ। जो फ़ोटो RAW नहीं हैं वे छोड़ दी जाती हैं।"
+
+msgid "Largest file"
+msgstr "अधिकतम फ़ाइल आकार"
+
+msgid "Any"
+msgstr "कोई भी"
+
+msgid "Sharpen for"
+msgstr "किसके लिए शार्प करें"
+
+msgid "Nothing"
+msgstr "कुछ नहीं"
+
+msgid "Screen"
+msgstr "स्क्रीन"
+
+msgid "Matte paper"
+msgstr "मैट काग़ज़"
+
+msgid "Glossy paper"
+msgstr "चमकदार काग़ज़"
+
+msgid "File name"
+msgstr "फ़ाइल का नाम"
+
+msgid "The photo's own name"
+msgstr "फ़ोटो का अपना नाम"
+
+msgid "Number"
+msgstr "संख्या"
+
+msgid "Date"
+msgstr "तारीख़"
+
+msgid "Time"
+msgstr "समय"
+
+msgid "Watermark"
+msgstr "वॉटरमार्क"
+
+msgid "Words on the photo, none if empty"
+msgstr "फ़ोटो पर लिखाई, ख़ाली हो तो नहीं"
+
+msgid "Information in the file (camera, title, keywords)"
+msgstr "फ़ाइल में जानकारी (कैमरा, शीर्षक, कीवर्ड)"
+
+msgid "Where it was taken too"
+msgstr "खींचने की जगह भी"
+
+msgid "Author"
+msgstr "लेखक"
+
+msgid "Copyright"
+msgstr "कॉपीराइट"
+
+msgid "Title"
+msgstr "शीर्षक"
+
+msgid "Caption"
+msgstr "कैप्शन"
+
+msgid "Aspect"
+msgstr "अनुपात"
+
+msgid "Automatic light"
+msgstr "स्वचालित प्रकाश"
+
+msgid "Background blur"
+msgstr "पृष्ठभूमि धुंधलापन"
+
+msgid "Blur"
+msgstr "धुंधलापन"
+
+msgid "Brighter lights"
+msgstr "तेज़ रोशनियाँ"
+
+msgid "Circle"
+msgstr "वृत्त"
+
+msgid "Colour {}"
+msgstr "रंग {}"
+
+msgid "Crop the empty edges"
+msgstr "खाली किनारे काटें"
+
+msgid "Evenness"
+msgstr "समरूपता"
+
+msgid "Focus"
+msgstr "फ़ोकस"
+
+msgid "Focus size"
+msgstr "फ़ोकस का आकार"
+
+msgid "Frame"
+msgstr "फ़्रेम"
+
+msgid "Fringes"
+msgstr "किनारी रंग"
+
+msgid "Green fringes"
+msgstr "हरी किनारी"
+
+msgid "Green from"
+msgstr "हरा यहाँ से"
+
+msgid "Green to"
+msgstr "हरा यहाँ तक"
+
+msgid "Horizontal"
+msgstr "क्षैतिज"
+
+msgid "Hue range"
+msgstr "रंगत की सीमा"
+
+msgid "Level"
+msgstr "समतल"
+
+msgid "Lines"
+msgstr "रेखाएँ"
+
+msgid "Looking for the subject…"
+msgstr "विषय खोजा जा रहा है…"
+
+msgid "Move across"
+msgstr "दाएँ-बाएँ खिसकाएँ"
+
+msgid "Move up and down"
+msgstr "ऊपर-नीचे खिसकाएँ"
+
+msgid "No subject found: touch what has to stay sharp."
+msgstr "कोई विषय नहीं मिला: जो साफ़ रहना है उसे छुएँ।"
+
+msgid "Not enough straight lines in this photo: set it by hand."
+msgstr "इस फ़ोटो में पर्याप्त सीधी रेखाएँ नहीं हैं: हाथ से ठीक करें।"
+
+msgid "Off"
+msgstr "बंद"
+
+msgid "Perspective"
+msgstr "परिप्रेक्ष्य"
+
+msgid "Pick a colour: only that one changes"
+msgstr "एक रंग चुनें: केवल वही बदलेगा"
+
+msgid "Point colour"
+msgstr "बिंदु रंग"
+
+msgid "Purple fringes"
+msgstr "बैंगनी किनारी"
+
+msgid "Purple from"
+msgstr "बैंगनी यहाँ से"
+
+msgid "Purple to"
+msgstr "बैंगनी यहाँ तक"
+
+msgid "Reach"
+msgstr "विस्तार"
+
+msgid "Rotation"
+msgstr "घुमाव"
+
+msgid "Saturation range"
+msgstr "संतृप्ति की सीमा"
+
+msgid "Scale"
+msgstr "पैमाना"
+
+msgid "Tall"
+msgstr "लंबा"
+
+msgid "Touch the colour in the photo"
+msgstr "फ़ोटो में रंग को छुएँ"
+
+msgid "Transition"
+msgstr "संक्रमण"
+
+msgid "Vertical"
+msgstr "लंबवत"
+
+msgid "What stays sharp"
+msgstr "क्या साफ़ रहे"
+
+msgid "Wide"
+msgstr "चौड़ा"
+
+msgid "Rename…"
+msgstr "नाम बदलें…"
+
+msgid "Rename"
+msgstr "नाम बदलें"
+
+msgid "Merge into an HDR photo"
+msgstr "HDR फ़ोटो में मिलाएँ"
+
+msgid "Merge into a panorama"
+msgstr "पैनोरमा में मिलाएँ"
+
+msgid "Merging into HDR…"
+msgstr "HDR में मिलाया जा रहा है…"
+
+msgid "Merging into a panorama…"
+msgstr "पैनोरमा बन रहा है…"
+
+msgid "Made {}"
+msgstr "{} बनाई गई"
+
+msgid "Rename {n} photo"
+msgid_plural "Rename {n} photos"
+msgstr[0] "{n} फ़ोटो का नाम बदलें"
+msgstr[1] "{n} फ़ोटो का नाम बदलें"
+
+msgid "{n} photo renamed"
+msgid_plural "{n} photos renamed"
+msgstr[0] "{n} फ़ोटो का नाम बदला गया"
+msgstr[1] "{n} फ़ोटो का नाम बदला गया"
+
+msgid "Versions"
+msgstr "संस्करण"
+
+msgid "Set this edit aside"
+msgstr "इस संपादन को अलग रखें"
+
+msgid "Name of this version"
+msgstr "संस्करण का नाम"
+
+msgid "Version {}"
+msgstr "संस्करण {}"
+
+msgid "Delete {}"
+msgstr "{} हटाएँ"
+
+msgid "Share"
+msgstr "साझा करें"

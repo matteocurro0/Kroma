@@ -6,18 +6,23 @@
 //! around them), and cached on disk; rows far off screen drop their images to save memory.
 
 use crate::ui::{MainWindow, Miniatura};
+use kroma_motore::file::{self, Gruppo, Mossa};
 use kroma_motore::segni;
 use kroma_motore::sidecar::{self, Bandiera, Sidecar};
 use serde::{Deserialize, Serialize};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
-use std::collections::{HashSet, VecDeque};
+use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 
 /// Long edge of a thumbnail, in pixels.
 const LATO: u32 = 320;
+
+/// Whether a RAW and the camera's JPEG are one photo.
+pub static ABBINA: AtomicBool = AtomicBool::new(true);
 
 /// The folders, saved in the config folder as `libreria.json`.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -25,6 +30,39 @@ const LATO: u32 = 320;
 pub struct Cartelle {
     pub cartelle: Vec<PathBuf>,
     pub scelta: usize,
+    /// How the photos are ordered.
+    pub ordine: Ordine,
+    /// From the last to the first.
+    pub inverso: bool,
+}
+
+/// What the grid is ordered by. The name decides between equals.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Ordine {
+    #[default]
+    Nome,
+    Scatto,
+    Modifica,
+    Stelle,
+    Etichetta,
+    Fotocamera,
+    Obiettivo,
+    Tipo,
+}
+
+impl Ordine {
+    /// In the order the interface shows them.
+    const TUTTI: [Self; 8] = [
+        Self::Nome,
+        Self::Scatto,
+        Self::Modifica,
+        Self::Stelle,
+        Self::Etichetta,
+        Self::Fotocamera,
+        Self::Obiettivo,
+        Self::Tipo,
+    ];
 }
 
 impl Cartelle {
@@ -45,12 +83,46 @@ impl Cartelle {
     }
 }
 
+/// What a photo is ordered by. What is not known goes last.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Chiave {
+    Pari,
+    Numero(u8),
+    Tempo(std::time::SystemTime),
+    Testo(String),
+    Ultima,
+}
+
+/// A name as people order it: `IMG_9` before `IMG_10`.
+fn naturale(nome: &str) -> Vec<(u64, String)> {
+    let mut pezzi = Vec::new();
+    let mut resto = nome;
+    while !resto.is_empty() {
+        let lettere = resto
+            .find(|c: char| c.is_ascii_digit())
+            .unwrap_or(resto.len());
+        let (testo, dopo) = resto.split_at(lettere);
+        let cifre = dopo
+            .find(|c: char| !c.is_ascii_digit())
+            .unwrap_or(dopo.len());
+        let (numero, dopo) = dopo.split_at(cifre);
+        pezzi.push((0, testo.to_lowercase()));
+        pezzi.push((numero.parse().unwrap_or(u64::MAX), numero.to_owned()));
+        resto = dopo;
+    }
+    pezzi
+}
+
 /// One photo of the shown folder.
 #[derive(Clone)]
 struct Voce {
     percorso: PathBuf,
+    /// The camera's JPEG of the same shot.
+    gemella: Option<PathBuf>,
     nome: String,
     file: Option<Sidecar>,
+    /// When its edits were last saved.
+    quando: Option<std::time::SystemTime>,
 }
 
 /// A thumbnail to make.
@@ -81,6 +153,10 @@ struct Stato {
     aperta: Option<usize>,
     /// The photo selected in the grid (desktop: click selects, double click opens).
     selezionata: Option<usize>,
+    /// All the selected photos: what is done goes to each. `selezionata` is one of them.
+    scelte: BTreeSet<usize>,
+    /// Where a run of selected rows starts (shift).
+    ancora: Option<usize>,
     /// Which photos the grid shows.
     filtro: Filtro,
     /// The grid's rows: indices of `voci` passing the filter, in order.
@@ -120,10 +196,11 @@ impl Filtro {
 
 impl Stato {
     /// Rebuilds the grid's rows from the filter (thumbnails are made again as they show).
-    fn ricostruisci(&mut self) {
+    fn ricostruisci(&mut self, pronte: HashMap<usize, slint::Image>) {
         self.righe = (0..self.voci.len())
             .filter(|&i| self.filtro.passa(&self.voci[i]))
             .collect();
+        self.ordina();
         self.riga_di = vec![None; self.voci.len()];
         for (r, &i) in self.righe.iter().enumerate() {
             self.riga_di[i] = Some(r);
@@ -132,20 +209,118 @@ impl Stato {
         if let Ok(mut c) = self.coda.richieste.lock() {
             c.clear();
         }
+        // The pictures already made stay on their photos.
+        self.caricate.extend(pronte.keys().copied());
         let righe: Vec<Miniatura> = self
             .righe
             .iter()
-            .map(|&i| miniatura_vuota(&self.voci[i]))
+            .map(|&i| {
+                let mut m = self.miniatura(i);
+                if let Some(img) = pronte.get(&i) {
+                    m.immagine = img.clone();
+                    m.pronta = true;
+                }
+                m
+            })
             .collect();
         self.modello.set_vec(righe);
+    }
+
+    /// The pictures the grid has now, by photo.
+    fn pronte(&self) -> HashMap<usize, slint::Image> {
+        self.righe
+            .iter()
+            .enumerate()
+            .filter_map(|(r, &i)| {
+                let m = self.modello.row_data(r)?;
+                (m.pronta && self.caricate.contains(&i)).then_some((i, m.immagine))
+            })
+            .collect()
+    }
+
+    /// Puts the rows in the order chosen.
+    fn ordina(&mut self) {
+        let voci = &self.voci;
+        let ordine = self.cartelle.ordine;
+        let nome = |i: usize| naturale(&voci[i].nome);
+        // What the index knows of a photo; one it has not read yet goes last.
+        let scheda = |i: usize| crate::archivio::scheda(&voci[i].percorso);
+        let segno = |i: usize| voci[i].file.as_ref();
+        self.righe.sort_by_cached_key(|&i| {
+            let prima = match ordine {
+                Ordine::Nome => Chiave::Pari,
+                Ordine::Scatto => scheda(i).map_or(Chiave::Ultima, |s| Chiave::Testo(s.quando)),
+                Ordine::Modifica => voci[i].quando.map_or(Chiave::Ultima, Chiave::Tempo),
+                Ordine::Stelle => Chiave::Numero(segno(i).map_or(0, |f| f.valutazione)),
+                Ordine::Etichetta => segno(i)
+                    .filter(|f| !f.etichetta.is_empty())
+                    .map_or(Chiave::Ultima, |f| Chiave::Testo(f.etichetta.clone())),
+                Ordine::Fotocamera => {
+                    scheda(i).map_or(Chiave::Ultima, |s| Chiave::Testo(s.fotocamera))
+                }
+                Ordine::Obiettivo => {
+                    scheda(i).map_or(Chiave::Ultima, |s| Chiave::Testo(s.obiettivo))
+                }
+                Ordine::Tipo => Chiave::Testo(
+                    voci[i]
+                        .percorso
+                        .extension()
+                        .map(|e| e.to_string_lossy().to_lowercase())
+                        .unwrap_or_default(),
+                ),
+            };
+            (prima, nome(i))
+        });
+        if self.cartelle.inverso {
+            self.righe.reverse();
+        }
     }
 
     /// Updates the row of photo `i` after its `.kroma` changed (its thumbnail is made again).
     fn rinfresca(&mut self, i: usize) {
         if let Some(Some(r)) = self.riga_di.get(i).copied() {
-            self.modello.set_row_data(r, miniatura_vuota(&self.voci[i]));
+            self.modello.set_row_data(r, self.miniatura(i));
         }
         self.caricate.remove(&i);
+    }
+
+    /// Photo `i`'s cell, without its picture.
+    fn miniatura(&self, i: usize) -> Miniatura {
+        Miniatura {
+            scelta: self.scelte.contains(&i),
+            ..miniatura_vuota(&self.voci[i])
+        }
+    }
+
+    /// Updates the marks of photo `i`, whose picture is as it was.
+    fn rinfresca_segni(&mut self, i: usize) {
+        if let Some(Some(r)) = self.riga_di.get(i).copied()
+            && let Some(m) = self.modello.row_data(r)
+        {
+            self.modello.set_row_data(
+                r,
+                Miniatura {
+                    immagine: m.immagine,
+                    pronta: m.pronta,
+                    ..self.miniatura(i)
+                },
+            );
+        }
+    }
+
+    /// Selects `nuove`, with `attiva` the one whose data are shown.
+    fn scegli(&mut self, nuove: BTreeSet<usize>, attiva: Option<usize>) {
+        let prima = std::mem::replace(&mut self.scelte, nuove);
+        self.selezionata = attiva;
+        let cambiate: Vec<usize> = prima.symmetric_difference(&self.scelte).copied().collect();
+        for i in cambiate {
+            if let Some(Some(r)) = self.riga_di.get(i).copied()
+                && let Some(mut m) = self.modello.row_data(r)
+            {
+                m.scelta = self.scelte.contains(&i);
+                self.modello.set_row_data(r, m);
+            }
+        }
     }
 
     /// The grid row of photo `i`, or −1.
@@ -163,8 +338,15 @@ fn con<R>(f: impl FnOnce(&mut Stato) -> R) -> Option<R> {
     STATO.with_borrow_mut(|s| s.as_mut().map(f))
 }
 
-/// Whether `path` names a photo, by its extension (reading every file would be slow).
+/// Whether `path` names a photo, by its extension (reading every file would be slow). Hidden
+/// files are not: macOS leaves `._IMG_1.CR2` beside a photo, Android's trash `.trashed-…`.
 pub fn e_foto(path: &Path) -> bool {
+    if path
+        .file_name()
+        .is_some_and(|n| n.to_string_lossy().starts_with('.'))
+    {
+        return false;
+    }
     let Some(ext) = path.extension().and_then(|e| e.to_str()) else {
         return false;
     };
@@ -204,12 +386,15 @@ pub fn avvia(app: &MainWindow, config: Option<PathBuf>) {
             coda,
             aperta: None,
             selezionata: None,
+            scelte: BTreeSet::new(),
+            ancora: None,
             filtro: Filtro::default(),
             righe: Vec::new(),
             riga_di: Vec::new(),
         });
     });
     mostra_cartelle(app);
+    mostra_ordine(app);
     let scelta = con(|s| s.cartelle.scelta).unwrap_or(0);
     scegli(app, scelta);
     crate::archivio::aggiorna(app);
@@ -295,7 +480,7 @@ pub fn mostra_trovate(app: &MainWindow, foto: Vec<PathBuf>) {
     };
     let weak = app.as_weak();
     std::thread::spawn(move || {
-        let voci: Vec<Voce> = foto.into_iter().filter(|p| p.is_file()).map(voce).collect();
+        let voci = voci_di(foto.into_iter().filter(|p| p.is_file()).collect());
         let _ = weak.upgrade_in_event_loop(move |app| {
             let ok = con(|s| {
                 if s.generazione != generazione {
@@ -307,8 +492,10 @@ pub fn mostra_trovate(app: &MainWindow, foto: Vec<PathBuf>) {
                     .map(|v| v.percorso.clone());
                 s.aperta = aperta.and_then(|p| voci.iter().position(|v| v.percorso == p));
                 s.selezionata = None;
+                s.scelte.clear();
+                s.ancora = None;
                 s.voci = voci;
-                s.ricostruisci();
+                s.ricostruisci(HashMap::new());
                 true
             });
             if ok == Some(true) {
@@ -316,6 +503,7 @@ pub fn mostra_trovate(app: &MainWindow, foto: Vec<PathBuf>) {
                 app.set_indice_selezionato(-1);
                 app.set_indice_aperto(con(|s| s.riga(s.aperta)).unwrap_or(-1));
                 app.set_stato_libreria(StatoLibreria::Pronta);
+                crate::selezione::mostra(&app);
                 mostra_valutazione(&app);
                 app.invoke_richiedi_visibili();
             }
@@ -323,9 +511,34 @@ pub fn mostra_trovate(app: &MainWindow, foto: Vec<PathBuf>) {
     });
 }
 
+/// The photos of `foto`, each RAW with its JPEG when they are one.
+fn voci_di(foto: Vec<PathBuf>) -> Vec<Voce> {
+    let gruppi = if ABBINA.load(Ordering::Relaxed) {
+        file::accoppia(foto)
+    } else {
+        foto.into_iter()
+            .map(|foto| Gruppo {
+                foto,
+                gemella: None,
+            })
+            .collect()
+    };
+    gruppi.into_iter().map(voce).collect()
+}
+
+/// When the `.kroma` file of `foto` was written.
+fn salvata(foto: &Path) -> Option<std::time::SystemTime> {
+    std::fs::metadata(sidecar::percorso(foto))
+        .and_then(|m| m.modified())
+        .ok()
+}
+
 /// A photo with what is saved about it.
-fn voce(p: PathBuf) -> Voce {
+fn voce(g: Gruppo) -> Voce {
+    let p = g.foto;
     Voce {
+        gemella: g.gemella,
+        quando: salvata(&p),
         nome: p
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
@@ -337,6 +550,11 @@ fn voce(p: PathBuf) -> Voce {
 
 /// Shows folder `i`: its photos are listed (and their `.kroma` files read) on a worker.
 pub fn scegli(app: &MainWindow, i: usize) {
+    scegli_con(app, i, None);
+}
+
+/// [`scegli`], then selects `foto` there.
+fn scegli_con(app: &MainWindow, i: usize, foto: Option<PathBuf>) {
     let Some(Some((cartella, generazione))) = con(|s| {
         s.generazione += 1;
         s.voci.clear();
@@ -345,6 +563,8 @@ pub fn scegli(app: &MainWindow, i: usize) {
         s.coda.richieste.lock().map(|mut c| c.clear()).ok();
         s.aperta = None;
         s.selezionata = None;
+        s.scelte.clear();
+        s.ancora = None;
         s.righe.clear();
         s.riga_di.clear();
         if i >= s.cartelle.cartelle.len() {
@@ -360,19 +580,21 @@ pub fn scegli(app: &MainWindow, i: usize) {
     };
     app.set_cartella_scelta(i as i32);
     app.global::<crate::ui::Archivio>().set_ricerca("".into());
+    selezione_cambiata(app);
     app.set_stato_libreria(StatoLibreria::Lettura);
     let weak = app.as_weak();
+    let di_nuovo = foto;
     std::thread::spawn(move || {
-        let mut voci: Vec<Voce> = std::fs::read_dir(&cartella)
+        let mut foto: Vec<PathBuf> = std::fs::read_dir(&cartella)
             .map(|d| {
                 d.filter_map(Result::ok)
                     .map(|e| e.path())
-                    .filter(|p| p.is_file() && e_foto(p))
-                    .map(voce)
+                    .filter(|p| e_foto(p) && p.is_file())
                     .collect()
             })
             .unwrap_or_default();
-        voci.sort_by_key(|v| v.nome.to_lowercase());
+        foto.sort();
+        let voci = voci_di(foto);
         let illeggibile = std::fs::read_dir(&cartella).is_err();
         let _ = slint::invoke_from_event_loop(move || {
             let Some(app) = weak.upgrade() else { return };
@@ -382,10 +604,15 @@ pub fn scegli(app: &MainWindow, i: usize) {
                     return false;
                 }
                 s.voci = voci;
-                s.ricostruisci();
+                s.ricostruisci(HashMap::new());
+                let i = di_nuovo.and_then(|f| s.voci.iter().position(|v| v.percorso == f));
+                if let Some(i) = i {
+                    s.scegli(BTreeSet::from([i]), Some(i));
+                }
                 true
             });
             if righe == Some(true) {
+                selezione_cambiata(&app);
                 app.set_stato_libreria(if illeggibile {
                     StatoLibreria::Illeggibile
                 } else if vuota {
@@ -425,6 +652,14 @@ fn miniatura_vuota(v: &Voce) -> Miniatura {
         bandiera,
         etichetta,
         modificata,
+        scelta: false,
+        gemella: v
+            .gemella
+            .as_ref()
+            .and_then(|g| g.extension())
+            .map(|e| e.to_string_lossy().to_uppercase())
+            .unwrap_or_default()
+            .into(),
     }
 }
 
@@ -610,6 +845,7 @@ fn rinfresca_aperta(app: &MainWindow) {
         let Some(i) = s.aperta else { return };
         if let (Some(v), Some(f)) = (s.voci.get_mut(i), file) {
             v.file = Some(f);
+            v.quando = salvata(&v.percorso);
             s.rinfresca(i);
         }
     });
@@ -621,7 +857,13 @@ pub fn apri(app: &MainWindow, riga: usize) {
     let percorso = con(|s| {
         let i = *s.righe.get(riga)?;
         s.aperta = Some(i);
-        s.selezionata = Some(i);
+        // Opening one of the selected photos keeps the others selected.
+        let nuove = if s.scelte.contains(&i) {
+            s.scelte.clone()
+        } else {
+            BTreeSet::from([i])
+        };
+        s.scegli(nuove, Some(i));
         Some(s.voci[i].percorso.clone())
     })
     .flatten();
@@ -629,45 +871,120 @@ pub fn apri(app: &MainWindow, riga: usize) {
     app.set_indice_aperto(riga as i32);
     app.set_indice_selezionato(riga as i32);
     app.set_in_libreria(false);
+    crate::selezione::mostra(app);
     mostra_valutazione(app);
     let weak = app.as_weak();
     std::thread::spawn(move || crate::window::carica(percorso, weak));
 }
 
-/// Selects grid row `riga` (a click on desktop).
-pub fn seleziona(app: &MainWindow, riga: usize) {
-    let ok = con(|s| {
-        let i = *s.righe.get(riga)?;
-        s.selezionata = Some(i);
-        Some(())
-    })
-    .flatten();
-    if ok.is_some() {
-        app.set_indice_selezionato(riga as i32);
-        mostra_valutazione(app);
-    }
+/// How a press selects.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Modo {
+    /// This one alone.
+    Sola,
+    /// This one too, or no longer.
+    Aggiungi,
+    /// All those from the last one pressed to this.
+    Fino,
 }
 
-/// Moves the selection by `passo` rows (arrows in the grid).
-pub fn muovi_selezione(app: &MainWindow, passo: i32) {
+/// Shows the selection just made.
+fn selezione_cambiata(app: &MainWindow) {
+    app.set_indice_selezionato(con(|s| s.riga(s.selezionata)).unwrap_or(-1));
+    crate::selezione::mostra(app);
+    mostra_valutazione(app);
+}
+
+/// Selects grid row `riga`.
+pub fn seleziona(app: &MainWindow, riga: usize, modo: Modo) {
+    con(|s| {
+        let i = *s.righe.get(riga)?;
+        let mut nuove = s.scelte.clone();
+        let mut attiva = Some(i);
+        match modo {
+            Modo::Sola => {
+                nuove = BTreeSet::from([i]);
+                s.ancora = Some(i);
+            }
+            Modo::Aggiungi => {
+                s.ancora = Some(i);
+                if nuove.remove(&i) {
+                    attiva = s
+                        .selezionata
+                        .filter(|a| nuove.contains(a))
+                        .or_else(|| nuove.first().copied());
+                } else {
+                    nuove.insert(i);
+                }
+            }
+            Modo::Fino => {
+                let da = s
+                    .ancora
+                    .and_then(|a| s.riga_di.get(a).copied().flatten())
+                    .unwrap_or(riga);
+                nuove = s.righe[da.min(riga)..=da.max(riga)]
+                    .iter()
+                    .copied()
+                    .collect();
+            }
+        }
+        s.scegli(nuove, attiva);
+        Some(())
+    });
+    selezione_cambiata(app);
+}
+
+/// Selects every photo the grid shows, or none.
+pub fn seleziona_tutte(app: &MainWindow, si: bool) {
+    con(|s| {
+        if si {
+            let attiva = s.selezionata.or_else(|| s.righe.first().copied());
+            s.scegli(s.righe.iter().copied().collect(), attiva);
+        } else {
+            s.ancora = None;
+            s.scegli(BTreeSet::new(), None);
+        }
+    });
+    selezione_cambiata(app);
+}
+
+/// The selected photos, in the grid's order.
+pub fn scelte() -> Vec<PathBuf> {
+    con(|s| {
+        s.scelte
+            .iter()
+            .filter_map(|&i| Some(s.voci.get(i)?.percorso.clone()))
+            .collect()
+    })
+    .unwrap_or_default()
+}
+
+/// The photo whose data the grid shows.
+pub fn attiva() -> Option<PathBuf> {
+    con(|s| Some(s.voci.get(s.selezionata?)?.percorso.clone())).flatten()
+}
+
+/// The photo open in the develop view.
+pub fn aperta() -> Option<PathBuf> {
+    con(|s| Some(s.voci.get(s.aperta?)?.percorso.clone())).flatten()
+}
+
+/// Moves the selection by `passo` rows (arrows in the grid); `estendi` keeps those passed.
+pub fn muovi_selezione(app: &MainWindow, passo: i32, estendi: bool) {
     let r = con(|s| {
         let n = s.righe.len() as i32;
-        if n == 0 {
-            return None;
-        }
-        let attuale = s.riga(s.selezionata);
-        let r = if attuale < 0 {
-            0
-        } else {
-            (attuale + passo).clamp(0, n - 1)
-        };
-        s.selezionata = Some(s.righe[r as usize]);
-        Some(r)
+        (n > 0).then(|| match s.riga(s.selezionata) {
+            attuale if attuale < 0 => 0,
+            attuale => (attuale + passo).clamp(0, n - 1),
+        })
     })
     .flatten();
     if let Some(r) = r {
-        app.set_indice_selezionato(r);
-        mostra_valutazione(app);
+        seleziona(
+            app,
+            r as usize,
+            if estendi { Modo::Fino } else { Modo::Sola },
+        );
     }
 }
 
@@ -677,6 +994,16 @@ pub fn apri_selezionata(app: &MainWindow) {
     if r >= 0 {
         apri(app, r as usize);
     }
+}
+
+/// The photos to export from the grid: the selected ones when they are more than one, else all.
+pub fn da_esportare(solo_scelte: bool) -> Vec<PathBuf> {
+    let sel = scelte();
+    let mut v = percorsi(solo_scelte);
+    if sel.len() > 1 {
+        v.retain(|p| sel.contains(p));
+    }
+    v
 }
 
 /// The photos the grid shows (filter applied), or only the picked ones among them.
@@ -714,6 +1041,8 @@ pub fn vicina(app: &MainWindow, passo: i32) {
 pub fn torna(app: &MainWindow) {
     rinfresca_aperta(app);
     app.set_in_libreria(true);
+    crate::selezione::mostra(app);
+    mostra_valutazione(app);
     app.invoke_richiedi_visibili();
 }
 
@@ -721,7 +1050,8 @@ pub fn torna(app: &MainWindow) {
 pub fn filtra(app: &MainWindow, f: impl FnOnce(&mut Filtro)) {
     let (righe, filtro) = con(|s| {
         f(&mut s.filtro);
-        s.ricostruisci();
+        let pronte = s.pronte();
+        s.ricostruisci(pronte);
         (s.riga(s.selezionata), s.filtro.clone())
     })
     .unwrap_or((-1, Filtro::default()));
@@ -733,6 +1063,183 @@ pub fn filtra(app: &MainWindow, f: impl FnOnce(&mut Filtro)) {
     app.set_filtro_modificate(filtro.modificate);
     app.set_filtro_etichetta(filtro.etichetta.as_str().into());
     app.invoke_richiedi_visibili();
+}
+
+/// Shows how the grid is ordered.
+fn mostra_ordine(app: &MainWindow) {
+    let (o, inverso) = con(|s| (s.cartelle.ordine, s.cartelle.inverso)).unwrap_or_default();
+    let i = Ordine::TUTTI.iter().position(|x| *x == o).unwrap_or(0);
+    app.set_ordine(i as i32);
+    app.set_ordine_inverso(inverso);
+}
+
+/// Orders the grid by the `i`-th of [`Ordine::TUTTI`]; the one it has already turns it around.
+pub fn ordina(app: &MainWindow, i: i32) {
+    con(|s| {
+        let nuovo = Ordine::TUTTI
+            .get(usize::try_from(i).unwrap_or(0))
+            .copied()
+            .unwrap_or_default();
+        if nuovo == s.cartelle.ordine {
+            s.cartelle.inverso = !s.cartelle.inverso;
+        } else {
+            s.cartelle.ordine = nuovo;
+            // The newest and the best first.
+            s.cartelle.inverso = matches!(nuovo, Ordine::Modifica | Ordine::Stelle);
+        }
+        s.cartelle.salva(s.config.as_deref());
+    });
+    mostra_ordine(app);
+    filtra(app, |_| ());
+}
+
+/// The index learnt something new: an order that depends on it is made again.
+pub fn indice_cambiato(app: &MainWindow) {
+    let dipende = con(|s| {
+        matches!(
+            s.cartelle.ordine,
+            Ordine::Scatto | Ordine::Fotocamera | Ordine::Obiettivo
+        )
+    });
+    if dipende == Some(true) {
+        filtra(app, |_| ());
+    }
+}
+
+/// The photos a file command is about: the open one in the develop view, else the selected.
+pub fn da_trattare(app: &MainWindow) -> Vec<Gruppo> {
+    let in_libreria = app.get_in_libreria();
+    let fuori = crate::sviluppo::STATO.with_borrow(|s| s.foto.as_ref().map(|f| f.percorso.clone()));
+    con(|s| {
+        let gruppo = |i: usize| {
+            let v = s.voci.get(i)?;
+            Some(Gruppo {
+                foto: v.percorso.clone(),
+                gemella: v.gemella.clone(),
+            })
+        };
+        if in_libreria {
+            return s.scelte.iter().filter_map(|&i| gruppo(i)).collect();
+        }
+        match s.aperta {
+            Some(i) => gruppo(i).into_iter().collect(),
+            // Opened from outside the library.
+            None => fuori
+                .into_iter()
+                .map(|foto| Gruppo {
+                    foto,
+                    gemella: None,
+                })
+                .collect(),
+        }
+    })
+    .unwrap_or_default()
+}
+
+/// The photos `via` are about to go: the develop view, if it shows one of them, goes on to the
+/// next, or back to the grid.
+pub fn lascia(app: &MainWindow, via: &[Gruppo]) {
+    let r = con(|s| {
+        let a = s.riga(s.aperta);
+        let va = |r: usize| !via.iter().any(|g| g.foto == s.voci[s.righe[r]].percorso);
+        let a = usize::try_from(a).ok()?;
+        (a + 1..s.righe.len()).chain((0..a).rev()).find(|&r| va(r))
+    })
+    .flatten();
+    let aperta =
+        crate::sviluppo::STATO.with_borrow(|s| s.foto.as_ref().map(|f| f.percorso.clone()));
+    if !via.iter().any(|g| Some(&g.foto) == aperta.as_ref()) {
+        return;
+    }
+    if app.get_in_libreria() {
+        con(|s| s.aperta = None);
+        app.set_indice_aperto(-1);
+        crate::sviluppo::chiudi(app);
+    } else if let Some(r) = r {
+        apri(app, r);
+    } else {
+        torna(app);
+        con(|s| s.aperta = None);
+        app.set_indice_aperto(-1);
+        crate::sviluppo::chiudi(app);
+    }
+}
+
+/// The photos `via` are no longer in the folder: the others stay where they are.
+pub fn togli(app: &MainWindow, via: &[PathBuf]) {
+    let via: HashSet<&PathBuf> = via.iter().collect();
+    let telefono = app.global::<crate::ui::Tema>().get_android();
+    con(|s| {
+        let riga = s.riga(s.selezionata).max(0) as usize;
+        let mut pronte = s.pronte();
+        let mut nuovo = vec![None; s.voci.len()];
+        let mut n = 0;
+        for (i, v) in s.voci.iter().enumerate() {
+            if !via.contains(&v.percorso) {
+                nuovo[i] = Some(n);
+                n += 1;
+            }
+        }
+        if n == s.voci.len() {
+            return;
+        }
+        // Thumbnails on their way carry the old places.
+        s.generazione += 1;
+        let di = |i: Option<usize>| i.and_then(|i| nuovo[i]);
+        pronte = pronte
+            .into_iter()
+            .filter_map(|(i, m)| Some((nuovo[i]?, m)))
+            .collect();
+        s.aperta = di(s.aperta);
+        s.selezionata = di(s.selezionata);
+        s.scelte = s.scelte.iter().filter_map(|&i| nuovo[i]).collect();
+        s.ancora = None;
+        s.voci.retain(|v| !via.contains(&v.percorso));
+        s.ricostruisci(pronte);
+        // On a phone a selected photo opens the bar of what is done to it: none, there.
+        if s.selezionata.is_none() && !s.righe.is_empty() && !telefono {
+            let i = s.righe[riga.min(s.righe.len() - 1)];
+            s.scegli(BTreeSet::from([i]), Some(i));
+        }
+    });
+    if con(|s| s.voci.is_empty()) == Some(true) && app.get_cartella_scelta() >= 0 {
+        app.set_stato_libreria(StatoLibreria::Vuota);
+    }
+    app.set_indice_aperto(con(|s| s.riga(s.aperta)).unwrap_or(-1));
+    selezione_cambiata(app);
+    app.invoke_richiedi_visibili();
+}
+
+/// Files went to new places: the folder shown is read again if they came into it, and the index
+/// follows.
+pub fn arrivate(app: &MainWindow, mosse: &[Mossa]) {
+    let qui = (app.get_cartella_scelta() >= 0)
+        .then(|| con(|s| s.cartelle.cartelle.get(s.cartelle.scelta).cloned()).flatten())
+        .flatten();
+    if mosse
+        .iter()
+        .any(|m| m.a.parent().is_some() && m.a.parent() == qui.as_deref())
+    {
+        rileggi(app, None);
+    } else {
+        crate::archivio::aggiorna(app);
+    }
+}
+
+/// Reads the folder shown (or makes the search) again, with `foto` selected, or the same one.
+pub fn rileggi(app: &MainWindow, foto: Option<PathBuf>) {
+    let ricerca = app.global::<crate::ui::Archivio>().get_ricerca();
+    if app.get_cartella_scelta() < 0 && !ricerca.trim().is_empty() {
+        crate::archivio::ripeti(app);
+    } else if app.get_in_libreria() {
+        let (i, ora) = con(|s| {
+            let ora = s.selezionata.map(|i| s.voci[i].percorso.clone());
+            (s.cartelle.scelta, ora)
+        })
+        .unwrap_or_default();
+        scegli_con(app, i, foto.or(ora));
+    }
+    crate::archivio::aggiorna(app);
 }
 
 /// What a rating key, button or chip changes.
@@ -748,17 +1255,31 @@ pub enum Segno {
     Parole(String),
     /// The keyword at this place, to take away.
     TogliParola(usize),
+    /// The title.
+    Titolo(String),
+    /// The caption.
+    Didascalia(String),
 }
 
-/// Rates the open photo (develop view) or the selected one (grid): its `.kroma` file is
-/// written on a worker, the grid and the rating bar follow.
-pub fn segna(app: &MainWindow, segno: Segno) {
-    let in_sviluppo = !app.get_in_libreria();
-    let cambia = |f: &mut Sidecar| match &segno {
+/// The photos a mark goes to: the open one in the develop view, with the others selected when
+/// they are edited together; in the grid the selected ones. The first is the one shown.
+fn bersagli(s: &Stato, in_sviluppo: bool) -> Vec<usize> {
+    let prima = if in_sviluppo { s.aperta } else { s.selezionata };
+    let mut v: Vec<usize> = prima.into_iter().collect();
+    if !in_sviluppo || crate::selezione::insieme() {
+        v.extend(s.scelte.iter().copied().filter(|i| Some(*i) != prima));
+    }
+    v
+}
+
+/// Makes the change `segno` in the marks of `f`. A label and a keyword follow `prima`, the photo
+/// shown: what it had goes from all.
+fn marca(f: &mut Sidecar, segno: &Segno, togli_etichetta: bool, parola: Option<&str>) {
+    match segno {
         Segno::Stelle(n) => f.valutazione = (*n).min(5),
         Segno::Bandiera(b) => f.bandiera = *b,
         Segno::Etichetta(e) => {
-            f.etichetta = if f.etichetta == *e {
+            f.etichetta = if togli_etichetta {
                 String::new()
             } else {
                 e.clone()
@@ -773,74 +1294,145 @@ pub fn segna(app: &MainWindow, segno: Segno) {
                 .collect();
             f.parole = segni::pulite(tutte.into_iter());
         }
-        Segno::TogliParola(i) => {
-            if *i < f.parole.len() {
-                f.parole.remove(*i);
+        Segno::Titolo(t) => t.trim().clone_into(&mut f.titolo),
+        Segno::Didascalia(t) => t.trim().clone_into(&mut f.didascalia),
+        Segno::TogliParola(_) => {
+            if let Some(p) = parola {
+                f.parole.retain(|x| x != p);
             }
         }
-    };
-    let bersaglio = con(|s| if in_sviluppo { s.aperta } else { s.selezionata }).flatten();
+    }
+}
+
+/// Rates the photos of [`bersagli`]: their `.kroma` files are written on a worker, the grid and
+/// the rating bar follow.
+pub fn segna(app: &MainWindow, segno: Segno) {
+    let in_sviluppo = !app.get_in_libreria();
+    let vuoto = || Sidecar::nuovo(kroma_motore::DevelopSettings::default());
     // The open photo's saved state changes too: its next save keeps the rating.
-    let aperta_qui =
-        in_sviluppo || con(|s| s.aperta == bersaglio && bersaglio.is_some()).unwrap_or(false);
-    let dal_motore = aperta_qui
-        .then(|| {
-            crate::sviluppo::STATO.with_borrow_mut(|st| {
-                let m = st.modifiche.as_mut()?;
-                cambia(&mut m.file);
-                (!m.sola_lettura).then(|| (m.percorso.clone(), m.file.clone()))
-            })
-        })
-        .flatten();
-    let da_scrivere = con(|s| {
-        let i = bersaglio?;
-        let v = s.voci.get_mut(i)?;
-        let mut f = dal_motore
-            .as_ref()
-            .map(|(_, f)| f.clone())
-            .or_else(|| v.file.clone())
-            .unwrap_or_else(|| Sidecar::nuovo(kroma_motore::DevelopSettings::default()));
-        if dal_motore.is_none() {
-            cambia(&mut f);
+    let aperta = crate::sviluppo::STATO.with_borrow(|st| {
+        let m = st.modifiche.as_ref()?;
+        Some((m.percorso.clone(), m.file.clone(), m.sola_lettura))
+    });
+    let parola = match &segno {
+        Segno::TogliParola(i) => parole_mostrate(app).get(*i).map(|(p, _)| p.clone()),
+        _ => None,
+    };
+    let cambiate: Vec<(PathBuf, Sidecar)> = con(|s| {
+        let chi = bersagli(s, in_sviluppo);
+        let attuale = |s: &Stato, i: usize| {
+            let v = &s.voci[i];
+            let p = sidecar::percorso(&v.percorso);
+            let f = match &aperta {
+                Some((a, f, _)) if *a == p => f.clone(),
+                _ => v.file.clone().unwrap_or_else(vuoto),
+            };
+            (p, f)
+        };
+        let togli = match (&segno, chi.first()) {
+            (Segno::Etichetta(e), Some(&i)) => attuale(s, i).1.etichetta == *e,
+            _ => false,
+        };
+        let mut fuori = Vec::with_capacity(chi.len());
+        for i in chi {
+            let (p, mut f) = attuale(s, i);
+            marca(&mut f, &segno, togli, parola.as_deref());
+            s.voci[i].file = Some(f.clone());
+            s.rinfresca_segni(i);
+            fuori.push((p, f));
         }
-        v.file = Some(f.clone());
-        let percorso = sidecar::percorso(&v.percorso);
-        s.rinfresca(i);
-        Some((percorso, f))
+        fuori
     })
-    .flatten()
-    .or(dal_motore);
-    if let Some((p, f)) = da_scrivere {
-        if matches!(segno, Segno::Parole(_) | Segno::TogliParola(_)) {
-            crate::archivio::segna(app, &p, &f.parole);
+    .unwrap_or_default();
+    // A photo opened from outside the library is in none of its folders.
+    let mut da_scrivere = cambiate;
+    if let Some((p, mut f, sola_lettura)) = aperta {
+        let qui = da_scrivere.iter().position(|(x, _)| *x == p);
+        if in_sviluppo && qui.is_none() {
+            let togli = matches!(&segno, Segno::Etichetta(e) if f.etichetta == *e);
+            marca(&mut f, &segno, togli, parola.as_deref());
+            da_scrivere.push((p.clone(), f));
         }
-        crate::modifiche::scrivi(app, p, f);
+        if let Some((_, f)) = da_scrivere.iter().find(|(x, _)| *x == p) {
+            crate::sviluppo::STATO.with_borrow_mut(|st| {
+                if let Some(m) = st.modifiche.as_mut() {
+                    m.file = f.clone();
+                }
+            });
+        }
+        if sola_lettura {
+            da_scrivere.retain(|(x, _)| *x != p);
+        }
+    }
+    let marchio = matches!(
+        segno,
+        Segno::Stelle(_) | Segno::Bandiera(_) | Segno::Etichetta(_)
+    );
+    if !marchio {
+        crate::archivio::segna(app, &da_scrivere);
+    }
+    if da_scrivere.len() == 1 {
+        for (p, f) in da_scrivere {
+            crate::modifiche::scrivi(app, p, f);
+        }
+    } else {
+        crate::modifiche::scrivi_molti(da_scrivere);
     }
     crate::aptica::vibra(crate::ui::TipoAptico::Scatto);
     mostra_valutazione(app);
-    app.invoke_richiedi_visibili();
+    if in_sviluppo && app.get_avanza() && !crate::selezione::insieme() && marchio {
+        vicina(app, 1);
+    }
+}
+
+/// The keywords of the photos marked together, and whether each one has it.
+fn parole_mostrate(app: &MainWindow) -> Vec<(String, bool)> {
+    let in_sviluppo = !app.get_in_libreria();
+    let mut tutte: Vec<(String, usize)> = Vec::new();
+    let quante = con(|s| {
+        let chi = bersagli(s, in_sviluppo);
+        for &i in &chi {
+            for p in s.voci[i].file.iter().flat_map(|f| &f.parole) {
+                match tutte.iter_mut().find(|(x, _)| x == p) {
+                    Some((_, n)) => *n += 1,
+                    None => tutte.push((p.clone(), 1)),
+                }
+            }
+        }
+        chi.len()
+    })
+    .unwrap_or(0);
+    if quante == 0 && in_sviluppo {
+        return crate::sviluppo::STATO.with_borrow(|st| {
+            st.modifiche
+                .iter()
+                .flat_map(|m| m.file.parole.iter().map(|p| (p.clone(), true)))
+                .collect()
+        });
+    }
+    tutte.into_iter().map(|(p, n)| (p, n == quante)).collect()
 }
 
 /// Shows the open (or selected) photo's marks in the rating bar.
 pub fn mostra_valutazione(app: &MainWindow) {
     let in_sviluppo = !app.get_in_libreria();
-    let file = if in_sviluppo {
-        crate::sviluppo::STATO.with_borrow(|st| st.modifiche.as_ref().map(|m| m.file.clone()))
-    } else {
-        None
-    }
-    .or_else(|| con(|s| s.selezionata.and_then(|i| s.voci.get(i)?.file.clone())).flatten());
-    let foto = if in_sviluppo {
-        crate::sviluppo::STATO.with_borrow(|st| st.foto.as_ref().map(|f| f.percorso.clone()))
+    let (foto, file) = if in_sviluppo {
+        crate::sviluppo::STATO.with_borrow(|st| {
+            (
+                st.foto.as_ref().map(|f| f.percorso.clone()),
+                st.modifiche.as_ref().map(|m| m.file.clone()),
+            )
+        })
     } else {
         con(|s| {
-            s.selezionata
-                .and_then(|i| Some(s.voci.get(i)?.percorso.clone()))
+            let v = s.voci.get(s.selezionata?)?;
+            Some((Some(v.percorso.clone()), v.file.clone()))
         })
         .flatten()
+        .unwrap_or_default()
     };
-    let parole = file.as_ref().map(|f| f.parole.clone()).unwrap_or_default();
-    crate::archivio::mostra_scheda(app, foto.as_deref(), &parole);
+    crate::archivio::mostra_scheda(app, foto.as_deref(), &parole_mostrate(app));
+    crate::archivio::mostra_testi(app, file.as_ref());
     let (stelle, bandiera, etichetta) = file.map_or((0, 0, String::new()), |f| {
         (
             i32::from(f.valutazione),
@@ -857,12 +1449,19 @@ pub fn mostra_valutazione(app: &MainWindow) {
     app.set_val_etichetta(etichetta.into());
 }
 
-/// Photos of the folder whose `.kroma` files changed outside the develop view.
+/// Photos of the folder whose `.kroma` files changed outside the develop view. The one open
+/// takes its new settings.
 pub fn cambiate(app: &MainWindow, file: Vec<(PathBuf, Sidecar)>) {
+    let aperta =
+        crate::sviluppo::STATO.with_borrow(|s| s.foto.as_ref().map(|f| f.percorso.clone()));
+    if let Some((_, f)) = file.iter().find(|(p, _)| Some(p) == aperta.as_ref()) {
+        crate::modifiche::riprendi(app, f);
+    }
     con(|s| {
         for (p, f) in file {
             if let Some(i) = s.voci.iter().position(|v| v.percorso == p) {
                 s.voci[i].file = Some(f);
+                s.voci[i].quando = Some(std::time::SystemTime::now());
                 s.rinfresca(i);
             }
         }

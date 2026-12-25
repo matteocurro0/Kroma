@@ -14,7 +14,7 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 /// Long edge of the source a photo is developed from. Zoom beyond it comes with the library.
-fn lato_sorgente() -> usize {
+pub(crate) fn lato_sorgente() -> usize {
     if cfg!(target_os = "android") {
         2400
     } else {
@@ -38,9 +38,13 @@ pub(crate) fn carica(path: PathBuf, weak: slint::Weak<MainWindow>) {
         }
     });
     let inizio = Instant::now();
-    let esito = kroma_motore::carica(&path, lato_sorgente());
     // The photo's saved edits, read here too (off the UI thread).
     let file = kroma_motore::segni::leggi(&path);
+    let impostazioni = match &file {
+        Ok(Some(f)) => f.impostazioni.clone(),
+        _ => Default::default(),
+    };
+    let esito = kroma_motore::carica_per(&path, lato_sorgente(), &impostazioni);
     avviso!(
         "kroma: {} {} in {:.0} ms",
         path.display(),
@@ -62,6 +66,25 @@ pub(crate) fn carica(path: PathBuf, weak: slint::Weak<MainWindow>) {
                 app.set_errore_dettaglio(e.to_string().into());
                 app.set_errore(tipo);
             }
+        }
+    });
+}
+
+/// Whether folders are picked inside the app: Android has no picker a native app can call.
+pub fn sceglitore_interno() -> bool {
+    cfg!(target_os = "android") || std::env::var("KROMA_SCELTA").is_ok_and(|v| v == "2")
+}
+
+/// Asks the system for a folder; `poi` gets it on the UI thread.
+#[cfg(not(target_os = "android"))]
+pub fn scegli_cartella_sistema(
+    titolo: &str,
+    poi: impl FnOnce(std::path::PathBuf) + Send + 'static,
+) {
+    let titolo = titolo.to_owned();
+    std::thread::spawn(move || {
+        if let Some(c) = rfd::FileDialog::new().set_title(&titolo).pick_folder() {
+            let _ = slint::invoke_from_event_loop(move || poi(c));
         }
     });
 }
@@ -100,6 +123,7 @@ fn mostra(
     sviluppo::apri(foto, iniziali, modifiche);
     crate::modifiche::aggiorna_pulsanti(app);
     crate::libreria::mostra_valutazione(app);
+    crate::gruppi::nuova_foto(app);
     crate::pannello::ricostruisci(app);
     crate::profili::aggiorna(app);
     crate::storia::mostra(app);
@@ -304,6 +328,10 @@ pub(crate) fn prepara(
     app.set_aptica_attiva(saved.haptics);
     app.set_schermo_hdr(saved.hdr_display);
     app.set_scrive_xmp(saved.write_xmp);
+    app.set_abbina(saved.pair_raw_jpeg);
+    app.set_avanza(saved.auto_advance);
+    app.set_provino(saved.filmstrip);
+    crate::libreria::ABBINA.store(saved.pair_raw_jpeg, std::sync::atomic::Ordering::Relaxed);
     crate::modifiche::XMP.store(saved.write_xmp, std::sync::atomic::Ordering::Relaxed);
     app.set_misura_miniature(saved.thumbnail_size.clamp(120.0, 400.0));
     let tema = app.global::<Tema>();
@@ -355,8 +383,16 @@ pub(crate) fn prepara(
             hdr_display: app.get_schermo_hdr(),
             thumbnail_size: app.get_misura_miniature(),
             write_xmp: app.get_scrive_xmp(),
+            pair_raw_jpeg: app.get_abbina(),
+            auto_advance: app.get_avanza(),
+            filmstrip: app.get_provino(),
         };
         crate::modifiche::XMP.store(s.write_xmp, std::sync::atomic::Ordering::Relaxed);
+        if crate::libreria::ABBINA.swap(s.pair_raw_jpeg, std::sync::atomic::Ordering::Relaxed)
+            != s.pair_raw_jpeg
+        {
+            crate::libreria::rileggi(&app, None);
+        }
         if let Err(e) = s.save(dir) {
             avviso!("cannot save settings in {}: {e}", dir.display());
         }
@@ -386,6 +422,9 @@ pub(crate) fn prepara(
     crate::tela::avvia(app);
     crate::macchie::avvia(app);
     crate::maschere::avvia(app);
+    crate::profili::carica(config_dir.as_deref());
+    crate::selezione::avvia(app);
+    crate::gestione::avvia(app);
     crate::libreria::avvia(app, config_dir.clone());
     crate::esportazione::avvia(app, config_dir.clone());
     crate::preset_sviluppo::avvia(app, config_dir.clone());
@@ -403,7 +442,8 @@ pub(crate) fn prepara(
     curva!(on_salva_preset_sviluppo, |app, n| {
         crate::preset_sviluppo::salva(&app, &n)
     });
-    curva!(on_copia_impostazioni, |_app| crate::preset_sviluppo::copia(
+    curva!(on_copia_impostazioni, |app| crate::preset_sviluppo::copia(
+        &app
     ));
     curva!(on_incolla_impostazioni, |app| {
         crate::preset_sviluppo::incolla(&app)
@@ -415,13 +455,19 @@ pub(crate) fn prepara(
     curva!(on_pizzico, |app, k, x, y| crate::zoom::pizzico(
         &app, k, x, y
     ));
-    curva!(on_seleziona_miniatura, |app, i| {
-        crate::libreria::seleziona(&app, usize::try_from(i).unwrap_or(0));
-        crate::libreria::mostra_valutazione(&app);
+    curva!(on_seleziona_miniatura, |app, i, modo| {
+        crate::libreria::seleziona(
+            &app,
+            usize::try_from(i).unwrap_or(usize::MAX),
+            match modo {
+                1 => crate::libreria::Modo::Aggiungi,
+                2 => crate::libreria::Modo::Fino,
+                _ => crate::libreria::Modo::Sola,
+            },
+        );
     });
-    curva!(on_muovi_selezione, |app, p| {
-        crate::libreria::muovi_selezione(&app, p);
-        crate::libreria::mostra_valutazione(&app);
+    curva!(on_muovi_selezione, |app, p, estendi| {
+        crate::libreria::muovi_selezione(&app, p, estendi);
     });
     curva!(
         on_apri_selezionata,
@@ -460,6 +506,7 @@ pub(crate) fn prepara(
     curva!(on_filtro_etichetta_cambiata, |app, e| {
         crate::libreria::filtra(&app, |f| f.etichetta = e.to_string())
     });
+    curva!(on_ordina, |app, i| crate::libreria::ordina(&app, i));
     curva!(on_esporta_apri, |app| if app.get_in_libreria() {
         crate::esportazione::apri_cartella(&app, app.get_esp_solo_scelte())
     } else {
@@ -475,10 +522,11 @@ pub(crate) fn prepara(
         crate::esportazione::scegli_cartella(&app)
     });
     curva!(on_esp_solo_scelte_cambiato, |app, v| {
-        crate::esportazione::cambia_foto(&app, crate::libreria::percorsi(v))
+        crate::esportazione::cambia_foto(&app, crate::libreria::da_esportare(v))
     });
     curva!(on_esp_avvia, |app| crate::esportazione::avvia_coda(&app));
     curva!(on_esp_ferma, |_app| crate::esportazione::ferma());
+    app.on_esp_condividi(crate::esportazione::condividi);
     curva!(on_esp_mostra_cartella, |app| {
         crate::esportazione::mostra_cartella(&app)
     });
@@ -826,6 +874,7 @@ pub(crate) fn prima_del_disegno(app: &MainWindow, avvio: Instant) {
         let scala = app.window().scale_factor();
         let w = (app.get_zona_larghezza() * scala).round() as u32;
         let h = (app.get_zona_altezza() * scala).round() as u32;
+        sviluppo::ridecodifica(app, &impostazioni);
         if sviluppo::richiedi(&impostazioni, w, h) {
             // A reduced preview while dragging: draw again once the drag pauses, for the full one.
             let weak = app.as_weak();

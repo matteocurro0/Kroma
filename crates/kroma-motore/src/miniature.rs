@@ -17,10 +17,14 @@ pub fn rapida(bytes: &[u8], lato: u32) -> Option<Rgba8> {
 /// The photo developed with `s`, fitted within `lato` (from a reduced source when the file has
 /// one). Slow for raws (the mosaic is decoded): call it on a worker.
 pub fn sviluppata(bytes: Vec<u8>, s: &DevelopSettings, lato: u32) -> Result<Rgba8, String> {
+    let dcp = crate::miei_profili::dcp(&s.profile.id);
     let (img, info, _) = lightcraft_engine::files::load_vec_reduced(
         bytes,
         (lato as usize) * 2,
-        lightcraft_engine::media::RawDecode::default(),
+        lightcraft_engine::media::RawDecode {
+            dcp: dcp.as_deref(),
+            ..Default::default()
+        },
     )?;
     let req = RenderRequest::fit(lato as usize, lato as usize);
     Ok(lightcraft_pipeline::render_cached(

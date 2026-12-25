@@ -1,9 +1,8 @@
 //! Exporting: the dialog's choices, presets (built-in and the user's own), and a queue that
 //! develops and writes the photos one after another on a worker thread, reporting progress.
 
-use crate::ui::MainWindow;
-use kroma_motore::esporta::{Formato, Opzioni, Spazio};
-use kroma_motore::sidecar;
+use crate::ui::{Esporto, MainWindow};
+use kroma_motore::esporta::{Filigrana, Formato, Nitidezza, Opzioni, Spazio};
 use serde::{Deserialize, Serialize};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
@@ -32,34 +31,46 @@ struct Memoria {
 
 /// The built-in presets.
 fn predefiniti() -> Vec<Preset> {
+    let p = |nome: &str, opzioni| Preset {
+        nome: nome.into(),
+        opzioni,
+    };
     vec![
-        Preset {
-            nome: "Web".into(),
-            opzioni: Opzioni {
+        p(
+            "Web",
+            Opzioni {
                 formato: Formato::Jpeg(85),
-                spazio: Spazio::Srgb,
                 lato: Some(2048),
                 metadati: false,
+                hdr: false,
+                nitidezza: Nitidezza::Schermo,
+                ..Opzioni::default()
             },
-        },
-        Preset {
-            nome: "JPEG".into(),
-            opzioni: Opzioni {
+        ),
+        p(
+            "JPEG",
+            Opzioni {
                 formato: Formato::Jpeg(95),
-                spazio: Spazio::Srgb,
-                lato: None,
-                metadati: true,
+                hdr: false,
+                ..Opzioni::default()
             },
-        },
-        Preset {
-            nome: "TIFF 16".into(),
-            opzioni: Opzioni {
+        ),
+        p(
+            "HDR",
+            Opzioni {
+                formato: Formato::Jpeg(92),
+                spazio: Spazio::DisplayP3,
+                ..Opzioni::default()
+            },
+        ),
+        p(
+            "TIFF 16",
+            Opzioni {
                 formato: Formato::Tiff16,
                 spazio: Spazio::AdobeRgb,
-                lato: None,
-                metadati: true,
+                ..Opzioni::default()
             },
-        },
+        ),
     ]
 }
 
@@ -68,6 +79,10 @@ struct Stato {
     memoria: Memoria,
     /// The photos the open dialog will export.
     foto: Vec<PathBuf>,
+    /// What the first of them says of itself, for the example of a name.
+    esempio: Option<(PathBuf, kroma_motore::Metadati)>,
+    /// The files the last export wrote.
+    scritte: Vec<PathBuf>,
     /// Stops the running queue.
     ferma: Arc<AtomicBool>,
 }
@@ -100,8 +115,16 @@ pub fn avvia(app: &MainWindow, config: Option<PathBuf>) {
             config,
             memoria,
             foto: Vec::new(),
+            esempio: None,
+            scritte: Vec::new(),
             ferma: Arc::new(AtomicBool::new(false)),
         })
+    });
+    let weak = app.as_weak();
+    app.global::<Esporto>().on_nome_cambiato(move || {
+        if let Some(app) = weak.upgrade() {
+            mostra_esempio(&app);
+        }
     });
     mostra_preset(app);
 }
@@ -120,43 +143,126 @@ fn mostra_preset(app: &MainWindow) {
     app.set_esp_preset(ModelRc::new(VecModel::from(nomi)));
 }
 
+/// Largest file choices in KB, in the dialog's order.
+const LIMITI: &[Option<u32>] = &[None, Some(500), Some(1024), Some(3072), Some(10240)];
+
 /// Puts `o` in the dialog.
 fn mostra_opzioni(app: &MainWindow, o: &Opzioni) {
+    let g = app.global::<Esporto>();
     let (formato, qualita) = match o.formato {
-        Formato::Jpeg(q) => (0, i32::from(q)),
+        Formato::Jpeg(q) => (0, q),
         Formato::Png => (1, 90),
         Formato::Tiff16 => (2, 90),
+        Formato::Avif(q) => (3, q),
+        Formato::Jxl(q) => (4, q),
+        Formato::Webp => (5, 90),
+        Formato::Psd => (6, 90),
+        Formato::Dng => (7, 90),
     };
-    app.set_esp_formato(formato);
-    app.set_esp_qualita(qualita as f32);
-    app.set_esp_spazio(match o.spazio {
+    let posto_di = |v: &[Option<u32>], x| v.iter().position(|l| *l == x).unwrap_or(0) as i32;
+    g.set_formato(formato);
+    g.set_qualita(f32::from(qualita));
+    g.set_spazio(match o.spazio {
         Spazio::Srgb => 0,
         Spazio::DisplayP3 => 1,
         Spazio::AdobeRgb => 2,
     });
-    app.set_esp_lato(LATI.iter().position(|l| *l == o.lato).unwrap_or(0) as i32);
-    app.set_esp_metadati(o.metadati);
+    g.set_lato(posto_di(LATI, o.lato));
+    g.set_limite(posto_di(LIMITI, o.limite_kb));
+    g.set_hdr(o.hdr);
+    g.set_nitidezza(match o.nitidezza {
+        Nitidezza::No => 0,
+        Nitidezza::Schermo => 1,
+        Nitidezza::Opaca => 2,
+        Nitidezza::Lucida => 3,
+    });
+    g.set_nome(o.nome.as_str().into());
+    g.set_metadati(o.metadati);
+    g.set_luogo(o.luogo);
+    // A preset without an author keeps the one written.
+    if !o.autore.is_empty() {
+        g.set_autore(o.autore.as_str().into());
+    }
+    if !o.diritti.is_empty() {
+        g.set_diritti(o.diritti.as_str().into());
+    }
+    match &o.filigrana {
+        Some(f) => {
+            g.set_filigrana(f.testo.as_str().into());
+            g.set_posto(i32::from(f.posto));
+            g.set_opacita((f.opacita * 100.0).round());
+            g.set_misura((f.misura * 100.0).round());
+        }
+        None => g.set_filigrana(SharedString::new()),
+    }
+    mostra_esempio(app);
 }
 
 /// The dialog's choices.
 fn opzioni(app: &MainWindow) -> Opzioni {
+    let g = app.global::<Esporto>();
+    let q = g.get_qualita().round().clamp(1.0, 100.0) as u8;
+    let scelto =
+        |v: &[Option<u32>], i: i32| v.get(usize::try_from(i).unwrap_or(0)).copied().flatten();
     Opzioni {
-        formato: match app.get_esp_formato() {
+        formato: match g.get_formato() {
             1 => Formato::Png,
             2 => Formato::Tiff16,
-            _ => Formato::Jpeg(app.get_esp_qualita().round().clamp(1.0, 100.0) as u8),
+            3 => Formato::Avif(q),
+            4 => Formato::Jxl(q),
+            5 => Formato::Webp,
+            6 => Formato::Psd,
+            7 => Formato::Dng,
+            _ => Formato::Jpeg(q),
         },
-        spazio: match app.get_esp_spazio() {
+        spazio: match g.get_spazio() {
             1 => Spazio::DisplayP3,
             2 => Spazio::AdobeRgb,
             _ => Spazio::Srgb,
         },
-        lato: LATI
-            .get(usize::try_from(app.get_esp_lato()).unwrap_or(0))
-            .copied()
-            .flatten(),
-        metadati: app.get_esp_metadati(),
+        lato: scelto(LATI, g.get_lato()),
+        metadati: g.get_metadati(),
+        luogo: g.get_luogo(),
+        hdr: g.get_hdr(),
+        nitidezza: match g.get_nitidezza() {
+            1 => Nitidezza::Schermo,
+            2 => Nitidezza::Opaca,
+            3 => Nitidezza::Lucida,
+            _ => Nitidezza::No,
+        },
+        limite_kb: scelto(LIMITI, g.get_limite()),
+        nome: g.get_nome().trim().to_owned(),
+        autore: g.get_autore().trim().to_owned(),
+        diritti: g.get_diritti().trim().to_owned(),
+        filigrana: Some(g.get_filigrana().trim().to_owned())
+            .filter(|t| !t.is_empty())
+            .map(|testo| Filigrana {
+                testo,
+                posto: g.get_posto().clamp(0, 4) as u8,
+                opacita: g.get_opacita() / 100.0,
+                misura: g.get_misura() / 100.0,
+            }),
     }
+}
+
+/// Shows the name the first photo will have.
+fn mostra_esempio(app: &MainWindow) {
+    let g = app.global::<Esporto>();
+    let o = opzioni(app);
+    let nome = con(|s| {
+        let p = s.foto.first()?;
+        if s.esempio.as_ref().is_none_or(|(x, _)| x != p) {
+            s.esempio = Some((p.clone(), kroma_motore::esporta::meta_di(p)));
+        }
+        let (_, m) = s.esempio.as_ref()?;
+        Some(format!(
+            "{}.{}",
+            kroma_motore::esporta::nome_da(&o.nome, p, m, 1),
+            o.estensione()
+        ))
+    })
+    .flatten();
+    g.set_esempio(nome.unwrap_or_default().into());
 }
 
 /// The folder exports go to by default: "Kroma export" beside the photos (desktop), or
@@ -185,13 +291,27 @@ pub fn apri(app: &MainWindow, foto: Vec<PathBuf>) {
     let cartella = cartella.unwrap_or_else(|| cartella_predefinita(foto.first()));
     app.set_esp_cartella(cartella.display().to_string().into());
     app.set_esp_quante(foto.len() as i32);
+    mostra_hdr(app, &foto);
     app.set_esportazione_aperta(true);
+}
+
+/// Notes whether any of `foto` is developed in HDR.
+fn mostra_hdr(app: &MainWindow, foto: &[PathBuf]) {
+    let c_e = foto.iter().any(|p| {
+        kroma_motore::segni::leggi(p)
+            .ok()
+            .flatten()
+            .is_some_and(|s| s.impostazioni.hdr.enabled)
+    });
+    app.global::<Esporto>().set_c_e_hdr(c_e);
 }
 
 /// Changes which photos the open dialog will export (keeping its choices).
 pub fn cambia_foto(app: &MainWindow, foto: Vec<PathBuf>) {
     app.set_esp_quante(foto.len() as i32);
+    mostra_hdr(app, &foto);
     con(|s| s.foto = foto);
+    mostra_esempio(app);
 }
 
 /// Opens the dialog for the photo being edited.
@@ -203,7 +323,7 @@ pub fn apri_aperta(app: &MainWindow) {
 
 /// Opens the dialog for the folder shown in the library (`solo_scelte`: only picked photos).
 pub fn apri_cartella(app: &MainWindow, solo_scelte: bool) {
-    let foto = crate::libreria::percorsi(solo_scelte);
+    let foto = crate::libreria::da_esportare(solo_scelte);
     apri(app, foto);
 }
 
@@ -270,8 +390,10 @@ pub fn avvia_coda(app: &MainWindow) {
     app.set_esp_fatte(0);
     app.set_esp_in_corso(true);
     app.set_esp_esito(SharedString::new());
+    con(|s| s.scritte.clear());
     let weak = app.as_weak();
     std::thread::spawn(move || {
+        let mut scritte = Vec::new();
         let mut fatte = 0;
         let mut errori = Vec::new();
         for (i, percorso) in foto.iter().enumerate() {
@@ -279,13 +401,23 @@ pub fn avvia_coda(app: &MainWindow) {
                 break;
             }
             let esito = (|| -> Result<(), String> {
-                let f = kroma_motore::carica(percorso, usize::MAX).map_err(|e| e.to_string())?;
-                let s = sidecar::leggi(&sidecar::percorso(percorso))
-                    .ok()
-                    .flatten()
-                    .map_or_else(|| f.impostazioni_iniziali(), |x| x.impostazioni);
-                let dest = kroma_motore::esporta::nome_libero(&cartella, percorso, o.estensione());
-                kroma_motore::esporta::esporta(&f, &s, &o, &dest).map(|_| ())
+                let segni = kroma_motore::segni::leggi(percorso).ok().flatten();
+                let s = segni
+                    .as_ref()
+                    .map(|x| x.impostazioni.clone())
+                    .unwrap_or_default();
+                // A DNG is made from the file: decoding it here is only for its data.
+                let lato = if o.formato == Formato::Dng {
+                    64
+                } else {
+                    usize::MAX
+                };
+                let f = kroma_motore::carica_per(percorso, lato, &s).map_err(|e| e.to_string())?;
+                let nome = kroma_motore::esporta::nome_da(&o.nome, percorso, &f.meta, i + 1);
+                let dest = kroma_motore::esporta::nome_libero(&cartella, &nome, o.estensione());
+                kroma_motore::esporta::esporta(&f, &s, segni.as_ref(), &o, &dest)?;
+                scritte.push(dest);
+                Ok(())
             })();
             match esito {
                 Ok(()) => fatte += 1,
@@ -309,6 +441,7 @@ pub fn avvia_coda(app: &MainWindow) {
         let cartella_testo = cartella.display().to_string();
         let _ = slint::invoke_from_event_loop(move || {
             let Some(app) = weak.upgrade() else { return };
+            con(|s| s.scritte = scritte);
             app.set_esp_in_corso(false);
             app.set_esp_riuscite(fatte);
             app.set_esp_fallite(errori.len() as i32);
@@ -320,6 +453,19 @@ pub fn avvia_coda(app: &MainWindow) {
 /// Stops the queue after the photo being written.
 pub fn ferma() {
     con(|s| s.ferma.store(true, Ordering::SeqCst));
+}
+
+/// Offers the files just written to the other apps (Android).
+pub fn condividi() {
+    let file = con(|s| s.scritte.clone()).unwrap_or_default();
+    if file.is_empty() {
+        return;
+    }
+    std::thread::spawn(move || {
+        if let Err(e) = kroma_android::condividi(&file, "Kroma") {
+            avviso!("cannot share: {e}");
+        }
+    });
 }
 
 /// Opens the export folder in the system's file manager (desktop).

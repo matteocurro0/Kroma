@@ -175,6 +175,8 @@ export component Impostazioni {
     in-out property <float> intensita-alone;
     in-out property <bool> mostra-prestazioni;
     in-out property <bool> scrive-xmp;
+    in-out property <bool> abbina;
+    in-out property <bool> avanza;
     in-out property <bool> aptica-attiva;
     in-out property <bool> schermo-hdr;
     in-out property <bool> stress;
@@ -536,6 +538,20 @@ export component Impostazioni {
                         }
 
                         // The archive: marks shared with other editors, and the index.
+                        if root.sezione == 4: Riquadro {
+                            Interruttore {
+                                testo: @tr("RAW and JPEG as one photo");
+                                dettaglio: @tr("When the camera saves both, the library shows the RAW and moves, copies or deletes the JPEG with it.");
+                                acceso <=> root.abbina;
+                                cambiato => { root.cambiate(); }
+                            }
+                            Interruttore {
+                                testo: @tr("Next photo after each mark");
+                                dettaglio: @tr("In the develop view, giving stars, a flag or a label goes on to the next photo.");
+                                acceso <=> root.avanza;
+                                cambiato => { root.cambiate(); }
+                            }
+                        }
                         if root.sezione == 4: Riquadro {
                             Interruttore {
                                 testo: @tr("Write XMP files");

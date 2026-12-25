@@ -1323,3 +1323,448 @@ msgstr "索引让搜索更快。它只是文件内容的副本：重建不会丢
 msgid "{n} photo in the index"
 msgid_plural "{n} photos in the index"
 msgstr[0] "索引中有 {n} 张照片"
+
+msgid "Clear the selection"
+msgstr "清除选择"
+
+msgid "{n} selected"
+msgid_plural "{n} selected"
+msgstr[0] "已选 {n} 张"
+
+msgid "Edit together"
+msgstr "一起编辑"
+
+msgid "Stop editing together"
+msgstr "停止一起编辑"
+
+msgid "Editing {n} photo"
+msgid_plural "Editing {n} photos together"
+msgstr[0] "正在一起编辑 {n} 张照片"
+
+msgid "Copy settings"
+msgstr "复制设置"
+
+msgid "Paste settings"
+msgstr "粘贴设置"
+
+msgid "Select all"
+msgstr "全选"
+
+msgid "No profiles imported"
+msgstr "未导入任何配置文件"
+
+msgid "{n} profile imported"
+msgid_plural "{n} profiles imported"
+msgstr[0] "已导入 {n} 个配置文件"
+
+msgid "They are in Colour profile, under My profiles."
+msgstr "它们位于“颜色配置文件”的“我的配置文件”中。"
+
+msgid "My profiles"
+msgstr "我的配置文件"
+
+msgid "Import profiles"
+msgstr "导入配置文件"
+
+msgid "Delete profile"
+msgstr "删除配置文件"
+
+msgid "{n} more is for another camera"
+msgid_plural "{n} more are for other cameras"
+msgstr[0] "另有 {n} 个适用于其他相机"
+
+msgid "Object"
+msgstr "物体"
+
+msgid "Subject"
+msgstr "主体"
+
+msgid "Sky"
+msgstr "天空"
+
+msgid "People"
+msgstr "人物"
+
+msgid "Face skin"
+msgstr "面部皮肤"
+
+msgid "Body skin"
+msgstr "身体皮肤"
+
+msgid "Hair"
+msgstr "头发"
+
+msgid "Clothes"
+msgstr "衣服"
+
+msgid "Eyes"
+msgstr "眼睛"
+
+msgid "Lips"
+msgstr "嘴唇"
+
+msgid "Teeth"
+msgstr "牙齿"
+
+msgid "Eyebrows"
+msgstr "眉毛"
+
+msgid "Touch an object in the photo."
+msgstr "点按照片中的物体。"
+
+msgid "Looking in the photo…"
+msgstr "正在照片中查找…"
+
+msgid "There is no sky in this photo."
+msgstr "这张照片中没有天空。"
+
+msgid "Not found: nobody shows it in this photo."
+msgstr "未找到：这张照片中没有人显示该部位。"
+
+msgid "Nothing stands out in this photo."
+msgstr "这张照片中没有突出的内容。"
+
+msgid "Take away"
+msgstr "移除"
+
+msgid "Edge"
+msgstr "边缘"
+
+msgid "Touch other parts to add them. A touch on a dot takes it back."
+msgstr "点按其他部分可添加。点按圆点可取消。"
+
+msgid "Add"
+msgstr "添加"
+
+msgid "Move to a folder…"
+msgstr "移动到文件夹…"
+
+msgid "Copy to a folder…"
+msgstr "复制到文件夹…"
+
+msgid "Show in its folder"
+msgstr "在文件夹中显示"
+
+msgid "Move to the trash"
+msgstr "移到回收站"
+
+msgid "Del"
+msgstr "Del"
+
+msgid "More"
+msgstr "更多"
+
+msgid "Name"
+msgstr "名称"
+
+msgid "Capture time"
+msgstr "拍摄时间"
+
+msgid "Edit time"
+msgstr "编辑时间"
+
+msgid "Camera"
+msgstr "相机"
+
+msgid "Lens"
+msgstr "镜头"
+
+msgid "File type"
+msgstr "文件类型"
+
+msgid "Order"
+msgstr "排序"
+
+msgid "Working on the files…"
+msgstr "正在处理文件…"
+
+msgid "Not taken back: {}"
+msgstr "未能撤销：{}"
+
+msgid "Nothing was changed: {}"
+msgstr "未作任何更改：{}"
+
+msgid "They are in this folder already"
+msgstr "它们已在此文件夹中"
+
+msgid "Move here"
+msgstr "移到这里"
+
+msgid "Copy here"
+msgstr "复制到这里"
+
+msgid "RAW and JPEG as one photo"
+msgstr "RAW 与 JPEG 合为一张照片"
+
+msgid "When the camera saves both, the library shows the RAW and moves, copies or deletes the JPEG with it."
+msgstr "相机同时保存两者时，图库显示 RAW，并一同移动、复制或删除 JPEG。"
+
+msgid "Next photo after each mark"
+msgstr "标记后转到下一张"
+
+msgid "In the develop view, giving stars, a flag or a label goes on to the next photo."
+msgstr "在修图视图中，添加星级、旗标或色标后转到下一张照片。"
+
+msgid "Hide the photo strip"
+msgstr "隐藏照片条"
+
+msgid "Show the photo strip"
+msgstr "显示照片条"
+
+msgid "{n} photo in the trash"
+msgid_plural "{n} photos in the trash"
+msgstr[0] "{n} 张照片已移到回收站"
+
+msgid "{n} photo moved to {}"
+msgid_plural "{n} photos moved to {}"
+msgstr[0] "{n} 张照片已移到 {}"
+
+msgid "{n} photo copied to {}"
+msgid_plural "{n} photos copied to {}"
+msgstr[0] "{n} 张照片已复制到 {}"
+
+msgid "{n} failed"
+msgid_plural "{n} failed"
+msgstr[0] "{n} 张失败"
+
+msgid "Quality (lossless)"
+msgstr "质量（无损）"
+
+msgid "HDR, with a normal photo for other screens"
+msgstr "HDR，并为其他屏幕附带普通照片"
+
+msgid "The RAW as it is, without the edits, with title, keywords and stars. Photos that are not RAW are skipped."
+msgstr "原始 RAW，不含编辑，附带标题、关键词和星级。非 RAW 照片将被跳过。"
+
+msgid "Largest file"
+msgstr "最大文件"
+
+msgid "Any"
+msgstr "不限"
+
+msgid "Sharpen for"
+msgstr "锐化用途"
+
+msgid "Nothing"
+msgstr "无"
+
+msgid "Screen"
+msgstr "屏幕"
+
+msgid "Matte paper"
+msgstr "哑光纸"
+
+msgid "Glossy paper"
+msgstr "光面纸"
+
+msgid "File name"
+msgstr "文件名"
+
+msgid "The photo's own name"
+msgstr "照片原名"
+
+msgid "Number"
+msgstr "编号"
+
+msgid "Date"
+msgstr "日期"
+
+msgid "Time"
+msgstr "时间"
+
+msgid "Watermark"
+msgstr "水印"
+
+msgid "Words on the photo, none if empty"
+msgstr "照片上的文字，留空则无"
+
+msgid "Information in the file (camera, title, keywords)"
+msgstr "文件中的信息（相机、标题、关键词）"
+
+msgid "Where it was taken too"
+msgstr "包括拍摄地点"
+
+msgid "Author"
+msgstr "作者"
+
+msgid "Copyright"
+msgstr "版权"
+
+msgid "Title"
+msgstr "标题"
+
+msgid "Caption"
+msgstr "说明"
+
+msgid "Aspect"
+msgstr "长宽比"
+
+msgid "Automatic light"
+msgstr "自动影调"
+
+msgid "Background blur"
+msgstr "背景虚化"
+
+msgid "Blur"
+msgstr "虚化"
+
+msgid "Brighter lights"
+msgstr "光斑亮度"
+
+msgid "Circle"
+msgstr "圆形"
+
+msgid "Colour {}"
+msgstr "颜色 {}"
+
+msgid "Crop the empty edges"
+msgstr "裁掉空白边缘"
+
+msgid "Evenness"
+msgstr "均匀度"
+
+msgid "Focus"
+msgstr "对焦"
+
+msgid "Focus size"
+msgstr "对焦范围"
+
+msgid "Frame"
+msgstr "取景"
+
+msgid "Fringes"
+msgstr "色边"
+
+msgid "Green fringes"
+msgstr "绿边"
+
+msgid "Green from"
+msgstr "绿色起点"
+
+msgid "Green to"
+msgstr "绿色终点"
+
+msgid "Horizontal"
+msgstr "水平"
+
+msgid "Hue range"
+msgstr "色相范围"
+
+msgid "Level"
+msgstr "水平校正"
+
+msgid "Lines"
+msgstr "线条"
+
+msgid "Looking for the subject…"
+msgstr "正在查找主体…"
+
+msgid "Move across"
+msgstr "左右移动"
+
+msgid "Move up and down"
+msgstr "上下移动"
+
+msgid "No subject found: touch what has to stay sharp."
+msgstr "未找到主体：请点按需要保持清晰的部分。"
+
+msgid "Not enough straight lines in this photo: set it by hand."
+msgstr "这张照片中的直线不足：请手动调整。"
+
+msgid "Off"
+msgstr "关闭"
+
+msgid "Perspective"
+msgstr "透视"
+
+msgid "Pick a colour: only that one changes"
+msgstr "选取一种颜色：只改变它"
+
+msgid "Point colour"
+msgstr "点颜色"
+
+msgid "Purple fringes"
+msgstr "紫边"
+
+msgid "Purple from"
+msgstr "紫色起点"
+
+msgid "Purple to"
+msgstr "紫色终点"
+
+msgid "Reach"
+msgstr "范围"
+
+msgid "Rotation"
+msgstr "旋转"
+
+msgid "Saturation range"
+msgstr "饱和度范围"
+
+msgid "Scale"
+msgstr "缩放"
+
+msgid "Tall"
+msgstr "竖椭圆"
+
+msgid "Touch the colour in the photo"
+msgstr "点按照片中的颜色"
+
+msgid "Transition"
+msgstr "过渡"
+
+msgid "Vertical"
+msgstr "垂直"
+
+msgid "What stays sharp"
+msgstr "保持清晰的部分"
+
+msgid "Wide"
+msgstr "横椭圆"
+
+msgid "Rename…"
+msgstr "重命名…"
+
+msgid "Rename"
+msgstr "重命名"
+
+msgid "Merge into an HDR photo"
+msgstr "合并为 HDR 照片"
+
+msgid "Merge into a panorama"
+msgstr "合并为全景照片"
+
+msgid "Merging into HDR…"
+msgstr "正在合并 HDR…"
+
+msgid "Merging into a panorama…"
+msgstr "正在合并全景…"
+
+msgid "Made {}"
+msgstr "已创建 {}"
+
+msgid "Rename {n} photo"
+msgid_plural "Rename {n} photos"
+msgstr[0] "重命名 {n} 张照片"
+
+msgid "{n} photo renamed"
+msgid_plural "{n} photos renamed"
+msgstr[0] "已重命名 {n} 张照片"
+
+msgid "Versions"
+msgstr "版本"
+
+msgid "Set this edit aside"
+msgstr "保存当前编辑为版本"
+
+msgid "Name of this version"
+msgstr "版本名称"
+
+msgid "Version {}"
+msgstr "版本 {}"
+
+msgid "Delete {}"
+msgstr "删除 {}"
+
+msgid "Share"
+msgstr "分享"

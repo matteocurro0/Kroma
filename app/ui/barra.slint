@@ -83,6 +83,10 @@ export component Barra {
     callback esporta();
     callback apri();
     callback commuta-neutro();
+    // The strip of photos: whether there is room for it, whether it is shown.
+    in property <bool> c-e-provino;
+    in property <bool> provino;
+    callback commuta-provino();
     callback commuta-pannello();
     callback apri-impostazioni();
 
@@ -211,6 +215,15 @@ export component Barra {
             icona-piena: Icone.neutro-piena;
             premuto: root.neutro;
             cliccato => { root.commuta-neutro(); }
+        }
+        if !root.in-libreria && root.c-e-provino: IconaPulsante {
+            descrizione: root.provino ? @tr("Hide the photo strip") : @tr("Show the photo strip");
+            scorciatoia: Tema.android ? "" : "T";
+            icona: Icone.provino;
+            icona-piena: Icone.provino-piena;
+            quieto: true;
+            premuto: root.provino;
+            cliccato => { root.commuta-provino(); }
         }
         if !root.in-libreria && !root.telefono: IconaPulsante {
             descrizione: root.pannello ? @tr("Hide panel") : @tr("Show panel");

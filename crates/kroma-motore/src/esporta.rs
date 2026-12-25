@@ -1,12 +1,12 @@
-//! Exports: the developed photo at full resolution (or fitted to a long edge), as JPEG, PNG or
-//! 16-bit TIFF, in sRGB, Display P3 or Adobe RGB, with the colour profile and the camera's
-//! EXIF embedded.
+//! Exports: the developed photo at full resolution (or fitted to a long edge) in one of the
+//! formats of [`Formato`], in HDR where the format can, with the colour profile and what is known
+//! of the photo embedded. The files are written by LightCraft's encoders.
 
 use crate::{DevelopSettings, Foto, RenderRequest, StageCache};
-use lightcraft_codecs::encode::{
-    self, ChromaSubsampling, EncodeImage, EncodeMeta, Samples, TiffCompression,
+use lightcraft_engine::export::{
+    self, Anchor, ExportFormat, ExportOptions, SharpenAmount, SharpenFor, Watermark,
 };
-use lightcraft_pipeline::{DeepSamples, OutputDepth, OutputSpace};
+use lightcraft_pipeline::{OutputDepth, OutputSpace};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
@@ -16,10 +16,44 @@ use std::path::{Path, PathBuf};
 pub enum Formato {
     /// JPEG at a quality from 1 to 100.
     Jpeg(u8),
-    /// 8-bit PNG.
+    /// 8-bit PNG (16-bit when HDR).
     Png,
     /// 16-bit TIFF (Deflate).
     Tiff16,
+    /// AVIF at a quality from 1 to 100, 10-bit.
+    Avif(u8),
+    /// JPEG XL at a quality from 1 to 100 (100: lossless), 16-bit.
+    Jxl(u8),
+    /// Lossless WebP.
+    Webp,
+    /// 16-bit PSD.
+    Psd,
+    /// The RAW data as a DNG, undeveloped (RAW files only).
+    Dng,
+}
+
+impl Formato {
+    fn motore(self) -> ExportFormat {
+        match self {
+            Self::Jpeg(_) => ExportFormat::Jpeg,
+            Self::Png => ExportFormat::Png,
+            Self::Tiff16 => ExportFormat::Tiff,
+            Self::Avif(_) => ExportFormat::Avif,
+            Self::Jxl(_) => ExportFormat::Jxl,
+            Self::Webp => ExportFormat::Webp,
+            Self::Psd => ExportFormat::Psd,
+            Self::Dng => ExportFormat::Dng,
+        }
+    }
+
+    /// Whether the format can carry an HDR photo.
+    #[must_use]
+    pub fn porta_hdr(self) -> bool {
+        matches!(
+            self,
+            Self::Jpeg(_) | Self::Png | Self::Avif(_) | Self::Jxl(_)
+        )
+    }
 }
 
 /// The colour space written.
@@ -42,117 +76,296 @@ impl Spazio {
             Self::AdobeRgb => OutputSpace::AdobeRgb,
         }
     }
+}
 
-    fn nome(self) -> lightcraft_codecs::NamedSpace {
-        match self {
-            Self::Srgb => lightcraft_codecs::NamedSpace::Srgb,
-            Self::DisplayP3 => lightcraft_codecs::NamedSpace::DisplayP3,
-            Self::AdobeRgb => lightcraft_codecs::NamedSpace::AdobeRgb,
-        }
-    }
+/// What the picture is sharpened for, once at its final size.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Nitidezza {
+    /// Left as developed.
+    #[default]
+    No,
+    /// A screen.
+    Schermo,
+    /// Matte paper.
+    Opaca,
+    /// Glossy paper.
+    Lucida,
+}
+
+/// Words written on the picture.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Filigrana {
+    /// The words.
+    pub testo: String,
+    /// Where: 0 bottom right, 1 bottom left, 2 centre, 3 top left, 4 top right.
+    pub posto: u8,
+    /// From 0 to 1.
+    pub opacita: f32,
+    /// The height of the letters, as a share of the short edge.
+    pub misura: f32,
 }
 
 /// How to export.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Opzioni {
     /// The file format.
     pub formato: Formato,
-    /// The colour space.
+    /// The colour space (HDR files other than JPEG are Rec. 2020, AVIF is sRGB).
     pub spazio: Spazio,
     /// Long edge in pixels; `None` for the full size.
     pub lato: Option<u32>,
-    /// Embed the camera's EXIF (camera, lens, exposure, date).
+    /// Embed the camera's data, title, keywords and rights.
     pub metadati: bool,
+    /// Embed where the photo was taken too.
+    pub luogo: bool,
+    /// Photos developed in HDR are written in HDR, where the format can.
+    pub hdr: bool,
+    /// Sharpening for where the picture will be seen.
+    pub nitidezza: Nitidezza,
+    /// JPEG: the largest quality that fits in this many KB.
+    pub limite_kb: Option<u32>,
+    /// The file's name, with [`SEGNAPOSTI`]; empty for the photo's own.
+    pub nome: String,
+    /// Who made the photo, written when the file does not say.
+    pub autore: String,
+    /// Who holds the rights.
+    pub diritti: String,
+    /// Words over the picture.
+    pub filigrana: Option<Filigrana>,
+}
+
+impl Default for Opzioni {
+    fn default() -> Self {
+        Self {
+            formato: Formato::Jpeg(90),
+            spazio: Spazio::Srgb,
+            lato: None,
+            metadati: true,
+            luogo: true,
+            hdr: true,
+            nitidezza: Nitidezza::No,
+            limite_kb: None,
+            nome: String::new(),
+            autore: String::new(),
+            diritti: String::new(),
+            filigrana: None,
+        }
+    }
+}
+
+/// What a file name can hold, each replaced with the photo's own.
+pub const SEGNAPOSTI: &[&str] = &[
+    "{name}", "{seq}", "{date}", "{time}", "{camera}", "{lens}", "{iso}",
+];
+
+/// The name `modello` gives to `foto`, the `n`-th exported (from 1), without extension: what a
+/// disk does not accept in a name becomes `_`.
+#[must_use]
+pub fn nome_da(modello: &str, foto: &Path, meta: &lightcraft_meta::Metadata, n: usize) -> String {
+    let suo = foto
+        .file_stem()
+        .map_or_else(|| "foto".into(), |s| s.to_string_lossy().into_owned());
+    if modello.trim().is_empty() {
+        return suo;
+    }
+    let t = meta.capture_time.as_ref();
+    let nome = modello
+        .replace(
+            "{date}",
+            &t.map_or(String::new(), |t| {
+                format!("{:04}{:02}{:02}", t.year, t.month, t.day)
+            }),
+        )
+        .replace(
+            "{time}",
+            &t.map_or(String::new(), |t| {
+                format!("{:02}{:02}{:02}", t.hour, t.minute, t.second)
+            }),
+        )
+        .replace("{camera}", meta.model.as_deref().unwrap_or("").trim())
+        .replace("{lens}", meta.lens_model.as_deref().unwrap_or("").trim())
+        .replace("{iso}", &meta.iso.map_or(String::new(), |i| i.to_string()))
+        .replace("{seq}", &format!("{n:03}"))
+        // Last: the photo's name may hold braces.
+        .replace("{name}", &suo);
+    let nome: String = nome
+        .chars()
+        .map(|c| {
+            if c.is_control() || "/\\:*?\"<>|".contains(c) {
+                '_'
+            } else {
+                c
+            }
+        })
+        .collect();
+    // Windows drops the dots and spaces at the end; a dot at the start hides the file.
+    let nome = nome
+        .trim()
+        .trim_start_matches('.')
+        .trim_end_matches(['.', ' ']);
+    if nome.is_empty() {
+        suo
+    } else {
+        nome.to_owned()
+    }
 }
 
 impl Opzioni {
     /// The file extension.
     #[must_use]
     pub fn estensione(&self) -> &'static str {
-        match self.formato {
-            Formato::Jpeg(_) => "jpg",
-            Formato::Png => "png",
-            Formato::Tiff16 => "tif",
+        self.formato.motore().extension()
+    }
+
+    /// The engine's options for a photo developed in HDR or not.
+    fn motore(&self, hdr: bool) -> ExportOptions {
+        let qualita = match self.formato {
+            Formato::Jpeg(q) | Formato::Avif(q) | Formato::Jxl(q) => q.clamp(1, 100),
+            _ => 90,
+        };
+        ExportOptions {
+            format: self.formato.motore(),
+            quality: qualita,
+            ppi: 300,
+            limit_kb: self
+                .limite_kb
+                .filter(|_| matches!(self.formato, Formato::Jpeg(_))),
+            sharpen: match self.nitidezza {
+                Nitidezza::No => SharpenFor::None,
+                Nitidezza::Schermo => SharpenFor::Screen,
+                Nitidezza::Opaca => SharpenFor::Matte,
+                Nitidezza::Lucida => SharpenFor::Glossy,
+            },
+            sharpen_amount: SharpenAmount::Standard,
+            color_space: self.spazio.uscita(),
+            bit_depth: match self.formato {
+                Formato::Avif(_) => Some(10),
+                Formato::Jxl(_) | Formato::Tiff16 | Formato::Psd => Some(16),
+                _ => None,
+            },
+            hdr: hdr && self.hdr && self.formato.porta_hdr(),
+            jxl_lossless: matches!(self.formato, Formato::Jxl(100)),
+            watermark: self
+                .filigrana
+                .as_ref()
+                .filter(|f| !f.testo.trim().is_empty())
+                .map(|f| Watermark {
+                    text: f.testo.clone(),
+                    size: f.misura.clamp(0.01, 0.3),
+                    opacity: f.opacita.clamp(0.0, 1.0),
+                    anchor: match f.posto {
+                        1 => Anchor::BottomLeft,
+                        2 => Anchor::Center,
+                        3 => Anchor::TopLeft,
+                        4 => Anchor::TopRight,
+                        _ => Anchor::BottomRight,
+                    },
+                    color: [255; 3],
+                    shadow: true,
+                    ..Watermark::default()
+                }),
+            ..ExportOptions::default()
         }
     }
 }
 
-/// A free name for `foto` in `cartella`: its name with the export's extension, then "-2", "-3"…
-/// so nothing is overwritten.
+/// What `foto` says of itself (camera, lens, date), without opening the picture.
 #[must_use]
-pub fn nome_libero(cartella: &Path, foto: &Path, estensione: &str) -> PathBuf {
-    let base = foto
-        .file_stem()
-        .map_or_else(|| "foto".into(), |s| s.to_string_lossy().into_owned());
-    let mut p = cartella.join(format!("{base}.{estensione}"));
+pub fn meta_di(foto: &Path) -> lightcraft_meta::Metadata {
+    crate::segni::testa(foto, 1 << 20)
+        .map(|b| lightcraft_meta::extract(&b))
+        .unwrap_or_default()
+}
+
+/// A free name for `nome` in `cartella`: with the export's extension, then "-2", "-3"… so
+/// nothing is overwritten.
+#[must_use]
+pub fn nome_libero(cartella: &Path, nome: &str, estensione: &str) -> PathBuf {
+    let mut p = cartella.join(format!("{nome}.{estensione}"));
     let mut n = 2;
     while p.exists() {
-        p = cartella.join(format!("{base}-{n}.{estensione}"));
+        p = cartella.join(format!("{nome}-{n}.{estensione}"));
         n += 1;
     }
     p
 }
 
 /// Develops `foto` (best loaded at full resolution) with `s` and writes it to `destinazione`.
-/// Returns the width and height written.
+/// `segni` holds the title, keywords and stars written in it. Returns the width and height.
 pub fn esporta(
     foto: &Foto,
     s: &DevelopSettings,
+    segni: Option<&crate::sidecar::Sidecar>,
     o: &Opzioni,
     destinazione: &Path,
 ) -> Result<(u32, u32), String> {
-    let (pw, ph) = crate::dimensioni_piene(foto, s);
-    let (w, h) = match o.lato {
-        Some(l) if f64::from(l) < pw.max(ph) => {
-            let k = f64::from(l) / pw.max(ph);
-            ((pw * k).round().max(1.0), (ph * k).round().max(1.0))
-        }
-        _ => (pw, ph),
-    };
-    let mut req = RenderRequest::exact(w as usize, h as usize);
-    req.space = o.spazio.uscita();
-    req.depth = if o.formato == Formato::Tiff16 {
-        OutputDepth::U16
-    } else {
-        OutputDepth::U8
-    };
-    let cache = StageCache::default();
-    let r = lightcraft_gpu::render(&foto.sorgente, &foto.info, s, &req, Some(&cache))
-        .unwrap_or_else(|| {
-            lightcraft_pipeline::render_cached(&foto.sorgente, &foto.info, s, &req, &cache)
-        });
-    let profilo = lightcraft_codecs::icc::write_named(o.spazio.nome());
-    // The pixels are already upright: the EXIF must not turn them again.
-    let exif = o.metadati.then(|| {
+    // What goes in the file. The pixels are already upright: it must not turn them again.
+    let meta = o.metadati.then(|| {
         let mut m = foto.meta.clone();
-        m.orientation = None;
-        lightcraft_meta::write_exif(&m)
-    });
-    let meta = EncodeMeta {
-        icc: Some(&profilo),
-        exif: exif.as_deref(),
-        xmp: None,
-        ppi: Some(300),
-    };
-    let bytes = match o.formato {
-        Formato::Jpeg(q) => encode::encode_jpeg(
-            &EncodeImage::rgba8(&r.image),
-            q.clamp(1, 100),
-            ChromaSubsampling::S444,
-            &meta,
-        ),
-        Formato::Png => encode::encode_png(&EncodeImage::rgba8(&r.image), &meta),
-        Formato::Tiff16 => {
-            let deep = r.deep.as_ref().ok_or("no 16-bit render")?;
-            let DeepSamples::U16(v) = &deep.samples else {
-                return Err("no 16-bit samples".into());
-            };
-            let img = EncodeImage::new(deep.width as u32, deep.height as u32, 3, Samples::U16(v));
-            encode::encode_tiff(&img, TiffCompression::Deflate, &meta)
+        if o.formato != Formato::Dng {
+            m.orientation = None;
         }
-    }
-    .map_err(|e| e.to_string())?;
-    let (iw, ih) = (r.image.width as u32, r.image.height as u32);
+        if !o.luogo {
+            m.gps = None;
+            m.sublocation = None;
+            m.city = None;
+            m.state = None;
+            m.country = None;
+        }
+        if let Some(c) = segni {
+            let testo = |t: &str| Some(t.trim().to_owned()).filter(|t| !t.is_empty());
+            m.title = testo(&c.titolo).or(m.title);
+            m.caption = testo(&c.didascalia).or(m.caption);
+            if !c.parole.is_empty() {
+                m.keywords.clone_from(&c.parole);
+            }
+            if c.valutazione > 0 {
+                m.rating = Some(c.valutazione.min(5) as i8);
+            }
+        }
+        for (campo, t) in [(&mut m.artist, &o.autore), (&mut m.copyright, &o.diritti)] {
+            if campo.as_deref().is_none_or(|c| c.trim().is_empty()) && !t.trim().is_empty() {
+                *campo = Some(t.trim().to_owned());
+            }
+        }
+        m
+    });
+    let (bytes, lati) = if o.formato == Formato::Dng {
+        dng(foto, meta.as_ref(), o)?
+    } else {
+        let (pw, ph) = crate::dimensioni_piene(foto, s);
+        let (w, h) = match o.lato {
+            Some(l) if f64::from(l) < pw.max(ph) => {
+                let k = f64::from(l) / pw.max(ph);
+                ((pw * k).round().max(1.0), (ph * k).round().max(1.0))
+            }
+            _ => (pw, ph),
+        };
+        let m = o.motore(s.hdr.enabled);
+        let cache = StageCache::default();
+        let sviluppa = |depth: OutputDepth| {
+            let mut req = RenderRequest::exact(w as usize, h as usize);
+            req.space = m.effective_space();
+            req.depth = depth;
+            lightcraft_gpu::render(&foto.sorgente, &foto.info, s, &req, Some(&cache))
+                .unwrap_or_else(|| {
+                    lightcraft_pipeline::render_cached(&foto.sorgente, &foto.info, s, &req, &cache)
+                })
+        };
+        let r = sviluppa(m.effective_depth());
+        let bytes = if m.hdr && matches!(o.formato, Formato::Jpeg(_)) {
+            // Two renditions: the SDR one everyone sees, and the map that lights it up.
+            let hdr = sviluppa(OutputDepth::F32Hdr)
+                .deep
+                .ok_or("the HDR render has no float samples")?;
+            export::encode_gain_map_jpeg(&r.image, &hdr, &m, meta.as_ref())?
+        } else {
+            export::encode_rendered(&r, &m, meta.as_ref())?
+        };
+        (bytes, (r.image.width as u32, r.image.height as u32))
+    };
     if let Some(d) = destinazione.parent() {
         std::fs::create_dir_all(d).map_err(|e| e.to_string())?;
     }
@@ -160,5 +373,68 @@ pub fn esporta(
     tmp.push(".tmp");
     std::fs::write(&tmp, bytes).map_err(|e| e.to_string())?;
     std::fs::rename(&tmp, destinazione).map_err(|e| e.to_string())?;
-    Ok((iw, ih))
+    Ok(lati)
+}
+
+/// The RAW data of `foto` as a DNG, undeveloped, with `meta` inside.
+fn dng(
+    foto: &Foto,
+    meta: Option<&lightcraft_meta::Metadata>,
+    o: &Opzioni,
+) -> Result<(Vec<u8>, (u32, u32)), String> {
+    let bytes = std::fs::read(&foto.percorso).map_err(|e| e.to_string())?;
+    if lightcraft_raw::probe(&bytes).is_none() {
+        return Err("DNG export needs a RAW photo".into());
+    }
+    let mut raw = lightcraft_raw::decode(&bytes).map_err(|e| e.to_string())?;
+    drop(bytes);
+    if !o.luogo {
+        raw.metadata.gps = None;
+    }
+    let (bytes, (w, h)) = lightcraft_raw::write_dng_with_size(
+        &raw,
+        &lightcraft_raw::DngWriteOptions {
+            xmp: meta.map(|m| lightcraft_meta::write_xmp(m, None)),
+            compression: lightcraft_raw::DngCompression::Lj92 { tile: 256 },
+            ..Default::default()
+        },
+    )
+    .map_err(|e| e.to_string())?;
+    Ok((bytes, (w as u32, h as u32)))
+}
+
+#[cfg(test)]
+mod prove {
+    use super::*;
+
+    #[test]
+    fn names_from_a_template() {
+        let mut m = lightcraft_meta::Metadata {
+            model: Some("Canon EOS 200D".into()),
+            iso: Some(400),
+            ..Default::default()
+        };
+        let p = Path::new("/a/IMG_0001.CR2");
+        assert_eq!(nome_da("", p, &m, 3), "IMG_0001");
+        assert_eq!(nome_da("{name}-{seq}", p, &m, 3), "IMG_0001-003");
+        assert_eq!(
+            nome_da("{camera} ISO {iso}", p, &m, 1),
+            "Canon EOS 200D ISO 400"
+        );
+        // Nothing that leaves the folder, nothing empty.
+        assert_eq!(nome_da("../a/b", p, &m, 1), "_a_b");
+        assert_eq!(nome_da("{date}", p, &m, 1), "IMG_0001");
+        m.model = Some("A/B".into());
+        assert_eq!(nome_da("{camera}", p, &m, 1), "A_B");
+    }
+
+    #[test]
+    fn options_saved_by_earlier_versions_are_read() {
+        let o: Opzioni = serde_json::from_str(
+            r#"{"formato":{"jpeg":85},"spazio":"srgb","lato":2048,"metadati":false}"#,
+        )
+        .unwrap();
+        assert_eq!(o.formato, Formato::Jpeg(85));
+        assert!(!o.metadati && o.hdr && o.nome.is_empty());
+    }
 }

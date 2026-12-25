@@ -5,6 +5,8 @@
 //! leaves half a file. Unknown fields from a newer Kroma are kept when the file is rewritten.
 
 use crate::DevelopSettings;
+use crate::cronologia::Salvata;
+use crate::segni::Marchi;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
@@ -43,9 +45,34 @@ pub struct Sidecar {
     /// Keywords.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub parole: Vec<String>,
+    /// Title.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub titolo: String,
+    /// Caption.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub didascalia: String,
+    /// The steps of the edit, so undo works after the photo is closed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cronologia: Option<Salvata>,
+    /// Edits set aside, to go back to or to compare.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub versioni: Vec<Versione>,
+    /// The marks the photo's XMP had when Kroma last read or wrote it: what differs from them
+    /// was changed by another editor since.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub xmp: Option<Marchi>,
     /// Fields this version does not know, kept as they were.
     #[serde(flatten)]
     pub altro: serde_json::Map<String, serde_json::Value>,
+}
+
+/// An edit of the photo set aside under a name.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Versione {
+    /// The user's name for it.
+    pub nome: String,
+    /// All its settings.
+    pub impostazioni: DevelopSettings,
 }
 
 impl Sidecar {
@@ -59,6 +86,11 @@ impl Sidecar {
             bandiera: Bandiera::Nessuna,
             etichetta: String::new(),
             parole: Vec::new(),
+            titolo: String::new(),
+            didascalia: String::new(),
+            cronologia: None,
+            versioni: Vec::new(),
+            xmp: None,
             altro: serde_json::Map::new(),
         }
     }

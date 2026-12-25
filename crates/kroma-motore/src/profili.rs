@@ -103,6 +103,7 @@ mod tests {
             }),
             info: crate::SourceInfo::default(),
             meta: lightcraft_meta::Metadata::default(),
+            profilo: String::new(),
         };
         let piccola = ridotta(&foto, 45);
         assert_eq!((piccola.sorgente.width, piccola.sorgente.height), (45, 30));

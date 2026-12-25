@@ -65,7 +65,7 @@ export component RapportoPreset {
             padding: 18px;
             spacing: 14px;
             Text {
-                text: Importa.letti == 0 ? @tr("No presets imported") : @tr("{n} preset imported" | "{n} presets imported" % Importa.letti);
+                text: Importa.profili ? (Importa.letti == 0 ? @tr("No profiles imported") : @tr("{n} profile imported" | "{n} profiles imported" % Importa.letti)) : Importa.letti == 0 ? @tr("No presets imported") : @tr("{n} preset imported" | "{n} presets imported" % Importa.letti);
                 font-family: Tema.font-ui;
                 font-size: 17px;
                 font-weight: 700;
@@ -80,7 +80,7 @@ export component RapportoPreset {
                     alignment: start;
                     spacing: 18px;
                     if Importa.mancanti.length == 0 && Importa.letti > 0: Text {
-                        text: @tr("Everything they ask for has a counterpart in Kroma.");
+                        text: Importa.profili ? @tr("They are in Colour profile, under My profiles.") : @tr("Everything they ask for has a counterpart in Kroma.");
                         font-family: Tema.font-ui;
                         font-size: 13px;
                         color: Tema.testo-secondario;

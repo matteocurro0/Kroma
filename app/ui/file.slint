@@ -1,0 +1,464 @@
+// The photos' files: the menu of a photo (right button, or the dots of the selection), how the
+// grid is ordered, the line that says what happened to the files with the way back, and the
+// strip of photos under the one open.
+
+import { Tema, Aptica, TipoAptico } from "tema.slint";
+import { Vetro, IconaPulsante, Campo, Pulsante } from "componenti/vetro.slint";
+import { Chip } from "componenti/riga.slint";
+import { Icone, Icona } from "componenti/icone.slint";
+import { Simbolo } from "componenti/simbolo.slint";
+import { Etichetta } from "valutazione.slint";
+import { FileFoto, Miniatura, Selezione } from "dati.slint";
+
+// One line of a menu.
+component VoceMenu {
+    in property <string> testo;
+    in property <string> icona;
+    in property <string> scorciatoia;
+    in property <bool> pericolo;
+    in property <bool> scelta;
+    in property <bool> abilitato: true;
+    callback cliccato();
+    height: Tema.android ? 46px : 34px;
+    accessible-role: button;
+    accessible-label: root.testo;
+    accessible-enabled: root.abilitato;
+    accessible-action-default => { root.cliccato(); }
+    opacity: root.abilitato ? 1 : 0.4;
+    property <color> tinta: root.pericolo && ta.has-hover ? Tema.rosso-testo : Tema.testo;
+    Rectangle {
+        border-radius: Tema.raggio-s;
+        background: root.scelta ? Tema.rosso-velo : ta.has-hover && root.abilitato ? Tema.vetro-tasto : transparent;
+        animate background { duration: Tema.d-rapida; }
+    }
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 10px;
+        cross-axis-alignment: center;
+        Icona {
+            lato: 16px;
+            commands: root.icona;
+            colore: root.tinta;
+            transform-scale-x: ta.pressed ? 85% : 100%;
+            transform-scale-y: self.transform-scale-x;
+            animate transform-scale-x { duration: Tema.d-rapida; easing: ease-out; }
+        }
+        Text {
+            text: root.testo;
+            font-family: Tema.font-ui;
+            font-size: 13px;
+            color: root.tinta;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            overflow: elide;
+        }
+        if root.scorciatoia != "" && !Tema.android: Text {
+            text: root.scorciatoia;
+            font-family: Tema.font-mono;
+            font-size: 11px;
+            color: Tema.testo-terziario;
+            vertical-alignment: center;
+        }
+    }
+    ta := TouchArea {
+        enabled: root.abilitato;
+        mouse-cursor: pointer;
+        clicked => {
+            Aptica.vibra(TipoAptico.tocco);
+            root.cliccato();
+        }
+    }
+}
+
+component Riga inherits Rectangle {
+    height: 9px;
+    Rectangle { height: 1px; background: Tema.vetro-divisore; }
+}
+
+// A glass sheet that grows from where it was asked for; a press beside it closes it.
+component Foglietto {
+    callback chiudi();
+    in property <length> contenuto-h;
+    // It opens upwards.
+    in property <bool> in-su;
+    property <float> entrata: 0;
+    init => { self.entrata = 1; }
+    animate entrata { duration: Tema.d-media; easing: ease-out; }
+    opacity: root.entrata;
+    height: root.contenuto-h + 12px;
+    TouchArea {
+        x: -4000px;
+        y: -4000px;
+        width: 8000px;
+        height: 8000px;
+        clicked => { root.chiudi(); }
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down && e.button == PointerEventButton.right) { root.chiudi(); }
+        }
+    }
+    Vetro {
+        y: (1 - root.entrata) * (root.in-su ? 8px : -8px);
+        border-radius: Tema.raggio-l;
+        background: Tema.superficie-alta;
+        TouchArea { }
+    }
+    Rectangle {
+        x: 6px;
+        y: 6px;
+        width: parent.width - 12px;
+        height: root.contenuto-h;
+        @children
+    }
+}
+
+export component MenuFoto {
+    in property <bool> in-su;
+    callback apri();
+    callback chiudi();
+    callback esporta();
+    width: 250px;
+    height: f.height;
+    f := Foglietto {
+        in-su: root.in-su;
+        width: parent.width;
+        contenuto-h: voci.preferred-height;
+        chiudi => { root.chiudi(); }
+        voci := VerticalLayout {
+            y: 0;
+            alignment: start;
+            height: self.preferred-height;
+            if Selezione.quante < 2: VoceMenu { testo: @tr("Open"); icona: Icone.aspetto; scorciatoia: "↵"; cliccato => { root.chiudi(); root.apri(); } }
+            if Selezione.quante > 1: VoceMenu { testo: @tr("Edit together"); icona: Icone.insieme; cliccato => { root.chiudi(); Selezione.modifica-insieme(true); } }
+            Riga { }
+            VoceMenu { testo: @tr("Copy settings"); icona: Icone.copia; scorciatoia: "Ctrl+C"; cliccato => { root.chiudi(); Selezione.copia(); } }
+            VoceMenu { testo: @tr("Paste settings"); icona: Icone.incolla; scorciatoia: "Ctrl+V"; abilitato: Selezione.c-e-copia; cliccato => { root.chiudi(); Selezione.incolla(); } }
+            VoceMenu { testo: @tr("Reset"); icona: Icone.ripristina; cliccato => { root.chiudi(); Selezione.azzera(); } }
+            Riga { }
+            VoceMenu { testo: @tr("Export"); icona: Icone.esporta; scorciatoia: "Ctrl+E"; cliccato => { root.chiudi(); root.esporta(); } }
+            VoceMenu { testo: @tr("Move to a folder…"); icona: Icone.sposta; cliccato => { root.chiudi(); FileFoto.verso(true, @tr("Move to a folder…")); } }
+            VoceMenu { testo: @tr("Copy to a folder…"); icona: Icone.duplica; cliccato => { root.chiudi(); FileFoto.verso(false, @tr("Copy to a folder…")); } }
+            VoceMenu { testo: @tr("Rename…"); icona: Icone.etichetta; scorciatoia: "F2"; cliccato => { root.chiudi(); FileFoto.esempio-chiesto(); FileFoto.rinomina-aperta = true; } }
+            if Selezione.quante > 1: VoceMenu { testo: @tr("Merge into an HDR photo"); icona: Icone.luminanza; abilitato: !FileFoto.in-corso; cliccato => { root.chiudi(); FileFoto.unisci(5); } }
+            if Selezione.quante > 1: VoceMenu { testo: @tr("Merge into a panorama"); icona: Icone.provino; abilitato: !FileFoto.in-corso; cliccato => { root.chiudi(); FileFoto.unisci(6); } }
+            if !Tema.android: VoceMenu { testo: @tr("Show in its folder"); icona: Icone.apri; cliccato => { root.chiudi(); FileFoto.mostra(); } }
+            Riga { }
+            VoceMenu { testo: @tr("Move to the trash"); icona: Icone.cestino; scorciatoia: @tr("Del"); pericolo: true; cliccato => { root.chiudi(); FileFoto.cestina(); } }
+        }
+    }
+}
+
+// What the grid is ordered by. The one in use turns the order around.
+export component SceltaOrdine {
+    in property <int> ordine;
+    in property <bool> inverso;
+    callback scelto(int);
+    callback chiudi();
+    width: 230px;
+    height: f.height;
+    pure public function nome(i: int) -> string {
+        return i == 0 ? @tr("Name") : i == 1 ? @tr("Capture time") : i == 2 ? @tr("Edit time") : i == 3 ? @tr("Stars") : i == 4 ? @tr("Colour label") : i == 5 ? @tr("Camera") : i == 6 ? @tr("Lens") : @tr("File type");
+    }
+    f := Foglietto {
+        width: parent.width;
+        contenuto-h: voci.preferred-height;
+        chiudi => { root.chiudi(); }
+        voci := VerticalLayout {
+            y: 0;
+            alignment: start;
+            height: self.preferred-height;
+            for i in 8: VoceMenu {
+                testo: root.nome(i);
+                scelta: root.ordine == i;
+                icona: root.ordine != i ? "" : root.inverso ? Icone.giu : Icone.su;
+                cliccato => { root.scelto(i); }
+            }
+        }
+    }
+}
+
+export component TastoOrdine {
+    in property <string> nome;
+    in property <bool> inverso;
+    in property <bool> aperto;
+    callback cliccato();
+    accessible-role: button;
+    accessible-label: @tr("Order");
+    accessible-value: root.nome;
+    accessible-action-default => { root.cliccato(); }
+    width: r.preferred-width + 22px;
+    height: 36px;
+    Rectangle {
+        y: 2px;
+        height: 32px;
+        border-radius: Tema.raggio-pillola;
+        background: root.aperto ? Tema.rosso-velo : ta.has-hover ? Tema.vetro-divisore : Tema.vetro-tasto;
+        animate background { duration: Tema.d-rapida; }
+        r := HorizontalLayout {
+            alignment: center;
+            spacing: 6px;
+            cross-axis-alignment: center;
+            Icona {
+                lato: 15px;
+                commands: Icone.ordina;
+                colore: Tema.testo;
+                transform-rotation: root.inverso ? 180deg : 0deg;
+                animate transform-rotation { duration: Tema.d-media; easing: ease-out; }
+            }
+            Text {
+                text: root.nome;
+                font-family: Tema.font-ui;
+                font-size: 13px;
+                color: Tema.testo;
+                vertical-alignment: center;
+            }
+        }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            Aptica.vibra(TipoAptico.tocco);
+            root.cliccato();
+        }
+    }
+}
+
+// What happened to the files.
+export component AvvisoFile {
+    Vetro {
+        border-radius: Tema.raggio-l;
+        HorizontalLayout {
+            padding: 6px;
+            padding-left: 16px;
+            spacing: 8px;
+            Text {
+                text: FileFoto.in-corso && FileFoto.lavoro > 0 ? (FileFoto.lavoro == 5 ? @tr("Merging into HDR…") : @tr("Merging into a panorama…")) + " " + round(FileFoto.quota * 100) + "%"
+                    : FileFoto.in-corso ? @tr("Working on the files…")
+                    : FileFoto.fatto == 4 ? @tr("Not taken back: {}", FileFoto.dettaglio)
+                    : FileFoto.fallite > 0 && FileFoto.quante == 0 ? @tr("Nothing was changed: {}", FileFoto.dettaglio)
+                    : FileFoto.fatto == 5 ? @tr("Made {}", FileFoto.dove)
+                    : FileFoto.fatto == 7 ? @tr("{n} photo renamed" | "{n} photos renamed" % FileFoto.quante)
+                    : FileFoto.quante == 0 ? @tr("They are in this folder already")
+                    : (FileFoto.fatto == 1 ? @tr("{n} photo in the trash" | "{n} photos in the trash" % FileFoto.quante)
+                        : FileFoto.fatto == 2 ? @tr("{n} photo moved to {}" | "{n} photos moved to {}" % FileFoto.quante, FileFoto.dove)
+                        : @tr("{n} photo copied to {}" | "{n} photos copied to {}" % FileFoto.quante, FileFoto.dove))
+                        + (FileFoto.fallite > 0 ? " · " + @tr("{n} failed" | "{n} failed" % FileFoto.fallite) : "");
+                font-family: Tema.font-ui;
+                font-size: 13px;
+                color: Tema.testo;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                overflow: elide;
+            }
+            if !FileFoto.in-corso && FileFoto.annullabile: VerticalLayout {
+                alignment: center;
+                Chip { testo: @tr("Undo"); scelta: false; cliccato => { FileFoto.annulla(); } }
+            }
+            if FileFoto.in-corso && FileFoto.lavoro > 0: VerticalLayout {
+                alignment: center;
+                Chip { testo: @tr("Stop"); scelta: false; cliccato => { FileFoto.ferma(); } }
+            }
+            if !FileFoto.in-corso: IconaPulsante {
+                descrizione: @tr("Close");
+                icona: Icone.chiudi;
+                cliccato => { FileFoto.fatto = 0; }
+            }
+        }
+    }
+}
+
+// The names of the photos selected, made of pieces of their own.
+export component Rinomina {
+    callback chiudi();
+    property <float> entrata: 0;
+    init => { self.entrata = 1; campo.focus(); }
+    animate entrata { duration: Tema.d-media; easing: ease-out; }
+    opacity: root.entrata;
+    function fai() {
+        if (FileFoto.modello != "") {
+            root.chiudi();
+            FileFoto.rinomina();
+        }
+    }
+    Rectangle {
+        background: #000000a0;
+        TouchArea { clicked => { root.chiudi(); } }
+    }
+    Vetro {
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2 + (1 - root.entrata) * 10px;
+        width: min(root.width - 24px, 480px);
+        height: corpo.preferred-height;
+        border-radius: Tema.raggio-l;
+        background: Tema.superficie-alta;
+        TouchArea { }
+        corpo := VerticalLayout {
+            padding: 16px;
+            spacing: 10px;
+            Text {
+                text: @tr("Rename {n} photo" | "Rename {n} photos" % Selezione.quante);
+                font-family: Tema.font-ui;
+                font-size: 17px;
+                font-weight: 700;
+                color: Tema.testo;
+            }
+            campo := Campo {
+                text <=> FileFoto.modello;
+                modificato => { FileFoto.esempio-chiesto(); }
+                accettato => { root.fai(); }
+                annullato => { root.chiudi(); }
+            }
+            Flickable {
+                height: 40px;
+                content-width: pezzi.preferred-width + 8px;
+                pezzi := HorizontalLayout {
+                    spacing: 6px;
+                    alignment: start;
+                    for p in [
+                        { t: @tr("Name"), s: "{name}" },
+                        { t: @tr("Number"), s: "{seq}" },
+                        { t: @tr("Date"), s: "{date}" },
+                        { t: @tr("Time"), s: "{time}" },
+                        { t: @tr("Camera"), s: "{camera}" },
+                        { t: @tr("Lens"), s: "{lens}" },
+                        { t: "ISO", s: "{iso}" },
+                    ]: Chip {
+                        testo: p.t;
+                        scelta: false;
+                        cliccato => {
+                            Aptica.vibra(TipoAptico.tocco);
+                            FileFoto.modello += (FileFoto.modello == "" ? "" : "-") + p.s;
+                            FileFoto.esempio-chiesto();
+                        }
+                    }
+                }
+            }
+            Text {
+                text: FileFoto.esempio;
+                font-family: Tema.font-mono;
+                font-size: 12px;
+                color: Tema.testo-secondario;
+                overflow: elide;
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: end;
+                Pulsante { testo: @tr("Cancel"); cliccato => { root.chiudi(); } }
+                Pulsante { testo: @tr("Rename"); tipo: "primario"; abilitato: FileFoto.modello != ""; cliccato => { root.fai(); } }
+            }
+        }
+    }
+}
+
+// The photos of the grid in a row under the one open, which stays in the middle.
+export component Provino {
+    in property <[Miniatura]> miniature;
+    in property <int> aperta: -1;
+    callback apri(int);
+    // The thumbnails from `da` to `a` (excluded) are in sight.
+    callback scorsa(int, int);
+    property <length> passo: root.height * 1.32;
+
+    public function aggiorna() {
+        let primo = max(0, floor(-fl.content-x / root.passo));
+        root.scorsa(primo, min(root.miniature.length, primo + ceil(fl.width / root.passo) + 1));
+    }
+    function centra() {
+        if (root.aperta >= 0) {
+            fl.content-x = -clamp(root.aperta * root.passo + root.passo / 2 - fl.width / 2, 0px, max(0px, fl.content-width - fl.width));
+        }
+        root.aggiorna();
+    }
+    changed aperta => { root.centra(); }
+    init => { avvio.running = true; }
+    // Once it has its size.
+    avvio := Timer {
+        interval: 30ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.centra();
+        }
+    }
+
+    Vetro { border-radius: Tema.raggio-m; }
+    fl := Flickable {
+        x: 4px;
+        width: root.width - 8px;
+        content-width: max(self.width, root.miniature.length * root.passo);
+        content-height: self.height;
+        changed content-x => { root.aggiorna(); }
+        changed width => { root.centra(); }
+        animate content-x { duration: Tema.d-media; easing: ease-out; }
+        // A few photos stay in the middle.
+        property <length> inizio: max(0px, (self.width - root.miniature.length * root.passo) / 2);
+        for m[i] in root.miniature: Rectangle {
+            property <bool> qui: i == root.aperta;
+            x: fl.inizio + i * root.passo;
+            y: 0;
+            width: root.passo;
+            height: root.height;
+            accessible-role: button;
+            accessible-label: m.nome;
+            accessible-action-default => { root.apri(i); }
+            Rectangle {
+                x: 2px;
+                y: 4px;
+                width: parent.width - 4px;
+                height: parent.height - 8px;
+                border-radius: Tema.raggio-s;
+                background: parent.qui ? Tema.rosso-velo : ta.has-hover ? Tema.vetro-tasto : transparent;
+                border-width: parent.qui ? 1.5px : 0px;
+                border-color: Tema.rosso;
+                animate background { duration: Tema.d-rapida; }
+            }
+            Image {
+                x: 6px;
+                y: 8px;
+                width: parent.width - 12px;
+                height: parent.height - 16px;
+                source: m.immagine;
+                image-fit: contain;
+                opacity: m.pronta ? (m.bandiera < 0 ? 0.3 : 1) : 0;
+                animate opacity { duration: Tema.d-media; }
+                transform-scale-x: ta.pressed ? 95% : 100%;
+                transform-scale-y: self.transform-scale-x;
+                animate transform-scale-x { duration: Tema.d-rapida; easing: ease-out; }
+            }
+            // The marks, on the picture's foot.
+            if m.valutazione > 0 || m.bandiera > 0 || m.etichetta != "": Rectangle {
+                y: parent.height - 21px;
+                width: segni.preferred-width + 10px;
+                height: 14px;
+                border-radius: 7px;
+                background: #000000a8;
+                segni := HorizontalLayout {
+                    alignment: center;
+                    spacing: 3px;
+                    if m.etichetta != "": Rectangle {
+                        width: 7px;
+                        Rectangle { width: 7px; height: 7px; border-radius: 3.5px; background: Etichetta.colore(m.etichetta); }
+                    }
+                    if m.bandiera > 0: Rectangle {
+                        width: 9px;
+                        Simbolo { tipo: "bandiera"; lato: 8px; colore: white; }
+                    }
+                    if m.valutazione > 0: Text {
+                        text: m.valutazione;
+                        font-family: Tema.font-mono;
+                        font-size: 10px;
+                        color: Tema.ambra-testo;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+            ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    Aptica.vibra(TipoAptico.tocco);
+                    root.apri(i);
+                }
+            }
+        }
+    }
+}

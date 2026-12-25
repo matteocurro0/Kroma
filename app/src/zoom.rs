@@ -43,13 +43,17 @@ pub fn carica_piena(app: &MainWindow) {
             return None;
         }
         s.caricando_piena = true;
-        s.foto.as_ref().map(|f| f.percorso.clone())
+        s.foto
+            .as_ref()
+            .map(|f| (f.percorso.clone(), s.impostazioni.clone()))
     });
-    let Some(percorso) = percorso else { return };
+    let Some((percorso, impostazioni)) = percorso else {
+        return;
+    };
     let weak = app.as_weak();
     std::thread::spawn(move || {
         let inizio = std::time::Instant::now();
-        let esito = kroma_motore::carica(&percorso, usize::MAX);
+        let esito = kroma_motore::carica_per(&percorso, usize::MAX, &impostazioni);
         match &esito {
             Ok(f) => avviso!(
                 "kroma: full resolution {}x{} in {:.0} ms",
@@ -66,6 +70,7 @@ pub fn carica_piena(app: &MainWindow) {
                 // Still the same photo?
                 if let (Ok(f), Some(aperta)) = (esito, s.foto.as_ref())
                     && aperta.percorso == f.percorso
+                    && aperta.profilo == f.profilo
                 {
                     s.piena = Some(Arc::new(f));
                 }

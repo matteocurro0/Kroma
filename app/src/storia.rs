@@ -3,6 +3,7 @@
 use crate::pannello::{SEZIONI, controllo, separatore};
 use crate::sviluppo::STATO;
 use crate::ui::{MainWindow, PassoDati, Storia};
+use kroma_motore::sidecar::Versione;
 use kroma_motore::{DevelopSettings, Foto};
 use slint::{ComponentHandle, ModelRc, VecModel};
 
@@ -29,6 +30,69 @@ pub fn avvia(app: &MainWindow) {
         });
         app.window().request_redraw();
     });
+    let weak = app.as_weak();
+    g.on_salva_versione(move |nome| {
+        if let Some(app) = weak.upgrade() {
+            versioni(&app, |v, s| {
+                // The same name again brings it up to date.
+                let nome = nome.trim().to_owned();
+                let nuova = Versione {
+                    nome,
+                    impostazioni: s.clone(),
+                };
+                match v.iter_mut().find(|x| x.nome == nuova.nome) {
+                    Some(x) => *x = nuova,
+                    None => v.push(nuova),
+                }
+            });
+            crate::aptica::vibra(crate::ui::TipoAptico::Conferma);
+        }
+    });
+    let weak = app.as_weak();
+    g.on_togli_versione(move |i| {
+        if let Some(app) = weak.upgrade() {
+            versioni(&app, |v, _| {
+                let i = usize::try_from(i).unwrap_or(usize::MAX);
+                if i < v.len() {
+                    v.remove(i);
+                }
+            });
+        }
+    });
+    let weak = app.as_weak();
+    g.on_usa_versione(move |i| {
+        if let (Some(app), Some(v)) = (weak.upgrade(), versione(i)) {
+            crate::preset_sviluppo::metti(&app, &v.nome, v.impostazioni);
+            mostra(&app);
+        }
+    });
+    let weak = app.as_weak();
+    g.on_prova_versione(move |i| {
+        let Some(app) = weak.upgrade() else { return };
+        let v = versione(i).map(|v| v.impostazioni);
+        STATO.with_borrow_mut(|s| s.prova = v.filter(|v| *v != s.impostazioni));
+        app.window().request_redraw();
+    });
+}
+
+/// Changes the versions set aside, and saves them with the photo.
+fn versioni(app: &MainWindow, f: impl FnOnce(&mut Vec<Versione>, &DevelopSettings)) {
+    crate::modifiche::registra(app, true);
+    let file = STATO.with_borrow_mut(|s| {
+        let m = s.modifiche.as_mut()?;
+        f(&mut m.file.versioni, &s.impostazioni);
+        (!m.sola_lettura).then(|| (m.percorso.clone(), m.file.clone()))
+    });
+    if let Some((percorso, file)) = file {
+        crate::modifiche::scrivi(app, percorso, file);
+    }
+    mostra(app);
+}
+
+/// The version `i` of the open photo.
+fn versione(i: i32) -> Option<Versione> {
+    let i = usize::try_from(i).ok()?;
+    STATO.with_borrow(|s| s.modifiche.as_ref()?.file.versioni.get(i).cloned())
 }
 
 /// Lists the open photo's steps, newest first.
@@ -56,6 +120,14 @@ pub fn mostra(app: &MainWindow) {
     });
     let g = app.global::<Storia>();
     g.set_passi(ModelRc::new(VecModel::from(righe)));
+    let (nomi, qui) = STATO.with_borrow(|s| {
+        let v = s.modifiche.as_ref().map_or(&[][..], |m| &m.file.versioni);
+        let nomi: Vec<slint::SharedString> = v.iter().map(|v| v.nome.as_str().into()).collect();
+        let qui = v.iter().position(|v| v.impostazioni == s.impostazioni);
+        (nomi, qui)
+    });
+    g.set_versione(qui.map_or(-1, |i| i as i32));
+    g.set_versioni(ModelRc::new(VecModel::from(nomi)));
     g.set_attuale(i32::try_from(attuale).unwrap_or(0));
 }
 
@@ -95,6 +167,9 @@ fn descrivi(
             "bianco" => a.wb != b.wb,
             "profilo" => a.profile.id != b.profile.id,
             "curva" => a.curve != b.curve,
+            "puntuale" => a.point_colors != b.point_colors,
+            "prospettiva" => a.geometry.upright != b.geometry.upright,
+            "sfocatura" => a.lens_blur != b.lens_blur,
             _ => false,
         } || opzioni
             .iter()
@@ -103,7 +178,7 @@ fn descrivi(
         let con_nome = |id: &str| !id.starts_with("grading.") && !id.starts_with("calibration.");
         match mossi[..] {
             [] if !intero => {}
-            [id] if con_nome(id) && (*sezione == "bianco" || !intero) => {
+            [id] if con_nome(id) && (matches!(*sezione, "bianco" | "sfocatura") || !intero) => {
                 gruppi.push(PassoDati {
                     valore: controllo(foto, b, id, sep).map_or_else(Default::default, |c| c.testo),
                     ..passo(id, sezione)
@@ -139,6 +214,7 @@ mod tests {
             sorgente: std::sync::Arc::new(kroma_motore::Rgb32f::filled(4, 4, [0.2; 3])),
             info: Default::default(),
             meta: Default::default(),
+            profilo: String::new(),
         };
         let a = DevelopSettings::default();
         let mut b = a.clone();

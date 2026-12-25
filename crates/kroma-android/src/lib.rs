@@ -36,6 +36,32 @@ pub fn chiedi_accesso() {
     }
 }
 
+/// Offers `file` to the other apps, through the system's sharing sheet; `titolo` heads it.
+/// Blocks until the system has indexed the files (up to a few seconds): call it off the UI
+/// thread. Off Android it does nothing.
+///
+/// # Errors
+/// Fails when the system refuses, or none of the files can be shared.
+pub fn condividi(file: &[PathBuf], titolo: &str) -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    {
+        android::con_env(|env, ctx| android::condividi(env, ctx, file, titolo))
+            .map_err(|e| e.to_string())
+            .and_then(|quanti| {
+                if quanti == 0 {
+                    Err("the system does not know these files".to_owned())
+                } else {
+                    Ok(())
+                }
+            })
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = (file, titolo);
+        Ok(())
+    }
+}
+
 /// The root of the shared storage (`/storage/emulated/0`), where the folder picker starts.
 #[must_use]
 pub fn radice() -> PathBuf {
@@ -271,5 +297,204 @@ mod android {
             .call_method(&dir, "getAbsolutePath", "()Ljava/lang/String;", &[])?
             .l()?;
         Ok(PathBuf::from(String::from(env.get_string(&p.into())?)))
+    }
+
+    /// Has the system index `file`, so that they have an address other apps can open.
+    fn indicizza(env: &mut JNIEnv, ctx: &JObject, file: &[PathBuf]) -> jni::errors::Result<()> {
+        let stringa = env.find_class("java/lang/String")?;
+        let n = i32::try_from(file.len()).unwrap_or(i32::MAX);
+        let percorsi = env.new_object_array(n, stringa, JObject::null())?;
+        for (i, p) in (0..n).zip(file) {
+            let t = env.new_string(p.to_string_lossy())?;
+            let t = env.auto_local(t);
+            env.set_object_array_element(&percorsi, i, &t)?;
+        }
+        let nulla = JObject::null();
+        env.call_static_method(
+            "android/media/MediaScannerConnection",
+            "scanFile",
+            "(Landroid/content/Context;[Ljava/lang/String;[Ljava/lang/String;\
+             Landroid/media/MediaScannerConnection$OnScanCompletedListener;)V",
+            &[
+                JValue::Object(ctx),
+                JValue::Object(&percorsi),
+                JValue::Object(&nulla),
+                JValue::Object(&nulla),
+            ],
+        )?;
+        Ok(())
+    }
+
+    /// The `content://` address of an indexed picture; `None` when it is not indexed (yet).
+    fn indirizzo<'a>(
+        env: &mut JNIEnv<'a>,
+        archivio: &JObject,
+        file: &std::path::Path,
+    ) -> jni::errors::Result<Option<JObject<'a>>> {
+        let immagini = env
+            .get_static_field(
+                "android/provider/MediaStore$Images$Media",
+                "EXTERNAL_CONTENT_URI",
+                "Landroid/net/Uri;",
+            )?
+            .l()?;
+        let stringa = env.find_class("java/lang/String")?;
+        let id = env.new_string("_id")?;
+        let colonne = env.new_object_array(1, &stringa, &id)?;
+        let dove = env.new_string("_data=?")?;
+        let percorso = env.new_string(file.to_string_lossy())?;
+        let argomenti = env.new_object_array(1, &stringa, &percorso)?;
+        let nulla = JObject::null();
+        let righe = env
+            .call_method(
+                archivio,
+                "query",
+                "(Landroid/net/Uri;[Ljava/lang/String;Ljava/lang/String;[Ljava/lang/String;\
+                 Ljava/lang/String;)Landroid/database/Cursor;",
+                &[
+                    JValue::Object(&immagini),
+                    JValue::Object(&colonne),
+                    JValue::Object(&dove),
+                    JValue::Object(&argomenti),
+                    JValue::Object(&nulla),
+                ],
+            )?
+            .l()?;
+        if righe.is_null() {
+            return Ok(None);
+        }
+        let n = if env.call_method(&righe, "moveToFirst", "()Z", &[])?.z()? {
+            Some(
+                env.call_method(&righe, "getLong", "(I)J", &[JValue::Int(0)])?
+                    .j()?,
+            )
+        } else {
+            None
+        };
+        env.call_method(&righe, "close", "()V", &[])?;
+        let Some(n) = n else { return Ok(None) };
+        let uri = env
+            .call_static_method(
+                "android/content/ContentUris",
+                "withAppendedId",
+                "(Landroid/net/Uri;J)Landroid/net/Uri;",
+                &[JValue::Object(&immagini), JValue::Long(n)],
+            )?
+            .l()?;
+        Ok(Some(uri))
+    }
+
+    pub fn condividi(
+        env: &mut JNIEnv,
+        ctx: &JObject,
+        file: &[PathBuf],
+        titolo: &str,
+    ) -> jni::errors::Result<usize> {
+        // FLAG_GRANT_READ_URI_PERMISSION, and FLAG_ACTIVITY_NEW_TASK.
+        const LETTURA: i32 = 0x1;
+        const NUOVO_COMPITO: i32 = 0x1000_0000;
+        indicizza(env, ctx, file)?;
+        let archivio = env
+            .call_method(
+                ctx,
+                "getContentResolver",
+                "()Landroid/content/ContentResolver;",
+                &[],
+            )?
+            .l()?;
+        let elenco = env.new_object("java/util/ArrayList", "()V", &[])?;
+        // The indexing goes on by itself: ask again until it is done.
+        let fine = std::time::Instant::now() + std::time::Duration::from_secs(6);
+        let mut quanti = 0;
+        for f in file {
+            loop {
+                let trovato = env.with_local_frame(16, |env| -> jni::errors::Result<bool> {
+                    let Some(uri) = indirizzo(env, &archivio, f)? else {
+                        return Ok(false);
+                    };
+                    env.call_method(
+                        &elenco,
+                        "add",
+                        "(Ljava/lang/Object;)Z",
+                        &[JValue::Object(&uri)],
+                    )?;
+                    Ok(true)
+                })?;
+                if trovato {
+                    quanti += 1;
+                    break;
+                }
+                if std::time::Instant::now() > fine {
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(120));
+            }
+        }
+        if quanti == 0 {
+            return Ok(0);
+        }
+        let azione = env.new_string(if quanti == 1 {
+            "android.intent.action.SEND"
+        } else {
+            "android.intent.action.SEND_MULTIPLE"
+        })?;
+        let intento = env.new_object(
+            "android/content/Intent",
+            "(Ljava/lang/String;)V",
+            &[JValue::Object(&azione)],
+        )?;
+        let tipo = env.new_string("image/*")?;
+        env.call_method(
+            &intento,
+            "setType",
+            "(Ljava/lang/String;)Landroid/content/Intent;",
+            &[JValue::Object(&tipo)],
+        )?;
+        let chiave = env.new_string("android.intent.extra.STREAM")?;
+        if quanti == 1 {
+            let uri = env
+                .call_method(&elenco, "get", "(I)Ljava/lang/Object;", &[JValue::Int(0)])?
+                .l()?;
+            env.call_method(
+                &intento,
+                "putExtra",
+                "(Ljava/lang/String;Landroid/os/Parcelable;)Landroid/content/Intent;",
+                &[JValue::Object(&chiave), JValue::Object(&uri)],
+            )?;
+        } else {
+            env.call_method(
+                &intento,
+                "putParcelableArrayListExtra",
+                "(Ljava/lang/String;Ljava/util/ArrayList;)Landroid/content/Intent;",
+                &[JValue::Object(&chiave), JValue::Object(&elenco)],
+            )?;
+        }
+        let bandiere = |env: &mut JNIEnv, i: &JObject, b: i32| -> jni::errors::Result<()> {
+            env.call_method(
+                i,
+                "addFlags",
+                "(I)Landroid/content/Intent;",
+                &[JValue::Int(b)],
+            )?;
+            Ok(())
+        };
+        bandiere(env, &intento, LETTURA)?;
+        let titolo = env.new_string(titolo)?;
+        let scelta = env
+            .call_static_method(
+                "android/content/Intent",
+                "createChooser",
+                "(Landroid/content/Intent;Ljava/lang/CharSequence;)Landroid/content/Intent;",
+                &[JValue::Object(&intento), JValue::Object(&titolo)],
+            )?
+            .l()?;
+        bandiere(env, &scelta, LETTURA | NUOVO_COMPITO)?;
+        env.call_method(
+            ctx,
+            "startActivity",
+            "(Landroid/content/Intent;)V",
+            &[JValue::Object(&scelta)],
+        )?;
+        Ok(quanti)
     }
 }

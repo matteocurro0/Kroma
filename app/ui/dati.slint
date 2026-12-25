@@ -49,6 +49,9 @@ export global Etichette {
         if (id == "curva") { return @tr("Tone curve"); }
         if (id == "profilo") { return @tr("Colour profile"); }
         if (id == "hsl") { return Pannello.in-grigi ? @tr("Black & white mix") : @tr("Colour mixer"); }
+        if (id == "puntuale") { return @tr("Point colour"); }
+        if (id == "prospettiva") { return @tr("Perspective"); }
+        if (id == "sfocatura") { return @tr("Background blur"); }
         if (id == "viraggio") { return @tr("Colour grading"); }
         if (id == "calibra") { return @tr("Calibration"); }
         if (id == "dettaglio") { return @tr("Detail"); }
@@ -109,6 +112,31 @@ export global Etichette {
         if (id == "optics.distortion") { return @tr("Distortion"); }
         if (id == "optics.vignetting") { return @tr("Vignetting"); }
         if (id == "optics.vignettingMidpoint") { return @tr("Midpoint"); }
+        if (id == "optics.defringePurple") { return @tr("Purple fringes"); }
+        if (id == "optics.defringeGreen") { return @tr("Green fringes"); }
+        if (id == "optics.defringePurpleHueLo") { return @tr("Purple from"); }
+        if (id == "optics.defringePurpleHueHi") { return @tr("Purple to"); }
+        if (id == "optics.defringeGreenHueLo") { return @tr("Green from"); }
+        if (id == "optics.defringeGreenHueHi") { return @tr("Green to"); }
+        if (id == "punto.hueShift") { return @tr("Hue"); }
+        if (id == "punto.satShift") { return @tr("Saturation"); }
+        if (id == "punto.lumShift") { return @tr("Luminance"); }
+        if (id == "punto.variance") { return @tr("Evenness"); }
+        if (id == "punto.range") { return @tr("Range"); }
+        if (id == "punto.hueRange") { return @tr("Hue range"); }
+        if (id == "punto.satRange") { return @tr("Saturation range"); }
+        if (id == "punto.lumRange") { return @tr("Luminance range"); }
+        if (id == "geometry.vertical") { return @tr("Vertical"); }
+        if (id == "geometry.horizontal") { return @tr("Horizontal"); }
+        if (id == "geometry.rotate") { return @tr("Rotation"); }
+        if (id == "geometry.aspect") { return @tr("Aspect"); }
+        if (id == "geometry.scale") { return @tr("Scale"); }
+        if (id == "geometry.offsetX") { return @tr("Move across"); }
+        if (id == "geometry.offsetY") { return @tr("Move up and down"); }
+        if (id == "lensBlur.amount") { return @tr("Blur"); }
+        if (id == "lensBlur.boost") { return @tr("Brighter lights"); }
+        if (id == "lensBlur.transition") { return @tr("Transition"); }
+        if (id == "fuoco.misura") { return @tr("Focus size"); }
         if (id == "vignette.amount") { return @tr("Vignette"); }
         if (id == "vignette.midpoint") { return @tr("Midpoint"); }
         if (id == "vignette.roundness") { return @tr("Roundness"); }
@@ -163,6 +191,7 @@ export global Etichette {
         if (id == "optics.lensProfile") { return @tr("Lens profile"); }
         if (id == "optics.removeCa") { return @tr("Remove chromatic aberration"); }
         if (id == "treatment.bw") { return @tr("Black & white"); }
+        if (id == "geometry.constrain") { return @tr("Crop the empty edges"); }
         return id;
     }
 
@@ -207,11 +236,112 @@ export global Archivio {
     in property <string> scatto;
     in property <string> quando;
     in property <[string]> parole;
+    // Whether every photo selected has the keyword.
+    in property <[bool]> parole-di-tutte;
     callback cerca(string);
+    in-out property <string> titolo;
+    in-out property <string> didascalia;
+    callback scrivi-titolo(string);
+    callback scrivi-didascalia(string);
     callback aggiungi-parole(string);
     callback togli-parola(int);
     // Throws the index away and makes it again.
     callback rifai();
+}
+
+// The photos selected in the library, and what is done to all of them.
+export struct Miniatura {
+    nome: string,
+    immagine: image,
+    pronta: bool,
+    // Stars 0–5; flag 1 picked, −1 rejected; colour label name; has saved edits.
+    valutazione: int,
+    bandiera: int,
+    etichetta: string,
+    modificata: bool,
+    // Among the selected ones.
+    scelta: bool,
+    // The kind of the camera's file shown with it ("JPG").
+    gemella: string,
+}
+
+// The photos' files: to the trash, to another folder.
+export global FileFoto {
+    in property <bool> in-corso;
+    // The work under way: 5 merging into an HDR photo, 6 into a panorama, 0 anything else; and
+    // how far along it is.
+    in property <int> lavoro;
+    in property <float> quota;
+    // What was done last: 1 trashed, 2 moved, 3 copied, 4 could not be taken back, 5 merged into
+    // `dove`, 7 renamed; 0 nothing to say.
+    in-out property <int> fatto;
+    in property <int> quante;
+    in property <int> fallite;
+    in property <string> dettaglio;
+    in property <string> dove;
+    in property <bool> annullabile;
+    callback cestina();
+    // Moves (true) or copies; the title is for the system's dialog.
+    callback verso(bool, string);
+    callback mostra();
+    callback annulla();
+    // Makes one photo of the selected ones: 5 HDR, 6 panorama. `ferma` stops it.
+    callback unisci(int);
+    callback ferma();
+    // The names the photos are given, with the export's placeholders, and the first one's.
+    in-out property <bool> rinomina-aperta;
+    in-out property <string> modello: "{date}-{name}";
+    in property <string> esempio;
+    callback esempio-chiesto();
+    callback rinomina();
+}
+
+// The export dialog's choices.
+export global Esporto {
+    // 0 JPEG, 1 PNG, 2 TIFF, 3 AVIF, 4 JPEG XL, 5 WebP, 6 PSD, 7 DNG.
+    in-out property <int> formato;
+    in-out property <float> qualita: 90;
+    in-out property <int> spazio;
+    in-out property <int> lato;
+    in-out property <bool> hdr: true;
+    in-out property <int> nitidezza;
+    in-out property <int> limite;
+    in-out property <string> nome;
+    // The first photo's name, as it will be.
+    in property <string> esempio;
+    in-out property <bool> metadati: true;
+    in-out property <bool> luogo: true;
+    in-out property <string> autore;
+    in-out property <string> diritti;
+    in-out property <string> filigrana;
+    in-out property <int> posto;
+    in-out property <float> opacita: 70;
+    in-out property <float> misura: 4;
+    // Some of the photos are developed in HDR.
+    in property <bool> c-e-hdr;
+    callback nome-cambiato();
+}
+
+export global Selezione {
+    in property <int> quante;
+    // The selected photos follow what is changed on the open one.
+    in property <bool> insieme;
+    // Something was copied; the last batch can be taken back.
+    in property <bool> c-e-copia;
+    in property <bool> annullabile;
+    // How far along the work on them is (1 when done).
+    in property <float> avanzamento: 1;
+    // Phone: a tap selects instead of opening.
+    in-out property <bool> attiva;
+    out property <bool> in-corso: self.attiva || self.quante > 1;
+    callback tutte();
+    callback nessuna();
+    callback copia();
+    callback incolla();
+    callback preset(int);
+    callback azzera();
+    callback annulla();
+    callback modifica-insieme(bool);
 }
 
 // A step of the photo's history: what was changed (a control's or a group's id), its new value,
@@ -232,6 +362,13 @@ export global Storia {
     callback vai(int);
     // Shows a step on the photo without going there; -1 goes back.
     callback prova(int);
+    // Edits of the photo set aside, and the one it has now (−1 for none).
+    in property <[string]> versioni;
+    in property <int> versione: -1;
+    callback salva-versione(string);
+    callback usa-versione(int);
+    callback togli-versione(int);
+    callback prova-versione(int);
 }
 
 // Something an imported preset asks for and Kroma has not, or a file that could not be read.
@@ -241,6 +378,8 @@ export struct Mancante { nome: string, quanti: int, preset: string }
 export global Importa {
     in-out property <bool> rapporto;
     in property <int> letti;
+    // Colour profiles, not presets.
+    in property <bool> profili;
     in property <[Mancante]> mancanti;
     in property <[Mancante]> falliti;
     // Asks for files, or for a folder; the title of the dialog.
@@ -253,6 +392,41 @@ export struct ProfiloDati {
     id: string,
     gruppo: int,
     immagine: image,
+    // One of the user's own: its name.
+    nome: string,
+}
+
+// A colour picked in the photo: as it was, and as it is now.
+export struct TintaDati { prima: color, dopo: color }
+
+// Groups that start from the photo: its picked colours, its lines, what is in focus.
+export global Gruppi {
+    in property <[TintaDati]> tinte;
+    // The one the controls act on, −1 for none.
+    in property <int> tinta: -1;
+    in property <[Controllo]> punto;
+    // The chosen colour's hues (across) and strengths (up).
+    in property <image> piano;
+    callback scegli-tinta(int);
+    callback togli-tinta(int);
+
+    // 0 off, 1 automatic, 2 the horizon, 3 verticals, 4 both directions.
+    in property <int> raddrizza;
+    in property <bool> cerca-linee;
+    in property <bool> senza-linee;
+    callback raddrizza-come(int);
+
+    // What stays sharp: 0 the subject, 1 a circle, 2 a wide oval, 3 a tall one.
+    in-out property <int> fuoco;
+    // Its middle in fractions of the photo shown, its radii in fractions of its width.
+    in property <float> fuoco-x;
+    in property <float> fuoco-y;
+    in property <float> fuoco-rx;
+    in property <float> fuoco-ry;
+    // 1 looking for the subject, 2 there is none.
+    in property <int> soggetto;
+    callback metti-fuoco(int);
+    callback sposta-fuoco(float, float);
 }
 
 export global Pannello {
@@ -276,16 +450,19 @@ export global Pannello {
 
     // White balance measured on the whole photo.
     callback bianco-auto();
+    // Light worked out from the photo.
+    callback tono-auto();
     // Opens the settings where lens profiles are downloaded.
     callback apri-profili();
-    // The eyedropper: 0 off, 1 what is neutral, 2 which colour the mixer works on.
+    // The eyedropper: 0 off, 1 what is neutral, 2 which colour the mixer works on, 3 a colour to
+    // change on its own.
     in-out property <int> contagocce;
     callback preleva(float, float);
     // The mixer's colour, 0 red … 7 magenta.
     in-out property <int> colore;
 
     // Which groups are open on the desktop, in the panel's order.
-    in-out property <[bool]> aperti: [false, true, true, true, false, false, false, false, false, false, false];
+    in-out property <[bool]> aperti: [false, true, true, true, false, false, false, false, false, false, false, false, false, false];
 
     // The phone's sheet: the groups draw themselves shorter, to fit it without scrolling.
     in-out property <bool> compatto;
@@ -311,6 +488,11 @@ export global Pannello {
 
     // The colour profiles, and the photo's.
     in-out property <[ProfiloDati]> profili;
+    // The user's camera profiles that are for other cameras than the photo's.
+    in property <int> profili-altrui;
+    // Asks for `.dcp` and `.cube` files; the title of the dialog.
+    callback importa-profili(string);
+    callback togli-profilo(int);
     in property <int> profilo;
     // Their prints are made only while someone looks at them.
     in-out property <bool> profili-in-vista;

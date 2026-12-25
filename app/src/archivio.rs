@@ -6,7 +6,7 @@ use crate::ui::{Archivio as Vista, MainWindow, ParolaDati};
 use kroma_motore::archivio::Archivio;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -53,6 +53,18 @@ pub fn avvia(app: &MainWindow) {
     g.on_togli_parola(move |i| {
         if let (Some(app), Ok(i)) = (weak.upgrade(), usize::try_from(i)) {
             libreria::segna(&app, Segno::TogliParola(i));
+        }
+    });
+    let weak = app.as_weak();
+    g.on_scrivi_titolo(move |t| {
+        if let Some(app) = weak.upgrade() {
+            libreria::segna(&app, Segno::Titolo(t.to_string()));
+        }
+    });
+    let weak = app.as_weak();
+    g.on_scrivi_didascalia(move |t| {
+        if let Some(app) = weak.upgrade() {
+            libreria::segna(&app, Segno::Didascalia(t.to_string()));
         }
     });
     let weak = app.as_weak();
@@ -121,6 +133,18 @@ fn usa(app: &MainWindow, indice: Arc<Archivio>) {
         cerca(app, &ricerca);
     }
     libreria::mostra_valutazione(app);
+    libreria::indice_cambiato(app);
+}
+
+/// What the index knows of `foto`.
+pub fn scheda(foto: &Path) -> Option<kroma_motore::archivio::Scheda> {
+    INDICE.with_borrow(|i| i.as_ref()?.scheda(foto).cloned())
+}
+
+/// Makes the search written in the field again.
+pub fn ripeti(app: &MainWindow) {
+    let ricerca = app.global::<Vista>().get_ricerca();
+    cerca(app, &ricerca);
 }
 
 /// The index's own data: how many photos, and the keywords used.
@@ -154,21 +178,40 @@ fn cerca(app: &MainWindow, testo: &str) {
     libreria::mostra_trovate(app, trovate.unwrap_or_default());
 }
 
-/// The photo of the file `kroma` has new keywords.
-pub fn segna(app: &MainWindow, kroma: &Path, parole: &[String]) {
+/// The photos of these `.kroma` files have new keywords.
+pub fn segna(app: &MainWindow, file: &[(PathBuf, kroma_motore::sidecar::Sidecar)]) {
     INDICE.with_borrow_mut(|i| {
         if let Some(i) = i {
-            Arc::make_mut(i).segna(&kroma.with_extension(""), parole);
+            let i = Arc::make_mut(i);
+            for (kroma, f) in file {
+                i.segna(&kroma.with_extension(""), &f.parole);
+                if !f.titolo.is_empty() || !f.didascalia.is_empty() {
+                    i.scrivi_testo(
+                        &kroma.with_extension(""),
+                        &format!("{} {}", f.titolo, f.didascalia),
+                    );
+                }
+            }
         }
     });
     mostra(app);
 }
 
-/// Shows the card of `foto`, with its keywords.
-pub fn mostra_scheda(app: &MainWindow, foto: Option<&Path>, parole: &[String]) {
+/// Shows the title and caption saved in `file`.
+pub fn mostra_testi(app: &MainWindow, file: Option<&kroma_motore::sidecar::Sidecar>) {
     let g = app.global::<Vista>();
-    let parole: Vec<SharedString> = parole.iter().map(SharedString::from).collect();
-    g.set_parole(ModelRc::new(VecModel::from(parole)));
+    let (t, d) = file.map_or(("", ""), |f| (f.titolo.as_str(), f.didascalia.as_str()));
+    g.set_titolo(t.into());
+    g.set_didascalia(d.into());
+}
+
+/// Shows the card of `foto`, with its keywords.
+pub fn mostra_scheda(app: &MainWindow, foto: Option<&Path>, parole: &[(String, bool)]) {
+    let g = app.global::<Vista>();
+    let (nomi, tutte): (Vec<SharedString>, Vec<bool>) =
+        parole.iter().map(|(p, t)| (p.into(), *t)).unzip();
+    g.set_parole(ModelRc::new(VecModel::from(nomi)));
+    g.set_parole_di_tutte(ModelRc::new(VecModel::from(tutte)));
     g.set_c_e(foto.is_some());
     let sep = crate::pannello::separatore(app);
     let s = INDICE.with_borrow(|i| {

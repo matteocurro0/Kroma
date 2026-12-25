@@ -1335,3 +1335,458 @@ msgid "{n} photo in the index"
 msgid_plural "{n} photos in the index"
 msgstr[0] "সূচিতে {n}টি ছবি"
 msgstr[1] "সূচিতে {n}টি ছবি"
+
+msgid "Clear the selection"
+msgstr "নির্বাচন মুছুন"
+
+msgid "{n} selected"
+msgid_plural "{n} selected"
+msgstr[0] "{n}টি নির্বাচিত"
+msgstr[1] "{n}টি নির্বাচিত"
+
+msgid "Edit together"
+msgstr "একসঙ্গে সম্পাদনা"
+
+msgid "Stop editing together"
+msgstr "একসঙ্গে সম্পাদনা বন্ধ করুন"
+
+msgid "Editing {n} photo"
+msgid_plural "Editing {n} photos together"
+msgstr[0] "{n}টি ছবি সম্পাদনা হচ্ছে"
+msgstr[1] "{n}টি ছবি একসঙ্গে সম্পাদনা হচ্ছে"
+
+msgid "Copy settings"
+msgstr "সেটিংস কপি করুন"
+
+msgid "Paste settings"
+msgstr "সেটিংস পেস্ট করুন"
+
+msgid "Select all"
+msgstr "সব নির্বাচন করুন"
+
+msgid "No profiles imported"
+msgstr "কোনো প্রোফাইল আমদানি হয়নি"
+
+msgid "{n} profile imported"
+msgid_plural "{n} profiles imported"
+msgstr[0] "{n}টি প্রোফাইল আমদানি হয়েছে"
+msgstr[1] "{n}টি প্রোফাইল আমদানি হয়েছে"
+
+msgid "They are in Colour profile, under My profiles."
+msgstr "এগুলো রঙের প্রোফাইলে, আমার প্রোফাইলের নিচে আছে।"
+
+msgid "My profiles"
+msgstr "আমার প্রোফাইল"
+
+msgid "Import profiles"
+msgstr "প্রোফাইল আমদানি"
+
+msgid "Delete profile"
+msgstr "প্রোফাইল মুছুন"
+
+msgid "{n} more is for another camera"
+msgid_plural "{n} more are for other cameras"
+msgstr[0] "আরও {n}টি অন্য ক্যামেরার জন্য"
+msgstr[1] "আরও {n}টি অন্য ক্যামেরার জন্য"
+
+msgid "Object"
+msgstr "বস্তু"
+
+msgid "Subject"
+msgstr "বিষয়"
+
+msgid "Sky"
+msgstr "আকাশ"
+
+msgid "People"
+msgstr "মানুষ"
+
+msgid "Face skin"
+msgstr "মুখের ত্বক"
+
+msgid "Body skin"
+msgstr "শরীরের ত্বক"
+
+msgid "Hair"
+msgstr "চুল"
+
+msgid "Clothes"
+msgstr "পোশাক"
+
+msgid "Eyes"
+msgstr "চোখ"
+
+msgid "Lips"
+msgstr "ঠোঁট"
+
+msgid "Teeth"
+msgstr "দাঁত"
+
+msgid "Eyebrows"
+msgstr "ভ্রু"
+
+msgid "Touch an object in the photo."
+msgstr "ছবির কোনো বস্তুতে স্পর্শ করুন।"
+
+msgid "Looking in the photo…"
+msgstr "ছবিতে খোঁজা হচ্ছে…"
+
+msgid "There is no sky in this photo."
+msgstr "এই ছবিতে আকাশ নেই।"
+
+msgid "Not found: nobody shows it in this photo."
+msgstr "পাওয়া যায়নি: এই ছবিতে কারও এটি দেখা যায় না।"
+
+msgid "Nothing stands out in this photo."
+msgstr "এই ছবিতে আলাদা করে কিছু চোখে পড়ে না।"
+
+msgid "Take away"
+msgstr "বাদ দিন"
+
+msgid "Edge"
+msgstr "প্রান্ত"
+
+msgid "Touch other parts to add them. A touch on a dot takes it back."
+msgstr "অন্য অংশ যোগ করতে স্পর্শ করুন। বিন্দুতে স্পর্শ করলে তা সরে যায়।"
+
+msgid "Add"
+msgstr "যোগ করুন"
+
+msgid "Move to a folder…"
+msgstr "ফোল্ডারে সরান…"
+
+msgid "Copy to a folder…"
+msgstr "ফোল্ডারে কপি করুন…"
+
+msgid "Show in its folder"
+msgstr "ফোল্ডারে দেখান"
+
+msgid "Move to the trash"
+msgstr "ট্র্যাশে সরান"
+
+msgid "Del"
+msgstr "Del"
+
+msgid "More"
+msgstr "আরও"
+
+msgid "Name"
+msgstr "নাম"
+
+msgid "Capture time"
+msgstr "তোলার সময়"
+
+msgid "Edit time"
+msgstr "সম্পাদনার সময়"
+
+msgid "Camera"
+msgstr "ক্যামেরা"
+
+msgid "Lens"
+msgstr "লেন্স"
+
+msgid "File type"
+msgstr "ফাইলের ধরন"
+
+msgid "Order"
+msgstr "ক্রম"
+
+msgid "Working on the files…"
+msgstr "ফাইল নিয়ে কাজ চলছে…"
+
+msgid "Not taken back: {}"
+msgstr "ফেরানো যায়নি: {}"
+
+msgid "Nothing was changed: {}"
+msgstr "কিছু বদলায়নি: {}"
+
+msgid "They are in this folder already"
+msgstr "এগুলো আগে থেকেই এই ফোল্ডারে আছে"
+
+msgid "Move here"
+msgstr "এখানে সরান"
+
+msgid "Copy here"
+msgstr "এখানে কপি করুন"
+
+msgid "RAW and JPEG as one photo"
+msgstr "RAW ও JPEG একটি ছবি হিসেবে"
+
+msgid "When the camera saves both, the library shows the RAW and moves, copies or deletes the JPEG with it."
+msgstr "ক্যামেরা দুটিই সংরক্ষণ করলে লাইব্রেরি RAW দেখায় এবং তার সঙ্গে JPEG সরায়, কপি করে বা মোছে।"
+
+msgid "Next photo after each mark"
+msgstr "প্রতিটি চিহ্নের পরে পরের ছবি"
+
+msgid "In the develop view, giving stars, a flag or a label goes on to the next photo."
+msgstr "ডেভেলপ ভিউতে তারা, পতাকা বা লেবেল দিলে পরের ছবিতে যায়।"
+
+msgid "Hide the photo strip"
+msgstr "ছবির সারি লুকান"
+
+msgid "Show the photo strip"
+msgstr "ছবির সারি দেখান"
+
+msgid "{n} photo in the trash"
+msgid_plural "{n} photos in the trash"
+msgstr[0] "{n}টি ছবি ট্র্যাশে"
+msgstr[1] "{n}টি ছবি ট্র্যাশে"
+
+msgid "{n} photo moved to {}"
+msgid_plural "{n} photos moved to {}"
+msgstr[0] "{n}টি ছবি {}-এ সরানো হয়েছে"
+msgstr[1] "{n}টি ছবি {}-এ সরানো হয়েছে"
+
+msgid "{n} photo copied to {}"
+msgid_plural "{n} photos copied to {}"
+msgstr[0] "{n}টি ছবি {}-এ কপি হয়েছে"
+msgstr[1] "{n}টি ছবি {}-এ কপি হয়েছে"
+
+msgid "{n} failed"
+msgid_plural "{n} failed"
+msgstr[0] "{n}টি ব্যর্থ"
+msgstr[1] "{n}টি ব্যর্থ"
+
+msgid "Quality (lossless)"
+msgstr "মান (ক্ষতিহীন)"
+
+msgid "HDR, with a normal photo for other screens"
+msgstr "HDR, অন্য পর্দার জন্য সাধারণ ছবিসহ"
+
+msgid "The RAW as it is, without the edits, with title, keywords and stars. Photos that are not RAW are skipped."
+msgstr "RAW যেমন আছে, সম্পাদনা ছাড়া, শিরোনাম, কীওয়ার্ড ও তারাসহ। RAW নয় এমন ছবি বাদ যায়।"
+
+msgid "Largest file"
+msgstr "সর্বোচ্চ ফাইল আকার"
+
+msgid "Any"
+msgstr "যেকোনো"
+
+msgid "Sharpen for"
+msgstr "যার জন্য শার্প"
+
+msgid "Nothing"
+msgstr "কিছু না"
+
+msgid "Screen"
+msgstr "পর্দা"
+
+msgid "Matte paper"
+msgstr "ম্যাট কাগজ"
+
+msgid "Glossy paper"
+msgstr "চকচকে কাগজ"
+
+msgid "File name"
+msgstr "ফাইলের নাম"
+
+msgid "The photo's own name"
+msgstr "ছবির নিজের নাম"
+
+msgid "Number"
+msgstr "নম্বর"
+
+msgid "Date"
+msgstr "তারিখ"
+
+msgid "Time"
+msgstr "সময়"
+
+msgid "Watermark"
+msgstr "জলছাপ"
+
+msgid "Words on the photo, none if empty"
+msgstr "ছবির উপর লেখা, খালি থাকলে নেই"
+
+msgid "Information in the file (camera, title, keywords)"
+msgstr "ফাইলে তথ্য (ক্যামেরা, শিরোনাম, কীওয়ার্ড)"
+
+msgid "Where it was taken too"
+msgstr "তোলার স্থানও"
+
+msgid "Author"
+msgstr "লেখক"
+
+msgid "Copyright"
+msgstr "কপিরাইট"
+
+msgid "Title"
+msgstr "শিরোনাম"
+
+msgid "Caption"
+msgstr "ক্যাপশন"
+
+msgid "Aspect"
+msgstr "অনুপাত"
+
+msgid "Automatic light"
+msgstr "স্বয়ংক্রিয় আলো"
+
+msgid "Background blur"
+msgstr "পটভূমি ঝাপসা"
+
+msgid "Blur"
+msgstr "ঝাপসা"
+
+msgid "Brighter lights"
+msgstr "উজ্জ্বল আলো"
+
+msgid "Circle"
+msgstr "বৃত্ত"
+
+msgid "Colour {}"
+msgstr "রং {}"
+
+msgid "Crop the empty edges"
+msgstr "ফাঁকা প্রান্ত ছাঁটুন"
+
+msgid "Evenness"
+msgstr "সমতা"
+
+msgid "Focus"
+msgstr "ফোকাস"
+
+msgid "Focus size"
+msgstr "ফোকাসের আকার"
+
+msgid "Frame"
+msgstr "ফ্রেম"
+
+msgid "Fringes"
+msgstr "রঙিন কিনারা"
+
+msgid "Green fringes"
+msgstr "সবুজ কিনারা"
+
+msgid "Green from"
+msgstr "সবুজ শুরু"
+
+msgid "Green to"
+msgstr "সবুজ শেষ"
+
+msgid "Horizontal"
+msgstr "অনুভূমিক"
+
+msgid "Hue range"
+msgstr "রঙের পরিসর"
+
+msgid "Level"
+msgstr "সমতল"
+
+msgid "Lines"
+msgstr "রেখা"
+
+msgid "Looking for the subject…"
+msgstr "বিষয় খোঁজা হচ্ছে…"
+
+msgid "Move across"
+msgstr "পাশে সরান"
+
+msgid "Move up and down"
+msgstr "উপরে-নিচে সরান"
+
+msgid "No subject found: touch what has to stay sharp."
+msgstr "কোনো বিষয় পাওয়া যায়নি: যা স্পষ্ট থাকবে তা স্পর্শ করুন।"
+
+msgid "Not enough straight lines in this photo: set it by hand."
+msgstr "এই ছবিতে যথেষ্ট সরল রেখা নেই: হাতে ঠিক করুন।"
+
+msgid "Off"
+msgstr "বন্ধ"
+
+msgid "Perspective"
+msgstr "পরিপ্রেক্ষিত"
+
+msgid "Pick a colour: only that one changes"
+msgstr "একটি রং নিন: শুধু সেটিই বদলাবে"
+
+msgid "Point colour"
+msgstr "বিন্দু রং"
+
+msgid "Purple fringes"
+msgstr "বেগুনি কিনারা"
+
+msgid "Purple from"
+msgstr "বেগুনি শুরু"
+
+msgid "Purple to"
+msgstr "বেগুনি শেষ"
+
+msgid "Reach"
+msgstr "বিস্তার"
+
+msgid "Rotation"
+msgstr "ঘূর্ণন"
+
+msgid "Saturation range"
+msgstr "স্যাচুরেশনের পরিসর"
+
+msgid "Scale"
+msgstr "স্কেল"
+
+msgid "Tall"
+msgstr "লম্বা"
+
+msgid "Touch the colour in the photo"
+msgstr "ছবিতে রংটি স্পর্শ করুন"
+
+msgid "Transition"
+msgstr "রূপান্তর"
+
+msgid "Vertical"
+msgstr "উল্লম্ব"
+
+msgid "What stays sharp"
+msgstr "কী স্পষ্ট থাকবে"
+
+msgid "Wide"
+msgstr "চওড়া"
+
+msgid "Rename…"
+msgstr "নাম বদলান…"
+
+msgid "Rename"
+msgstr "নাম বদলান"
+
+msgid "Merge into an HDR photo"
+msgstr "HDR ছবিতে মেলান"
+
+msgid "Merge into a panorama"
+msgstr "প্যানোরামায় মেলান"
+
+msgid "Merging into HDR…"
+msgstr "HDR তৈরি হচ্ছে…"
+
+msgid "Merging into a panorama…"
+msgstr "প্যানোরামা তৈরি হচ্ছে…"
+
+msgid "Made {}"
+msgstr "{} তৈরি হয়েছে"
+
+msgid "Rename {n} photo"
+msgid_plural "Rename {n} photos"
+msgstr[0] "{n}টি ছবির নাম বদলান"
+msgstr[1] "{n}টি ছবির নাম বদলান"
+
+msgid "{n} photo renamed"
+msgid_plural "{n} photos renamed"
+msgstr[0] "{n}টি ছবির নাম বদলেছে"
+msgstr[1] "{n}টি ছবির নাম বদলেছে"
+
+msgid "Versions"
+msgstr "সংস্করণ"
+
+msgid "Set this edit aside"
+msgstr "এই সম্পাদনা আলাদা রাখুন"
+
+msgid "Name of this version"
+msgstr "সংস্করণের নাম"
+
+msgid "Version {}"
+msgstr "সংস্করণ {}"
+
+msgid "Delete {}"
+msgstr "{} মুছুন"
+
+msgid "Share"
+msgstr "শেয়ার করুন"

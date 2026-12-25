@@ -114,7 +114,9 @@ export component Bianco inherits VerticalLayout {
     HorizontalLayout {
         spacing: 4px;
         cross-axis-alignment: center;
-        Valore { c: root.t; nome: Etichette.controllo("wb.temp"); corpo: 21px; attivo: ta.pressed; allinea: left; }
+        // A temperature in kelvins says what it is by itself.
+        if !root.kelvin: Nome { text: Etichette.controllo("wb.temp"); vivo: ta.pressed; }
+        Valore { c: root.t; nome: Etichette.controllo("wb.temp"); corpo: root.kelvin ? 21px : 13px; attivo: ta.pressed; allinea: left; }
         Rectangle { horizontal-stretch: 1; }
         Nome { text: Etichette.controllo("wb.tint"); vivo: ta.pressed; }
         Valore { c: root.n; nome: Etichette.controllo("wb.tint"); attivo: ta.pressed; }

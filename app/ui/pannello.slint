@@ -23,6 +23,9 @@ import { SchedaFoto, Parole } from "archivio.slint";
 import { Dettaglio } from "gruppi/dettaglio.slint";
 import { Ottica } from "gruppi/ottica.slint";
 import { Effetti } from "gruppi/effetti.slint";
+import { Puntuale } from "gruppi/puntuale.slint";
+import { Prospettiva } from "gruppi/prospettiva.slint";
+import { Sfocatura } from "gruppi/sfocatura.slint";
 
 export { Chip, RigaOpzione }
 
@@ -165,6 +168,9 @@ component Gruppo inherits VerticalLayout {
     if root.s.id == "calibra": Calibra { s: root.s; spazio: root.spazio; larga: root.larga; }
     if root.s.id == "dettaglio": Dettaglio { s: root.s; spazio: root.spazio; }
     if root.s.id == "ottica": Ottica { s: root.s; spazio: root.spazio; }
+    if root.s.id == "puntuale": Puntuale { s: root.s; spazio: root.spazio; }
+    if root.s.id == "prospettiva": Prospettiva { s: root.s; spazio: root.spazio; }
+    if root.s.id == "sfocatura": Sfocatura { s: root.s; spazio: root.spazio; }
     if root.s.id == "effetti": Effetti { s: root.s; spazio: root.spazio; }
 }
 
@@ -245,22 +251,23 @@ global NomiPreset {
 
 // The presets by group, one group open at a time. Resting the pointer on one shows it on the
 // photo; a click applies it. Below, the field that saves the current look.
-component ListaPreset inherits VerticalLayout {
+export component ListaPreset inherits VerticalLayout {
     in property <[PresetVoce]> preset;
     callback applica(int);
     callback prova(int);
     callback elimina(int);
     callback salva(string);
+    // Only to choose one: no deleting, saving or importing.
+    in property <bool> sola;
     property <string> aperto;
     // The group whose cross was pressed once: pressed again, it goes.
     property <string> da-eliminare;
     property <length> riga: Tema.android ? 44px : 30px;
 
-    function salva-nome() {
-        if (nome.text != "") {
+    function salva-nome(nuovo: string) {
+        if (nuovo != "") {
             Aptica.vibra(TipoAptico.conferma);
-            root.salva(nome.text);
-            nome.text = "";
+            root.salva(nuovo);
             root.aperto = "Kroma";
         }
     }
@@ -300,7 +307,7 @@ component ListaPreset inherits VerticalLayout {
                     root.aperto = root.aperto == p.gruppo ? "" : p.gruppo;
                 }
             }
-            if p.mio: Rectangle {
+            if p.mio && !root.sola: Rectangle {
                 x: parent.width - self.width;
                 width: 28px;
                 Simbolo { tipo: "rifiuto"; lato: 10px; colore: ta-eg.has-hover || root.da-eliminare == p.gruppo ? Tema.testo : Tema.testo-terziario; }
@@ -349,7 +356,7 @@ component ListaPreset inherits VerticalLayout {
                     }
                 }
             }
-            if p.mio && (Tema.android || ta-p.has-hover || ta-x.has-hover): Rectangle {
+            if p.mio && !root.sola && (Tema.android || ta-p.has-hover || ta-x.has-hover): Rectangle {
                 x: parent.width - self.width;
                 width: 28px;
                 Simbolo { tipo: "rifiuto"; lato: 10px; colore: ta-x.has-hover ? Tema.testo : Tema.testo-secondario; }
@@ -357,7 +364,7 @@ component ListaPreset inherits VerticalLayout {
             // Over the row's own area, only where the cross is.
             ta-x := TouchArea {
                 x: parent.width - self.width;
-                width: p.mio ? 28px : 0px;
+                width: p.mio && !root.sola ? 28px : 0px;
                 accessible-role: button;
                 accessible-label: @tr("Delete preset");
                 mouse-cursor: pointer;
@@ -366,22 +373,28 @@ component ListaPreset inherits VerticalLayout {
         }
     }
 
-    HorizontalLayout {
+    if !root.sola: HorizontalLayout {
         padding-top: 8px;
         spacing: 6px;
         nome := Campo {
             suggerimento: @tr("Preset name");
             horizontal-stretch: 1;
-            accettato => { root.salva-nome(); }
+            accettato => {
+                root.salva-nome(self.text);
+                self.text = "";
+            }
         }
         Chip {
             testo: @tr("Save");
             scelta: false;
-            cliccato => { root.salva-nome(); }
+            cliccato => {
+                root.salva-nome(nome.text);
+                nome.text = "";
+            }
         }
     }
     // Presets from Lightroom and others.
-    HorizontalLayout {
+    if !root.sola: HorizontalLayout {
         padding-top: 6px;
         spacing: 6px;
         alignment: start;
@@ -471,7 +484,7 @@ export component Strumenti {
     property <bool> info-aperta;
     init => {
         Pannello.compatto = false;
-        Pannello.lente-aperta = Pannello.aperti[7];
+        Pannello.lente-aperta = Pannello.aperti[8];
         Pannello.profili-in-vista = Pannello.aperti[0];
     }
 

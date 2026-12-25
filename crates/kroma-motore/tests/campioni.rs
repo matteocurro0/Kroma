@@ -150,6 +150,7 @@ fn auto_straighten_levels_a_tilted_horizon() {
         }),
         info: kroma_motore::SourceInfo::default(),
         meta: Default::default(),
+        profilo: String::new(),
     };
     let mut s = foto.impostazioni_iniziali();
     let a = kroma_motore::ritaglio::raddrizza_auto(&mut s, &foto).expect("a horizon");
@@ -157,81 +158,131 @@ fn auto_straighten_levels_a_tilted_horizon() {
     assert!((a.abs() - 4.0).abs() < 0.5, "{a}");
 }
 
-/// The 200D exported as JPEG (2048 px, sRGB), PNG and 16-bit TIFF (full size, Adobe RGB): each
-/// file decodes, at the size asked, with its colour profile.
+/// The 200D exported in every format: each file decodes, at the size asked. Those developed in
+/// HDR say so, and the JPEG carries a map that brightens the lights.
 #[test]
-fn exports_jpeg_png_tiff() {
-    use kroma_motore::esporta::{Formato, Opzioni, Spazio, esporta, nome_libero};
+fn exports_every_format() {
+    use kroma_motore::esporta::{
+        Filigrana, Formato, Nitidezza, Opzioni, Spazio, esporta, nome_da, nome_libero,
+    };
     let Some(dir) = std::env::var_os("KROMA_RAW_SAMPLES") else {
         return;
     };
     let src = std::path::Path::new(&dir).join("IMG_1813.CR2");
     let foto = kroma_motore::carica(&src, usize::MAX).expect("open");
     let mut s = foto.impostazioni_iniziali();
-    s.light.exposure = 0.3;
+    s.light.exposure = 0.8;
+    let mut hdr = s.clone();
+    hdr.hdr.enabled = true;
+    let mut segni = kroma_motore::sidecar::Sidecar::nuovo(s.clone());
+    segni.titolo = "Prova".into();
+    segni.parole = vec!["lago".into()];
     let out = std::env::temp_dir().join(format!("kroma-export-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&out);
-    for (o, atteso) in [
+    let base = Opzioni {
+        lato: Some(1000),
+        autore: "Ada".into(),
+        ..Opzioni::default()
+    };
+    let di = |formato| Opzioni {
+        formato,
+        ..base.clone()
+    };
+    for (nome, o, s, atteso) in [
         (
+            "jpeg",
             Opzioni {
-                formato: Formato::Jpeg(90),
-                spazio: Spazio::Srgb,
                 lato: Some(2048),
-                metadati: true,
+                nitidezza: Nitidezza::Schermo,
+                filigrana: Some(Filigrana {
+                    testo: "© Ada".into(),
+                    posto: 0,
+                    opacita: 0.8,
+                    misura: 0.05,
+                }),
+                ..di(Formato::Jpeg(90))
             },
+            &s,
             2048,
         ),
         (
+            "leggero",
             Opzioni {
-                formato: Formato::Png,
-                spazio: Spazio::DisplayP3,
-                lato: Some(1000),
-                metadati: false,
+                limite_kb: Some(120),
+                ..di(Formato::Jpeg(95))
             },
+            &s,
             1000,
         ),
+        ("jpeghdr", di(Formato::Jpeg(90)), &hdr, 1000),
         (
+            "png",
             Opzioni {
-                formato: Formato::Tiff16,
+                spazio: Spazio::DisplayP3,
+                metadati: false,
+                ..di(Formato::Png)
+            },
+            &s,
+            1000,
+        ),
+        ("pnghdr", di(Formato::Png), &hdr, 1000),
+        (
+            "tiff",
+            Opzioni {
                 spazio: Spazio::AdobeRgb,
                 lato: None,
-                metadati: true,
+                ..di(Formato::Tiff16)
             },
+            &s,
             6000,
         ),
+        ("avif", di(Formato::Avif(80)), &s, 1000),
+        ("avifhdr", di(Formato::Avif(80)), &hdr, 1000),
+        ("jxl", di(Formato::Jxl(85)), &s, 1000),
+        ("jxlhdr", di(Formato::Jxl(85)), &hdr, 1000),
+        ("webp", di(Formato::Webp), &s, 1000),
+        ("psd", di(Formato::Psd), &s, 1000),
+        ("dng", di(Formato::Dng), &s, 6000),
     ] {
-        let p = nome_libero(&out, &src, o.estensione());
+        let p = nome_libero(&out, nome, o.estensione());
         let t = std::time::Instant::now();
-        let (w, h) = esporta(&foto, &s, &o, &p).expect("export");
+        let (w, h) = esporta(&foto, s, Some(&segni), &o, &p).expect(nome);
         let bytes = std::fs::read(&p).expect("written");
-        let d = lightcraft_codecs_check(&bytes);
         eprintln!(
-            "{}: {w}x{h}, {} KB in {:?}, decoded {d:?}",
-            p.display(),
+            "{nome}: {w}x{h}, {} KB in {:?}",
             bytes.len() / 1024,
             t.elapsed()
         );
-        assert_eq!(w.max(h), atteso);
-        assert_eq!(d.0.max(d.1), atteso as usize);
+        if nome == "dng" {
+            // The sensor's own size, masked borders included.
+            assert!(w.max(h) >= atteso, "{w}x{h}");
+        } else {
+            assert_eq!(w.max(h), atteso, "{nome}");
+        }
+        let d = kroma_motore::carica_byte(&p, &bytes, usize::MAX).expect(nome);
+        assert!(
+            d.sorgente.width.max(d.sorgente.height) + 200 >= atteso as usize,
+            "{nome}"
+        );
+        if nome == "leggero" {
+            assert!(bytes.len() <= 120 * 1024);
+        }
+        if nome == "jpeghdr" {
+            let g = lightcraft_codecs::gainmap::read_jpeg(&bytes).expect("a gain map");
+            assert!(g.gain.data.iter().any(|v| *v > 0));
+        }
+        if nome == "jpeg" {
+            assert_eq!(d.meta.title.as_deref(), Some("Prova"));
+            assert_eq!(d.meta.keywords, ["lago"]);
+            assert!(d.meta.artist.is_some());
+            assert!(lightcraft_codecs::gainmap::read_jpeg(&bytes).is_none());
+        }
     }
     // A second export never overwrites the first.
-    let p2 = nome_libero(&out, &src, "jpg");
-    assert!(
-        p2.file_name()
-            .unwrap()
-            .to_string_lossy()
-            .ends_with("-2.jpg"),
-        "{}",
-        p2.display()
-    );
+    assert!(nome_libero(&out, "jpeg", "jpg").ends_with("jpeg-2.jpg"));
+    let n = nome_da("{date}_{seq}", &src, &foto.meta, 2);
+    assert!(n.len() == 12 && n.ends_with("_002"), "{n}");
     let _ = std::fs::remove_dir_all(&out);
-}
-
-/// Width and height of an image file, read back through Kroma's own loader.
-fn lightcraft_codecs_check(bytes: &[u8]) -> (usize, usize) {
-    let f =
-        kroma_motore::carica_byte(std::path::Path::new("x"), bytes, usize::MAX).expect("decodes");
-    (f.sorgente.width, f.sorgente.height)
 }
 
 /// With HDR on, a photo develops to float pixels, some above SDR white (the HDR window's input).

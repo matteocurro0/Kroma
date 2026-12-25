@@ -10,8 +10,10 @@ import { Vetro } from "componenti/vetro.slint";
 import { Barra } from "barra.slint";
 import { Impostazioni } from "impostazioni.slint";
 import { Strumenti, PresetVoce, StrumentiTelefono } from "pannello.slint";
-import { Pannello, SezioneDati, ProfiloDati, Archivio, ParolaDati, Storia, PassoDati, Importa, Mancante, Controllo, Opzione, PuntoCurva, TrattoCurva } from "dati.slint";
-import { Libreria, Miniatura, StatoLibreria } from "libreria.slint";
+import { Esporto, FileFoto, Miniatura, Pannello, SezioneDati, Gruppi, TintaDati, ProfiloDati, Archivio, Selezione, ParolaDati, Storia, PassoDati, Importa, Mancante, Controllo, Opzione, PuntoCurva, TrattoCurva } from "dati.slint";
+import { AvvisoFile, Provino, Rinomina } from "file.slint";
+import { Libreria, StatoLibreria } from "libreria.slint";
+import { TargaInsieme } from "selezione.slint";
 import { SceltaCartella } from "scelta.slint";
 import { RapportoPreset } from "rapporto.slint";
 import { RiquadroRitaglio, StrumentiRitaglio } from "ritaglio.slint";
@@ -20,7 +22,7 @@ import { Macchie, StrumentiMacchie } from "macchie.slint";
 import { Maschere, MascheraDati, ParteDati, StrumentiMaschere } from "maschere.slint";
 import { DialogoEsporta, AvvisoEsporta } from "esporta.slint";
 
-export { Tela, SegnoTela, PuntoTela, Macchie, Maschere, MascheraDati, ParteDati, Tema, Aptica, TipoAptico, Pannello, ProfiloDati, Archivio, ParolaDati, Storia, PassoDati, Importa, Mancante, PuntoCurva, TrattoCurva, SezioneDati, Controllo, Opzione, Miniatura, StatoLibreria }
+export { Tela, SegnoTela, PuntoTela, Macchie, Maschere, MascheraDati, ParteDati, Tema, Aptica, TipoAptico, Pannello, Gruppi, TintaDati, ProfiloDati, Archivio, Selezione, Esporto, FileFoto, ParolaDati, Storia, PassoDati, Importa, Mancante, PuntoCurva, TrattoCurva, SezioneDati, Controllo, Opzione, Miniatura, StatoLibreria }
 
 // Why a photo could not be opened (the detail text comes from Rust, in English).
 export enum ErroreApertura { nessuno, non-raw, formato, danneggiato, lettura, gpu, salvataggio }
@@ -79,11 +81,6 @@ export component MainWindow inherits Window {
     // Exporting (Ctrl+E): the dialog and the queue's banner.
     in-out property <bool> esportazione-aperta;
     in property <[string]> esp-preset;
-    in-out property <int> esp-formato;
-    in-out property <float> esp-qualita: 90;
-    in-out property <int> esp-spazio;
-    in-out property <int> esp-lato;
-    in-out property <bool> esp-metadati: true;
     in property <string> esp-cartella;
     in property <int> esp-quante;
     in-out property <bool> esp-solo-scelte;
@@ -101,6 +98,7 @@ export component MainWindow inherits Window {
     callback esp-avvia();
     callback esp-ferma();
     callback esp-mostra-cartella();
+    callback esp-condividi();
     // The crop tool (key R): the box over the photo and its controls.
     in-out property <bool> ritaglio-attivo;
     in property <float> rx;
@@ -142,8 +140,9 @@ export component MainWindow inherits Window {
     in property <StatoLibreria> stato-libreria;
     in property <int> indice-aperto: -1;
     in property <int> indice-selezionato: -1;
-    callback seleziona-miniatura(int);
-    callback muovi-selezione(int);
+    // The row, and how: 0 alone, 1 added or taken away, 2 up to it.
+    callback seleziona-miniatura(int, int);
+    callback muovi-selezione(int, bool);
     callback apri-selezionata();
     // The grid's filter.
     in property <int> filtro-stelle;
@@ -198,7 +197,13 @@ export component MainWindow inherits Window {
     callback scelta-su();
     callback scelta-usa();
     callback chiedi-accesso();
-    richiedi-visibili => { libreria.aggiorna(); }
+    richiedi-visibili => {
+        if (root.in-libreria) {
+            libreria.aggiorna();
+        } else {
+            striscia.aggiorna();
+        }
+    }
     // Undo and redo (Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y, and the top bar's buttons).
     in property <bool> puo-annullare;
     in property <bool> puo-ripristinare;
@@ -226,6 +231,13 @@ export component MainWindow inherits Window {
     in-out property <bool> impostazioni-aperte: false;
     in-out property <bool> mostra-prestazioni: false;
     in-out property <bool> scrive-xmp;
+    in-out property <bool> abbina: true;
+    in-out property <bool> avanza;
+    in-out property <bool> provino: true;
+    in property <int> ordine;
+    in property <bool> ordine-inverso;
+    callback ordina(int);
+    in property <int> scelta-verso;
     in-out property <bool> aptica-attiva: true;
     in-out property <bool> schermo-hdr;
     // Running in Kroma's HDR window: the photo, the halo and the background are drawn under the
@@ -305,6 +317,12 @@ export component MainWindow inherits Window {
         root.foglio = h < (root.foglio-chiuso + root.foglio-medio) / 2 ? 0 : h < (root.foglio-medio + root.foglio-alto) / 2 ? 1 : 2;
     }
 
+    // The strip of photos under the one open.
+    property <bool> c-e-provino: !root.telefono && !root.basso && root.indice-aperto >= 0 && root.miniature.length > 1;
+    property <float> striscia-p: root.provino && root.c-e-provino && !root.sola ? 1 : 0;
+    animate striscia-p { duration: Tema.d-media; easing: ease-out; }
+    property <length> striscia-h: clamp(root.height * 0.085, 60px, 92px);
+
     // The photo's zone: everything that is not a bar or a panel, and the whole window while the
     // photo is alone.
     // Cropping on a touch screen, the frame's sides keep off the edges, where Android takes a swipe as
@@ -317,7 +335,7 @@ export component MainWindow inherits Window {
         : (root.box-y + root.barra-h + (root.telefono ? 4px : root.margine)) * root.interfaccia;
     property <length> zona-w: root.width - root.zona-x - root.scosto - (root.telefono ? root.sicuro-destra : root.sicuro-destra + root.margine) * root.interfaccia
         - (root.wide ? (root.pannello-w + root.margine) * root.pannello : 0px);
-    property <length> zona-h: root.height - root.zona-y - (root.telefono ? (root.foglio-h + root.margine) * root.interfaccia
+    property <length> zona-h: root.height - root.zona-y - (root.striscia-h + root.margine) * root.striscia-p - (root.telefono ? (root.foglio-h + root.margine) * root.interfaccia
         : (root.sicuro-basso + root.margine) * root.interfaccia + (root.tablet ? (root.pannello-h + root.margine) * root.pannello : 0px));
     // The photo fitted inside its zone (contain), so its shadow follows its real edges.
     property <float> img-ratio: root.preview.width > 0 ? root.preview.width / root.preview.height : 1.5;
@@ -373,6 +391,17 @@ export component MainWindow inherits Window {
                 return accept;
             }
             // A dialog is above everything: Escape closes it, nothing else reaches the photo.
+            if (FileFoto.rinomina-aperta) {
+                if (event.text == Key.Escape || event.text == Key.Back) {
+                    FileFoto.rinomina-aperta = false;
+                }
+                return accept;
+            }
+            if (event.text == Key.F2 && root.in-libreria && Selezione.quante > 0 && !FileFoto.in-corso) {
+                FileFoto.esempio-chiesto();
+                FileFoto.rinomina-aperta = true;
+                return accept;
+            }
             if (root.esportazione-aperta) {
                 if (event.text == Key.Escape || event.text == Key.Back) {
                     root.esportazione-aperta = false;
@@ -398,6 +427,10 @@ export component MainWindow inherits Window {
             }
             if ((event.text == "o" || event.text == "O") && (event.modifiers.control || event.modifiers.meta) && !root.impostazioni-aperte) {
                 root.apri();
+                return accept;
+            }
+            if ((event.text == "z" || event.text == "Z") && (event.modifiers.control || event.modifiers.meta) && root.in-libreria && FileFoto.fatto != 0 && FileFoto.annullabile) {
+                FileFoto.annulla();
                 return accept;
             }
             if ((event.text == "z" || event.text == "Z") && (event.modifiers.control || event.modifiers.meta) && !root.impostazioni-aperte) {
@@ -518,11 +551,11 @@ export component MainWindow inherits Window {
                 if (event.text == "7") { root.segna-etichetta("yellow"); return accept; }
                 if (event.text == "8") { root.segna-etichetta("green"); return accept; }
                 if (event.text == "9") { root.segna-etichetta("blue"); return accept; }
-                if (event.text == "c" || event.text == "C") && (event.modifiers.control || event.modifiers.meta) && !root.in-libreria {
+                if (event.text == "c" || event.text == "C") && (event.modifiers.control || event.modifiers.meta) {
                     root.copia-impostazioni();
                     return accept;
                 }
-                if (event.text == "v" || event.text == "V") && (event.modifiers.control || event.modifiers.meta) && !root.in-libreria {
+                if (event.text == "v" || event.text == "V") && (event.modifiers.control || event.modifiers.meta) {
                     root.incolla-impostazioni();
                     return accept;
                 }
@@ -531,11 +564,26 @@ export component MainWindow inherits Window {
                     root.prima-dopo-cambiato();
                     return accept;
                 }
+                if (event.text == Key.Delete || (event.text == Key.Backspace && (event.modifiers.control || event.modifiers.meta))) {
+                    FileFoto.cestina();
+                    return accept;
+                }
+                if ((event.text == "t" || event.text == "T") && root.c-e-provino && !root.in-libreria) {
+                    root.provino = !root.provino;
+                    root.impostazioni-cambiate();
+                    return accept;
+                }
                 if root.in-libreria {
-                    if (event.text == Key.RightArrow) { root.muovi-selezione(1); return accept; }
-                    if (event.text == Key.LeftArrow) { root.muovi-selezione(-1); return accept; }
-                    if (event.text == Key.DownArrow) { root.muovi-selezione(libreria.colonne-griglia); return accept; }
-                    if (event.text == Key.UpArrow) { root.muovi-selezione(-libreria.colonne-griglia); return accept; }
+                    if (event.text == "a" || event.text == "A") && (event.modifiers.control || event.modifiers.meta) { Selezione.tutte(); return accept; }
+                    if (event.text == Key.Escape && Selezione.in-corso) {
+                        Selezione.attiva = false;
+                        Selezione.nessuna();
+                        return accept;
+                    }
+                    if (event.text == Key.RightArrow) { root.muovi-selezione(1, event.modifiers.shift); return accept; }
+                    if (event.text == Key.LeftArrow) { root.muovi-selezione(-1, event.modifiers.shift); return accept; }
+                    if (event.text == Key.DownArrow) { root.muovi-selezione(libreria.colonne-griglia, event.modifiers.shift); return accept; }
+                    if (event.text == Key.UpArrow) { root.muovi-selezione(-libreria.colonne-griglia, event.modifiers.shift); return accept; }
                     if (event.text == Key.Return) { root.apri-selezionata(); return accept; }
                 }
             }
@@ -733,7 +781,26 @@ export component MainWindow inherits Window {
             }
         }
 
+        striscia := Provino {
+            x: root.zona-x;
+            y: root.zona-y + root.zona-h + root.margine;
+            width: root.zona-w;
+            height: root.striscia-h;
+            visible: !root.in-libreria && root.striscia-p > 0.01;
+            opacity: root.striscia-p;
+            miniature: root.miniature;
+            aperta: root.indice-aperto;
+            apri(i) => { root.apri-miniatura(i); tasti.focus(); }
+            scorsa(da, a) => {
+                if (!root.in-libreria && root.c-e-provino) {
+                    root.griglia-scorsa(da, a);
+                }
+            }
+        }
         libreria := Libreria {
+            ordine: root.ordine;
+            ordine-inverso: root.ordine-inverso;
+            ordina(i) => { root.ordina(i); }
             misura <=> root.misura-miniature;
             misura-cambiata => { root.impostazioni-cambiate(); }
             x: root.box-x;
@@ -757,7 +824,15 @@ export component MainWindow inherits Window {
             filtro-nascondi-cambiato(v) => { root.filtro-nascondi-cambiato(v); }
             filtro-modificate-cambiato(v) => { root.filtro-modificate-cambiato(v); }
             filtro-etichetta-cambiata(e) => { root.filtro-etichetta-cambiata(e); }
-            seleziona(i) => { root.seleziona-miniatura(i); tasti.focus(); }
+            seleziona(i, modo) => { root.seleziona-miniatura(i, modo); tasti.focus(); }
+            preset: root.preset-sviluppo;
+            val-stelle: root.val-stelle;
+            val-bandiera: root.val-bandiera;
+            val-etichetta: root.val-etichetta;
+            segna-stelle(n) => { root.segna-stelle(n); }
+            segna-bandiera(b) => { root.segna-bandiera(b); }
+            segna-etichetta(e) => { root.segna-etichetta(e); }
+            esporta => { root.esporta-apri(); }
             aggiungi => { root.aggiungi-cartella(); }
             scegli(i) => { root.scegli-cartella(i); }
             rimuovi(i) => { root.rimuovi-cartella(i); }
@@ -1007,9 +1082,21 @@ export component MainWindow inherits Window {
             ripristina => { root.ripristina(); }
             esporta => { root.esporta-apri(); }
             apri => { root.apri(); }
+            c-e-provino: root.c-e-provino;
+            provino: root.provino;
+            commuta-provino => {
+                root.provino = !root.provino;
+                root.impostazioni-cambiate();
+            }
             commuta-neutro => { root.neutro = !root.neutro; }
             commuta-pannello => { root.panel-open = !root.panel-open; }
             apri-impostazioni => { root.apri-impostazioni(); }
+        }
+
+        // Several photos edited together: said under the bar, where one press ends it.
+        if !root.in-libreria && Selezione.insieme && !root.con-strumento: TargaInsieme {
+            x: root.zona-x + (root.zona-w - self.width) / 2;
+            y: root.zona-y + 10px;
         }
 
         // Why the last photo did not open: under the top bar, until dismissed or 8 s pass.
@@ -1060,6 +1147,18 @@ export component MainWindow inherits Window {
             }
         }
 
+        Timer {
+            interval: 9s;
+            running: FileFoto.fatto != 0 && !FileFoto.in-corso;
+            triggered => { FileFoto.fatto = 0; }
+        }
+        if FileFoto.fatto != 0 || FileFoto.in-corso: AvvisoFile {
+            x: root.in-libreria ? root.box-x + (root.box-w - self.width) / 2 : root.zona-x + (root.zona-w - self.width) / 2;
+            y: (root.in-libreria ? root.box-y + root.box-h : root.zona-y + root.zona-h) - self.height - root.margine - (root.esp-in-corso || root.esp-esito != "" ? 60px : 0px) - (root.in-libreria && !root.wide && Selezione.in-corso ? 112px : 0px);
+            width: min(root.box-w, 460px);
+            height: 52px;
+        }
+
         if root.esp-in-corso || root.esp-esito != "": AvvisoEsporta {
             x: root.box-x + (root.box-w - self.width) / 2;
             y: root.in-libreria || root.wide ? root.box-y + root.box-h - self.height : root.zona-y + root.zona-h - self.height - root.margine;
@@ -1073,6 +1172,7 @@ export component MainWindow inherits Window {
             cartella: root.esp-esito;
             ferma => { root.esp-ferma(); }
             mostra-cartella => { root.esp-mostra-cartella(); }
+            condividi => { root.esp-condividi(); }
             chiudi => { root.esp-esito = ""; }
         }
 
@@ -1081,11 +1181,6 @@ export component MainWindow inherits Window {
             height: root.height;
             quante: root.esp-quante;
             preset: root.esp-preset;
-            formato <=> root.esp-formato;
-            qualita <=> root.esp-qualita;
-            spazio <=> root.esp-spazio;
-            lato <=> root.esp-lato;
-            metadati <=> root.esp-metadati;
             cartella: root.esp-cartella;
             da-libreria: root.in-libreria;
             solo-scelte <=> root.esp-solo-scelte;
@@ -1097,6 +1192,15 @@ export component MainWindow inherits Window {
             chiudi => { root.esportazione-aperta = false; }
         }
 
+        if FileFoto.rinomina-aperta: Rinomina {
+            width: root.width;
+            height: root.height;
+            chiudi => {
+                FileFoto.rinomina-aperta = false;
+                tasti.focus();
+            }
+        }
+
         if root.scelta-aperta: SceltaCartella {
             width: root.width;
             height: root.height;
@@ -1105,6 +1209,7 @@ export component MainWindow inherits Window {
             sottocartelle: root.scelta-sottocartelle;
             foto: root.scelta-foto;
             per-preset: root.scelta-preset;
+            verso: root.scelta-verso;
             entra(i) => { root.scelta-entra(i); }
             su => { root.scelta-su(); }
             usa => { root.scelta-usa(); }
@@ -1129,6 +1234,8 @@ export component MainWindow inherits Window {
             intensita-alone <=> root.intensita-alone;
             mostra-prestazioni <=> root.mostra-prestazioni;
             scrive-xmp <=> root.scrive-xmp;
+            abbina <=> root.abbina;
+            avanza <=> root.avanza;
             aptica-attiva <=> root.aptica-attiva;
             schermo-hdr <=> root.schermo-hdr;
             stress <=> root.stress;

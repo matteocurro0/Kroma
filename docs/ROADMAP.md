@@ -1,6 +1,6 @@
 # Kroma: roadmap
 
-Stato al 24 dicembre 2026. Le feature e le loro versioni vengono da `docs/FEATURES.md` e dal
+Stato al 25 dicembre 2026. Le feature e le loro versioni vengono da `docs/FEATURES.md` e dal
 catalogo condiviso ("Kroma – catalogo feature"); qui sono messe in ordine di lavoro, con lo
 stato vero del codice. Una voce è **fatta** solo se funziona nell'app ed è stata provata.
 
@@ -41,7 +41,7 @@ libreria.
    - ✅ Cartelle scelte e ricordate, griglia di miniature con cache su disco (anteprima incorporata subito, poi sviluppata), apertura e frecce per scorrere, caricamento in background.
    - ✅ Zoom al 100 % con i pixel veri a piena risoluzione, trascinamento, tasto Z, rotellina.
    - ✅ Android: accesso a tutti i file dalle impostazioni di sistema e scelta cartella dentro l'app (provato sull'emulatore Android 15). Lo Storage Access Framework richiede codice Java che il pacchetto nativo non ha: rimandato.
-4. ✅ **Modifiche salvate:** file `.kroma` accanto alla foto, scritto a ogni modifica; annulla e ripristina con cronologia (Ctrl+Z, Ctrl+Shift+Z). Da fare: la cronologia come lista visibile.
+4. ✅ **Modifiche salvate:** file `.kroma` accanto alla foto, scritto a ogni modifica; annulla e ripristina con cronologia (Ctrl+Z, Ctrl+Shift+Z). La cronologia è una lista visibile e resta nel file.
 5. ✅ **Regolazioni globali:** luce (esposizione, contrasto, luci, ombre, bianchi, neri), bilanciamento del bianco in Kelvin per i RAW, presenza (texture, chiarezza, foschia, vividezza, saturazione, bianco e nero), curva parametrica e a punti, colore per tinta (HSL, 8 tinte), dettaglio (nitidezza, riduzione rumore), ottica (profilo obiettivo, aberrazione cromatica, distorsione, vignettatura); istogramma dal vivo e avviso di luci e ombre tagliate (tasto J).
 6. ✅ **Ritaglio:** proporzioni (libera, originale, 1:1, 4:5, 3:2, 16:9…), scambio verticale/orizzontale, guide, raddrizzamento manuale e automatico, rotazione di 90°, rifletti.
 7. ✅ **Esportazione SDR:** JPEG, PNG, TIFF a 16 bit; sRGB, Display P3, Adobe RGB con profilo ICC; lato lungo; metadati; esportazione in blocco con coda, avanzamento e preset salvati.
@@ -55,49 +55,99 @@ libreria.
     - ✅ APK firmato con una chiave stabile: la chiave sta nei secret del repository e serve crearla una volta (`tools/crea_chiave_android.sh`).
     - ✅ Registro degli errori con i crash: `registro.txt` nella cartella delle impostazioni.
 
-## 0.2: il resto degli strumenti classici
+## Tutto il catalogo, riga per riga
 
-Già arrivati con la 0.1: vignettatura e grana, nitidezza, riduzione rumore classica, correzioni
-obiettivo da profili (database Lensfun, scaricato a richiesta).
+Ogni voce del catalogo condiviso, con lo stato vero del codice al 25 dicembre 2026.
 
-In ordine di lavoro (✅ = nell'app e provato qui su Linux; telefono e Windows restano da provare):
+- ✅ c'è nell'app ed è provata qui su Linux
+- 🔶 scritta, ma con una parte non provata o non fatta (è detto quale)
+- ⬜ manca
 
-1. ✅ **Rimozione macchie** (è nel tuo flusso di ogni giorno; tasto Q): tocco sulla macchia, dimensione, sfumatura, sorgente spostabile; correggi e clona; vista ad alto contrasto per trovare la polvere; ricerca automatica della polvere; copia sulle altre foto.
-2. ✅ **Maschere manuali** (tasto M; O per il velo): pennello, lineare, radiale, intervallo di luminanza e di colore; somma, sottrai, interseca; le regolazioni dentro ogni maschera; velo colorato per vederla.
-3. ✅ **Colore:** color grading (ombre, medi, luci, globale, fusione, bilanciamento), mix del bianco e nero, calibrazione dei primari e 22 profili colore con l'anteprima della foto. I profili di altri (`.dcp`, LUT) non si importano ancora.
-4. ✅ **Preset di Lightroom:** import di file e cartelle (`.xmp`, `.lrtemplate`, `.zip`, DNG con le modifiche, Luminar), con l'elenco di ciò che non si può tradurre.
-5. ✅ **Archivio:** indice locale ricostruibile di tutte le cartelle, sottocartelle comprese; ricerca per nome, cartella, fotocamera, obiettivo, data, ISO, focale e parole chiave; parole chiave da aggiungere e togliere, una foto alla volta; stelle, scarti, etichette e parole chiave letti dagli `.xmp` di altri programmi e, se lo si accende nelle impostazioni, anche scritti.
-6. ✅ **Cronologia** come lista visibile (rimasta dalla 0.1): ogni passo col suo nome e valore, si torna a uno qualsiasi. Vale finché la foto resta aperta: non è ancora salvata nel file.
+### File
+- ✅ Apri cartelle, sottocartelle comprese
+- 🔶 Sposta, copia, cestino con annulla (sposta e copia in un'altra cartella: test del motore passati, nell'app da provare)
+- ✅ RAW e JPEG della stessa foto come una foto sola
+- ⬜ Importa da scheda o fotocamera, con cartelle per data · ⬜ copia di sicurezza durante l'importazione
+- ⬜ Rinomina in blocco (all'esportazione il modello del nome c'è già)
+- ⬜ Cartelle sorvegliate · ⬜ trova duplicati
 
-## 0.3: più dispositivi
+### Navigazione e scelta
+- ✅ Griglia, zoom ai pixel veri, prima/dopo, stelle, bandierine, etichette, filtri, ricerca
+- 🔶 Striscia delle foto sotto lo sviluppo, ordinamento, passaggio automatico alla foto dopo (da provare nell'app)
+- ⬜ Confronto affiancato · ⬜ pile · ⬜ raccolte
+- ⬜ Selezione assistita: occhi chiusi, foto mosse
+- ⬜ Griglia che disegna solo ciò che si vede (cartelle molto grandi)
 
-- Associazione con QR code, connessione cifrata, solo rete di casa.
-- Sync delle cartelle scelte, con RAW ridotti od originali.
-- Remote edit: il PC fa da nodo principale e sviluppa per il telefono.
+### Metadati
+- ✅ Scheda della foto, parole chiave, XMP nei due sensi con Lightroom
+- 🔶 Titolo e didascalia · autore e diritti all'esportazione (da provare nell'app)
+- ⬜ Suggerimenti di parole chiave · ⬜ mappa e GPS · ⬜ correzione di data e ora · ⬜ volti
 
-## 1.0: completa
+### Colore
+- ✅ 22 profili, avviso di luci e ombre tagliate, istogramma
+- 🔶 Import di profili `.dcp` e LUT `.cube` (test passati, finestra di importazione da provare)
+- ⬜ Profilo del monitor · ⬜ prova di stampa a schermo · ⬜ avviso fuori gamma
 
-- Modifica ed esportazione HDR: JPEG con gain map (Ultra HDR / ISO 21496-1), AVIF, JPEG XL; unione HDR con allineamento e rimozione dei fantasmi.
-- AI sul dispositivo: denoise sul RAW, rimozione di oggetti, maschere AI (soggetto, cielo, persona, sfondo).
-- Strumenti **Intelligenti** dalla tua visione:
-  - cursore Migliora;
-  - "impara il mio stile";
-  - assistente di ritaglio;
-  - generatore di LUT da una foto;
-  - nitidezza avanzata;
-  - compressione della gamma dinamica in 3 zone.
-- Strumenti **Esperimento** in prova.
-- Le idee ispirate a Luminar (righe 147–165 del catalogo) hanno la versione ancora vuota: vanno assegnate insieme.
-- Traduzioni riviste da madrelingua; prestazioni misurate su telefoni di fascia media.
+### Regolazioni, curve e colore
+- ✅ Tutte quelle di base, curva parametrica e a punti, HSL, color grading, mix del bianco e nero, calibrazione, bianco automatico
+- 🔶 Luce automatica · 🔶 colore puntuale (fino a 8 colori presi dalla foto)
 
-## Dopo la 1.0
+### Dettaglio
+- ✅ Nitidezza, riduzione rumore classica
+- 🔶 Frange viola e verdi su tutta la foto
+- ⬜ **Riduzione rumore AI** · ⬜ super risoluzione · ⬜ dettagli RAW migliorati · ⬜ moiré su tutta la foto (nelle maschere c'è)
 
-- Scatto collegato, video, batteria, controllo da un assistente AI (MCP), riga di comando.
-- Plugin, accessibilità completa, penna con pressione, accesso fuori casa.
-- Panorama, prospettiva, copie virtuali e snapshot, watermark, stampa.
-- Tema chiaro, lingue da destra a sinistra.
+### Geometria
+- ✅ Ritaglio, profili obiettivo, distorsione e vignettatura a mano
+- 🔶 Prospettiva: raddrizzamento dalle linee della foto e a mano · ⬜ linee guida disegnate sulla foto
 
-## Prossimo passo
+### Ritocco
+- ✅ Macchie e polvere, con ricerca automatica
+- ⬜ **Rimozione AI di oggetti** · ⬜ elementi di disturbo · ⬜ riflessi · ⬜ occhi rossi
 
-La 0.2 è scritta; va provata su dispositivi veri. Restano aperte le prove sul campo della 0.1 (elenco in
-alto) e il confronto di Alteluci con Lightroom.
+### Maschere
+- ✅ Pennello, lineare, radiale, luminanza, colore, combinazioni
+- ✅ **Intelligenti, sul dispositivo:** soggetto, cielo, sfondo, oggetti al tocco, persone e loro parti (viso, pelle, capelli, vestiti, occhi, labbra, denti, sopracciglia)
+- 🔶 Ricalcolate su ogni foto quando si copiano
+- ⬜ Per profondità · ⬜ contornando l'oggetto
+
+### HDR e unioni
+- ✅ Sviluppo HDR · 🔶 esportazione HDR (JPEG con gain map, AVIF, JPEG XL, PNG: file creati e controllati dai test, non guardati su uno schermo HDR)
+- ⬜ Regolazione della resa SDR di una foto HDR
+- ⬜ Unione HDR · ⬜ panorama · ⬜ panorama HDR · ⬜ fuoco composto
+
+### Effetti
+- ✅ Vignettatura, grana · 🔶 sfocatura dello sfondo · ⬜ bagliore
+
+### Flusso di lavoro
+- ✅ Annulla, cronologia salvata con la foto, copia e incolla, preset (anche di Lightroom), salvataggio continuo
+- 🔶 Modifica di più foto insieme (test passati; nell'app provata la selezione, non ogni azione)
+- ⬜ Istantanee · ⬜ copie virtuali · ⬜ preset che si adattano alla foto
+
+### Esportazione
+- ✅ JPEG, PNG, TIFF 16 bit, ridimensionamento, coda, preset
+- 🔶 AVIF, JPEG XL, WebP, PSD, DNG; nitidezza di uscita, peso massimo, filigrana, nome dal modello, scelta di metadati e luogo (motore provato, finestra da provare). Il DNG porta il RAW con titolo, stelle e parole chiave, non le regolazioni
+- ⬜ HEIF · ⬜ condividi da Android · ⬜ stampa · ⬜ presentazione
+
+### Più dispositivi (0.3)
+- ⬜ Associazione con QR · ⬜ sync delle cartelle · ⬜ RAW ridotti · ⬜ modifica da remoto · ⬜ conflitti
+
+### Interfaccia
+- ✅ Tema scuro, disposizione adattiva, gesti, scorciatoie, schermo intero, 8 lingue
+- ⬜ Tema chiaro · ⬜ scorciatoie e pannelli personalizzabili · ⬜ secondo monitor · ⬜ primo avvio guidato · ⬜ aggiornamenti automatici
+
+### Prestazioni
+- ✅ Regolazioni sulla GPU, fluide in 4K HDR · 🔶 funzionamento senza GPU (provato solo nell'ambiente di sviluppo)
+
+### Idee tue
+- ⬜ Migliora · ⬜ migliora cielo · ⬜ sostituisci cielo · ⬜ nebbia che cresce con la distanza · ⬜ sfocatura di tratto (significato da chiarire)
+- ⬜ LUT da una foto di riferimento · ⬜ impara il mio stile · ⬜ assistente di ritaglio
+- ⬜ Nitidezza avanzata senza aloni · ⬜ gamma dinamica in 3 zone · ⬜ laboratorio degli esperimenti
+
+### Ispirate a Luminar
+- ⬜ Rilluminazione per profondità · ⬜ ritocco di viso e pelle · ⬜ raggi di sole · ⬜ ora d'oro · ⬜ armonia dei colori · ⬜ livelli e fusione
+- 🔶 Sfocatura dello sfondo (vedi Effetti)
+
+### Dopo la 1.0
+Scatto collegato, video, consumo della batteria, controllo da un assistente AI, riga di comando,
+plugin, accessibilità completa, penna con pressione, accesso fuori casa.

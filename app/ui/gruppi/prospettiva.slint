@@ -1,0 +1,204 @@
+// Perspective: a façade that leans as the picture does. Dragged across it turns sideways, dragged
+// up or down it leans back or forward. Above it, the corrections worked out from the photo's lines.
+// Controls: 0 vertical, 1 horizontal, 2 rotate, 3 aspect, 4 scale, 5 and 6 offsets. Option:
+// constrain crop.
+
+import { Tema, Aptica, TipoAptico } from "../tema.slint";
+import { Controllo, Etichette, Gruppi, Pannello, SezioneDati } from "../dati.slint";
+import { Valore } from "../componenti/valore.slint";
+import { Fini, Nome, Pagine, Regolazione } from "comune.slint";
+import { RigaOpzione } from "../componenti/riga.slint";
+
+component Modi inherits VerticalLayout {
+    in property <length> alta: 58px;
+    spacing: 6px;
+    HorizontalLayout {
+        spacing: 5px;
+        for nome[i] in [@tr("Off"), @tr("Auto"), @tr("Level"), @tr("Vertical"), @tr("Full")]: tessera := Rectangle {
+            property <bool> scelta: Gruppi.raddrizza == i;
+            property <color> tinta: self.scelta ? Tema.fondo : tm.has-hover ? Tema.testo : Tema.testo-secondario;
+            animate tinta, background { duration: Tema.d-rapida; }
+            horizontal-stretch: 1;
+            preferred-width: 0px;
+            min-width: 0px;
+            height: root.alta;
+            border-radius: 12px;
+            background: self.scelta ? Tema.testo : tm.has-hover ? Tema.vetro-divisore : Tema.vetro-tasto;
+            accessible-role: radio-button;
+            accessible-label: nome;
+            accessible-checked: self.scelta;
+            accessible-action-default => { Gruppi.raddrizza-come(i); }
+            Path {
+                y: 3px;
+                width: parent.width;
+                height: root.alta - 24px;
+                viewbox-width: 100;
+                viewbox-height: 100;
+                stroke: tessera.tinta;
+                stroke-width: 1.5px;
+                opacity: Gruppi.cerca-linee && tessera.scelta ? 0.35 : 1;
+                animate opacity { duration: Tema.d-media; }
+                commands: i == 0 ? "M10 15H90V85H10Z"
+                    : i == 1 ? "M30 15H70L90 85H10ZM50 15V85M20 50H80"
+                    : i == 2 ? "M5 50H95M15 25H85M15 75H85"
+                    : i == 3 ? "M25 12V88M50 12V88M75 12V88"
+                    : "M10 15H90V85H10ZM37 15V85M63 15V85M10 38H90M10 62H90";
+            }
+            Nome {
+                x: 2px;
+                y: root.alta - 22px;
+                width: parent.width - 4px;
+                height: 18px;
+                text: nome;
+                color: tessera.tinta;
+                font-size: 10.5px;
+                horizontal-alignment: center;
+                overflow: elide;
+            }
+            tm := TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    Aptica.vibra(TipoAptico.scatto);
+                    Gruppi.raddrizza-come(i);
+                }
+            }
+        }
+    }
+    if Gruppi.senza-linee: Nome {
+        text: @tr("Not enough straight lines in this photo: set it by hand.");
+        font-size: 11.5px;
+        wrap: word-wrap;
+    }
+}
+
+component Facciata inherits VerticalLayout {
+    in property <[Controllo]> k;
+    in property <length> alta: 150px;
+    property <Controllo> v: root.k[0];
+    property <Controllo> h: root.k[1];
+    property <float> fv: root.v.valore / 100;
+    property <float> fh: root.h.valore / 100;
+    property <float> giro: root.k[2].valore;
+    property <float> largo: 1 + root.k[3].valore * 0.003;
+    property <float> scala: root.k[4].valore / 100;
+    property <float> dx: root.k[5].valore * 0.006;
+    property <float> dy: root.k[6].valore * 0.006;
+    animate fv, fh, giro, largo, scala, dx, dy { duration: ta.pressed ? 0ms : Tema.d-media; easing: ease-out; }
+    // 1 while it leans, 2 while it turns.
+    property <int> preso: 0;
+    spacing: 6px;
+    facciata := Rectangle {
+        height: root.alta;
+        border-radius: Tema.raggio-m;
+        clip: true;
+        background: @linear-gradient(180deg, #46566f 0%, #7f8da3 62%, #3a3c42 62%, #2a2b30 100%);
+        // Where the point (x, y), −1…1, of the façade is drawn, in tenths of a pixel.
+        pure function w(x: float, y: float) -> float { return 1 - 0.32 * root.fv * y - 0.32 * root.fh * x; }
+        pure function ax(x: float, y: float) -> float { return x * root.largo * root.scala / self.w(x, y); }
+        pure function ay(x: float, y: float) -> float { return y * root.scala / self.w(x, y); }
+        pure function p(x: float, y: float) -> string {
+            let r = self.height * 0.4;
+            let gx = self.ax(x, y) * 1.25 * cos(root.giro * 1deg) - self.ay(x, y) * sin(root.giro * 1deg) + root.dx;
+            let gy = self.ax(x, y) * 1.25 * sin(root.giro * 1deg) + self.ay(x, y) * cos(root.giro * 1deg) + root.dy;
+            return Tema.dec(self.width / 2 + r * gx) + " " + Tema.dec(self.height / 2 + r * gy);
+        }
+        Path {
+            viewbox-width: Tema.dec(self.width);
+            viewbox-height: Tema.dec(self.height);
+            fill: #d9cdb8;
+            stroke: root.preso > 0 ? Tema.rosso : white;
+            stroke-width: 2px;
+            commands: "M" + facciata.p(-1, -1) + "L" + facciata.p(1, -1) + "L" + facciata.p(1, 1) + "L" + facciata.p(-1, 1) + "Z";
+        }
+        // Its windows.
+        for i in 12: Path {
+            property <float> ox: -0.72 + mod(i, 4) * 0.4;
+            property <float> oy: -0.72 + floor(i / 4) * 0.54;
+            viewbox-width: Tema.dec(self.width);
+            viewbox-height: Tema.dec(self.height);
+            fill: #38465c;
+            commands: "M" + facciata.p(ox, oy) + "L" + facciata.p(ox + 0.24, oy) + "L" + facciata.p(ox + 0.24, oy + 0.36) + "L" + facciata.p(ox, oy + 0.36) + "Z";
+        }
+        ta := TouchArea {
+            property <float> v0;
+            property <float> h0;
+            property <float> fine;
+            mouse-cursor: self.pressed ? grabbing : grab;
+            pointer-event(e) => {
+                Tema.presa = e.kind == PointerEventKind.down || (e.kind == PointerEventKind.move && Tema.presa);
+                if (e.kind == PointerEventKind.down) {
+                    self.v0 = root.v.valore;
+                    self.h0 = root.h.valore;
+                    self.fine = e.modifiers.shift ? 0.2 : 1;
+                    root.preso = 0;
+                } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
+                    root.preso = 0;
+                }
+            }
+            moved => {
+                if (!self.pressed) {
+                    return;
+                }
+                let dx = self.mouse-x - self.pressed-x;
+                let dy = self.mouse-y - self.pressed-y;
+                // One drag moves one of the two.
+                if (root.preso == 0 && abs(dx) + abs(dy) > 5px) {
+                    root.preso = abs(dy) >= abs(dx) ? 1 : 2;
+                }
+                if (root.preso == 1) {
+                    Pannello.muovi(root.v, self.v0 + dy / 1px * 0.7 * self.fine, self.fine == 1 ? 2 : 0);
+                } else if (root.preso == 2) {
+                    Pannello.muovi(root.h, self.h0 + dx / 1px * 0.7 * self.fine, self.fine == 1 ? 2 : 0);
+                }
+            }
+            double-clicked => {
+                Aptica.vibra(TipoAptico.conferma);
+                Pannello.azzera(root.v.id);
+                Pannello.azzera(root.h.id);
+            }
+        }
+    }
+    HorizontalLayout {
+        alignment: space-around;
+        for c[i] in [root.v, root.h]: HorizontalLayout {
+            Nome { text: Etichette.controllo(c.id); vivo: root.preso == i + 1; }
+            Valore { c: c; nome: Etichette.controllo(c.id); corpo: 13px; attivo: root.preso == i + 1; }
+        }
+    }
+}
+
+export component Prospettiva inherits VerticalLayout {
+    in property <SezioneDati> s;
+    in property <length> spazio: 226px;
+    spacing: 8px;
+    if Pannello.compatto: pag := Pagine {
+        spazio: root.spazio;
+        sopra: true;
+        nomi: [@tr("Lines"), @tr("By hand"), @tr("Frame")];
+        valori: ["", "", ""];
+        if pag.pagina == 0: VerticalLayout {
+            spacing: 8px;
+            Modi { }
+            RigaOpzione {
+                testo: Etichette.opzione("geometry.constrain");
+                attiva: root.s.opzioni[0].attiva;
+                cambia(v) => { Pannello.opzione("geometry.constrain", v); }
+            }
+        }
+        if pag.pagina == 1: Facciata { k: root.s.controlli; alta: clamp(pag.area-h - 30px, 70px, 260px); }
+        if pag.pagina == 2: Regolazione { c: root.s.controlli[2]; }
+        if pag.pagina == 2: Regolazione { c: root.s.controlli[4]; }
+        if pag.pagina == 2: Regolazione { c: root.s.controlli[3]; }
+        if pag.pagina == 2 && pag.area-h > 230px: Regolazione { c: root.s.controlli[5]; }
+        if pag.pagina == 2 && pag.area-h > 280px: Regolazione { c: root.s.controlli[6]; }
+    }
+    if !Pannello.compatto: Modi { }
+    if !Pannello.compatto: Facciata { k: root.s.controlli; }
+    if !Pannello.compatto: Regolazione { c: root.s.controlli[2]; }
+    if !Pannello.compatto: Fini { controlli: root.s.controlli; quali: [4, 3, 5, 6]; }
+    if !Pannello.compatto: RigaOpzione {
+        testo: Etichette.opzione("geometry.constrain");
+        attiva: root.s.opzioni[0].attiva;
+        cambia(v) => { Pannello.opzione("geometry.constrain", v); }
+    }
+}
