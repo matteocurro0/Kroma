@@ -1790,3 +1790,259 @@ msgstr "{} মুছুন"
 
 msgid "Share"
 msgstr "শেয়ার করুন"
+
+msgid "Red eyes"
+msgstr "লাল চোখ"
+
+msgid "An animal’s eyes"
+msgstr "প্রাণীর চোখ"
+
+msgid "Pupil"
+msgstr "মণি"
+
+msgid "Darkness"
+msgstr "গাঢ়তা"
+
+msgid "Remove this correction"
+msgstr "এই সংশোধন সরান"
+
+msgid "Tap a red eye. The circle has to hold the whole iris."
+msgstr "লাল চোখে ট্যাপ করুন। বৃত্তের ভেতরে পুরো আইরিস থাকতে হবে।"
+
+msgid "Click a red eye. The wheel makes the circle as big as the iris."
+msgstr "লাল চোখে ক্লিক করুন। চাকা ঘুরিয়ে বৃত্তটি আইরিসের সমান করুন।"
+
+msgid "Guide lines"
+msgstr "নির্দেশক রেখা"
+
+msgid "Draw a line along something that should be upright or level, like the edge of a building."
+msgstr "যা খাড়া বা সমান হওয়া উচিত, যেমন ভবনের কিনারা, তার ওপর রেখা আঁকুন।"
+
+msgid "One line levels the photo. A second one the same way straightens its perspective."
+msgstr "একটি রেখা ছবি সমান করে। একই দিকের দ্বিতীয়টি পরিপ্রেক্ষিত সোজা করে।"
+
+msgid "Two upright and two level lines correct everything. The ends can be moved."
+msgstr "দুটি খাড়া ও দুটি সমান রেখা সব ঠিক করে। প্রান্তগুলো সরানো যায়।"
+
+msgid "Four lines are drawn: move their ends to refine them."
+msgstr "চারটি রেখা আঁকা হয়েছে: প্রান্ত সরিয়ে সূক্ষ্ম করুন।"
+
+msgid "Remove this line"
+msgstr "এই রেখা সরান"
+
+msgid "Remove the last line"
+msgstr "শেষ রেখাটি সরান"
+
+msgid "Without HDR"
+msgstr "HDR ছাড়া"
+
+msgid "See it on this screen"
+msgstr "এই পর্দায় দেখুন"
+
+msgid "By lines"
+msgstr "রেখা দিয়ে"
+
+msgid "Brightness"
+msgstr "উজ্জ্বলতা"
+
+msgid "Compare"
+msgstr "তুলনা করুন"
+
+msgid "Leave it out"
+msgstr "বাদ দিন"
+
+msgid "Whole photo"
+msgstr "পুরো ছবি"
+
+msgid "Comparing {n} photo"
+msgid_plural "Comparing {n} photos"
+msgstr[0] "{n}টি ছবির তুলনা"
+msgstr[1] "{n}টি ছবির তুলনা"
+
+msgid "Opening…"
+msgstr "খুলছে…"
+
+msgid "Assisted pick"
+msgstr "সহায়ক বাছাই"
+
+msgid "Looking at the photos: {} of {}"
+msgstr "ছবি দেখা হচ্ছে: {} / {}"
+
+msgid "Press a line to select those photos. Nothing is marked or thrown away by itself."
+msgstr "ছবিগুলো বাছতে একটি সারি চাপুন। নিজে থেকে কিছু চিহ্নিত বা মোছা হয় না।"
+
+msgid "Best of each series"
+msgstr "প্রতি সিরিজের সেরা"
+
+msgid "The sharpest of the shots alike"
+msgstr "একই রকম ছবির মধ্যে সবচেয়ে স্পষ্ট"
+
+msgid "The rest of the series"
+msgstr "সিরিজের বাকিগুলো"
+
+msgid "Shots alike that are not the best"
+msgstr "একই রকম, তবে সেরা নয়"
+
+msgid "Blurred"
+msgstr "ঝাপসা"
+
+msgid "Nothing in them is sharp"
+msgstr "কিছুই স্পষ্ট নয়"
+
+msgid "Eyes shut"
+msgstr "বন্ধ চোখ"
+
+msgid "Someone in them blinked"
+msgstr "কেউ চোখ বুজেছে"
+
+msgid "Copies"
+msgstr "প্রতিলিপি"
+
+msgid "The same file more than once"
+msgstr "একই ফাইল একাধিকবার"
+
+msgid "Import from a card"
+msgstr "কার্ড থেকে আমদানি"
+
+msgid "Subfolders"
+msgstr "উপফোল্ডার"
+
+msgid "Import photos"
+msgstr "ছবি আমদানি"
+
+msgid "From"
+msgstr "কোথা থেকে"
+
+msgid "To"
+msgstr "কোথায়"
+
+msgid "Another folder"
+msgstr "অন্য ফোল্ডার"
+
+msgid "No card found: choose a folder"
+msgstr "কার্ড নেই: একটি ফোল্ডার বাছুন"
+
+msgid "Choose a folder"
+msgstr "ফোল্ডার বাছুন"
+
+msgid "Together"
+msgstr "একসঙ্গে"
+
+msgid "By day"
+msgstr "দিন অনুযায়ী"
+
+msgid "By year and day"
+msgstr "বছর ও দিন"
+
+msgid "Second copy"
+msgstr "ব্যাকআপ কপি"
+
+msgid "None: choose a folder on another disk"
+msgstr "নেই: অন্য ডিস্কে ফোল্ডার বাছুন"
+
+msgid "Without a second copy"
+msgstr "ব্যাকআপ ছাড়া"
+
+msgid "Copying and checking: {} of {}"
+msgstr "কপি ও যাচাই: {} / {}"
+
+msgid "Looking for photos…"
+msgstr "ছবি খোঁজা হচ্ছে…"
+
+msgid "The photos are copied: the card stays as it is."
+msgstr "ছবি কপি হয়: কার্ড যেমন আছে তেমনই থাকে।"
+
+msgid "Import"
+msgstr "আমদানি"
+
+msgid "{n} photo imported"
+msgid_plural "{n} photos imported"
+msgstr[0] "{n}টি ছবি আমদানি হয়েছে"
+msgstr[1] "{n}টি ছবি আমদানি হয়েছে"
+
+msgid "{n} there already"
+msgid_plural "{n} there already"
+msgstr[0] "{n}টি আগেই ছিল"
+msgstr[1] "{n}টি আগেই ছিল"
+
+msgid "{n} photo found"
+msgid_plural "{n} photos found"
+msgstr[0] "{n}টি ছবি পাওয়া গেছে"
+msgstr[1] "{n}টি ছবি পাওয়া গেছে"
+
+msgid "Soft proof"
+msgstr "সফট প্রুফ"
+
+msgid "Paper…"
+msgstr "কাগজ…"
+
+msgid "Printer profiles"
+msgstr "প্রিন্টার প্রোফাইল"
+
+msgid "No printer profile there"
+msgstr "ওখানে কোনো প্রিন্টার প্রোফাইল নেই"
+
+msgid "Colours the paper cannot hold"
+msgstr "যে রঙ কাগজে ধরে না"
+
+msgid "Colours that do not fit there"
+msgstr "যে রঙ সেখানে ধরে না"
+
+msgid "Colours this screen cannot show"
+msgstr "যে রঙ এই স্ক্রিন দেখাতে পারে না"
+
+msgid "White of the paper, black of the ink"
+msgstr "কাগজের সাদা, কালির কালো"
+
+msgid "Cut what does not fit"
+msgstr "যা ধরে না তা ছেঁটে দিন"
+
+msgid "Remove this paper"
+msgstr "এই কাগজ সরান"
+
+msgid "Simulate another screen or a paper"
+msgstr "অন্য স্ক্রিন বা কাগজ দেখান"
+
+msgid "Improve"
+msgstr "উন্নত করুন"
+
+msgid "Improved: {}"
+msgstr "উন্নত: {}"
+
+msgid "Choose folders outside the one the photos come from."
+msgstr "উৎস ফোল্ডারের বাইরের ফোল্ডার বাছুন।"
+
+msgid "Add to a collection…"
+msgstr "সংগ্রহে যোগ করুন…"
+
+msgid "Remove from the collection"
+msgstr "সংগ্রহ থেকে সরান"
+
+msgid "Slideshow"
+msgstr "স্লাইড শো"
+
+msgid "New collection"
+msgstr "নতুন সংগ্রহ"
+
+msgid "Create"
+msgstr "তৈরি করুন"
+
+msgid "Collections"
+msgstr "সংগ্রহ"
+
+msgid "Play"
+msgstr "চালান"
+
+msgid "Pause"
+msgstr "বিরতি"
+
+msgid "{} s"
+msgstr "{} সে"
+
+msgid "Add {n} photo to"
+msgid_plural "Add {n} photos to"
+msgstr[0] "{n}টি ছবি যোগ করুন"
+msgstr[1] "{n}টি ছবি যোগ করুন"
+
+msgid "Next"
+msgstr "পরের"

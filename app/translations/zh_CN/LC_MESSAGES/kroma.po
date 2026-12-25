@@ -1768,3 +1768,254 @@ msgstr "删除 {}"
 
 msgid "Share"
 msgstr "分享"
+
+msgid "Red eyes"
+msgstr "红眼"
+
+msgid "An animal’s eyes"
+msgstr "动物的眼睛"
+
+msgid "Pupil"
+msgstr "瞳孔"
+
+msgid "Darkness"
+msgstr "变暗"
+
+msgid "Remove this correction"
+msgstr "移除此修正"
+
+msgid "Tap a red eye. The circle has to hold the whole iris."
+msgstr "点按红眼。圆圈须包住整个虹膜。"
+
+msgid "Click a red eye. The wheel makes the circle as big as the iris."
+msgstr "点击红眼。用滚轮把圆圈调到虹膜大小。"
+
+msgid "Guide lines"
+msgstr "参考线"
+
+msgid "Draw a line along something that should be upright or level, like the edge of a building."
+msgstr "沿着本应垂直或水平的物体画线，例如建筑的边缘。"
+
+msgid "One line levels the photo. A second one the same way straightens its perspective."
+msgstr "一条线可校平照片。再画一条同方向的线可矫正透视。"
+
+msgid "Two upright and two level lines correct everything. The ends can be moved."
+msgstr "两条垂直线加两条水平线即可全部矫正。端点可以移动。"
+
+msgid "Four lines are drawn: move their ends to refine them."
+msgstr "四条线已画好：移动端点可微调。"
+
+msgid "Remove this line"
+msgstr "移除这条线"
+
+msgid "Remove the last line"
+msgstr "移除最后一条线"
+
+msgid "Without HDR"
+msgstr "非 HDR 效果"
+
+msgid "See it on this screen"
+msgstr "在此屏幕上查看"
+
+msgid "By lines"
+msgstr "画线"
+
+msgid "Brightness"
+msgstr "亮度"
+
+msgid "Compare"
+msgstr "对比"
+
+msgid "Leave it out"
+msgstr "移出对比"
+
+msgid "Whole photo"
+msgstr "整张照片"
+
+msgid "Comparing {n} photo"
+msgid_plural "Comparing {n} photos"
+msgstr[0] "正在对比 {n} 张照片"
+
+msgid "Opening…"
+msgstr "正在打开…"
+
+msgid "Assisted pick"
+msgstr "辅助挑选"
+
+msgid "Looking at the photos: {} of {}"
+msgstr "正在查看照片：{} / {}"
+
+msgid "Press a line to select those photos. Nothing is marked or thrown away by itself."
+msgstr "按一行即可选中这些照片。不会自动标记或删除任何照片。"
+
+msgid "Best of each series"
+msgstr "每组最佳"
+
+msgid "The sharpest of the shots alike"
+msgstr "相似照片中最清晰的"
+
+msgid "The rest of the series"
+msgstr "组内其余"
+
+msgid "Shots alike that are not the best"
+msgstr "相似但不是最佳的"
+
+msgid "Blurred"
+msgstr "模糊"
+
+msgid "Nothing in them is sharp"
+msgstr "没有清晰的部分"
+
+msgid "Eyes shut"
+msgstr "闭眼"
+
+msgid "Someone in them blinked"
+msgstr "有人眨眼了"
+
+msgid "Copies"
+msgstr "重复文件"
+
+msgid "The same file more than once"
+msgstr "同一文件出现多次"
+
+msgid "Import from a card"
+msgstr "从存储卡导入"
+
+msgid "Subfolders"
+msgstr "子文件夹"
+
+msgid "Import photos"
+msgstr "导入照片"
+
+msgid "From"
+msgstr "来自"
+
+msgid "To"
+msgstr "到"
+
+msgid "Another folder"
+msgstr "其他文件夹"
+
+msgid "No card found: choose a folder"
+msgstr "未找到存储卡：请选择文件夹"
+
+msgid "Choose a folder"
+msgstr "选择文件夹"
+
+msgid "Together"
+msgstr "放在一起"
+
+msgid "By day"
+msgstr "按日期"
+
+msgid "By year and day"
+msgstr "按年和日期"
+
+msgid "Second copy"
+msgstr "备份副本"
+
+msgid "None: choose a folder on another disk"
+msgstr "无：选择另一磁盘上的文件夹"
+
+msgid "Without a second copy"
+msgstr "不备份"
+
+msgid "Copying and checking: {} of {}"
+msgstr "正在复制并校验：{} / {}"
+
+msgid "Looking for photos…"
+msgstr "正在查找照片…"
+
+msgid "The photos are copied: the card stays as it is."
+msgstr "照片会被复制，存储卡保持不变。"
+
+msgid "Import"
+msgstr "导入"
+
+msgid "{n} photo imported"
+msgid_plural "{n} photos imported"
+msgstr[0] "已导入 {n} 张照片"
+
+msgid "{n} there already"
+msgid_plural "{n} there already"
+msgstr[0] "{n} 张已存在"
+
+msgid "{n} photo found"
+msgid_plural "{n} photos found"
+msgstr[0] "找到 {n} 张照片"
+
+msgid "Soft proof"
+msgstr "软打样"
+
+msgid "Paper…"
+msgstr "纸张…"
+
+msgid "Printer profiles"
+msgstr "打印机配置文件"
+
+msgid "No printer profile there"
+msgstr "此处没有打印机配置文件"
+
+msgid "Colours the paper cannot hold"
+msgstr "纸张无法再现的颜色"
+
+msgid "Colours that do not fit there"
+msgstr "超出该色域的颜色"
+
+msgid "Colours this screen cannot show"
+msgstr "此屏幕无法显示的颜色"
+
+msgid "White of the paper, black of the ink"
+msgstr "模拟纸白与墨黑"
+
+msgid "Cut what does not fit"
+msgstr "裁切超出的颜色"
+
+msgid "Remove this paper"
+msgstr "移除此纸张"
+
+msgid "Simulate another screen or a paper"
+msgstr "模拟其他屏幕或纸张"
+
+msgid "Improve"
+msgstr "优化"
+
+msgid "Improved: {}"
+msgstr "已优化：{}"
+
+msgid "Choose folders outside the one the photos come from."
+msgstr "请选择来源文件夹以外的文件夹。"
+
+msgid "Add to a collection…"
+msgstr "添加到收藏集…"
+
+msgid "Remove from the collection"
+msgstr "从收藏集中移除"
+
+msgid "Slideshow"
+msgstr "幻灯片放映"
+
+msgid "New collection"
+msgstr "新建收藏集"
+
+msgid "Create"
+msgstr "创建"
+
+msgid "Collections"
+msgstr "收藏集"
+
+msgid "Play"
+msgstr "播放"
+
+msgid "Pause"
+msgstr "暂停"
+
+msgid "{} s"
+msgstr "{} 秒"
+
+msgid "Add {n} photo to"
+msgid_plural "Add {n} photos to"
+msgstr[0] "将 {n} 张照片添加到"
+
+msgid "Next"
+msgstr "下一张"

@@ -1,0 +1,118 @@
+// Soft proofing: the photo as it will be in a smaller colour space or on a paper, and the colours
+// that do not fit there.
+
+import { Tema, Aptica, TipoAptico } from "tema.slint";
+import { Prova } from "dati.slint";
+import { Icone } from "componenti/icone.slint";
+import { Chip, RigaOpzione } from "componenti/riga.slint";
+import { IconaPulsante } from "componenti/vetro.slint";
+
+// A mark of the colour it switches on over the photo.
+component Avviso {
+    in property <string> testo;
+    in property <color> tinta;
+    in-out property <bool> attivo;
+    callback cambiato();
+    height: Tema.android ? 40px : 32px;
+    accessible-role: switch;
+    accessible-label: root.testo;
+    accessible-checked: root.attivo;
+    accessible-action-default => { ta.clicked(); }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            Aptica.vibra(root.attivo ? TipoAptico.interruttore-spento : TipoAptico.interruttore-acceso);
+            root.attivo = !root.attivo;
+            root.cambiato();
+        }
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        cross-axis-alignment: center;
+        Rectangle {
+            width: 14px;
+            height: 14px;
+            border-radius: 4px;
+            border-width: 1.5px;
+            border-color: root.tinta;
+            background: root.attivo ? root.tinta : transparent;
+            animate background { duration: Tema.d-rapida; }
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.testo;
+            font-family: Tema.font-ui;
+            font-size: 12.5px;
+            color: root.attivo || ta.has-hover ? Tema.testo : Tema.testo-secondario;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}
+
+export component StrisciaProva inherits VerticalLayout {
+    spacing: 4px;
+    Flickable {
+        height: 36px;
+        content-width: fila.preferred-width;
+        interactive: self.content-width > self.width;
+        fila := HorizontalLayout {
+            y: 0;
+            height: 36px;
+            spacing: 6px;
+            for n[i] in ["sRGB", "Display P3", "Adobe RGB"]: Chip {
+                testo: n;
+                scelta: Prova.scelta == i;
+                cliccato => { Prova.scelta = i; Prova.errore = ""; Prova.cambiata(); }
+            }
+            for n[i] in Prova.carte: Chip {
+                testo: n;
+                scelta: Prova.scelta == i + 3;
+                cliccato => { Prova.scelta = i + 3; Prova.errore = ""; Prova.cambiata(); }
+            }
+            Chip {
+                testo: @tr("Paper…");
+                scelta: false;
+                cliccato => { Prova.importa(@tr("Printer profiles")); }
+            }
+        }
+    }
+    if Prova.errore != "": Text {
+        text: Prova.errore == "0" ? @tr("No printer profile there") : Prova.errore;
+        font-family: Tema.font-ui;
+        font-size: 12px;
+        color: Tema.rosso;
+        wrap: word-wrap;
+    }
+    Avviso {
+        testo: Prova.scelta >= 3 ? @tr("Colours the paper cannot hold") : @tr("Colours that do not fit there");
+        tinta: #ff3030;
+        attivo <=> Prova.fuori;
+        cambiato => { Prova.cambiata(); }
+    }
+    Avviso {
+        testo: @tr("Colours this screen cannot show");
+        tinta: #3a78ff;
+        attivo <=> Prova.schermo;
+        cambiato => { Prova.cambiata(); }
+    }
+    if Prova.scelta >= 3: RigaOpzione {
+        testo: @tr("White of the paper, black of the ink");
+        attiva: Prova.bianco;
+        cambia(v) => { Prova.bianco = v; Prova.cambiata(); }
+    }
+    if Prova.scelta >= 3: HorizontalLayout {
+        cross-axis-alignment: center;
+        RigaOpzione {
+            horizontal-stretch: 1;
+            testo: @tr("Cut what does not fit");
+            attiva: Prova.relativo;
+            cambia(v) => { Prova.relativo = v; Prova.cambiata(); }
+        }
+        IconaPulsante {
+            descrizione: @tr("Remove this paper");
+            icona: Icone.cestino;
+            cliccato => { Prova.togli(Prova.scelta - 3); }
+        }
+    }
+}

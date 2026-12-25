@@ -1,0 +1,109 @@
+// What a photo edited in HDR becomes on a common screen and in a JPEG: its light is folded into
+// the white there is. The field holds how it folds: up for brighter, right for more contrast.
+// Controls: 0 brightness, 1 contrast, 2 highlights, 3 shadows, 4 whites, 5 clarity.
+
+import { Tema, Aptica, TipoAptico } from "../tema.slint";
+import { Controllo, Etichette, Gruppi, Pannello, SezioneDati } from "../dati.slint";
+import { Valore } from "../componenti/valore.slint";
+import { Nome, Pagine, Regolazione } from "comune.slint";
+import { RigaOpzione } from "../componenti/riga.slint";
+
+component Piega inherits VerticalLayout {
+    in property <[Controllo]> k;
+    in property <length> alta: 130px;
+    property <Controllo> l: root.k[0];
+    property <Controllo> c: root.k[1];
+    property <float> fl: root.l.valore / 100;
+    property <float> fc: root.c.valore / 100;
+    animate fl, fc { duration: ta.pressed ? 0ms : Tema.d-media; easing: ease-out; }
+    spacing: 6px;
+    campo := Rectangle {
+        height: root.alta;
+        border-radius: Tema.raggio-m;
+        clip: true;
+        // The dark, the common white, and what is brighter than it.
+        background: @linear-gradient(90deg, #08080a 0%, #6d6d70 45%, #f2f1ee 72%, #ffffff 100%);
+        Rectangle {
+            x: parent.width * 0.72;
+            width: 1px;
+            background: #00000060;
+        }
+        // How the light folds: from the dark, bent by the contrast, to the white it stops at.
+        for sotto in [true, false]: Path {
+            // Whole numbers only: some languages write the others with a comma.
+            property <int> h: Tema.dec(campo.height);
+            property <int> w: Tema.dec(campo.width);
+            property <float> su: root.fl * 0.22 * self.h;
+            property <float> ripida: root.fc * 0.16 * self.w;
+            viewbox-width: Tema.dec(campo.width);
+            viewbox-height: Tema.dec(campo.height);
+            stroke: sotto ? #000000a0 : ta.pressed ? Tema.rosso : white;
+            stroke-width: sotto ? 5px : 2.5px;
+            commands: "M0 " + round(self.h * 0.94) + "C" + round(self.w * 0.24 + self.ripida) + " " + round(self.h * 0.94 - max(0, self.su)) + " " + round(self.w * 0.5 - self.ripida) + " " + round(self.h * 0.1 - min(0, self.su)) + " " + round(self.w * 0.78) + " " + round(self.h * 0.1) + "L" + self.w + " " + round(self.h * 0.08);
+        }
+        ta := TouchArea {
+            property <float> l0;
+            property <float> c0;
+            property <float> fine;
+            mouse-cursor: self.pressed ? grabbing : grab;
+            pointer-event(e) => {
+                Tema.presa = e.kind == PointerEventKind.down || (e.kind == PointerEventKind.move && Tema.presa);
+                if (e.kind == PointerEventKind.down) {
+                    self.l0 = root.l.valore;
+                    self.c0 = root.c.valore;
+                    self.fine = e.modifiers.shift ? 0.2 : 1;
+                }
+            }
+            moved => {
+                if (self.pressed) {
+                    Pannello.muovi(root.l, self.l0 - (self.mouse-y - self.pressed-y) / self.height * 200 * self.fine, self.fine == 1 ? 3 : 0);
+                    Pannello.muovi(root.c, self.c0 + (self.mouse-x - self.pressed-x) / self.width * 200 * self.fine, self.fine == 1 ? 3 : 0);
+                }
+            }
+            double-clicked => {
+                Aptica.vibra(TipoAptico.conferma);
+                Pannello.azzera(root.l.id);
+                Pannello.azzera(root.c.id);
+            }
+        }
+    }
+    HorizontalLayout {
+        alignment: space-around;
+        for x in [root.l, root.c]: HorizontalLayout {
+            Nome { text: Etichette.controllo(x.id); vivo: ta.pressed; }
+            Valore { c: x; nome: Etichette.controllo(x.id); corpo: 13px; attivo: ta.pressed; }
+        }
+    }
+}
+
+export component ResaSdr inherits VerticalLayout {
+    in property <SezioneDati> s;
+    in property <length> spazio: 226px;
+    spacing: 6px;
+    if Gruppi.schermo-hdr && !Pannello.compatto: RigaOpzione {
+        testo: @tr("See it on this screen");
+        attiva: Gruppi.vedi-sdr;
+        cambia(v) => { Gruppi.mostra-sdr(v); }
+    }
+    if Pannello.compatto: pag := Pagine {
+        spazio: root.spazio;
+        sopra: true;
+        nomi: [@tr("Light"), @tr("Fine controls")];
+        valori: ["", ""];
+        if pag.pagina == 0 && Gruppi.schermo-hdr: RigaOpzione {
+            testo: @tr("See it on this screen");
+            attiva: Gruppi.vedi-sdr;
+            cambia(v) => { Gruppi.mostra-sdr(v); }
+        }
+        if pag.pagina == 0: Piega { k: root.s.controlli; alta: clamp(pag.area-h - (Gruppi.schermo-hdr ? 76px : 30px), 60px, 240px); }
+        if pag.pagina == 1: Regolazione { c: root.s.controlli[2]; }
+        if pag.pagina == 1: Regolazione { c: root.s.controlli[3]; }
+        if pag.pagina == 1 && pag.area-h > 150px: Regolazione { c: root.s.controlli[4]; }
+        if pag.pagina == 1 && pag.area-h > 200px: Regolazione { c: root.s.controlli[5]; }
+    }
+    if !Pannello.compatto: Piega { k: root.s.controlli; }
+    if !Pannello.compatto: VerticalLayout {
+        spacing: 2px;
+        for i in [2, 3, 4, 5]: Regolazione { c: root.s.controlli[i]; }
+    }
+}

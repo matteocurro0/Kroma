@@ -67,16 +67,16 @@ Ogni voce del catalogo condiviso, con lo stato vero del codice al 25 dicembre 20
 - ✅ Apri cartelle, sottocartelle comprese
 - 🔶 Sposta, copia, cestino con annulla (sposta e copia in un'altra cartella: test del motore passati, nell'app da provare)
 - ✅ RAW e JPEG della stessa foto come una foto sola
-- ⬜ Importa da scheda o fotocamera, con cartelle per data · ⬜ copia di sicurezza durante l'importazione
-- ⬜ Rinomina in blocco (all'esportazione il modello del nome c'è già)
-- ⬜ Cartelle sorvegliate · ⬜ trova duplicati
+- ✅ Importa da una cartella, con cartelle per data, copia di sicurezza e verifica byte per byte · 🔶 riconoscimento della scheda appena inserita (mai provato con una scheda vera, né su Android)
+- ✅ Rinomina in blocco con modello del nome (F2)
+- ⬜ Cartelle sorvegliate · 🔶 copie identiche, dentro la scelta assistita (test passati)
 
 ### Navigazione e scelta
 - ✅ Griglia, zoom ai pixel veri, prima/dopo, stelle, bandierine, etichette, filtri, ricerca
 - 🔶 Striscia delle foto sotto lo sviluppo, ordinamento, passaggio automatico alla foto dopo (da provare nell'app)
-- ⬜ Confronto affiancato · ⬜ pile · ⬜ raccolte
-- ⬜ Selezione assistita: occhi chiusi, foto mosse
-- ⬜ Griglia che disegna solo ciò che si vede (cartelle molto grandi)
+- ✅ Confronto affiancato · ✅ raccolte · ⬜ pile
+- 🔶 Scelta assistita: serie, occhi chiusi, foto mosse (tarata su quattro RAW veri e su foto mosse e occhi chiusi ad arte; nell'app visto solo l'avvio)
+- ✅ Griglia che disegna solo ciò che si vede (provata con 3000 foto)
 
 ### Metadati
 - ✅ Scheda della foto, parole chiave, XMP nei due sensi con Lightroom
@@ -86,7 +86,7 @@ Ogni voce del catalogo condiviso, con lo stato vero del codice al 25 dicembre 20
 ### Colore
 - ✅ 22 profili, avviso di luci e ombre tagliate, istogramma
 - 🔶 Import di profili `.dcp` e LUT `.cube` (test passati, finestra di importazione da provare)
-- ⬜ Profilo del monitor · ⬜ prova di stampa a schermo · ⬜ avviso fuori gamma
+- ⬜ Profilo del monitor · ✅ prova colore su sRGB, Display P3 e Adobe RGB, con avviso dei colori che non ci stanno · 🔶 su carta, col profilo della stampante (mai provata con un profilo vero)
 
 ### Regolazioni, curve e colore
 - ✅ Tutte quelle di base, curva parametrica e a punti, HSL, color grading, mix del bianco e nero, calibrazione, bianco automatico
@@ -99,11 +99,11 @@ Ogni voce del catalogo condiviso, con lo stato vero del codice al 25 dicembre 20
 
 ### Geometria
 - ✅ Ritaglio, profili obiettivo, distorsione e vignettatura a mano
-- 🔶 Prospettiva: raddrizzamento dalle linee della foto e a mano · ⬜ linee guida disegnate sulla foto
+- 🔶 Prospettiva: raddrizzamento dalle linee della foto e a mano · ✅ linee guida disegnate sulla foto
 
 ### Ritocco
 - ✅ Macchie e polvere, con ricerca automatica
-- ⬜ **Rimozione AI di oggetti** · ⬜ elementi di disturbo · ⬜ riflessi · ⬜ occhi rossi
+- ⬜ **Rimozione AI di oggetti** · ⬜ elementi di disturbo · ⬜ riflessi · ✅ occhi rossi · 🔶 occhi degli animali (non provati)
 
 ### Maschere
 - ✅ Pennello, lineare, radiale, luminanza, colore, combinazioni
@@ -113,8 +113,8 @@ Ogni voce del catalogo condiviso, con lo stato vero del codice al 25 dicembre 20
 
 ### HDR e unioni
 - ✅ Sviluppo HDR · 🔶 esportazione HDR (JPEG con gain map, AVIF, JPEG XL, PNG: file creati e controllati dai test, non guardati su uno schermo HDR)
-- ⬜ Regolazione della resa SDR di una foto HDR
-- ⬜ Unione HDR · ⬜ panorama · ⬜ panorama HDR · ⬜ fuoco composto
+- 🔶 Regolazione della resa SDR di una foto HDR (scritta, da provare)
+- ✅ Unione HDR · ✅ panorama · 🔶 panorama HDR (solo nei test del motore) · ⬜ fuoco composto
 
 ### Effetti
 - ✅ Vignettatura, grana · 🔶 sfocatura dello sfondo · ⬜ bagliore
@@ -122,12 +122,12 @@ Ogni voce del catalogo condiviso, con lo stato vero del codice al 25 dicembre 20
 ### Flusso di lavoro
 - ✅ Annulla, cronologia salvata con la foto, copia e incolla, preset (anche di Lightroom), salvataggio continuo
 - 🔶 Modifica di più foto insieme (test passati; nell'app provata la selezione, non ogni azione)
-- ⬜ Istantanee · ⬜ copie virtuali · ⬜ preset che si adattano alla foto
+- 🔶 Istantanee (da provare nell'app) · ⬜ copie virtuali · ⬜ preset che si adattano alla foto
 
 ### Esportazione
 - ✅ JPEG, PNG, TIFF 16 bit, ridimensionamento, coda, preset
 - 🔶 AVIF, JPEG XL, WebP, PSD, DNG; nitidezza di uscita, peso massimo, filigrana, nome dal modello, scelta di metadati e luogo (motore provato, finestra da provare). Il DNG porta il RAW con titolo, stelle e parole chiave, non le regolazioni
-- ⬜ HEIF · ⬜ condividi da Android · ⬜ stampa · ⬜ presentazione
+- ⬜ HEIF · 🔶 condividi da Android (scritto, mai provato su un telefono) · ⬜ stampa · ✅ presentazione
 
 ### Più dispositivi (0.3)
 - ⬜ Associazione con QR · ⬜ sync delle cartelle · ⬜ RAW ridotti · ⬜ modifica da remoto · ⬜ conflitti
@@ -140,12 +140,12 @@ Ogni voce del catalogo condiviso, con lo stato vero del codice al 25 dicembre 20
 - ✅ Regolazioni sulla GPU, fluide in 4K HDR · 🔶 funzionamento senza GPU (provato solo nell'ambiente di sviluppo)
 
 ### Idee tue
-- ⬜ Migliora · ⬜ migliora cielo · ⬜ sostituisci cielo · ⬜ nebbia che cresce con la distanza · ⬜ sfocatura di tratto (significato da chiarire)
+- ✅ Migliora, con un cursore ciascuno: cielo, soggetto, sfondo, pelle, occhi, labbra, denti, capelli · ⬜ sostituisci cielo · ⬜ nebbia che cresce con la distanza · ⬜ sfocatura di tratto (significato da chiarire)
 - ⬜ LUT da una foto di riferimento · ⬜ impara il mio stile · ⬜ assistente di ritaglio
 - ⬜ Nitidezza avanzata senza aloni · ⬜ gamma dinamica in 3 zone · ⬜ laboratorio degli esperimenti
 
 ### Ispirate a Luminar
-- ⬜ Rilluminazione per profondità · ⬜ ritocco di viso e pelle · ⬜ raggi di sole · ⬜ ora d'oro · ⬜ armonia dei colori · ⬜ livelli e fusione
+- ⬜ Rilluminazione per profondità · ✅ ritocco di viso e pelle (in Migliora) · ⬜ raggi di sole · ⬜ ora d'oro · ⬜ armonia dei colori · ⬜ livelli e fusione
 - 🔶 Sfocatura dello sfondo (vedi Effetti)
 
 ### Dopo la 1.0

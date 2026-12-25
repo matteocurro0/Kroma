@@ -7,7 +7,7 @@
 use crate::trattenute::Posto;
 use crate::ui::{MainWindow, Pannello};
 use kroma_gpu::{HaloMode, HaloPipeline, PolverePipeline, TagliPipeline};
-use kroma_motore::{DevelopSettings, Foto, Risultato, StageCache, Velo};
+use kroma_motore::{DevelopSettings, Foto, Risultato, Sopra, StageCache};
 use slint::ComponentHandle;
 use slint::wgpu_30::wgpu;
 use std::cell::RefCell;
@@ -18,6 +18,9 @@ use std::time::Instant;
 
 /// Set while Kroma's HDR window runs: photos edited in HDR are then developed in float.
 pub static HDR: AtomicBool = AtomicBool::new(false);
+
+/// Photos edited in HDR are shown as a common screen would, on an HDR one too.
+pub static VEDI_SDR: AtomicBool = AtomicBool::new(false);
 
 /// One develop request; the worker keeps only the newest.
 struct Lavoro {
@@ -33,7 +36,7 @@ struct Lavoro {
     /// `w × h` is half the size wanted: a control is being dragged.
     ridotta: bool,
     /// The mask to show over it.
-    velo: Option<Velo>,
+    sopra: Sopra,
 }
 
 /// A zoomed view: `scala` output pixels per screen pixel of the full-size photo (1 = 100 %),
@@ -46,7 +49,7 @@ pub struct Vista {
 }
 
 /// What a develop was asked for: settings, size, part of the photo, mask shown.
-type Inviato = (DevelopSettings, u32, u32, Option<Vista>, Option<Velo>);
+type Inviato = (DevelopSettings, u32, u32, Option<Vista>, Sopra);
 
 /// State of the open photo (UI thread only).
 #[derive(Default)]
@@ -65,8 +68,8 @@ pub struct Stato {
     pub modifiche: Option<crate::modifiche::Modifiche>,
     /// What was last sent to the worker.
     inviato: Option<Inviato>,
-    /// The mask shown over the photo.
-    pub velo: Option<Velo>,
+    /// The mask shown over the photo, and what it is proofed for.
+    pub sopra: Sopra,
     /// The zoomed view, if any.
     pub vista: Option<Vista>,
     /// The open photo at full resolution, loaded the first time it is zoomed.
@@ -124,14 +127,19 @@ pub fn avvia(app: &MainWindow) {
                 // The HDR window shows photos edited in HDR in float. One render gives both that
                 // picture and the 8-bit one the histogram, the halo and the overlay need, and on
                 // the window's GPU neither leaves it.
-                let (r, hdr) = if HDR.load(Ordering::Relaxed) && lavoro.impostazioni.hdr.enabled {
+                let (r, hdr) = if HDR.load(Ordering::Relaxed)
+                    && !VEDI_SDR.load(Ordering::Relaxed)
+                    && lavoro.impostazioni.hdr.enabled
+                    // Paper has no light of its own.
+                    && lavoro.sopra.prova.is_none()
+                {
                     let (r, hdr) = kroma_motore::sviluppa_hdr(
                         &lavoro.foto,
                         &lavoro.impostazioni,
                         lavoro.w,
                         lavoro.h,
                         lavoro.finestra,
-                        lavoro.velo,
+                        lavoro.sopra,
                         &lavoro.cache,
                     );
                     if hdr.is_none() {
@@ -144,7 +152,7 @@ pub fn avvia(app: &MainWindow) {
                         &lavoro.impostazioni,
                         (lavoro.w, lavoro.h),
                         lavoro.finestra,
-                        lavoro.velo,
+                        lavoro.sopra,
                         &lavoro.cache,
                     );
                     (r, None)
@@ -322,7 +330,7 @@ pub fn richiedi(impostazioni: &DevelopSettings, w: u32, h: u32) -> bool {
         // A quarter of the pixels while dragging: four times the updates.
         let (w, h) = if ridotta { (w / 2, h / 2) } else { (w, h) };
         let (w, h) = (w.max(64), h.max(64));
-        if let Some((ultime, uw, uh, uv, velo)) = &s.inviato {
+        if let Some((ultime, uw, uh, uv, sopra)) = &s.inviato {
             // A resize under 10 % is not worth a render (unless zoomed: the window must fit).
             let simile = |a: u32, b: u32| a.abs_diff(b) * 10 <= b;
             let stessa_misura = if vista.is_some() {
@@ -330,11 +338,11 @@ pub fn richiedi(impostazioni: &DevelopSettings, w: u32, h: u32) -> bool {
             } else {
                 simile(w, *uw) && simile(h, *uh)
             };
-            if ultime == impostazioni && stessa_misura && *uv == vista && *velo == s.velo {
+            if ultime == impostazioni && stessa_misura && *uv == vista && *sopra == s.sopra {
                 return false;
             }
         }
-        s.inviato = Some((impostazioni.clone(), w, h, vista, s.velo));
+        s.inviato = Some((impostazioni.clone(), w, h, vista, s.sopra));
         s.parte = None;
         let (foto, finestra, piena) = match vista {
             None => (anteprima, None, false),
@@ -377,7 +385,7 @@ pub fn richiedi(impostazioni: &DevelopSettings, w: u32, h: u32) -> bool {
                 generazione: s.generazione,
                 finestra,
                 ridotta,
-                velo: s.velo,
+                sopra: s.sopra,
             });
         }
         ridotta

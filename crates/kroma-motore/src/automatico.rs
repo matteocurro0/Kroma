@@ -50,21 +50,25 @@ pub fn tono(s: &mut DevelopSettings, foto: &Foto) {
     }
 }
 
+/// Lines that can be drawn along what should be upright or level.
+pub const GUIDE: usize = 4;
+
 /// The perspective corrections, in the panel's order.
-const MODI: [Upright; 5] = [
+const MODI: [Upright; 6] = [
     Upright::Off,
     Upright::Auto,
     Upright::Level,
     Upright::Vertical,
     Upright::Full,
+    Upright::Guided,
 ];
 
 /// Straightens the photo's lines: 0 not at all, 1 automatic, 2 the horizon, 3 the verticals too,
-/// 4 both directions. `false` when the photo has no lines to go by.
+/// 4 both directions, 5 by the lines drawn. `false` when the photo has no lines to go by.
 pub fn raddrizza(s: &mut DevelopSettings, foto: &Foto, modo: usize) -> bool {
     use lightcraft_pipeline::upright::{analyze_source, shortfall, solve};
     let modo = MODI.get(modo).copied().unwrap_or(Upright::Off);
-    let (t, trovata) = if modo == Upright::Off {
+    let (t, trovata) = if matches!(modo, Upright::Off | Upright::Guided) {
         (None, true)
     } else {
         let a = analyze_source(&foto.sorgente, &foto.info, s);
@@ -86,7 +90,71 @@ pub fn raddrizzata(s: &DevelopSettings) -> usize {
 /// Whether a correction was asked for on another photo and this one's lines are still to be found.
 #[must_use]
 pub fn da_raddrizzare(s: &DevelopSettings) -> bool {
-    raddrizzata(s) > 0 && s.geometry.upright_transform.is_none()
+    !matches!(s.geometry.upright, Upright::Off | Upright::Guided)
+        && s.geometry.upright_transform.is_none()
+}
+
+/// How many lines are drawn.
+#[must_use]
+pub fn quante_guide(s: &DevelopSettings) -> usize {
+    if s.geometry.upright == Upright::Guided {
+        s.geometry.guides.len().min(GUIDE)
+    } else {
+        0
+    }
+}
+
+/// The lines drawn, as `q` shows them.
+#[must_use]
+pub fn guide(s: &DevelopSettings, q: &Inquadratura) -> Vec<[(f64, f64); 2]> {
+    s.geometry.guides[..quante_guide(s)]
+        .iter()
+        .map(|(a, b)| [q.da_dritta(*a), q.da_dritta(*b)])
+        .collect()
+}
+
+/// Puts a line between two shown points, in place of `quale` or as a new one, and turns the photo
+/// by it. Which line it is; `None` when there are too many.
+pub fn metti_guida(
+    s: &mut DevelopSettings,
+    q: &Inquadratura,
+    quale: Option<usize>,
+    a: (f64, f64),
+    b: (f64, f64),
+) -> Option<usize> {
+    let g = &mut s.geometry;
+    if g.upright != Upright::Guided {
+        g.upright = Upright::Guided;
+        g.upright_transform = None;
+        g.guides.clear();
+    }
+    let linea = (q.a_dritta(a.0, a.1), q.a_dritta(b.0, b.1));
+    // Straightened, the photo leaves empty corners: they are cut away.
+    g.constrain_crop = true;
+    match quale {
+        Some(i) if i < g.guides.len() => {
+            g.guides[i] = linea;
+            Some(i)
+        }
+        _ if g.guides.len() < GUIDE => {
+            g.guides.push(linea);
+            Some(g.guides.len() - 1)
+        }
+        _ => None,
+    }
+}
+
+/// Takes away a line, or the last one.
+pub fn togli_guida(s: &mut DevelopSettings, quale: Option<usize>) {
+    let g = &mut s.geometry.guides;
+    match quale {
+        Some(i) if i < g.len() => {
+            g.remove(i);
+        }
+        _ => {
+            g.pop();
+        }
+    }
 }
 
 /// Adds the colour at (`x`, `y`) of the shown picture to those changed on their own, and says
@@ -353,5 +421,39 @@ mod prove {
         assert!(s.geometry.upright_transform.is_some());
         raddrizza(&mut s, &f, 0);
         assert!(s.geometry.is_identity());
+    }
+
+    #[test]
+    fn lines_drawn_on_a_leaning_photo_become_upright_and_level() {
+        let f = foto(|x, _| [x as f32 / 120.0; 3]);
+        let mut s = DevelopSettings::default();
+        let linee = [
+            ((0.25, 0.9), (0.32, 0.1)),
+            ((0.8, 0.9), (0.7, 0.1)),
+            ((0.2, 0.3), (0.8, 0.36)),
+            ((0.2, 0.8), (0.8, 0.83)),
+        ];
+        let com_era = Inquadratura::nuova(&f, &s);
+        for (i, (a, b)) in linee.into_iter().enumerate() {
+            // Each drawn on the photo as it then stands.
+            let q = Inquadratura::nuova(&f, &s);
+            let ora = |p: (f64, f64)| q.da_dritta(com_era.a_dritta(p.0, p.1));
+            assert_eq!(metti_guida(&mut s, &q, None, ora(a), ora(b)), Some(i));
+        }
+        assert_eq!(quante_guide(&s), 4);
+        assert_eq!(raddrizzata(&s), 5);
+        assert!(!da_raddrizzare(&s));
+        let q = Inquadratura::nuova(&f, &s);
+        let v = guide(&s, &q);
+        // The verticals stand (lines at once upright and level ask for a camera there may not be).
+        for [a, b] in &v[..2] {
+            assert!((a.0 - b.0).abs() < 0.01, "{v:?}");
+        }
+        for [a, b] in &v[2..] {
+            assert!((a.1 - b.1).abs() < 0.05, "{v:?}");
+        }
+        assert_eq!(metti_guida(&mut s, &q, None, (0.1, 0.1), (0.9, 0.9)), None);
+        togli_guida(&mut s, Some(0));
+        assert_eq!(quante_guide(&s), 3);
     }
 }

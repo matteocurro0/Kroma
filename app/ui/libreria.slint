@@ -9,7 +9,7 @@ import { Chip } from "componenti/riga.slint";
 import { Icone } from "componenti/icone.slint";
 import { Etichetta } from "valutazione.slint";
 import { CampoRicerca, SchedaFoto } from "archivio.slint";
-import { Archivio, Selezione, Miniatura } from "dati.slint";
+import { Assistita, Importazione, Raccolte, Archivio, Selezione, Miniatura } from "dati.slint";
 import { MenuFoto, SceltaOrdine, TastoOrdine } from "file.slint";
 import { PresetVoce } from "pannello.slint";
 import { BarraSelezione, SceltaPreset } from "selezione.slint";
@@ -187,6 +187,8 @@ export component Libreria {
     in property <bool> filtro-scelte;
     in property <bool> filtro-nascondi;
     in property <bool> filtro-modificate;
+    in property <bool> sottocartelle;
+    callback sottocartelle-cambiate(bool);
     in property <string> filtro-etichetta;
     callback filtro-stelle-cambiato(int);
     callback filtro-scelte-cambiato(bool);
@@ -227,6 +229,8 @@ export component Libreria {
 
     // Phone: the search field in place of the folders.
     property <bool> cerca-aperta;
+    // The collection shown, -1 none.
+    property <int> raccolta: root.cartella-scelta < 0 && Archivio.ricerca == "" ? Raccolte.aperta : -1;
     property <bool> wide: root.width > 640px;
     property <length> colonna-w: root.wide ? 230px : 0px;
     property <length> griglia-w: root.width - root.colonna-w - (root.wide ? Tema.spazio-3 : 0px);
@@ -270,6 +274,11 @@ export component Libreria {
                     color: Tema.testo;
                     vertical-alignment: center;
                     horizontal-stretch: 1;
+                }
+                IconaPulsante {
+                    descrizione: @tr("Import from a card");
+                    icona: Icone.scheda;
+                    cliccato => { Importazione.apri(); }
                 }
                 IconaPulsante {
                     descrizione: @tr("Add folder");
@@ -317,6 +326,56 @@ export component Libreria {
                             ta-x := TouchArea {
                                 mouse-cursor: pointer;
                                 clicked => { root.rimuovi(i); }
+                            }
+                        }
+                    }
+                    // The collections: photos of any folder.
+                    if Raccolte.voci.length > 0: Text {
+                        height: 40px;
+                        text: @tr("Collections");
+                        font-family: Tema.font-ui;
+                        font-size: 15px;
+                        font-weight: 600;
+                        color: Tema.testo;
+                        vertical-alignment: center;
+                    }
+                    for r[i] in Raccolte.voci: Rectangle {
+                        height: 34px;
+                        border-radius: Tema.raggio-m;
+                        background: root.raccolta == i ? Tema.rosso-velo : ta-r.has-hover ? Tema.vetro-tasto : transparent;
+                        animate background { duration: Tema.d-rapida; }
+                        Text {
+                            x: 10px;
+                            width: parent.width - 50px;
+                            text: r.nome;
+                            font-family: Tema.font-ui;
+                            font-size: 13px;
+                            color: Tema.testo;
+                            overflow: elide;
+                            vertical-alignment: center;
+                        }
+                        Text {
+                            x: parent.width - self.width - 8px;
+                            visible: !ta-r.has-hover && !ta-rx.has-hover;
+                            text: r.quante;
+                            font-family: Tema.font-mono;
+                            font-size: 11px;
+                            color: Tema.testo-terziario;
+                            vertical-alignment: center;
+                        }
+                        ta-r := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { Raccolte.apri(i); }
+                        }
+                        // Deletes the collection: its photos stay.
+                        Rectangle {
+                            x: parent.width - 30px;
+                            width: 26px;
+                            visible: ta-r.has-hover || ta-rx.has-hover;
+                            Simbolo { tipo: "rifiuto"; lato: 10px; colore: Tema.testo-secondario; }
+                            ta-rx := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { Raccolte.elimina(i); }
                             }
                         }
                     }
@@ -398,6 +457,12 @@ export component Libreria {
                         root.scegli(i);
                     }
                 }
+                for r[i] in Raccolte.voci: Chip {
+                    testo: r.nome;
+                    simbolo: "stella";
+                    scelta: root.raccolta == i;
+                    cliccato => { Raccolte.apri(i); }
+                }
             }
         }
         IconaPulsante {
@@ -410,6 +475,11 @@ export component Libreria {
                     Archivio.cerca("");
                 }
             }
+        }
+        if !root.cerca-aperta: IconaPulsante {
+            descrizione: @tr("Import from a card");
+            icona: Icone.scheda;
+            cliccato => { Importazione.apri(); }
         }
         if !root.cerca-aperta: IconaPulsante {
             descrizione: @tr("Add folder");
@@ -436,6 +506,11 @@ export component Libreria {
                 inverso: root.ordine-inverso;
                 aperto: root.ordine-aperto;
                 cliccato => { root.ordine-aperto = !root.ordine-aperto; }
+            }
+            IconaPulsante {
+                descrizione: @tr("Assisted pick");
+                icona: Icone.bacchetta;
+                cliccato => { Assistita.apri(); }
             }
             // Five stars in one control: at least this many; the same star again clears it.
             Rectangle {
@@ -471,6 +546,7 @@ export component Libreria {
             Chip { testo: @tr("Picked"); scelta: root.filtro-scelte; cliccato => { root.filtro-scelte-cambiato(!root.filtro-scelte); } }
             Chip { testo: @tr("Hide rejected"); scelta: root.filtro-nascondi; cliccato => { root.filtro-nascondi-cambiato(!root.filtro-nascondi); } }
             Chip { testo: @tr("Edited"); scelta: root.filtro-modificate; cliccato => { root.filtro-modificate-cambiato(!root.filtro-modificate); } }
+            Chip { testo: @tr("Subfolders"); scelta: root.sottocartelle; cliccato => { root.sottocartelle-cambiate(!root.sottocartelle); } }
             for e in ["red", "yellow", "green", "blue", "purple"]: Rectangle {
                 width: 30px;
                 height: 32px;
@@ -526,26 +602,34 @@ export component Libreria {
         property <int> colonne: root.colonne;
         changed colonne => { root.aggiorna(); }
 
-        for m[i] in root.miniature: Cella {
-            x: mod(i, root.colonne) * root.cella;
-            y: floor(i / root.colonne) * root.cella-h;
+        // Only the cells in sight, and a row past them on each side: a folder of thousands of
+        // photos costs no more than one of a few. A cell keeps its photo as long as that is in
+        // sight, and takes the one that comes in at the other end when it goes.
+        property <int> celle: root.colonne * (ceil(self.height / root.cella-h) + 3);
+        property <int> prima: max(0, floor(-self.content-y / root.cella-h) - 1) * root.colonne;
+        for k in fl.celle: Cella {
+            property <int> i: fl.prima + mod(k - mod(fl.prima, fl.celle) + fl.celle, fl.celle);
+            property <Miniatura> m0: root.miniature[self.i];
+            visible: self.i < root.miniature.length;
+            x: mod(self.i, root.colonne) * root.cella;
+            y: floor(self.i / root.colonne) * root.cella-h;
             width: root.cella;
             height: root.cella-h;
-            m: m;
-            aperta: i == root.aperta;
-            selezionata: i == root.selezionata;
-            apri => { root.apri(i); }
-            seleziona(modo) => { root.seleziona(i, modo); }
+            m: self.m0;
+            aperta: self.i == root.aperta;
+            selezionata: self.i == root.selezionata;
+            apri => { root.apri(self.i); }
+            seleziona(modo) => { root.seleziona(self.i, modo); }
             menu(mx, my) => {
-                if (!m.scelta) {
-                    root.seleziona(i, 0);
+                if (!self.m0.scelta) {
+                    root.seleziona(self.i, 0);
                 }
                 root.menu-x = fl.x + self.x + mx;
                 root.menu-y = fl.y + fl.content-y + self.y + my;
                 root.menu-aperto = true;
             }
-            changed premuta => { root.premuta-riga = self.premuta ? i : -1; }
-            tenuta: root.tenuta-riga == i;
+            changed premuta => { root.premuta-riga = self.premuta ? self.i : -1; }
+            tenuta: root.tenuta-riga == self.i;
             giu => { root.tenuta-riga = -1; }
         }
     }
@@ -609,6 +693,7 @@ export component Libreria {
         x: clamp(root.menu-x, 4px, root.width - self.width - 4px);
         y: !root.wide ? max(0px, root.menu-y - self.height) : clamp(root.menu-y, 0px, max(0px, root.height - self.height - 4px));
         in-su: !root.wide;
+        in-raccolta: root.raccolta >= 0;
         apri => { root.apri(root.selezionata); }
         esporta => { root.esporta(); }
         chiudi => { root.menu-aperto = false; }

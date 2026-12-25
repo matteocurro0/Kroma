@@ -43,6 +43,7 @@ export struct SezioneDati {
 // Translated names of sections, controls and options (ids from LightCraft's control table).
 export global Etichette {
     public pure function sezione(id: string) -> string {
+        if (id == "migliora") { return @tr("Improve"); }
         if (id == "luce") { return @tr("Light"); }
         if (id == "bianco") { return @tr("White balance"); }
         if (id == "presenza") { return @tr("Presence"); }
@@ -57,6 +58,7 @@ export global Etichette {
         if (id == "dettaglio") { return @tr("Detail"); }
         if (id == "ottica") { return @tr("Lens corrections"); }
         if (id == "effetti") { return @tr("Effects"); }
+        if (id == "sdr") { return @tr("Without HDR"); }
         return id;
     }
 
@@ -70,6 +72,12 @@ export global Etichette {
         if (id == "mixer.blue.hue" || id == "mixer.blue.sat" || id == "mixer.blue.lum") { return @tr("Blue"); }
         if (id == "mixer.purple.hue" || id == "mixer.purple.sat" || id == "mixer.purple.lum") { return @tr("Purple"); }
         if (id == "mixer.magenta.hue" || id == "mixer.magenta.sat" || id == "mixer.magenta.lum") { return @tr("Magenta"); }
+        if (id == "hdr.sdrBrightness") { return @tr("Brightness"); }
+        if (id == "hdr.sdrContrast") { return @tr("Contrast"); }
+        if (id == "hdr.sdrHighlights") { return @tr("Highlights"); }
+        if (id == "hdr.sdrShadows") { return @tr("Shadows"); }
+        if (id == "hdr.sdrWhites") { return @tr("Whites"); }
+        if (id == "hdr.sdrClarity") { return @tr("Clarity"); }
         if (id == "bw.red") { return @tr("Red"); }
         if (id == "bw.orange") { return @tr("Orange"); }
         if (id == "bw.yellow") { return @tr("Yellow"); }
@@ -265,6 +273,147 @@ export struct Miniatura {
     gemella: string,
 }
 
+export struct RaccoltaDati {
+    nome: string,
+    quante: int,
+}
+
+// Collections: photos of any folder under one name.
+export global Raccolte {
+    in property <[RaccoltaDati]> voci;
+    // The one shown in the grid (while no folder and no search is).
+    in-out property <int> aperta: -1;
+    // The window that asks where the photos selected go.
+    in-out property <bool> scegliendo;
+    callback apri(int);
+    // A new one with the photos selected.
+    callback nuova(string);
+    callback aggiungi(int);
+    callback togli-foto();
+    callback elimina(int);
+}
+
+// The slideshow.
+export global Presentazione {
+    in property <bool> aperta;
+    // Two photos, so that one melts into the other; `turno`: the second is the one shown.
+    in property <image> prima;
+    in property <image> seconda;
+    in property <bool> turno;
+    in property <bool> pronta;
+    in property <int> ora;
+    in property <int> quante;
+    in-out property <bool> pausa;
+    in-out property <int> secondi: 5;
+    in-out property <bool> movimento: true;
+    callback apri();
+    callback chiudi();
+    callback vai(int);
+}
+
+// One of the improvements: how much, being looked for, not in the photo.
+export struct Miglioria {
+    valore: float,
+    cerca: bool,
+    niente: bool,
+}
+
+// The sky, the subject, a face: one slider each, in Rust's order.
+export global Migliora {
+    in property <[Miglioria]> voci;
+    callback muovi(int, float);
+    callback lascia();
+}
+
+// Soft proofing: the photo as it will be elsewhere.
+export global Prova {
+    in-out property <bool> attiva;
+    // 0 sRGB, 1 Display P3, 2 Adobe RGB, then the papers.
+    in-out property <int> scelta;
+    in property <[string]> carte;
+    // Which colours are marked: those that do not fit there, and on this screen.
+    in-out property <bool> fuori: true;
+    in-out property <bool> schermo;
+    in-out property <bool> bianco: true;
+    in-out property <bool> relativo;
+    // What went wrong with a paper; "0" when none was found.
+    in-out property <string> errore;
+    callback cambiata();
+    callback importa(string);
+    callback togli(int);
+}
+
+// Photos brought in from a camera or a card.
+export global Importazione {
+    in-out property <bool> aperta;
+    // The cards connected, and the one chosen (-1 another folder).
+    in property <[string]> schede;
+    in property <int> scheda-scelta: -1;
+    // The names of the folders: from, to, and of the second copy.
+    in property <string> da;
+    in property <string> a;
+    in property <string> copia;
+    // 0 together, 1 by day, 2 by year and day.
+    in-out property <int> ordine: 1;
+    in property <bool> cercando;
+    in property <int> quante;
+    // Copied so far, -1 before it starts.
+    in property <int> fatte: -1;
+    in property <bool> in-corso;
+    in property <int> arrivate;
+    in property <int> gia;
+    in property <int> fallite;
+    in property <string> perche;
+    // The photos would be copied onto the card they come from.
+    in property <bool> sulla-scheda;
+    callback apri();
+    callback chiudi();
+    callback scheda(int);
+    // 0 from, 1 to, 2 the second copy; the title of the system's window.
+    callback scegli(int, string);
+    callback senza-copia();
+    callback importa();
+}
+
+// Assisted culling: the photos are looked at, then those of a kind can be selected.
+export global Assistita {
+    in-out property <bool> aperta;
+    in property <bool> in-corso;
+    in property <int> quante;
+    in property <int> guardate;
+    in property <int> gruppi;
+    in property <int> altre;
+    in property <int> mosse;
+    in property <int> chiusi;
+    in property <int> doppie;
+    callback apri();
+    callback chiudi();
+    // 0 the rest of the series, 1 the best of each, 2 blurred, 3 eyes shut, 4 copies.
+    callback scegli(int);
+}
+
+// A photo being compared.
+export struct ConfrontoDati {
+    nome: string,
+    immagine: image,
+    // The large picture is there, not only the thumbnail.
+    nitida: bool,
+    valutazione: int,
+    bandiera: int,
+}
+
+export global Confronto {
+    in-out property <bool> aperto;
+    in property <[ConfrontoDati]> foto;
+    // Opens the photos selected.
+    callback apri();
+    callback chiudi();
+    // By their place among those compared.
+    callback togli(int);
+    callback stelle(int, int);
+    callback bandiera(int, int);
+}
+
 // The photos' files: to the trash, to another folder.
 export global FileFoto {
     in property <bool> in-corso;
@@ -410,11 +559,19 @@ export global Gruppi {
     callback scegli-tinta(int);
     callback togli-tinta(int);
 
-    // 0 off, 1 automatic, 2 the horizon, 3 verticals, 4 both directions.
+    // 0 off, 1 automatic, 2 the horizon, 3 verticals, 4 both directions, 5 the lines drawn.
     in property <int> raddrizza;
     in property <bool> cerca-linee;
     in property <bool> senza-linee;
     callback raddrizza-come(int);
+    // The lines drawn on the photo, and the chosen one (−1 for none).
+    in property <int> guide;
+    in property <int> guida-scelta: -1;
+
+    // The screen shows HDR, and whether an HDR photo is shown there as on one that does not.
+    in property <bool> schermo-hdr;
+    in property <bool> vedi-sdr;
+    callback mostra-sdr(bool);
 
     // What stays sharp: 0 the subject, 1 a circle, 2 a wide oval, 3 a tall one.
     in-out property <int> fuoco;
@@ -462,7 +619,7 @@ export global Pannello {
     in-out property <int> colore;
 
     // Which groups are open on the desktop, in the panel's order.
-    in-out property <[bool]> aperti: [false, true, true, true, false, false, false, false, false, false, false, false, false, false];
+    in-out property <[bool]> aperti: [false, true, true, true, true, false, false, false, false, false, false, false, false, false, false, false];
 
     // The phone's sheet: the groups draw themselves shorter, to fit it without scrolling.
     in-out property <bool> compatto;

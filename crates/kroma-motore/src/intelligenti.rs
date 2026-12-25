@@ -597,6 +597,39 @@ fn punti_volto(v: &Vista, z: Zona) -> Option<Vec<(f64, f64)>> {
     )
 }
 
+/// The faces' eyes: how open the least open pair is, its height over its width. `None` when no face
+/// is large enough to tell. A pair counts by its more open eye: a wink, or a face half turned, is
+/// not two eyes shut.
+pub(crate) fn occhi_aperti(img: &crate::Rgba8) -> Option<f64> {
+    let v = Vista::nuova(img.width, img.height, &img.data);
+    let tutto = Gente::guarda(&v, TUTTA)?;
+    let z = allarga(tutto.persone().dove()?, 0.1);
+    let vicino = if area(z) < 0.8 {
+        Gente::guarda(&v, z)?
+    } else {
+        tutto
+    };
+    volti(&v, &vicino.di(&[VISO]))
+        .into_iter()
+        // A face of a few pixels says nothing of its eyes.
+        .filter(|f| (f[2] - f[0]) * v.w as f64 > 90.0)
+        .filter_map(|f| punti_volto(&v, f))
+        .map(|p| {
+            let d = |a: usize, b: usize| {
+                ((p[a].0 - p[b].0) * v.w as f64).hypot((p[a].1 - p[b].1) * v.h as f64)
+            };
+            let occhio = |su: [usize; 2], giu: [usize; 2], lati: [usize; 2]| {
+                (d(su[0], giu[0]) + d(su[1], giu[1])) / (2.0 * d(lati[0], lati[1])).max(1e-6)
+            };
+            occhio([160, 158], [144, 153], [33, 133]).max(occhio(
+                [385, 387],
+                [380, 373],
+                [362, 263],
+            ))
+        })
+        .min_by(f64::total_cmp)
+}
+
 /// How far (`x`, `y`) is inside a closed outline (below zero: outside).
 fn dentro(giro: &[(f64, f64)], x: f64, y: f64) -> f64 {
     let (mut d, mut c) = (f64::MAX, false);

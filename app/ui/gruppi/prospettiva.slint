@@ -14,7 +14,7 @@ component Modi inherits VerticalLayout {
     spacing: 6px;
     HorizontalLayout {
         spacing: 5px;
-        for nome[i] in [@tr("Off"), @tr("Auto"), @tr("Level"), @tr("Vertical"), @tr("Full")]: tessera := Rectangle {
+        for nome[i] in [@tr("Off"), @tr("Auto"), @tr("Level"), @tr("Vertical"), @tr("Full"), @tr("By lines")]: tessera := Rectangle {
             property <bool> scelta: Gruppi.raddrizza == i;
             property <color> tinta: self.scelta ? Tema.fondo : tm.has-hover ? Tema.testo : Tema.testo-secondario;
             animate tinta, background { duration: Tema.d-rapida; }
@@ -42,7 +42,8 @@ component Modi inherits VerticalLayout {
                     : i == 1 ? "M30 15H70L90 85H10ZM50 15V85M20 50H80"
                     : i == 2 ? "M5 50H95M15 25H85M15 75H85"
                     : i == 3 ? "M25 12V88M50 12V88M75 12V88"
-                    : "M10 15H90V85H10ZM37 15V85M63 15V85M10 38H90M10 62H90";
+                    : i == 4 ? "M10 15H90V85H10ZM37 15V85M63 15V85M10 38H90M10 62H90"
+                    : "M28 10L20 90M74 10L80 90M8 34L92 26";
             }
             Nome {
                 x: 2px;

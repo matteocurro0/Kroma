@@ -83,7 +83,7 @@ thread_local! {
         const { RefCell::new((Vec::new(), Vec::new())) };
 }
 
-fn occhio(foto: &Arc<Foto>, s: &DevelopSettings) -> Arc<Vista> {
+pub fn occhio(foto: &Arc<Foto>, s: &DevelopSettings) -> Arc<Vista> {
     let giro = s.orientation as u8;
     let mut o = OCCHIO
         .lock()
@@ -317,12 +317,14 @@ pub fn aggiorna(app: &MainWindow) {
                     maschera,
                     colore: COLORI[l.colore],
                 });
-            st.velo = velo;
+            st.sopra.velo = velo;
             let elenco: Vec<_> = s
                 .masks
                 .iter()
                 .map(|m| MascheraDati {
-                    nome: if m.name == format!("Mask {}", m.id) {
+                    nome: if kroma_motore::migliora::quale(m).is_some() {
+                        "@migliora".into()
+                    } else if m.name == format!("Mask {}", m.id) {
                         slint::SharedString::default()
                     } else {
                         m.name.as_str().into()

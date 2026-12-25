@@ -15,10 +15,14 @@ pub enum Scopo {
     Preset,
     /// Its camera profiles and LUTs are imported.
     Profili,
+    /// The profiles of printers in it.
+    Carte,
     /// The photos chosen move there.
     Sposta,
     /// The photos chosen are copied there.
     Copia,
+    /// One of the folders of an import.
+    Importa(crate::importazione::Quale),
 }
 
 thread_local! {
@@ -41,10 +45,14 @@ pub fn apri(app: &MainWindow) {
 /// Android (Java) happens on a worker: repeated calls from the UI thread broke rendering.
 fn mostra(app: &MainWindow, scopo: Scopo) {
     SCOPO.set(scopo);
-    app.set_scelta_preset(matches!(scopo, Scopo::Preset | Scopo::Profili));
+    app.set_scelta_preset(matches!(
+        scopo,
+        Scopo::Preset | Scopo::Profili | Scopo::Carte
+    ));
     app.set_scelta_verso(match scopo {
         Scopo::Sposta => 1,
         Scopo::Copia => 2,
+        Scopo::Importa(_) => 3,
         _ => 0,
     });
     app.set_scelta_aperta(true);
@@ -53,11 +61,13 @@ fn mostra(app: &MainWindow, scopo: Scopo) {
         let accesso = kroma_android::ha_accesso();
         let partenza = accesso.then(|| {
             let radice = kroma_android::radice();
-            let dcim = radice.join(if matches!(scopo, Scopo::Preset | Scopo::Profili) {
-                "Download"
-            } else {
-                "DCIM"
-            });
+            let dcim = radice.join(
+                if matches!(scopo, Scopo::Preset | Scopo::Profili | Scopo::Carte) {
+                    "Download"
+                } else {
+                    "DCIM"
+                },
+            );
             if dcim.is_dir() { dcim } else { radice }
         });
         let _ = slint::invoke_from_event_loop(move || {
@@ -115,10 +125,11 @@ pub fn vai(app: &MainWindow, cartella: PathBuf) {
         .map(|d| {
             d.filter_map(Result::ok)
                 .filter(|e| match SCOPO.get() {
-                    Scopo::Libreria | Scopo::Sposta | Scopo::Copia => {
+                    Scopo::Libreria | Scopo::Sposta | Scopo::Copia | Scopo::Importa(_) => {
                         crate::libreria::e_foto(&e.path())
                     }
                     Scopo::Preset => kroma_motore::importa::e_preset(&e.path()),
+                    Scopo::Carte => kroma_motore::prova::e_carta(&e.path()),
                     Scopo::Profili => kroma_motore::miei_profili::e_profilo(&e.path()),
                 })
                 .count()
@@ -161,9 +172,11 @@ pub fn usa(app: &MainWindow) {
     match SCOPO.get() {
         Scopo::Libreria => crate::libreria::aggiungi(app, cartella),
         Scopo::Preset => crate::preset_sviluppo::importa(app, vec![cartella]),
+        Scopo::Carte => crate::prova::importa(app, vec![cartella]),
         Scopo::Profili => crate::profili::importa(app, vec![cartella]),
         Scopo::Sposta => crate::gestione::verso(app, true, cartella),
         Scopo::Copia => crate::gestione::verso(app, false, cartella),
+        Scopo::Importa(q) => crate::importazione::usa(app, q, cartella),
     }
     app.window().request_redraw();
 }

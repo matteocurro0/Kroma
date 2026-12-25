@@ -60,6 +60,18 @@ impl Inquadratura {
         (q.x, q.y)
     }
 
+    /// Where a shown point is on the photo before its perspective is corrected.
+    #[must_use]
+    pub fn a_dritta(&self, x: f64, y: f64) -> Point {
+        self.spazio.transformed_to_corrected(self.a_macchie(x, y))
+    }
+
+    /// Where a point of the photo before its perspective is corrected is shown.
+    #[must_use]
+    pub fn da_dritta(&self, p: Point) -> (f64, f64) {
+        self.da_macchie(self.spazio.corrected_to_transformed(p))
+    }
+
     /// Where a shown point is for the masks.
     #[must_use]
     pub fn a_maschere(&self, x: f64, y: f64) -> Point {

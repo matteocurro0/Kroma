@@ -10,8 +10,8 @@ import { Vetro } from "componenti/vetro.slint";
 import { Barra } from "barra.slint";
 import { Impostazioni } from "impostazioni.slint";
 import { Strumenti, PresetVoce, StrumentiTelefono } from "pannello.slint";
-import { Esporto, FileFoto, Miniatura, Pannello, SezioneDati, Gruppi, TintaDati, ProfiloDati, Archivio, Selezione, ParolaDati, Storia, PassoDati, Importa, Mancante, Controllo, Opzione, PuntoCurva, TrattoCurva } from "dati.slint";
-import { AvvisoFile, Provino, Rinomina } from "file.slint";
+import { Assistita, Importazione, Prova, Migliora, Miglioria, Raccolte, RaccoltaDati, Presentazione, Confronto, ConfrontoDati, Esporto, FileFoto, Miniatura, Pannello, SezioneDati, Gruppi, TintaDati, ProfiloDati, Archivio, Selezione, ParolaDati, Storia, PassoDati, Importa, Mancante, Controllo, Opzione, PuntoCurva, TrattoCurva } from "dati.slint";
+import { AvvisoFile, Provino, Rinomina, AggiungiRaccolta } from "file.slint";
 import { Libreria, StatoLibreria } from "libreria.slint";
 import { TargaInsieme } from "selezione.slint";
 import { SceltaCartella } from "scelta.slint";
@@ -20,9 +20,14 @@ import { RiquadroRitaglio, StrumentiRitaglio } from "ritaglio.slint";
 import { Tela, StratoTela, SegnoTela, PuntoTela } from "tela.slint";
 import { Macchie, StrumentiMacchie } from "macchie.slint";
 import { Maschere, MascheraDati, ParteDati, StrumentiMaschere } from "maschere.slint";
+import { SceltaAssistita } from "assistita.slint";
+import { VistaPresentazione } from "presentazione.slint";
+import { DialogoImporta } from "importazione.slint";
+import { VistaConfronto } from "confronto.slint";
+import { StrumentiGuide } from "guide.slint";
 import { DialogoEsporta, AvvisoEsporta } from "esporta.slint";
 
-export { Tela, SegnoTela, PuntoTela, Macchie, Maschere, MascheraDati, ParteDati, Tema, Aptica, TipoAptico, Pannello, Gruppi, TintaDati, ProfiloDati, Archivio, Selezione, Esporto, FileFoto, ParolaDati, Storia, PassoDati, Importa, Mancante, PuntoCurva, TrattoCurva, SezioneDati, Controllo, Opzione, Miniatura, StatoLibreria }
+export { Tela, SegnoTela, PuntoTela, Macchie, Maschere, MascheraDati, ParteDati, Tema, Aptica, TipoAptico, Pannello, Gruppi, TintaDati, ProfiloDati, Archivio, Selezione, Assistita, Importazione, Prova, Migliora, Miglioria, Raccolte, RaccoltaDati, Presentazione, Confronto, ConfrontoDati, Esporto, FileFoto, ParolaDati, Storia, PassoDati, Importa, Mancante, PuntoCurva, TrattoCurva, SezioneDati, Controllo, Opzione, Miniatura, StatoLibreria }
 
 // Why a photo could not be opened (the detail text comes from Rust, in English).
 export enum ErroreApertura { nessuno, non-raw, formato, danneggiato, lettura, gpu, salvataggio }
@@ -149,6 +154,9 @@ export component MainWindow inherits Window {
     in property <bool> filtro-scelte;
     in property <bool> filtro-nascondi;
     in property <bool> filtro-modificate;
+    // The photos of the folders inside the one shown are shown too.
+    in property <bool> sottocartelle;
+    callback sottocartelle-cambiate(bool);
     in property <string> filtro-etichetta;
     callback filtro-stelle-cambiato(int);
     callback filtro-scelte-cambiato(bool);
@@ -297,7 +305,7 @@ export component MainWindow inherits Window {
 
     // Phone sheet: folded to its row (0), at the height of a control (1), or tall (2).
     property <int> foglio: 1;
-    property <int> strumento-telefono: 1;
+    property <int> strumento-telefono: 2;
     property <length> foglio-tirato;
     property <bool> foglio-in-mano;
     property <length> foglio-chiuso: 70px + root.sicuro-basso;
@@ -395,6 +403,39 @@ export component MainWindow inherits Window {
                 if (event.text == Key.Escape || event.text == Key.Back) {
                     FileFoto.rinomina-aperta = false;
                 }
+                return accept;
+            }
+            if (Presentazione.aperta) {
+                if (event.text == Key.Escape || event.text == Key.Back || event.text == Key.F5) { Presentazione.chiudi(); }
+                if (event.text == Key.RightArrow || event.text == Key.DownArrow) { Presentazione.vai(1); }
+                if (event.text == Key.LeftArrow || event.text == Key.UpArrow) { Presentazione.vai(-1); }
+                if (event.text == " ") { Presentazione.pausa = !Presentazione.pausa; }
+                return accept;
+            }
+            if (Raccolte.scegliendo) {
+                if (event.text == Key.Escape || event.text == Key.Back) { Raccolte.scegliendo = false; }
+                return accept;
+            }
+            if (event.text == Key.F5 && root.in-libreria) {
+                Presentazione.apri();
+                return accept;
+            }
+            if (Importazione.aperta) {
+                if ((event.text == Key.Escape || event.text == Key.Back) && !Importazione.in-corso) { Importazione.chiudi(); }
+                return accept;
+            }
+            if (Assistita.aperta) {
+                if (event.text == Key.Escape || event.text == Key.Back) { Assistita.chiudi(); }
+                return accept;
+            }
+            if (Confronto.aperto) {
+                if (event.text == Key.Escape || event.text == Key.Back || event.text == "c" || event.text == "C") {
+                    Confronto.chiudi();
+                }
+                return accept;
+            }
+            if ((event.text == "c" || event.text == "C") && !event.modifiers.control && !event.modifiers.meta && root.in-libreria && Selezione.quante > 1) {
+                Confronto.apri();
                 return accept;
             }
             if (event.text == Key.F2 && root.in-libreria && Selezione.quante > 0 && !FileFoto.in-corso) {
@@ -590,6 +631,11 @@ export component MainWindow inherits Window {
             if (event.text == "j" || event.text == "J") {
                 root.mostra-tagli = !root.mostra-tagli;
                 root.tagli-cambiati();
+                return accept;
+            }
+            if ((event.text == "s" || event.text == "S") && !event.modifiers.control && !event.modifiers.meta && !root.in-libreria) {
+                Prova.attiva = !Prova.attiva;
+                Prova.cambiata();
                 return accept;
             }
             if (event.text == "n" || event.text == "N") {
@@ -818,6 +864,8 @@ export component MainWindow inherits Window {
             filtro-scelte: root.filtro-scelte;
             filtro-nascondi: root.filtro-nascondi;
             filtro-modificate: root.filtro-modificate;
+            sottocartelle: root.sottocartelle;
+            sottocartelle-cambiate(v) => { root.sottocartelle-cambiate(v); }
             filtro-etichetta: root.filtro-etichetta;
             filtro-stelle-cambiato(n) => { root.filtro-stelle-cambiato(n); }
             filtro-scelte-cambiato(v) => { root.filtro-scelte-cambiato(v); }
@@ -839,6 +887,12 @@ export component MainWindow inherits Window {
             apri(i) => { root.apri-miniatura(i); }
             scorsa(da, a) => { root.griglia-scorsa(da, a); }
         }
+        if Confronto.aperto && root.in-libreria: VistaConfronto {
+            x: libreria.x;
+            y: libreria.y;
+            width: libreria.width;
+            height: libreria.height;
+        }
 
         // The cards: on the right of the photo, or under it on an upright tablet.
         if !root.telefono && !root.basso && !root.in-libreria: Vetro {
@@ -850,6 +904,11 @@ export component MainWindow inherits Window {
             visible: root.pannello > 0.01;
 
             if Tela.strumento == 1: StrumentiMacchie {
+                width: parent.width;
+                height: parent.height;
+                telefono: root.tablet;
+            }
+            if Tela.strumento == 3: StrumentiGuide {
                 width: parent.width;
                 height: parent.height;
                 telefono: root.tablet;
@@ -912,6 +971,11 @@ export component MainWindow inherits Window {
                 height: parent.height;
                 telefono: true;
             }
+            if Tela.strumento == 3: StrumentiGuide {
+                width: parent.width;
+                height: parent.height;
+                telefono: true;
+            }
             if Tela.strumento == 2: StrumentiMaschere {
                 width: parent.width;
                 height: parent.height;
@@ -970,6 +1034,11 @@ export component MainWindow inherits Window {
             visible: root.interfaccia > 0.01;
 
             if Tela.strumento == 1: StrumentiMacchie {
+                width: parent.width;
+                height: root.foglio-h;
+                telefono: true;
+            }
+            if Tela.strumento == 3: StrumentiGuide {
                 width: parent.width;
                 height: root.foglio-h;
                 telefono: true;
@@ -1190,6 +1259,28 @@ export component MainWindow inherits Window {
             solo-scelte-cambiato(v) => { root.esp-solo-scelte-cambiato(v); }
             esporta => { root.esp-avvia(); }
             chiudi => { root.esportazione-aperta = false; }
+        }
+
+        if Raccolte.scegliendo: AggiungiRaccolta {
+            width: root.width;
+            height: root.height;
+            chiudi => { Raccolte.scegliendo = false; tasti.focus(); }
+        }
+
+        if Presentazione.aperta: VistaPresentazione {
+            width: root.width;
+            height: root.height;
+            sicuro-basso: root.sicuro-basso;
+        }
+
+        if Importazione.aperta && !root.scelta-aperta: DialogoImporta {
+            width: root.width;
+            height: root.height;
+        }
+
+        if Assistita.aperta: SceltaAssistita {
+            width: root.width;
+            height: root.height;
         }
 
         if FileFoto.rinomina-aperta: Rinomina {

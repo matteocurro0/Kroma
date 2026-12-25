@@ -14,6 +14,9 @@ const PUNTO: [&str; 8] = [
     "hueShift", "satShift", "lumShift", "variance", "range", "hueRange", "satRange", "lumRange",
 ];
 
+/// The perspective correction that goes by the lines drawn on the photo.
+const LINEE: usize = 5;
+
 thread_local! {
     static SCELTA: Cell<usize> = const { Cell::new(0) };
     /// The colour the field was painted for.
@@ -46,6 +49,11 @@ pub fn avvia(app: &MainWindow) {
         &app,
         i.max(0) as usize
     ));
+    collega!(on_mostra_sdr, |app, v| {
+        crate::sviluppo::VEDI_SDR.store(v, std::sync::atomic::Ordering::Relaxed);
+        app.global::<Gruppi>().set_vedi_sdr(v);
+        app.window().request_redraw();
+    });
     collega!(on_metti_fuoco, |app, i| fuoco(&app, i.max(0) as usize));
     collega!(on_sposta_fuoco, |app, x, y| sposta(&app, x, y));
     let weak = app.as_weak();
@@ -171,6 +179,8 @@ pub fn aggiorna(app: &MainWindow) {
                 g.set_piano(piano(p));
             }
         }
+        g.set_guide(automatico::quante_guide(s) as i32);
+        g.set_schermo_hdr(crate::sviluppo::HDR.load(std::sync::atomic::Ordering::Relaxed));
         g.set_raddrizza(automatico::raddrizzata(s) as i32);
         g.set_fuoco(automatico::fuoco(s) as i32);
         if let Some((x, y, rx, ry)) = automatico::dove_fuoco(s, foto) {
@@ -231,6 +241,11 @@ fn togli(app: &MainWindow, i: usize) {
 
 fn raddrizza(app: &MainWindow, modo: usize) {
     let g = app.global::<Gruppi>();
+    if modo == LINEE {
+        // Drawn on the photo, with a tool of their own.
+        crate::tela::apri(app, crate::tela::GUIDE);
+        return;
+    }
     g.set_senza_linee(false);
     // Shown at once: the lines take a moment to find.
     g.set_raddrizza(modo as i32);

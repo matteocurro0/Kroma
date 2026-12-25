@@ -1,0 +1,141 @@
+// Assisted culling: how the look at the photos goes, then what was found. A press on a finding
+// selects those photos.
+
+import { Tema, Aptica, TipoAptico } from "tema.slint";
+import { Assistita } from "dati.slint";
+import { Icone, Icona } from "componenti/icone.slint";
+import { Vetro, Pulsante } from "componenti/vetro.slint";
+
+component Voce {
+    in property <int> n;
+    in property <string> nome;
+    in property <string> spiega;
+    in property <int> ordine;
+    callback cliccato();
+    property <bool> c-e: root.n > 0;
+    height: 58px;
+    accessible-role: button;
+    accessible-label: root.nome + " " + root.n;
+    accessible-description: root.spiega;
+    accessible-enabled: root.c-e;
+    accessible-action-default => { if (root.c-e) { root.cliccato(); } }
+    // They come one after the other.
+    property <float> entrata: 0;
+    init => { self.entrata = 1; }
+    animate entrata { duration: Tema.d-media; delay: root.ordine * 40ms; easing: ease-out; }
+    opacity: root.entrata * (root.c-e ? 1 : 0.45);
+    Rectangle {
+        y: (1 - root.entrata) * 8px;
+        border-radius: Tema.raggio-m;
+        background: ta.pressed ? Tema.rosso-velo : ta.has-hover && root.c-e ? Tema.vetro-divisore : Tema.vetro-tasto;
+        animate background { duration: Tema.d-rapida; }
+        HorizontalLayout {
+            padding-left: 6px;
+            padding-right: 12px;
+            spacing: 8px;
+            cross-axis-alignment: center;
+            Text {
+                width: 54px;
+                text: root.n;
+                font-family: Tema.font-mono;
+                font-size: 22px;
+                horizontal-alignment: center;
+                color: root.c-e ? Tema.testo : Tema.testo-secondario;
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 1px;
+                Text {
+                    text: root.nome;
+                    font-family: Tema.font-ui;
+                    font-size: 14px;
+                    font-weight: 600;
+                    color: Tema.testo;
+                    overflow: elide;
+                }
+                Text {
+                    text: root.spiega;
+                    font-family: Tema.font-ui;
+                    font-size: 12px;
+                    color: Tema.testo-secondario;
+                    overflow: elide;
+                }
+            }
+            if root.c-e: Icona { lato: 14px; commands: Icone.avanti; colore: Tema.testo-secondario; }
+        }
+    }
+    ta := TouchArea {
+        enabled: root.c-e;
+        mouse-cursor: pointer;
+        clicked => { root.cliccato(); }
+    }
+}
+
+export component SceltaAssistita {
+    property <float> entrata: 0;
+    init => { self.entrata = 1; }
+    animate entrata { duration: Tema.d-media; easing: ease-out; }
+    opacity: root.entrata;
+    Rectangle {
+        background: #000000a0;
+        TouchArea { clicked => { Assistita.chiudi(); } }
+    }
+    Vetro {
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2 + (1 - root.entrata) * 10px;
+        width: min(root.width - 24px, 440px);
+        height: corpo.preferred-height;
+        animate height { duration: Tema.d-media; easing: ease-out; }
+        border-radius: Tema.raggio-l;
+        background: Tema.superficie-alta;
+        clip: true;
+        TouchArea { }
+        corpo := VerticalLayout {
+            y: 0;
+            padding: 16px;
+            spacing: 8px;
+            alignment: start;
+            height: self.preferred-height;
+            Text {
+                text: @tr("Assisted pick");
+                font-family: Tema.font-ui;
+                font-size: 17px;
+                font-weight: 700;
+                color: Tema.testo;
+            }
+            Text {
+                wrap: word-wrap;
+                text: Assistita.in-corso ? @tr("Looking at the photos: {} of {}", Assistita.guardate, Assistita.quante)
+                    : @tr("Press a line to select those photos. Nothing is marked or thrown away by itself.");
+                font-family: Tema.font-ui;
+                font-size: 13px;
+                color: Tema.testo-secondario;
+            }
+            if Assistita.in-corso: Rectangle {
+                height: 4px;
+                border-radius: 2px;
+                background: Tema.vetro-tasto;
+                clip: true;
+                Rectangle {
+                    x: 0;
+                    width: parent.width * Assistita.guardate / max(1, Assistita.quante);
+                    background: Tema.rosso;
+                    animate width { duration: Tema.d-media; easing: ease-out; }
+                }
+            }
+            if !Assistita.in-corso: VerticalLayout {
+                spacing: 6px;
+                Voce { ordine: 0; n: Assistita.gruppi; nome: @tr("Best of each series"); spiega: @tr("The sharpest of the shots alike"); cliccato => { Assistita.scegli(1); } }
+                Voce { ordine: 1; n: Assistita.altre; nome: @tr("The rest of the series"); spiega: @tr("Shots alike that are not the best"); cliccato => { Assistita.scegli(0); } }
+                Voce { ordine: 2; n: Assistita.mosse; nome: @tr("Blurred"); spiega: @tr("Nothing in them is sharp"); cliccato => { Assistita.scegli(2); } }
+                Voce { ordine: 3; n: Assistita.chiusi; nome: @tr("Eyes shut"); spiega: @tr("Someone in them blinked"); cliccato => { Assistita.scegli(3); } }
+                Voce { ordine: 4; n: Assistita.doppie; nome: @tr("Copies"); spiega: @tr("The same file more than once"); cliccato => { Assistita.scegli(4); } }
+            }
+            HorizontalLayout {
+                alignment: end;
+                Pulsante { testo: Assistita.in-corso ? @tr("Stop") : @tr("Close"); cliccato => { Assistita.chiudi(); } }
+            }
+        }
+    }
+}

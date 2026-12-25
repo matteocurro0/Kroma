@@ -1790,3 +1790,259 @@ msgstr "Supprimer {}"
 
 msgid "Share"
 msgstr "Partager"
+
+msgid "Red eyes"
+msgstr "Yeux rouges"
+
+msgid "An animal’s eyes"
+msgstr "Yeux d’un animal"
+
+msgid "Pupil"
+msgstr "Pupille"
+
+msgid "Darkness"
+msgstr "Obscurité"
+
+msgid "Remove this correction"
+msgstr "Retirer cette correction"
+
+msgid "Tap a red eye. The circle has to hold the whole iris."
+msgstr "Touchez un œil rouge. Le cercle doit contenir tout l’iris."
+
+msgid "Click a red eye. The wheel makes the circle as big as the iris."
+msgstr "Cliquez sur un œil rouge. La molette ajuste le cercle à l’iris."
+
+msgid "Guide lines"
+msgstr "Lignes guides"
+
+msgid "Draw a line along something that should be upright or level, like the edge of a building."
+msgstr "Tracez une ligne sur ce qui devrait être vertical ou horizontal, comme l’arête d’un bâtiment."
+
+msgid "One line levels the photo. A second one the same way straightens its perspective."
+msgstr "Une ligne met la photo de niveau. Une deuxième dans le même sens redresse la perspective."
+
+msgid "Two upright and two level lines correct everything. The ends can be moved."
+msgstr "Deux lignes verticales et deux horizontales corrigent tout. Les extrémités se déplacent."
+
+msgid "Four lines are drawn: move their ends to refine them."
+msgstr "Les quatre lignes sont tracées : déplacez leurs extrémités pour affiner."
+
+msgid "Remove this line"
+msgstr "Retirer cette ligne"
+
+msgid "Remove the last line"
+msgstr "Retirer la dernière ligne"
+
+msgid "Without HDR"
+msgstr "Sans HDR"
+
+msgid "See it on this screen"
+msgstr "La voir sur cet écran"
+
+msgid "By lines"
+msgstr "Par lignes"
+
+msgid "Brightness"
+msgstr "Luminosité"
+
+msgid "Compare"
+msgstr "Comparer"
+
+msgid "Leave it out"
+msgstr "L’écarter"
+
+msgid "Whole photo"
+msgstr "Photo entière"
+
+msgid "Comparing {n} photo"
+msgid_plural "Comparing {n} photos"
+msgstr[0] "Comparaison de {n} photo"
+msgstr[1] "Comparaison de {n} photos"
+
+msgid "Opening…"
+msgstr "Ouverture…"
+
+msgid "Assisted pick"
+msgstr "Tri assisté"
+
+msgid "Looking at the photos: {} of {}"
+msgstr "Analyse des photos : {} sur {}"
+
+msgid "Press a line to select those photos. Nothing is marked or thrown away by itself."
+msgstr "Appuyez sur une ligne pour sélectionner ces photos. Rien n’est marqué ni supprimé tout seul."
+
+msgid "Best of each series"
+msgstr "La meilleure de chaque série"
+
+msgid "The sharpest of the shots alike"
+msgstr "La plus nette des vues similaires"
+
+msgid "The rest of the series"
+msgstr "Le reste des séries"
+
+msgid "Shots alike that are not the best"
+msgstr "Vues similaires qui ne sont pas la meilleure"
+
+msgid "Blurred"
+msgstr "Floues"
+
+msgid "Nothing in them is sharp"
+msgstr "Rien n’y est net"
+
+msgid "Eyes shut"
+msgstr "Yeux fermés"
+
+msgid "Someone in them blinked"
+msgstr "Quelqu’un a cligné des yeux"
+
+msgid "Copies"
+msgstr "Doublons"
+
+msgid "The same file more than once"
+msgstr "Le même fichier plusieurs fois"
+
+msgid "Import from a card"
+msgstr "Importer d’une carte"
+
+msgid "Subfolders"
+msgstr "Sous-dossiers"
+
+msgid "Import photos"
+msgstr "Importer des photos"
+
+msgid "From"
+msgstr "De"
+
+msgid "To"
+msgstr "Vers"
+
+msgid "Another folder"
+msgstr "Un autre dossier"
+
+msgid "No card found: choose a folder"
+msgstr "Aucune carte : choisissez un dossier"
+
+msgid "Choose a folder"
+msgstr "Choisir un dossier"
+
+msgid "Together"
+msgstr "Ensemble"
+
+msgid "By day"
+msgstr "Par jour"
+
+msgid "By year and day"
+msgstr "Année et jour"
+
+msgid "Second copy"
+msgstr "Copie de sauvegarde"
+
+msgid "None: choose a folder on another disk"
+msgstr "Aucune : choisissez un dossier sur un autre disque"
+
+msgid "Without a second copy"
+msgstr "Sans copie de sauvegarde"
+
+msgid "Copying and checking: {} of {}"
+msgstr "Copie et vérification : {} sur {}"
+
+msgid "Looking for photos…"
+msgstr "Recherche des photos…"
+
+msgid "The photos are copied: the card stays as it is."
+msgstr "Les photos sont copiées : la carte reste telle quelle."
+
+msgid "Import"
+msgstr "Importer"
+
+msgid "{n} photo imported"
+msgid_plural "{n} photos imported"
+msgstr[0] "{n} photo importée"
+msgstr[1] "{n} photos importées"
+
+msgid "{n} there already"
+msgid_plural "{n} there already"
+msgstr[0] "{n} déjà présente"
+msgstr[1] "{n} déjà présentes"
+
+msgid "{n} photo found"
+msgid_plural "{n} photos found"
+msgstr[0] "{n} photo trouvée"
+msgstr[1] "{n} photos trouvées"
+
+msgid "Soft proof"
+msgstr "Épreuve écran"
+
+msgid "Paper…"
+msgstr "Papier…"
+
+msgid "Printer profiles"
+msgstr "Profils d’imprimante"
+
+msgid "No printer profile there"
+msgstr "Aucun profil d’imprimante ici"
+
+msgid "Colours the paper cannot hold"
+msgstr "Couleurs hors du papier"
+
+msgid "Colours that do not fit there"
+msgstr "Couleurs hors de cet espace"
+
+msgid "Colours this screen cannot show"
+msgstr "Couleurs que l’écran n’affiche pas"
+
+msgid "White of the paper, black of the ink"
+msgstr "Blanc du papier, noir de l’encre"
+
+msgid "Cut what does not fit"
+msgstr "Couper ce qui dépasse"
+
+msgid "Remove this paper"
+msgstr "Retirer ce papier"
+
+msgid "Simulate another screen or a paper"
+msgstr "Simuler un autre écran ou un papier"
+
+msgid "Improve"
+msgstr "Améliorer"
+
+msgid "Improved: {}"
+msgstr "Amélioré : {}"
+
+msgid "Choose folders outside the one the photos come from."
+msgstr "Choisissez des dossiers hors de celui d’origine."
+
+msgid "Add to a collection…"
+msgstr "Ajouter à une collection…"
+
+msgid "Remove from the collection"
+msgstr "Retirer de la collection"
+
+msgid "Slideshow"
+msgstr "Diaporama"
+
+msgid "New collection"
+msgstr "Nouvelle collection"
+
+msgid "Create"
+msgstr "Créer"
+
+msgid "Collections"
+msgstr "Collections"
+
+msgid "Play"
+msgstr "Lecture"
+
+msgid "Pause"
+msgstr "Pause"
+
+msgid "{} s"
+msgstr "{} s"
+
+msgid "Add {n} photo to"
+msgid_plural "Add {n} photos to"
+msgstr[0] "Ajouter {n} photo à"
+msgstr[1] "Ajouter {n} photos à"
+
+msgid "Next"
+msgstr "Suivant"

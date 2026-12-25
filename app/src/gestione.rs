@@ -306,6 +306,9 @@ fn finito(
     } else {
         TipoAptico::Scatto
     });
+    if matches!(azione, Azione::Sposta(_) | Azione::Rinomina(_)) {
+        crate::raccolte::mosse(app, &mosse);
+    }
     match &azione {
         // The new names, or the new photo, among the others: it is the one shown.
         Azione::Rinomina(_) | Azione::Unisci(_) => {
@@ -336,6 +339,17 @@ fn annulla(app: &MainWindow) {
     g.set_fatto(0);
     g.set_in_corso(true);
     let prima = mosse.first().map(|m| m.da.clone());
+    let ritorno: Vec<Mossa> = matches!(azione, Azione::Sposta(_) | Azione::Rinomina(_))
+        .then(|| {
+            mosse
+                .iter()
+                .map(|m| Mossa {
+                    da: m.a.clone(),
+                    a: m.da.clone(),
+                })
+                .collect()
+        })
+        .unwrap_or_default();
     let weak = app.as_weak();
     std::thread::spawn(move || {
         let esito = match azione {
@@ -352,6 +366,9 @@ fn annulla(app: &MainWindow) {
         let _ = weak.upgrade_in_event_loop(move |app| {
             let g = app.global::<FileFoto>();
             g.set_in_corso(false);
+            if esito.is_ok() {
+                crate::raccolte::mosse(&app, &ritorno);
+            }
             if let Err(e) = esito {
                 avviso!("cannot take it back: {e}");
                 g.set_dettaglio(e.into());

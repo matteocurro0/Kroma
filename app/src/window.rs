@@ -425,6 +425,12 @@ pub(crate) fn prepara(
     crate::profili::carica(config_dir.as_deref());
     crate::selezione::avvia(app);
     crate::gestione::avvia(app);
+    crate::confronto::avvia(app);
+    crate::presentazione::avvia(app);
+    crate::raccolte::avvia(app, config_dir.as_deref());
+    crate::assistita::avvia(app);
+    crate::importazione::avvia(app);
+    crate::prova::avvia(app, config_dir.as_deref());
     crate::libreria::avvia(app, config_dir.clone());
     crate::esportazione::avvia(app, config_dir.clone());
     crate::preset_sviluppo::avvia(app, config_dir.clone());
@@ -507,6 +513,9 @@ pub(crate) fn prepara(
         crate::libreria::filtra(&app, |f| f.etichetta = e.to_string())
     });
     curva!(on_ordina, |app, i| crate::libreria::ordina(&app, i));
+    curva!(on_sottocartelle_cambiate, |app, v| {
+        crate::libreria::sottocartelle(&app, v)
+    });
     curva!(on_esporta_apri, |app| if app.get_in_libreria() {
         crate::esportazione::apri_cartella(&app, app.get_esp_solo_scelte())
     } else {

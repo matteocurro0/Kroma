@@ -1,0 +1,104 @@
+// The slideshow: one photo at a time on black, each melting into the next while it moves slowly.
+// The controls show when the pointer moves, and leave by themselves.
+
+import { Tema } from "tema.slint";
+import { Presentazione } from "dati.slint";
+import { Icone } from "componenti/icone.slint";
+import { Chip } from "componenti/riga.slint";
+import { Vetro, IconaPulsante } from "componenti/vetro.slint";
+
+export component VistaPresentazione inherits Rectangle {
+    in property <length> sicuro-basso;
+    background: black;
+    clip: true;
+    property <bool> comandi: true;
+    property <bool> si-muove: Presentazione.movimento && !Presentazione.pausa;
+
+    for img[i] in [Presentazione.prima, Presentazione.seconda]: Image {
+        property <bool> mia: Presentazione.turno == (i == 1);
+        // It grows a little for as long as it is there.
+        property <float> grande: self.mia && root.si-muove && Presentazione.pronta ? 1.05 : 1;
+        animate grande { duration: self.mia ? Presentazione.secondi * 1s + 900ms : 900ms; easing: linear; }
+        width: root.width;
+        height: root.height;
+        source: img;
+        image-fit: contain;
+        opacity: self.mia && Presentazione.pronta ? 1 : 0;
+        animate opacity { duration: 900ms; easing: ease-in-out; }
+        transform-scale-x: self.grande;
+        transform-scale-y: self.grande;
+    }
+
+    Timer {
+        interval: Presentazione.secondi * 1s;
+        running: !Presentazione.pausa && Presentazione.pronta && Presentazione.quante > 1;
+        triggered => { Presentazione.vai(1); }
+    }
+    sparisce := Timer {
+        interval: 2500ms;
+        running: true;
+        triggered => { if (!Presentazione.pausa) { root.comandi = false; } }
+    }
+    ta := TouchArea {
+        mouse-cursor: root.comandi ? default : none;
+        property <length> ultimo-x;
+        property <length> ultimo-y;
+        pointer-event(e) => {
+            if (abs((self.mouse-x - self.ultimo-x) / 1px) + abs((self.mouse-y - self.ultimo-y) / 1px) > 3) {
+                self.ultimo-x = self.mouse-x;
+                self.ultimo-y = self.mouse-y;
+                root.comandi = true;
+                sparisce.restart();
+            }
+        }
+        clicked => {
+            if (abs((self.mouse-x - self.pressed-x) / 1px) > 60) {
+                Presentazione.vai(self.mouse-x < self.pressed-x ? 1 : -1);
+            } else {
+                Presentazione.pausa = !Presentazione.pausa;
+                root.comandi = true;
+                sparisce.restart();
+            }
+        }
+    }
+    Vetro {
+        x: (root.width - self.width) / 2;
+        y: root.height - self.height - root.sicuro-basso - (root.comandi ? 20px : 0px);
+        width: comandi-riga.preferred-width;
+        height: 52px;
+        border-radius: 26px;
+        background: Tema.superficie-alta;
+        opacity: root.comandi ? 1 : 0;
+        visible: self.opacity > 0.01;
+        animate opacity, y { duration: Tema.d-media; easing: ease-out; }
+        TouchArea { }
+        comandi-riga := HorizontalLayout {
+            padding-left: 8px;
+            padding-right: 8px;
+            spacing: 4px;
+            cross-axis-alignment: center;
+            IconaPulsante { descrizione: @tr("Back"); icona: Icone.indietro-foto; cliccato => { Presentazione.vai(-1); } }
+            IconaPulsante {
+                descrizione: Presentazione.pausa ? @tr("Play") : @tr("Pause");
+                icona: Presentazione.pausa ? Icone.vai : Icone.pausa;
+                cliccato => { Presentazione.pausa = !Presentazione.pausa; }
+            }
+            IconaPulsante { descrizione: @tr("Next"); icona: Icone.avanti; cliccato => { Presentazione.vai(1); } }
+            Text {
+                text: (Presentazione.ora + 1) + "/" + Presentazione.quante;
+                min-width: 56px;
+                horizontal-alignment: center;
+                font-family: Tema.font-mono;
+                font-size: 12px;
+                color: Tema.testo-secondario;
+                vertical-alignment: center;
+            }
+            for s in [3, 5, 8]: Chip {
+                testo: @tr("{} s", s);
+                scelta: Presentazione.secondi == s;
+                cliccato => { Presentazione.secondi = s; }
+            }
+            IconaPulsante { descrizione: @tr("Close"); icona: Icone.chiudi; cliccato => { Presentazione.chiudi(); } }
+        }
+    }
+}

@@ -18,6 +18,7 @@ use std::sync::Arc;
 pub const NESSUNO: i32 = 0;
 pub const MACCHIE: i32 = 1;
 pub const MASCHERE: i32 = 2;
+pub const GUIDE: i32 = 3;
 
 /// A pointer event.
 #[derive(Clone, Copy, Debug)]
@@ -311,6 +312,9 @@ pub fn apri(app: &MainWindow, strumento: i32) {
     if nuovo == MACCHIE {
         crate::macchie::inizia(app);
     }
+    if nuovo == GUIDE {
+        crate::guide::inizia(app);
+    }
     crate::sviluppo::polvere_cambiata(app);
     ridisegna(app);
     app.window().request_redraw();
@@ -328,6 +332,7 @@ pub fn chiudi(app: &MainWindow) {
 pub fn aggiorna(app: &MainWindow) {
     match app.global::<Tela>().get_strumento() {
         MACCHIE => crate::macchie::aggiorna(app),
+        GUIDE => crate::guide::aggiorna(app),
         MASCHERE => crate::maschere::aggiorna(app),
         _ => {}
     }
@@ -356,7 +361,9 @@ pub fn ridisegna(app: &MainWindow) {
     };
     let mut d = Disegno::nuovo(parte, q.aspetto());
     match strumento {
+        MACCHIE if crate::occhi::attivi(app) => crate::occhi::disegna(&mut d, &q),
         MACCHIE => crate::macchie::disegna(&mut d, &q),
+        GUIDE => crate::guide::disegna(&mut d, &q),
         _ => crate::maschere::disegna(&mut d, &q, presa(app, parte.2)),
     }
     let segni: Vec<SegnoTela> = d
@@ -420,6 +427,7 @@ pub fn avvia(app: &MainWindow) {
             let c = colpo(&app, x, y);
             match quale(&app) {
                 MACCHIE => crate::macchie::premi(&app, &c),
+                GUIDE => crate::guide::premi(&app, &c),
                 MASCHERE => crate::maschere::premi(&app, &c),
                 _ => {}
             }
@@ -430,6 +438,7 @@ pub fn avvia(app: &MainWindow) {
             let c = colpo(&app, x, y);
             match quale(&app) {
                 MACCHIE => crate::macchie::muovi(&app, &c),
+                GUIDE => crate::guide::muovi(&app, &c),
                 MASCHERE => crate::maschere::muovi(&app, &c),
                 _ => {}
             }
@@ -439,6 +448,7 @@ pub fn avvia(app: &MainWindow) {
         if !TRASCINA.replace(false) {
             match quale(&app) {
                 MACCHIE => crate::macchie::rilascia(&app),
+                GUIDE => crate::guide::rilascia(&app),
                 MASCHERE => crate::maschere::rilascia(&app),
                 _ => {}
             }
@@ -448,6 +458,7 @@ pub fn avvia(app: &MainWindow) {
         TRASCINA.set(false);
         match quale(&app) {
             MACCHIE => crate::macchie::lascia(&app),
+            GUIDE => crate::guide::lascia(&app),
             MASCHERE => crate::maschere::lascia(&app),
             _ => {}
         }
@@ -457,7 +468,10 @@ pub fn avvia(app: &MainWindow) {
         let c = colpo(&app, x, y);
         let p = match quale(&app) {
             MASCHERE => crate::maschere::puntatore(&c, g.get_nascosti()),
-            MACCHIE if !g.get_nascosti() => crate::macchie::puntatore(&c),
+            GUIDE => crate::guide::puntatore(&c),
+            MACCHIE if g.get_nascosti() => Puntatore::Punta,
+            MACCHIE if crate::occhi::attivi(&app) => crate::occhi::puntatore(&c),
+            MACCHIE => crate::macchie::puntatore(&c),
             _ => Puntatore::Punta,
         };
         g.set_puntatore(p as i32);
@@ -469,6 +483,7 @@ pub fn avvia(app: &MainWindow) {
     });
     collega!(on_elimina, |app| match quale(&app) {
         MACCHIE => crate::macchie::elimina(&app),
+        GUIDE => crate::guide::elimina(&app),
         MASCHERE => crate::maschere::elimina(&app),
         _ => {}
     });
@@ -476,6 +491,7 @@ pub fn avvia(app: &MainWindow) {
     collega!(on_esci, |app| {
         let scelto = match quale(&app) {
             MACCHIE => crate::macchie::deseleziona(&app),
+            GUIDE => crate::guide::deseleziona(&app),
             MASCHERE => crate::maschere::indietro(&app),
             _ => false,
         };

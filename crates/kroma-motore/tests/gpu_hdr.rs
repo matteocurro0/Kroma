@@ -81,7 +81,7 @@ fn hdr_on_the_gpu_equals_a_readback() {
     for i in 0..5 {
         muovi(&mut s, i);
         let t = Instant::now();
-        let r = kroma_motore::sviluppa_hdr(&foto, &s, lato, lato, None, None, &cache);
+        let r = kroma_motore::sviluppa_hdr(&foto, &s, lato, lato, None, Default::default(), &cache);
         device
             .poll(wgpu::PollType::wait_indefinitely())
             .expect("poll");

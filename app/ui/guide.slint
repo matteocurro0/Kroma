@@ -1,0 +1,59 @@
+// The panel of the lines drawn on the photo along what should be upright or level.
+
+import { Tema, Aptica, TipoAptico } from "tema.slint";
+import { Icone } from "componenti/icone.slint";
+import { Chip } from "componenti/riga.slint";
+import { Nome, Tondo } from "gruppi/comune.slint";
+import { Gruppi } from "dati.slint";
+import { Tela, Testata } from "tela.slint";
+
+export component StrumentiGuide {
+    in property <bool> telefono;
+    VerticalLayout {
+        padding: root.telefono ? 12px : Tema.spazio-4;
+        spacing: 12px;
+        alignment: start;
+        Testata { titolo: @tr("Guide lines"); }
+        // One stroke for each line there can be, lit as they are drawn.
+        HorizontalLayout {
+            height: 72px;
+            spacing: 10px;
+            for i in 4: Rectangle {
+                property <bool> c-e: i < Gruppi.guide;
+                horizontal-stretch: 1;
+                border-radius: Tema.raggio-m;
+                background: i == Gruppi.guida-scelta ? Tema.rosso-velo : Tema.vetro-tasto;
+                border-width: i == Gruppi.guida-scelta ? 1.5px : 0px;
+                border-color: Tema.rosso;
+                animate background { duration: Tema.d-rapida; }
+                Path {
+                    viewbox-width: 100;
+                    viewbox-height: 100;
+                    width: 44px;
+                    height: 44px;
+                    commands: i < 2 ? "M50 6V94" : "M6 50H94";
+                    stroke: parent.c-e ? Tema.testo : Tema.testo-terziario;
+                    stroke-width: parent.c-e ? 2.5px : 1.5px;
+                    opacity: parent.c-e ? 1 : 0.5;
+                    animate stroke, stroke-width, opacity { duration: Tema.d-media; }
+                }
+            }
+        }
+        Nome {
+            wrap: word-wrap;
+            text: Gruppi.guide == 0 ? @tr("Draw a line along something that should be upright or level, like the edge of a building.")
+                : Gruppi.guide == 1 ? @tr("One line levels the photo. A second one the same way straightens its perspective.")
+                : Gruppi.guide < 4 ? @tr("Two upright and two level lines correct everything. The ends can be moved.")
+                : @tr("Four lines are drawn: move their ends to refine them.");
+        }
+        if Gruppi.guide > 0: HorizontalLayout {
+            alignment: start;
+            spacing: 8px;
+            Chip {
+                testo: Gruppi.guida-scelta >= 0 ? @tr("Remove this line") : @tr("Remove the last line");
+                scelta: false;
+                cliccato => { Tela.elimina(); }
+            }
+        }
+    }
+}

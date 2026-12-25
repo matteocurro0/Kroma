@@ -104,7 +104,7 @@ export global Maschere {
         return tipo == 0 ? @tr("Brush") : tipo == 1 ? @tr("Linear") : tipo == 2 ? @tr("Radial") : tipo == 3 ? @tr("Colour") : tipo == 4 ? @tr("Luminance") : tipo == 5 ? @tr("Object") : tipo == 10 ? @tr("Subject") : tipo == 11 ? @tr("Background") : tipo == 12 ? @tr("Sky") : tipo == 13 ? @tr("People") : tipo == 14 ? @tr("Face skin") : tipo == 15 ? @tr("Body skin") : tipo == 16 ? @tr("Hair") : tipo == 17 ? @tr("Clothes") : tipo == 18 ? @tr("Eyes") : tipo == 19 ? @tr("Lips") : tipo == 20 ? @tr("Teeth") : tipo == 21 ? @tr("Eyebrows") : @tr("Selection");
     }
     public pure function nome(m: MascheraDati) -> string {
-        return m.nome != "" ? m.nome : @tr("Mask {}", m.numero);
+        return m.nome == "@migliora" ? @tr("Improved: {}", self.nome-tipo(m.tipo)) : m.nome != "" ? m.nome : @tr("Mask {}", m.numero);
     }
     public pure function aiuto(tipo: int) -> string {
         return tipo == 0 ? @tr("Paint on the photo.") : tipo == 1 ? @tr("Drag on the photo, from where the effect is full to where it ends.") : tipo == 2 ? @tr("Drag on the photo, from the middle of the ellipse outwards.") : tipo == 5 ? @tr("Touch an object in the photo.") : tipo >= 10 ? @tr("Looking in the photo…") : @tr("Touch a colour in the photo.");

@@ -1,0 +1,209 @@
+// The photos selected, side by side: enlarged and moved together, so the same spot of each can be
+// looked at, marked where they stand, and put aside one by one until the best is left.
+
+import { Tema, Aptica, TipoAptico } from "tema.slint";
+import { Confronto, ConfrontoDati } from "dati.slint";
+import { Icone } from "componenti/icone.slint";
+import { Chip } from "componenti/riga.slint";
+import { Vetro, IconaPulsante } from "componenti/vetro.slint";
+import { Stelle, Segno } from "valutazione.slint";
+
+component Quadro inherits Rectangle {
+    in property <ConfrontoDati> f;
+    in property <int> indice;
+    in property <float> ingr;
+    in property <float> cx;
+    in property <float> cy;
+    in property <bool> ultime;
+    callback muovi(float, float);
+    callback ingrandisci(float, float, float);
+    callback tutto(float, float);
+    property <length> piede: 44px;
+    property <length> alto: self.height - self.piede;
+    property <float> forma: root.f.immagine.width > 0 ? root.f.immagine.width / root.f.immagine.height : 1.5;
+    property <length> fw: min(self.width, self.alto * self.forma) * root.ingr;
+    property <length> fh: self.fw / self.forma;
+    // The middle of what is shown, never past the photo's edges.
+    property <length> px: self.fw <= self.width ? (self.width - self.fw) / 2 : clamp(self.width / 2 - root.cx * self.fw, self.width - self.fw, 0px);
+    property <length> py: self.fh <= self.alto ? (self.alto - self.fh) / 2 : clamp(self.alto / 2 - root.cy * self.fh, self.alto - self.fh, 0px);
+    // Where a point of the frame is on the photo.
+    pure function su(x: length) -> float { return clamp((x - root.px) / root.fw, 0, 1); }
+    pure function giu(y: length) -> float { return clamp((y - root.py) / root.fh, 0, 1); }
+
+    property <float> entrata: 0;
+    init => { self.entrata = 1; }
+    animate entrata { duration: Tema.d-media; easing: ease-out; }
+    opacity: root.entrata;
+    background: Tema.vetro-tasto;
+    border-radius: Tema.raggio-m;
+    clip: true;
+
+    Rectangle {
+        y: 0;
+        height: root.alto;
+        clip: true;
+        Image {
+            x: root.px;
+            y: root.py;
+            width: root.fw;
+            height: root.fh;
+            source: root.f.immagine;
+            image-fit: fill;
+            opacity: root.f.bandiera < 0 ? 0.35 : 1;
+            animate opacity { duration: Tema.d-media; }
+        }
+        ta := TouchArea {
+            property <length> x0;
+            property <length> y0;
+            mouse-cursor: self.pressed ? grabbing : root.ingr > 1 ? grab : pointer;
+            pointer-event(e) => {
+                if (e.kind == PointerEventKind.down) {
+                    self.x0 = self.mouse-x;
+                    self.y0 = self.mouse-y;
+                }
+            }
+            moved => {
+                if (self.pressed && root.ingr > 1) {
+                    root.muovi((self.x0 - self.mouse-x) / root.fw, (self.y0 - self.mouse-y) / root.fh);
+                    self.x0 = self.mouse-x;
+                    self.y0 = self.mouse-y;
+                }
+            }
+            double-clicked => { root.tutto(root.su(self.mouse-x), root.giu(self.mouse-y)); }
+            scroll-event(e) => {
+                root.ingrandisci(e.delta-y > 0 ? 1.2 : 1 / 1.2, root.su(self.mouse-x), root.giu(self.mouse-y));
+                return accept;
+            }
+        }
+        ScaleRotateGestureHandler {
+            property <float> prima;
+            started => { self.prima = 1; }
+            updated => {
+                root.ingrandisci(self.scale / self.prima, root.su(self.center.x), root.giu(self.center.y));
+                self.prima = self.scale;
+            }
+        }
+        if !root.f.nitida: Rectangle {
+            x: 8px;
+            y: 8px;
+            width: tx.preferred-width + 16px;
+            height: 22px;
+            border-radius: 11px;
+            background: #000000a0;
+            tx := Text {
+                text: @tr("Opening…");
+                font-family: Tema.font-ui;
+                font-size: 11.5px;
+                color: Tema.testo;
+            }
+        }
+    }
+    HorizontalLayout {
+        y: root.alto;
+        height: root.piede;
+        padding-left: 10px;
+        padding-right: 4px;
+        spacing: 2px;
+        cross-axis-alignment: center;
+        Text {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            text: root.f.nome;
+            font-family: Tema.font-ui;
+            font-size: 12.5px;
+            color: Tema.testo-secondario;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        if root.width > 270px: Stelle {
+            passo: 22px;
+            lato: 15px;
+            stelle: root.f.valutazione;
+            scelte(n) => { Confronto.stelle(root.indice, n); }
+        }
+        Segno { width: 34px; height: 34px; lato: 16px; acceso: root.f.bandiera > 0; cliccato => { Confronto.bandiera(root.indice, 1); } }
+        Segno { width: 34px; height: 34px; lato: 16px; rifiuto: true; acceso: root.f.bandiera < 0; cliccato => { Confronto.bandiera(root.indice, -1); } }
+        if !root.ultime: IconaPulsante {
+            descrizione: @tr("Leave it out");
+            icona: Icone.occhio-chiuso;
+            cliccato => { Confronto.togli(root.indice); }
+        }
+    }
+}
+
+export component VistaConfronto inherits Rectangle {
+    background: Tema.fondo;
+    property <float> ingr: 1;
+    property <float> cx: 0.5;
+    property <float> cy: 0.5;
+    property <int> n: Confronto.foto.length;
+    property <length> testa: 44px;
+    property <length> spazio: 8px;
+    property <length> alta: self.height - self.testa;
+    // As many columns as make the photos largest, taken as 3:2.
+    pure function lato(c: int) -> float {
+        let righe = ceil(root.n / c);
+        return min((root.width - root.spazio * (c - 1)) / c / 1px, ((root.alta - root.spazio * (righe - 1)) / righe - 44px) / 1px * 1.5);
+    }
+    property <int> colonne: self.lato(1) >= self.lato(2) && self.lato(1) >= self.lato(3) ? 1 : self.lato(2) >= self.lato(3) ? 2 : 3;
+    property <int> righe: max(1, ceil(self.n / self.colonne));
+
+    function a(nuovo: float, x: float, y: float) {
+        let prima = root.ingr;
+        root.ingr = clamp(nuovo, 1, 16);
+        // The spot under the pointer stays there.
+        root.cx = clamp(x + (root.cx - x) * prima / root.ingr, 0, 1);
+        root.cy = clamp(y + (root.cy - y) * prima / root.ingr, 0, 1);
+    }
+
+    TouchArea { }
+    HorizontalLayout {
+        y: 0;
+        height: root.testa;
+        padding-left: 10px;
+        spacing: 8px;
+        cross-axis-alignment: center;
+        Text {
+            horizontal-stretch: 1;
+            text: @tr("Comparing {n} photo" | "Comparing {n} photos" % root.n);
+            font-family: Tema.font-ui;
+            font-size: 15px;
+            font-weight: 650;
+            color: Tema.testo;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        if root.ingr > 1: Chip {
+            testo: @tr("Whole photo");
+            scelta: false;
+            cliccato => { root.ingr = 1; root.cx = 0.5; root.cy = 0.5; }
+        }
+        Chip {
+            testo: @tr("Done");
+            scelta: true;
+            cliccato => { Confronto.chiudi(); }
+        }
+    }
+    for f[i] in Confronto.foto: Quadro {
+        property <int> riga: floor(i / root.colonne);
+        // The last row stands in the middle when it is not full.
+        property <int> in-riga: self.riga == root.righe - 1 ? root.n - self.riga * root.colonne : root.colonne;
+        width: (root.width - root.spazio * (root.colonne - 1)) / root.colonne;
+        height: (root.alta - root.spazio * (root.righe - 1)) / root.righe;
+        x: (root.width - self.in-riga * self.width - (self.in-riga - 1) * root.spazio) / 2 + mod(i, root.colonne) * (self.width + root.spazio);
+        y: root.testa + self.riga * (self.height + root.spazio);
+        animate x, y, width, height { duration: Tema.d-media; easing: ease-out; }
+        f: f;
+        indice: i;
+        ingr: root.ingr;
+        cx: root.cx;
+        cy: root.cy;
+        ultime: root.n <= 1;
+        muovi(dx, dy) => { root.cx = clamp(root.cx + dx, 0, 1); root.cy = clamp(root.cy + dy, 0, 1); }
+        ingrandisci(k, x, y) => { root.a(root.ingr * k, x, y); }
+        tutto(x, y) => {
+            Aptica.vibra(TipoAptico.tocco);
+            if (root.ingr > 1) { root.ingr = 1; root.cx = 0.5; root.cy = 0.5; } else { root.a(4, x, y); root.cx = x; root.cy = y; }
+        }
+    }
+}

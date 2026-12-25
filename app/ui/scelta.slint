@@ -40,7 +40,7 @@ export component SceltaCartella {
             spacing: 10px;
 
             Text {
-                text: root.verso == 1 ? @tr("Move to a folder…") : root.verso == 2 ? @tr("Copy to a folder…") : root.per-preset ? @tr("Import presets") : @tr("Add folder");
+                text: root.verso == 1 ? @tr("Move to a folder…") : root.verso == 2 ? @tr("Copy to a folder…") : root.verso == 3 ? @tr("Choose a folder") : root.per-preset ? @tr("Import presets") : @tr("Add folder");
                 font-family: Tema.font-ui;
                 font-size: 17px;
                 font-weight: 700;
@@ -136,7 +136,7 @@ export component SceltaCartella {
                     cliccato => { root.chiudi(); }
                 }
                 if root.accesso: Chip {
-                    testo: root.verso == 1 ? @tr("Move here") : root.verso == 2 ? @tr("Copy here") : root.per-preset ? (root.foto > 0 ? @tr("Import {n} file" | "Import {n} files" % root.foto) : @tr("Import this folder")) : root.foto > 0 ? @tr("Use this folder ({n} photo)" | "Use this folder ({n} photos)" % root.foto) : @tr("Use this folder");
+                    testo: root.verso == 1 ? @tr("Move here") : root.verso == 2 ? @tr("Copy here") : root.verso == 3 ? @tr("Use this folder") : root.per-preset ? (root.foto > 0 ? @tr("Import {n} file" | "Import {n} files" % root.foto) : @tr("Import this folder")) : root.foto > 0 ? @tr("Use this folder ({n} photo)" | "Use this folder ({n} photos)" % root.foto) : @tr("Use this folder");
                     scelta: true;
                     cliccato => { Aptica.vibra(TipoAptico.conferma); root.usa(); }
                 }

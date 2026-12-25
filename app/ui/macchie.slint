@@ -22,6 +22,17 @@ export global Macchie {
     callback cambia-opacita(float);
     callback cambia-modo(bool);
     callback altra-sorgente();
+    // The tool is about red eyes: how many, the chosen one (-1 for none) and its values.
+    in-out property <bool> occhi;
+    in property <int> quanti-occhi;
+    in property <int> occhio: -1;
+    in property <float> pupilla: 50;
+    in property <float> scuro: 50;
+    in property <bool> animale;
+    callback occhi-cambiati();
+    // 0 the pupil's size, 1 how dark, 2 an animal's.
+    callback cambia-occhio(int, float);
+    callback elimina-occhi();
     callback elimina();
     callback elimina-tutte();
 
@@ -59,12 +70,63 @@ component Divisore inherits Rectangle {
 }
 
 component Modo inherits Scelta {
-    opzioni: [@tr("Heal"), @tr("Clone")];
+    opzioni: [@tr("Heal"), @tr("Clone"), @tr("Red eyes")];
     descrizione: @tr("Retouching mode");
-    property <int> dato: Macchie.clona ? 1 : 0;
+    property <int> dato: Macchie.occhi ? 2 : Macchie.clona ? 1 : 0;
     changed dato => { self.scelta = self.dato; }
     init => { self.scelta = self.dato; }
-    scelto(i) => { Macchie.cambia-modo(i == 1); }
+    scelto(i) => {
+        if (Macchie.occhi != (i == 2)) {
+            Macchie.occhi = i == 2;
+            Macchie.occhi-cambiati();
+        }
+        if (i < 2) { Macchie.cambia-modo(i == 1); }
+    }
+}
+
+component BarraOcchio inherits Cursore {
+    in property <int> che;
+    controllata: true;
+    minimo: 0;
+    massimo: 100;
+    passo: 1;
+    tacca: 10;
+    partenza: 50;
+    scala: 1;
+    testo: round(self.value);
+    cambia(v) => { Macchie.cambia-occhio(self.che, v); }
+    scrivi(t) => { if (t.is-float()) { Macchie.cambia-occhio(self.che, max(0, min(100, t.to-float()))); } }
+}
+
+// What an eye has of its own.
+component Occhi inherits VerticalLayout {
+    spacing: 6px;
+    RigaOpzione {
+        testo: @tr("An animal\u{2019}s eyes");
+        attiva: Macchie.animale;
+        cambia(v) => { Macchie.cambia-occhio(2, v ? 1 : 0); }
+    }
+    if Macchie.occhio >= 0: BarraOcchio { che: 0; nome: @tr("Pupil"); value: Macchie.pupilla; }
+    if Macchie.occhio >= 0: BarraOcchio { che: 1; nome: @tr("Darkness"); value: Macchie.scuro; }
+    HorizontalLayout {
+        height: 34px;
+        spacing: 8px;
+        cross-axis-alignment: center;
+        if Macchie.occhio >= 0: Tondo {
+            descrizione: @tr("Remove this correction");
+            icona: Icone.cestino;
+            cliccato => { Macchie.elimina(); }
+        }
+        if Macchie.occhio < 0: Nome {
+            horizontal-stretch: 1;
+            wrap: word-wrap;
+            text: Tema.android ? @tr("Tap a red eye. The circle has to hold the whole iris.") : @tr("Click a red eye. The wheel makes the circle as big as the iris.");
+        }
+        if Macchie.quanti-occhi > 1: Chip {
+            testo: @tr("Delete all");
+            cliccato => { Macchie.elimina-occhi(); }
+        }
+    }
 }
 
 component Azioni inherits HorizontalLayout {
@@ -228,7 +290,7 @@ export component StrumentiMacchie {
                             cambia(v) => { Macchie.cambia-misura(v); }
                             scrivi(t) => { if (t.is-float()) { Macchie.cambia-misura(max(0, min(100, t.to-float()))); } }
                         }
-                        Cursore {
+                        if !Macchie.occhi: Cursore {
                             controllata: true;
                             nome: @tr("Feather");
                             minimo: 0;
@@ -242,11 +304,12 @@ export component StrumentiMacchie {
                             cambia(v) => { Macchie.cambia-sfumatura(v); }
                             scrivi(t) => { if (t.is-float()) { Macchie.cambia-sfumatura(max(0, min(100, t.to-float()))); } }
                         }
-                        Opacita { }
+                        if !Macchie.occhi: Opacita { }
                     }
                 }
                 Rectangle { height: 10px; }
-                HorizontalLayout {
+                if Macchie.occhi: Occhi { }
+                if !Macchie.occhi: HorizontalLayout {
                     height: 34px;
                     spacing: 8px;
                     cross-axis-alignment: center;
@@ -261,13 +324,15 @@ export component StrumentiMacchie {
                         cliccato => { Macchie.elimina-tutte(); }
                     }
                 }
-                Divisore { }
-                Titoletto { text: @tr("Sensor dust"); }
-                Polvere { }
-                Divisore { }
-                Titoletto { text: @tr("Other photos"); }
-                Rectangle { height: 4px; }
-                Copie { }
+                if !Macchie.occhi: VerticalLayout {
+                    Divisore { }
+                    Titoletto { text: @tr("Sensor dust"); }
+                    Polvere { }
+                    Divisore { }
+                    Titoletto { text: @tr("Other photos"); }
+                    Rectangle { height: 4px; }
+                    Copie { }
+                }
             }
         }
     }
@@ -289,7 +354,7 @@ export component StrumentiMacchie {
             spacing: 8px;
             Modo { }
             HorizontalLayout {
-                height: 132px;
+                height: Macchie.occhi ? 172px : 132px;
                 spacing: 12px;
                 Punta {
                     horizontal-stretch: 1;
@@ -299,7 +364,8 @@ export component StrumentiMacchie {
                     cambia-misura(v) => { Macchie.cambia-misura(v); }
                     cambia-sfumatura(v) => { Macchie.cambia-sfumatura(v); }
                 }
-                VerticalLayout {
+                if Macchie.occhi: Occhi { width: root.width * 0.52; }
+                if !Macchie.occhi: VerticalLayout {
                     width: root.width * 0.44;
                     spacing: 10px;
                     alignment: center;

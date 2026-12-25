@@ -34,6 +34,8 @@ pub struct Cartelle {
     pub ordine: Ordine,
     /// From the last to the first.
     pub inverso: bool,
+    /// The photos in the folders inside the one shown are shown too.
+    pub sotto: bool,
 }
 
 /// What the grid is ordered by. The name decides between equals.
@@ -163,6 +165,8 @@ struct Stato {
     righe: Vec<usize>,
     /// For each of `voci`, its row in the grid, if shown.
     riga_di: Vec<Option<usize>>,
+    /// The only photo the mark being given goes to.
+    sola: Option<usize>,
 }
 
 /// The grid's filter.
@@ -391,6 +395,7 @@ pub fn avvia(app: &MainWindow, config: Option<PathBuf>) {
             filtro: Filtro::default(),
             righe: Vec::new(),
             riga_di: Vec::new(),
+            sola: None,
         });
     });
     mostra_cartelle(app);
@@ -463,6 +468,17 @@ pub fn rimuovi(app: &MainWindow, i: usize) {
 /// The folders of the library, and the one shown.
 pub fn cartelle() -> (Vec<PathBuf>, usize) {
     con(|s| (s.cartelle.cartelle.clone(), s.cartelle.scelta)).unwrap_or_default()
+}
+
+/// The photos in the grid, in its order.
+pub fn in_griglia() -> Vec<PathBuf> {
+    con(|s| {
+        s.righe
+            .iter()
+            .filter_map(|&i| s.voci.get(i).map(|v| v.percorso.clone()))
+            .collect()
+    })
+    .unwrap_or_default()
 }
 
 /// Where the index and the other caches are kept.
@@ -584,15 +600,20 @@ fn scegli_con(app: &MainWindow, i: usize, foto: Option<PathBuf>) {
     app.set_stato_libreria(StatoLibreria::Lettura);
     let weak = app.as_weak();
     let di_nuovo = foto;
+    let sotto = con(|s| s.cartelle.sotto) == Some(true);
     std::thread::spawn(move || {
-        let mut foto: Vec<PathBuf> = std::fs::read_dir(&cartella)
-            .map(|d| {
-                d.filter_map(Result::ok)
-                    .map(|e| e.path())
-                    .filter(|p| e_foto(p) && p.is_file())
-                    .collect()
-            })
-            .unwrap_or_default();
+        let mut foto: Vec<PathBuf> = if sotto {
+            kroma_motore::scheda::dentro(&cartella, e_foto)
+        } else {
+            std::fs::read_dir(&cartella)
+                .map(|d| {
+                    d.filter_map(Result::ok)
+                        .map(|e| e.path())
+                        .filter(|p| e_foto(p) && p.is_file())
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
         foto.sort();
         let voci = voci_di(foto);
         let illeggibile = std::fs::read_dir(&cartella).is_err();
@@ -948,6 +969,19 @@ pub fn seleziona_tutte(app: &MainWindow, si: bool) {
     selezione_cambiata(app);
 }
 
+/// Selects the photos `foto` of the grid, and no other.
+pub fn scegli_queste(app: &MainWindow, foto: &[PathBuf]) {
+    con(|s| {
+        let quali: BTreeSet<usize> = (0..s.voci.len())
+            .filter(|&i| foto.contains(&s.voci[i].percorso))
+            .collect();
+        let attiva = quali.first().copied();
+        s.ancora = attiva;
+        s.scegli(quali, attiva);
+    });
+    selezione_cambiata(app);
+}
+
 /// The selected photos, in the grid's order.
 pub fn scelte() -> Vec<PathBuf> {
     con(|s| {
@@ -1071,6 +1105,7 @@ fn mostra_ordine(app: &MainWindow) {
     let i = Ordine::TUTTI.iter().position(|x| *x == o).unwrap_or(0);
     app.set_ordine(i as i32);
     app.set_ordine_inverso(inverso);
+    app.set_sottocartelle(con(|s| s.cartelle.sotto) == Some(true));
 }
 
 /// Orders the grid by the `i`-th of [`Ordine::TUTTI`]; the one it has already turns it around.
@@ -1091,6 +1126,19 @@ pub fn ordina(app: &MainWindow, i: i32) {
     });
     mostra_ordine(app);
     filtra(app, |_| ());
+}
+
+/// Shows the photos of the folders inside the one shown too, or no longer.
+pub fn sottocartelle(app: &MainWindow, si: bool) {
+    con(|s| {
+        s.cartelle.sotto = si;
+        s.cartelle.salva(s.config.as_deref());
+    });
+    app.set_sottocartelle(si);
+    let i = app.get_cartella_scelta();
+    if i >= 0 {
+        scegli_con(app, i as usize, attiva());
+    }
 }
 
 /// The index learnt something new: an order that depends on it is made again.
@@ -1264,6 +1312,9 @@ pub enum Segno {
 /// The photos a mark goes to: the open one in the develop view, with the others selected when
 /// they are edited together; in the grid the selected ones. The first is the one shown.
 fn bersagli(s: &Stato, in_sviluppo: bool) -> Vec<usize> {
+    if let Some(i) = s.sola {
+        return vec![i];
+    }
     let prima = if in_sviluppo { s.aperta } else { s.selezionata };
     let mut v: Vec<usize> = prima.into_iter().collect();
     if !in_sviluppo || crate::selezione::insieme() {
@@ -1302,6 +1353,38 @@ fn marca(f: &mut Sidecar, segno: &Segno, togli_etichetta: bool, parola: Option<&
             }
         }
     }
+}
+
+/// Gives a mark to one photo of the grid, whichever are selected.
+pub fn segna_una(app: &MainWindow, foto: &Path, segno: Segno) {
+    let c_e = con(|s| {
+        s.sola = s.voci.iter().position(|v| v.percorso == foto);
+        s.sola.is_some()
+    });
+    if c_e == Some(true) {
+        segna(app, segno);
+        con(|s| s.sola = None);
+    }
+}
+
+/// The stars and the flag (1 picked, -1 rejected) of a photo of the grid.
+pub fn segni_di(foto: &Path) -> Option<(i32, i32)> {
+    con(|s| {
+        let v = s.voci.iter().find(|v| v.percorso == foto)?;
+        let m = miniatura_vuota(v);
+        Some((m.valutazione, m.bandiera))
+    })
+    .flatten()
+}
+
+/// The thumbnail of a photo of the grid, if it is there already.
+pub fn miniatura_di(foto: &Path) -> Option<slint::Image> {
+    con(|s| {
+        let i = s.voci.iter().position(|v| v.percorso == foto)?;
+        let m = s.modello.row_data((*s.riga_di.get(i)?)?)?;
+        m.pronta.then_some(m.immagine)
+    })
+    .flatten()
 }
 
 /// Rates the photos of [`bersagli`]: their `.kroma` files are written on a worker, the grid and

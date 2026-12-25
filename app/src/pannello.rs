@@ -11,6 +11,7 @@ use std::rc::Rc;
 /// The panel's sections: id, numeric controls, on/off options (LightCraft ids).
 pub const SEZIONI: &[(&str, &[&str], &[&str])] = &[
     ("profilo", &["profile.amount"], &[]),
+    ("migliora", &[], &[]),
     (
         "luce",
         &[
@@ -189,7 +190,25 @@ pub const SEZIONI: &[(&str, &[&str], &[&str])] = &[
         ],
         &[],
     ),
+    // Last: it is there only while the photo is edited in HDR.
+    (
+        "sdr",
+        &[
+            "hdr.sdrBrightness",
+            "hdr.sdrContrast",
+            "hdr.sdrHighlights",
+            "hdr.sdrShadows",
+            "hdr.sdrWhites",
+            "hdr.sdrClarity",
+        ],
+        &[],
+    ),
 ];
+
+/// How many sections there are for a photo edited so.
+fn quante(s: &DevelopSettings) -> usize {
+    SEZIONI.len() - usize::from(!s.hdr.enabled)
+}
 
 /// The temperature dial of a raw turns along LightCraft's Kelvin track, as a −1…+1 position.
 fn kelvin(foto: &Foto, id: &str) -> bool {
@@ -350,12 +369,34 @@ pub fn avvia(app: &MainWindow) {
     app.global::<Pannello>().set_ruota(ruota());
     crate::profili::avvia(app);
     crate::gruppi::avvia(app);
+    crate::migliora::avvia(app);
+}
+
+/// Section `i` as the open photo has it.
+fn sezione(foto: &Foto, st: &crate::sviluppo::Stato, i: usize, sep: &str) -> SezioneDati {
+    let (id, controlli, opzioni) = SEZIONI[i];
+    SezioneDati {
+        id: id.into(),
+        controlli: ModelRc::new(VecModel::from(
+            controlli
+                .iter()
+                .filter_map(|c| controllo(foto, &st.impostazioni, c, sep))
+                .collect::<Vec<_>>(),
+        )),
+        opzioni: ModelRc::new(VecModel::from(
+            opzioni
+                .iter()
+                .map(|o| dati_opzione(foto, &st.impostazioni, o))
+                .collect::<Vec<_>>(),
+        )),
+        modificata: modificata(&st.impostazioni, &st.iniziali, id, controlli, opzioni),
+    }
 }
 
 /// Fills the panel for the open photo. The rows are made once and then only updated, so the
 /// groups the user opened stay open from photo to photo.
 pub fn ricostruisci(app: &MainWindow) {
-    if app.get_sezioni().row_count() == SEZIONI.len() {
+    if app.get_sezioni().row_count() > 0 {
         aggiorna(app);
         return;
     }
@@ -364,37 +405,34 @@ pub fn ricostruisci(app: &MainWindow) {
         let Some(foto) = st.foto.as_ref() else {
             return Vec::new();
         };
-        SEZIONI
-            .iter()
-            .map(|(id, controlli, opzioni)| SezioneDati {
-                id: (*id).into(),
-                controlli: ModelRc::new(VecModel::from(
-                    controlli
-                        .iter()
-                        .filter_map(|c| controllo(foto, &st.impostazioni, c, &sep))
-                        .collect::<Vec<_>>(),
-                )),
-                opzioni: ModelRc::new(VecModel::from(
-                    opzioni
-                        .iter()
-                        .map(|o| dati_opzione(foto, &st.impostazioni, o))
-                        .collect::<Vec<_>>(),
-                )),
-                modificata: modificata(&st.impostazioni, &st.iniziali, id, controlli, opzioni),
-            })
+        (0..quante(&st.impostazioni))
+            .map(|i| sezione(foto, st, i, &sep))
             .collect()
     });
-    app.set_sezioni(ModelRc::new(Rc::new(VecModel::from(sezioni))));
+    app.set_sezioni(ModelRc::from(Rc::new(VecModel::from(sezioni))));
 }
 
 /// Brings every control's shown value up to date, touching only the rows that changed.
 pub fn aggiorna(app: &MainWindow) {
     crate::profili::aggiorna_scelta(app);
     crate::gruppi::aggiorna(app);
+    crate::migliora::aggiorna(app);
     let sep = separatore(app);
     let sezioni = app.get_sezioni();
     STATO.with_borrow(|st| {
         let Some(foto) = st.foto.as_ref() else { return };
+        // The last section comes and goes with HDR.
+        if let Some(v) = sezioni.as_any().downcast_ref::<VecModel<SezioneDati>>()
+            && v.row_count() > 0
+        {
+            let quante = quante(&st.impostazioni);
+            while v.row_count() > quante {
+                v.remove(v.row_count() - 1);
+            }
+            while v.row_count() < quante {
+                v.push(sezione(foto, st, v.row_count(), &sep));
+            }
+        }
         for (i, (nome, controlli, opzioni)) in SEZIONI.iter().enumerate() {
             let Some(mut sez) = sezioni.row_data(i) else {
                 continue;
@@ -653,6 +691,7 @@ pub fn azzera_sezione(app: &MainWindow, i: usize) {
             "puntuale" => st.impostazioni.point_colors = iniziali.point_colors,
             // The lines found, besides the controls.
             "prospettiva" => st.impostazioni.geometry = iniziali.geometry,
+            "migliora" => kroma_motore::migliora::togli(&mut st.impostazioni, true),
             "sfocatura" => {
                 kroma_motore::automatico::togli_sfocatura(&mut st.impostazioni, &iniziali);
             }
@@ -687,6 +726,10 @@ fn modificata(
         "curva" => s.curve != iniziali.curve,
         "puntuale" => s.point_colors != iniziali.point_colors,
         "prospettiva" => s.geometry != iniziali.geometry,
+        "migliora" => s
+            .masks
+            .iter()
+            .any(|m| kroma_motore::migliora::quale(m).is_some()),
         "sfocatura" => s.lens_blur != iniziali.lens_blur,
         _ => {
             let valore = kroma_motore::controls::get;

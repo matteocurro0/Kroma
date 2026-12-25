@@ -179,9 +179,17 @@ fn masks_are_the_same_on_the_gpu() {
         colore: [220, 40, 30],
     };
     let cache = StageCache::default();
-    let Risultato::Texture { texture, velo, .. } =
-        kroma_motore::sviluppa_con_velo(&foto, s, (900, 900), None, Some(velo), &cache)
-    else {
+    let Risultato::Texture { texture, velo, .. } = kroma_motore::sviluppa_con_velo(
+        &foto,
+        s,
+        (900, 900),
+        None,
+        kroma_motore::Sopra {
+            velo: Some(velo),
+            prova: None,
+        },
+        &cache,
+    ) else {
         panic!("the preview left the GPU");
     };
     let velo = velo.expect("a veil");
@@ -197,10 +205,13 @@ fn masks_are_the_same_on_the_gpu() {
         &nascosta,
         (900, 900),
         None,
-        Some(Velo {
-            maschera: 1,
-            colore: [220, 40, 30],
-        }),
+        kroma_motore::Sopra {
+            velo: Some(Velo {
+                maschera: 1,
+                colore: [220, 40, 30],
+            }),
+            prova: None,
+        },
         &cache,
     );
     assert!(matches!(r, Risultato::Texture { velo: None, .. }));

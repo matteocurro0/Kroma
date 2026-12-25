@@ -8,7 +8,7 @@ import { Chip } from "componenti/riga.slint";
 import { Icone, Icona } from "componenti/icone.slint";
 import { Simbolo } from "componenti/simbolo.slint";
 import { Etichetta } from "valutazione.slint";
-import { FileFoto, Miniatura, Selezione } from "dati.slint";
+import { Confronto, FileFoto, Miniatura, Presentazione, Raccolte, Selezione } from "dati.slint";
 
 // One line of a menu.
 component VoceMenu {
@@ -114,6 +114,7 @@ component Foglietto {
 
 export component MenuFoto {
     in property <bool> in-su;
+    in property <bool> in-raccolta;
     callback apri();
     callback chiudi();
     callback esporta();
@@ -139,6 +140,10 @@ export component MenuFoto {
             VoceMenu { testo: @tr("Move to a folder…"); icona: Icone.sposta; cliccato => { root.chiudi(); FileFoto.verso(true, @tr("Move to a folder…")); } }
             VoceMenu { testo: @tr("Copy to a folder…"); icona: Icone.duplica; cliccato => { root.chiudi(); FileFoto.verso(false, @tr("Copy to a folder…")); } }
             VoceMenu { testo: @tr("Rename…"); icona: Icone.etichetta; scorciatoia: "F2"; cliccato => { root.chiudi(); FileFoto.esempio-chiesto(); FileFoto.rinomina-aperta = true; } }
+            VoceMenu { testo: @tr("Add to a collection…"); icona: Icone.raccolta; cliccato => { root.chiudi(); Raccolte.scegliendo = true; } }
+            if root.in-raccolta: VoceMenu { testo: @tr("Remove from the collection"); icona: Icone.chiudi; cliccato => { root.chiudi(); Raccolte.togli-foto(); } }
+            VoceMenu { testo: @tr("Slideshow"); icona: Icone.vai; scorciatoia: "F5"; cliccato => { root.chiudi(); Presentazione.apri(); } }
+            if Selezione.quante > 1: VoceMenu { testo: @tr("Compare"); icona: Icone.affianca; scorciatoia: "C"; cliccato => { root.chiudi(); Confronto.apri(); } }
             if Selezione.quante > 1: VoceMenu { testo: @tr("Merge into an HDR photo"); icona: Icone.luminanza; abilitato: !FileFoto.in-corso; cliccato => { root.chiudi(); FileFoto.unisci(5); } }
             if Selezione.quante > 1: VoceMenu { testo: @tr("Merge into a panorama"); icona: Icone.provino; abilitato: !FileFoto.in-corso; cliccato => { root.chiudi(); FileFoto.unisci(6); } }
             if !Tema.android: VoceMenu { testo: @tr("Show in its folder"); icona: Icone.apri; cliccato => { root.chiudi(); FileFoto.mostra(); } }
@@ -262,6 +267,73 @@ export component AvvisoFile {
                 descrizione: @tr("Close");
                 icona: Icone.chiudi;
                 cliccato => { FileFoto.fatto = 0; }
+            }
+        }
+    }
+}
+
+// Where the photos selected go: a collection there is, or a new one.
+export component AggiungiRaccolta {
+    callback chiudi();
+    property <float> entrata: 0;
+    init => { self.entrata = 1; campo.focus(); }
+    animate entrata { duration: Tema.d-media; easing: ease-out; }
+    opacity: root.entrata;
+    function crea() {
+        if (campo.text != "") {
+            Raccolte.nuova(campo.text);
+            root.chiudi();
+        }
+    }
+    Rectangle {
+        background: #000000a0;
+        TouchArea { clicked => { root.chiudi(); } }
+    }
+    Vetro {
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2 + (1 - root.entrata) * 10px;
+        width: min(root.width - 24px, 380px);
+        height: corpo.preferred-height;
+        border-radius: Tema.raggio-l;
+        background: Tema.superficie-alta;
+        TouchArea { }
+        corpo := VerticalLayout {
+            y: 0;
+            padding: 16px;
+            spacing: 10px;
+            alignment: start;
+            height: self.preferred-height;
+            Text {
+                text: @tr("Add {n} photo to" | "Add {n} photos to" % Selezione.quante);
+                font-family: Tema.font-ui;
+                font-size: 17px;
+                font-weight: 700;
+                color: Tema.testo;
+            }
+            if Raccolte.voci.length > 0: Flickable {
+                height: min(elenco.preferred-height, root.height * 0.4);
+                content-height: elenco.preferred-height;
+                interactive: self.content-height > self.height;
+                elenco := VerticalLayout {
+                    y: 0;
+                    alignment: start;
+                    for r[i] in Raccolte.voci: VoceMenu {
+                        testo: r.nome;
+                        icona: Icone.raccolta;
+                        scorciatoia: r.quante;
+                        cliccato => { Raccolte.aggiungi(i); root.chiudi(); }
+                    }
+                }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                campo := Campo {
+                    horizontal-stretch: 1;
+                    suggerimento: @tr("New collection");
+                    accettato => { root.crea(); }
+                    annullato => { root.chiudi(); }
+                }
+                Pulsante { testo: @tr("Create"); tipo: "primario"; abilitato: campo.text != ""; cliccato => { root.crea(); } }
             }
         }
     }

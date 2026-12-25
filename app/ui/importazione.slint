@@ -1,0 +1,172 @@
+// Photos from a camera or a card: from where, to where, how they are laid out, a second copy.
+
+import { Tema, Aptica, TipoAptico } from "tema.slint";
+import { Importazione } from "dati.slint";
+import { Icone, Icona } from "componenti/icone.slint";
+import { Chip } from "componenti/riga.slint";
+import { Vetro, Pulsante, Scelta, IconaPulsante } from "componenti/vetro.slint";
+
+component Titolo inherits Text {
+    font-family: Tema.font-ui;
+    font-size: 12px;
+    font-weight: 600;
+    color: Tema.testo-secondario;
+}
+
+// A folder, and the way to change it.
+component Cartella {
+    in property <string> nome;
+    in property <string> manca;
+    in property <bool> toglibile;
+    callback cliccato();
+    callback tolta();
+    height: 42px;
+    accessible-role: button;
+    accessible-label: root.nome == "" ? root.manca : root.nome;
+    accessible-action-default => { root.cliccato(); }
+    Rectangle {
+        border-radius: Tema.raggio-m;
+        background: ta.has-hover ? Tema.vetro-divisore : Tema.vetro-tasto;
+        animate background { duration: Tema.d-rapida; }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            Aptica.vibra(TipoAptico.tocco);
+            root.cliccato();
+        }
+    }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 4px;
+        spacing: 10px;
+        cross-axis-alignment: center;
+        Icona { lato: 17px; commands: Icone.cartella; colore: root.nome == "" ? Tema.testo-terziario : Tema.testo; }
+        Text {
+            horizontal-stretch: 1;
+            text: root.nome == "" ? root.manca : root.nome;
+            font-family: Tema.font-ui;
+            font-size: 13.5px;
+            color: root.nome == "" ? Tema.testo-secondario : Tema.testo;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        if root.toglibile && root.nome != "": IconaPulsante {
+            descrizione: @tr("Without a second copy");
+            icona: Icone.chiudi;
+            cliccato => { root.tolta(); }
+        }
+    }
+}
+
+export component DialogoImporta {
+    property <float> entrata: 0;
+    init => { self.entrata = 1; }
+    animate entrata { duration: Tema.d-media; easing: ease-out; }
+    opacity: root.entrata;
+    property <bool> finita: Importazione.fatte >= 0 && !Importazione.in-corso;
+    Rectangle {
+        background: #000000a0;
+        // The copying goes on behind: only its own button stops it.
+        TouchArea { clicked => { if (!Importazione.in-corso) { Importazione.chiudi(); } } }
+    }
+    Vetro {
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2 + (1 - root.entrata) * 10px;
+        width: min(root.width - 24px, 460px);
+        height: corpo.preferred-height;
+        animate height { duration: Tema.d-media; easing: ease-out; }
+        border-radius: Tema.raggio-l;
+        background: Tema.superficie-alta;
+        clip: true;
+        TouchArea { }
+        corpo := VerticalLayout {
+            y: 0;
+            padding: 16px;
+            spacing: 8px;
+            alignment: start;
+            height: self.preferred-height;
+            Text {
+                text: @tr("Import photos");
+                font-family: Tema.font-ui;
+                font-size: 17px;
+                font-weight: 700;
+                color: Tema.testo;
+            }
+            if Importazione.fatte < 0: VerticalLayout {
+                spacing: 8px;
+                Titolo { text: @tr("From"); }
+                if Importazione.schede.length > 0: HorizontalLayout {
+                    spacing: 6px;
+                    alignment: start;
+                    for s[i] in Importazione.schede: Chip {
+                        testo: s;
+                        scelta: i == Importazione.scheda-scelta;
+                        cliccato => { Importazione.scheda(i); }
+                    }
+                }
+                Cartella {
+                    nome: Importazione.scheda-scelta >= 0 ? "" : Importazione.da;
+                    manca: Importazione.schede.length > 0 ? @tr("Another folder") : @tr("No card found: choose a folder");
+                    cliccato => { Importazione.scegli(0, @tr("From")); }
+                }
+                Titolo { text: @tr("To"); }
+                Cartella { nome: Importazione.a; manca: @tr("Choose a folder"); cliccato => { Importazione.scegli(1, @tr("To")); } }
+                Scelta {
+                    height: 36px;
+                    descrizione: @tr("Folders");
+                    opzioni: [@tr("Together"), @tr("By day"), @tr("By year and day")];
+                    scelta <=> Importazione.ordine;
+                }
+                Titolo { text: @tr("Second copy"); }
+                Cartella {
+                    nome: Importazione.copia;
+                    manca: @tr("None: choose a folder on another disk");
+                    toglibile: true;
+                    cliccato => { Importazione.scegli(2, @tr("Second copy")); }
+                    tolta => { Importazione.senza-copia(); }
+                }
+            }
+            Text {
+                wrap: word-wrap;
+                text: Importazione.in-corso ? @tr("Copying and checking: {} of {}", Importazione.fatte, Importazione.quante)
+                    : root.finita ? @tr("{n} photo imported" | "{n} photos imported" % Importazione.arrivate)
+                        + (Importazione.gia > 0 ? " · " + @tr("{n} there already" | "{n} there already" % Importazione.gia) : "")
+                        + (Importazione.fallite > 0 ? " · " + @tr("{n} failed" | "{n} failed" % Importazione.fallite) + ": " + Importazione.perche : "")
+                    : Importazione.sulla-scheda ? @tr("Choose folders outside the one the photos come from.")
+                    : Importazione.cercando ? @tr("Looking for photos…")
+                    : Importazione.da == "" ? @tr("The photos are copied: the card stays as it is.")
+                    : @tr("{n} photo found" | "{n} photos found" % Importazione.quante);
+                font-family: Tema.font-ui;
+                font-size: 13px;
+                color: Importazione.sulla-scheda ? Tema.rosso : Tema.testo-secondario;
+            }
+            if Importazione.in-corso: Rectangle {
+                height: 4px;
+                border-radius: 2px;
+                background: Tema.vetro-tasto;
+                clip: true;
+                Rectangle {
+                    x: 0;
+                    width: parent.width * Importazione.fatte / max(1, Importazione.quante);
+                    background: Tema.rosso;
+                    animate width { duration: Tema.d-media; easing: ease-out; }
+                }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: end;
+                Pulsante {
+                    testo: Importazione.in-corso ? @tr("Stop") : root.finita ? @tr("Done") : @tr("Cancel");
+                    cliccato => { Importazione.chiudi(); }
+                }
+                if Importazione.fatte < 0: Pulsante {
+                    testo: @tr("Import");
+                    tipo: "primario";
+                    abilitato: Importazione.quante > 0 && Importazione.a != "" && !Importazione.cercando;
+                    cliccato => { Importazione.importa(); }
+                }
+            }
+        }
+    }
+}

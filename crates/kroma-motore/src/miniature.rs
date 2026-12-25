@@ -26,7 +26,9 @@ pub fn sviluppata(bytes: Vec<u8>, s: &DevelopSettings, lato: u32) -> Result<Rgba
             ..Default::default()
         },
     )?;
-    let req = RenderRequest::fit(lato as usize, lato as usize);
+    // A small photo stays small: enlarged, it would only look blurred.
+    let lato = (lato as usize).min(img.width.max(img.height)).max(1);
+    let req = RenderRequest::fit(lato, lato);
     Ok(lightcraft_pipeline::render_cached(
         &std::sync::Arc::new(img),
         &info,

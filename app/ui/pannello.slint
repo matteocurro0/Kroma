@@ -2,7 +2,7 @@
 // desktop shows them one under the other, the phone one at a time.
 
 import { Tema, Aptica, TipoAptico } from "tema.slint";
-import { SezioneDati, Etichette, Pannello, Importa } from "dati.slint";
+import { SezioneDati, Etichette, Pannello, Importa, Prova } from "dati.slint";
 import { IconaPulsante, Moto, Scorrimento, Campo } from "componenti/vetro.slint";
 import { Simbolo } from "componenti/simbolo.slint";
 import { Icone } from "componenti/icone.slint";
@@ -20,12 +20,15 @@ import { Calibra } from "gruppi/calibra.slint";
 import { Profilo } from "gruppi/profilo.slint";
 import { Cronologia } from "gruppi/storia.slint";
 import { SchedaFoto, Parole } from "archivio.slint";
+import { StrisciaProva } from "prova.slint";
+import { Migliorie } from "gruppi/migliora.slint";
 import { Dettaglio } from "gruppi/dettaglio.slint";
 import { Ottica } from "gruppi/ottica.slint";
 import { Effetti } from "gruppi/effetti.slint";
 import { Puntuale } from "gruppi/puntuale.slint";
 import { Prospettiva } from "gruppi/prospettiva.slint";
 import { Sfocatura } from "gruppi/sfocatura.slint";
+import { ResaSdr } from "gruppi/sdr.slint";
 
 export { Chip, RigaOpzione }
 
@@ -157,6 +160,7 @@ component Gruppo inherits VerticalLayout {
     in property <length> larga: 380px;
     in property <length> spazio;
     callback azzera();
+    if root.s.id == "migliora": Migliorie { spazio: root.spazio; }
     if root.s.id == "luce": Luce { s: root.s; spazio: root.spazio; }
     if root.s.id == "bianco": Bianco { s: root.s; spazio: root.spazio; scatto => { root.azzera(); } }
     if root.s.id == "presenza": Presenza { s: root.s; spazio: root.spazio; }
@@ -171,6 +175,7 @@ component Gruppo inherits VerticalLayout {
     if root.s.id == "puntuale": Puntuale { s: root.s; spazio: root.spazio; }
     if root.s.id == "prospettiva": Prospettiva { s: root.s; spazio: root.spazio; }
     if root.s.id == "sfocatura": Sfocatura { s: root.s; spazio: root.spazio; }
+    if root.s.id == "sdr": ResaSdr { s: root.s; spazio: root.spazio; }
     if root.s.id == "effetti": Effetti { s: root.s; spazio: root.spazio; }
 }
 
@@ -484,7 +489,7 @@ export component Strumenti {
     property <bool> info-aperta;
     init => {
         Pannello.compatto = false;
-        Pannello.lente-aperta = Pannello.aperti[8];
+        Pannello.lente-aperta = Pannello.aperti[9];
         Pannello.profili-in-vista = Pannello.aperti[0];
     }
 
@@ -524,6 +529,12 @@ export component Strumenti {
                 }
             }
             IconaPulsante {
+                descrizione: @tr("Soft proof");
+                icona: Icone.stampa;
+                premuto: Prova.attiva;
+                cliccato => { Prova.attiva = !Prova.attiva; Prova.cambiata(); }
+            }
+            IconaPulsante {
                 descrizione: @tr("Reset all");
                 icona: Icone.ripristina;
                 moto: Moto.gira-indietro;
@@ -541,6 +552,13 @@ export component Strumenti {
                 mostra: root.mostra-tagli;
                 premuto => { root.tagli-premuto(); }
             }
+        }
+
+        if Prova.attiva: HorizontalLayout {
+            padding-right: 12px;
+            padding-top: 4px;
+            padding-bottom: 4px;
+            StrisciaProva { }
         }
 
         sc := Scorrimento {
@@ -848,7 +866,7 @@ export component StrumentiTelefono {
         animate content-x { duration: Tema.d-media; easing: ease-out; }
         // Keeps the chosen group in sight, its neighbours too.
         function mostra(i: int) {
-            self.content-x = -max(0px, min(self.content-width - self.width, ((i == -3 ? root.sezioni.length : i) + 5.5) * 40px - self.width * 0.45));
+            self.content-x = -max(0px, min(self.content-width - self.width, ((i == -3 ? root.sezioni.length : i == -4 ? root.sezioni.length + 1 : i) + 5.5) * 40px - self.width * 0.45));
         }
         // The chosen one grows to show its name.
         changed content-width => { self.mostra(root.sez); }
@@ -897,6 +915,13 @@ export component StrumentiTelefono {
                 icona: Icone.gruppo("storia");
                 scelta: root.sez == -3;
                 cliccato => { root.scegli(-3); }
+            }
+            Linguetta {
+                testo: @tr("Soft proof");
+                icona: Icone.stampa;
+                modificata: Prova.attiva;
+                scelta: root.sez == -4;
+                cliccato => { root.scegli(-4); }
             }
             // Last, past every group: not to be met by chance.
             Linguetta {
@@ -951,6 +976,14 @@ export component StrumentiTelefono {
                 etichetta-scelta(e) => { root.etichetta-scelta(e); }
             }
             if root.sez == -3: Cronologia { }
+            if root.sez == -4: RigaOpzione {
+                testo: @tr("Simulate another screen or a paper");
+                attiva: Prova.attiva;
+                cambia(v) => { Prova.attiva = v; Prova.cambiata(); }
+            }
+            if root.sez == -4: StrisciaProva {
+                opacity: Prova.attiva ? 1 : 0.4;
+            }
             if root.sez == -1: ListaPreset {
                 preset: root.preset;
                 applica(i) => { root.applica-preset(i); }

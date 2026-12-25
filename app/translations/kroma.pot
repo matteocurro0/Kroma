@@ -1808,3 +1808,259 @@ msgstr ""
 
 msgid "Share"
 msgstr ""
+
+msgid "Red eyes"
+msgstr ""
+
+msgid "An animal’s eyes"
+msgstr ""
+
+msgid "Pupil"
+msgstr ""
+
+msgid "Darkness"
+msgstr ""
+
+msgid "Remove this correction"
+msgstr ""
+
+msgid "Tap a red eye. The circle has to hold the whole iris."
+msgstr ""
+
+msgid "Click a red eye. The wheel makes the circle as big as the iris."
+msgstr ""
+
+msgid "Guide lines"
+msgstr ""
+
+msgid "Draw a line along something that should be upright or level, like the edge of a building."
+msgstr ""
+
+msgid "One line levels the photo. A second one the same way straightens its perspective."
+msgstr ""
+
+msgid "Two upright and two level lines correct everything. The ends can be moved."
+msgstr ""
+
+msgid "Four lines are drawn: move their ends to refine them."
+msgstr ""
+
+msgid "Remove this line"
+msgstr ""
+
+msgid "Remove the last line"
+msgstr ""
+
+msgid "Without HDR"
+msgstr ""
+
+msgid "See it on this screen"
+msgstr ""
+
+msgid "By lines"
+msgstr ""
+
+msgid "Brightness"
+msgstr ""
+
+msgid "Compare"
+msgstr ""
+
+msgid "Leave it out"
+msgstr ""
+
+msgid "Whole photo"
+msgstr ""
+
+msgid "Comparing {n} photo"
+msgid_plural "Comparing {n} photos"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Opening…"
+msgstr ""
+
+msgid "Assisted pick"
+msgstr ""
+
+msgid "Looking at the photos: {} of {}"
+msgstr ""
+
+msgid "Press a line to select those photos. Nothing is marked or thrown away by itself."
+msgstr ""
+
+msgid "Best of each series"
+msgstr ""
+
+msgid "The sharpest of the shots alike"
+msgstr ""
+
+msgid "The rest of the series"
+msgstr ""
+
+msgid "Shots alike that are not the best"
+msgstr ""
+
+msgid "Blurred"
+msgstr ""
+
+msgid "Nothing in them is sharp"
+msgstr ""
+
+msgid "Eyes shut"
+msgstr ""
+
+msgid "Someone in them blinked"
+msgstr ""
+
+msgid "Copies"
+msgstr ""
+
+msgid "The same file more than once"
+msgstr ""
+
+msgid "Import from a card"
+msgstr ""
+
+msgid "Subfolders"
+msgstr ""
+
+msgid "Import photos"
+msgstr ""
+
+msgid "From"
+msgstr ""
+
+msgid "To"
+msgstr ""
+
+msgid "Another folder"
+msgstr ""
+
+msgid "No card found: choose a folder"
+msgstr ""
+
+msgid "Choose a folder"
+msgstr ""
+
+msgid "Together"
+msgstr ""
+
+msgid "By day"
+msgstr ""
+
+msgid "By year and day"
+msgstr ""
+
+msgid "Second copy"
+msgstr ""
+
+msgid "None: choose a folder on another disk"
+msgstr ""
+
+msgid "Without a second copy"
+msgstr ""
+
+msgid "Copying and checking: {} of {}"
+msgstr ""
+
+msgid "Looking for photos…"
+msgstr ""
+
+msgid "The photos are copied: the card stays as it is."
+msgstr ""
+
+msgid "Import"
+msgstr ""
+
+msgid "{n} photo imported"
+msgid_plural "{n} photos imported"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "{n} there already"
+msgid_plural "{n} there already"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "{n} photo found"
+msgid_plural "{n} photos found"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Soft proof"
+msgstr ""
+
+msgid "Paper…"
+msgstr ""
+
+msgid "Printer profiles"
+msgstr ""
+
+msgid "No printer profile there"
+msgstr ""
+
+msgid "Colours the paper cannot hold"
+msgstr ""
+
+msgid "Colours that do not fit there"
+msgstr ""
+
+msgid "Colours this screen cannot show"
+msgstr ""
+
+msgid "White of the paper, black of the ink"
+msgstr ""
+
+msgid "Cut what does not fit"
+msgstr ""
+
+msgid "Remove this paper"
+msgstr ""
+
+msgid "Simulate another screen or a paper"
+msgstr ""
+
+msgid "Improve"
+msgstr ""
+
+msgid "Improved: {}"
+msgstr ""
+
+msgid "Choose folders outside the one the photos come from."
+msgstr ""
+
+msgid "Add to a collection…"
+msgstr ""
+
+msgid "Remove from the collection"
+msgstr ""
+
+msgid "Slideshow"
+msgstr ""
+
+msgid "New collection"
+msgstr ""
+
+msgid "Create"
+msgstr ""
+
+msgid "Collections"
+msgstr ""
+
+msgid "Play"
+msgstr ""
+
+msgid "Pause"
+msgstr ""
+
+msgid "{} s"
+msgstr ""
+
+msgid "Add {n} photo to"
+msgid_plural "Add {n} photos to"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Next"
+msgstr ""

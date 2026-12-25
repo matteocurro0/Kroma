@@ -2,6 +2,7 @@
 //! a longer one; spots and their sources are moved on the photo. Sensor dust is found by itself,
 //! looked for in a high-contrast view, and healed on other photos at the same place.
 
+use crate::occhi;
 use crate::sviluppo::STATO;
 use crate::tela::{self, Colpo, Disegno};
 use crate::ui::{Macchie, MainWindow, TipoAptico};
@@ -76,6 +77,7 @@ pub fn inizia(app: &MainWindow) {
         l.scelta = None;
         l.presa = None;
     });
+    occhi::inizia();
     aggiorna(app);
 }
 
@@ -97,7 +99,8 @@ pub fn aggiorna(app: &MainWindow) {
     g.set_clona(punta.clona);
     g.set_puo_incollare(appunti);
     tela::punta(app, punta.misura, punta.sfumatura);
-    tela::ridisegna(app);
+    // It draws the outlines too.
+    occhi::aggiorna(app);
 }
 
 /// Chooses spot `i`: the brush takes its values.
@@ -163,6 +166,10 @@ fn sotto(
 
 /// The pointer went down.
 pub fn premi(app: &MainWindow, c: &Colpo) {
+    if occhi::attivi(app) {
+        let r = LAVORO.with_borrow(|l| l.punta.misura);
+        return occhi::premi(app, c, r);
+    }
     let Some(q) = tela::inquadratura() else {
         return;
     };
@@ -203,6 +210,9 @@ pub fn premi(app: &MainWindow, c: &Colpo) {
 
 /// The pointer moved while down.
 pub fn muovi(app: &MainWindow, c: &Colpo) {
+    if occhi::attivi(app) {
+        return occhi::muovi(app, c);
+    }
     let Some(q) = tela::inquadratura() else {
         return;
     };
@@ -256,6 +266,9 @@ pub fn muovi(app: &MainWindow, c: &Colpo) {
 
 /// The pointer went up: a new spot takes its place.
 pub fn rilascia(app: &MainWindow) {
+    if occhi::attivi(app) {
+        return occhi::rilascia(app);
+    }
     let (presa, punta) = LAVORO.with_borrow_mut(|l| (l.presa.take(), l.punta));
     if let Some(Presa::Nuova(v)) = presa
         && let Some(q) = tela::inquadratura()
@@ -272,6 +285,9 @@ pub fn rilascia(app: &MainWindow) {
 
 /// The gesture became something else (two fingers): nothing is added.
 pub fn lascia(app: &MainWindow) {
+    if occhi::attivi(app) {
+        return occhi::rilascia(app);
+    }
     LAVORO.with_borrow_mut(|l| l.presa = None);
     tela::ridisegna(app);
 }
@@ -316,6 +332,9 @@ pub fn ingrandisci(app: &MainWindow, passi: f64) {
 
 /// The chosen spot goes away.
 pub fn elimina(app: &MainWindow) {
+    if occhi::attivi(app) {
+        return occhi::elimina(app, false);
+    }
     let Some(i) = LAVORO.with_borrow_mut(|l| l.scelta.take()) else {
         return;
     };
@@ -329,6 +348,9 @@ pub fn elimina(app: &MainWindow) {
 
 /// Nothing chosen any more; false when nothing was.
 pub fn deseleziona(app: &MainWindow) -> bool {
+    if occhi::attivi(app) {
+        return occhi::deseleziona(app);
+    }
     let c = LAVORO.with_borrow_mut(|l| l.scelta.take()).is_some();
     aggiorna(app);
     c
@@ -462,6 +484,17 @@ pub fn avvia(app: &MainWindow) {
             crate::aptica::vibra(TipoAptico::Conferma);
         }
     });
+    collega!(on_occhi_cambiati, |app| {
+        LAVORO.with_borrow_mut(|l| l.scelta = None);
+        occhi::inizia();
+        aggiorna(&app);
+    });
+    collega!(on_cambia_occhio, |app, che, v| occhi::cambia(
+        &app,
+        che,
+        f64::from(v)
+    ));
+    collega!(on_elimina_occhi, |app| occhi::elimina(&app, true));
     collega!(on_cerca_polvere, |app| cerca_polvere(&app));
     collega!(on_vista_cambiata, |app| crate::sviluppo::polvere_cambiata(
         &app
