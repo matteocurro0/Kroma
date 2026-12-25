@@ -2147,3 +2147,187 @@ msgstr "Sfondo discreto"
 
 msgid "Looking at the photo…"
 msgstr "Guardo la foto…"
+
+msgid "Atmosphere"
+msgstr "Atmosfera"
+
+msgid "Glow"
+msgstr "Bagliore"
+
+msgid "Glow spread"
+msgstr "Ampiezza bagliore"
+
+msgid "Golden hour"
+msgstr "Ora d'oro"
+
+msgid "Sun rays"
+msgstr "Raggi di sole"
+
+msgid "Rays length"
+msgstr "Lunghezza raggi"
+
+msgid "Sun position"
+msgstr "Posizione del sole"
+
+msgid "Fog"
+msgstr "Nebbia"
+
+msgid "Light on what is near"
+msgstr "Luce vicina"
+
+msgid "Light on what is far"
+msgstr "Luce lontana"
+
+msgid "Air"
+msgstr "Aria"
+
+msgid "Distance"
+msgstr "Distanza"
+
+msgid "Near"
+msgstr "Vicino"
+
+msgid "Far"
+msgstr "Lontano"
+
+msgid "Noise in the RAW"
+msgstr "Rumore nel RAW"
+
+msgid "Cleaning the RAW…"
+msgstr "Pulisco il RAW…"
+
+msgid "This sensor's RAW cannot be cleaned this way."
+msgstr "Il RAW di questo sensore non si può pulire così."
+
+msgid "The RAW could not be cleaned."
+msgstr "Non sono riuscito a pulire il RAW."
+
+msgid "Make one photo of them…"
+msgstr "Fanne una sola foto…"
+
+msgid "Taking the sharpest parts…"
+msgstr "Prendo le parti più nitide…"
+
+msgid "Averaging the photos…"
+msgstr "Faccio la media delle foto…"
+
+msgid "Taking away what moves…"
+msgstr "Tolgo quello che si muove…"
+
+msgid "Joining the trails…"
+msgstr "Unisco le scie…"
+
+msgid "Panorama"
+msgstr "Panorama"
+
+msgid "Focus stack"
+msgstr "Fuoco composto"
+
+msgid "Less noise"
+msgstr "Meno rumore"
+
+msgid "No passers-by"
+msgstr "Via i passanti"
+
+msgid "Light trails"
+msgstr "Scie di luce"
+
+msgid "Different exposures, all the light"
+msgstr "Esposizioni diverse, tutta la luce"
+
+msgid "Side by side, a wider view"
+msgstr "Una accanto all'altra, più larga"
+
+msgid "Each part from where it is sharp"
+msgstr "Ogni parte da dove è nitida"
+
+msgid "The mean of many shots"
+msgstr "La media di tanti scatti"
+
+msgid "Only what stays still"
+msgstr "Solo quello che sta fermo"
+
+msgid "Stars and cars, from a tripod"
+msgstr "Stelle e auto, dal treppiede"
+
+msgid "One photo out of {n}"
+msgid_plural "One photo out of {n}"
+msgstr[0] "Una foto da {n}"
+msgstr[1] "Una foto da {n}"
+
+msgid "Another version"
+msgstr "Un'altra versione"
+
+msgid "Bring all back"
+msgstr "Rimetti tutto"
+
+msgid "Bring it back"
+msgstr "Rimettilo"
+
+msgid "Click a thing to erase it whole, or paint over it."
+msgstr "Clicca una cosa per toglierla intera, o dipingici sopra."
+
+msgid "Tap a thing to erase it whole, or paint over it."
+msgstr "Tocca una cosa per toglierla intera, o dipingici sopra."
+
+msgid "Erase objects"
+msgstr "Togli oggetti"
+
+msgid "Filling in what was behind…"
+msgstr "Ricostruisco lo sfondo…"
+
+msgid "{n} thing erased"
+msgid_plural "{n} things erased"
+msgstr[0] "{n} cosa tolta"
+msgstr[1] "{n} cose tolte"
+
+msgid "Clear"
+msgstr "Sereno"
+
+msgid "Clouds"
+msgstr "Nuvole"
+
+msgid "Dawn"
+msgstr "Alba"
+
+msgid "Sunset"
+msgstr "Tramonto"
+
+msgid "Storm"
+msgstr "Tempesta"
+
+msgid "Delete this sky"
+msgstr "Elimina questo cielo"
+
+msgid "Haze"
+msgstr "Foschia"
+
+msgid "Height"
+msgstr "Altezza"
+
+msgid "Its own"
+msgstr "Il suo"
+
+msgid "Keep its sky"
+msgstr "Tieni il suo cielo"
+
+msgid "Light on the scene"
+msgstr "Luce sulla scena"
+
+msgid "Mirror the sky"
+msgstr "Specchia il cielo"
+
+msgid "No sky found in this photo"
+msgstr "Nessun cielo in questa foto"
+
+msgid "Place"
+msgstr "Posizione"
+
+msgid "Take the sky of a photo…"
+msgstr "Prendi il cielo di una foto…"
+
+msgid "The photo’s own sky"
+msgstr "Il cielo della foto"
+
+msgid "Your sky"
+msgstr "Il tuo cielo"

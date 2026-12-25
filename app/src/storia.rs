@@ -170,6 +170,9 @@ fn descrivi(
             "puntuale" => a.point_colors != b.point_colors,
             "prospettiva" => a.geometry.upright != b.geometry.upright,
             "sfocatura" => a.lens_blur != b.lens_blur,
+            // The sun moved, too.
+            "atmosfera" => a.atmosphere != b.atmosphere,
+            "cielo" => a.sky != b.sky,
             _ => false,
         } || opzioni
             .iter()
@@ -178,7 +181,9 @@ fn descrivi(
         let con_nome = |id: &str| !id.starts_with("grading.") && !id.starts_with("calibration.");
         match mossi[..] {
             [] if !intero => {}
-            [id] if con_nome(id) && (matches!(*sezione, "bianco" | "sfocatura") || !intero) => {
+            [id] if con_nome(id)
+                && (matches!(*sezione, "bianco" | "sfocatura" | "atmosfera") || !intero) =>
+            {
                 gruppi.push(PassoDati {
                     valore: controllo(foto, b, id, sep).map_or_else(Default::default, |c| c.testo),
                     ..passo(id, sezione)
@@ -190,6 +195,7 @@ fn descrivi(
     for (nome, cambiato) in [
         ("ritaglio", a.crop != b.crop),
         ("macchie", a.spots != b.spots),
+        ("cancella", a.erase != b.erase),
         ("maschere", a.masks != b.masks),
     ] {
         if cambiato {
@@ -215,6 +221,7 @@ mod tests {
             info: Default::default(),
             meta: Default::default(),
             profilo: String::new(),
+            pulita: None,
         };
         let a = DevelopSettings::default();
         let mut b = a.clone();

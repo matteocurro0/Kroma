@@ -349,9 +349,9 @@ pub fn esporta(
             let mut req = RenderRequest::exact(w as usize, h as usize);
             req.space = m.effective_space();
             req.depth = depth;
-            lightcraft_gpu::render(&foto.sorgente, &foto.info, s, &req, Some(&cache))
+            lightcraft_gpu::render(&foto.quadro(s), &foto.info, s, &req, Some(&cache))
                 .unwrap_or_else(|| {
-                    lightcraft_pipeline::render_cached(&foto.sorgente, &foto.info, s, &req, &cache)
+                    lightcraft_pipeline::render_cached(&foto.quadro(s), &foto.info, s, &req, &cache)
                 })
         };
         let r = sviluppa(m.effective_depth());

@@ -10,8 +10,8 @@ import { Vetro } from "componenti/vetro.slint";
 import { Barra } from "barra.slint";
 import { Impostazioni } from "impostazioni.slint";
 import { Strumenti, PresetVoce, StrumentiTelefono } from "pannello.slint";
-import { Assistita, Importazione, Prova, Migliora, Miglioria, Raccolte, RaccoltaDati, Presentazione, Stile, Ritagli, Stampa, Confronto, ConfrontoDati, Esporto, FileFoto, Miniatura, Pannello, SezioneDati, Gruppi, TintaDati, ProfiloDati, Archivio, Selezione, ParolaDati, Storia, PassoDati, Importa, Mancante, Controllo, Opzione, PuntoCurva, TrattoCurva } from "dati.slint";
-import { AvvisoFile, Provino, Rinomina, AggiungiRaccolta } from "file.slint";
+import { Assistita, Importazione, Prova, Migliora, Miglioria, Atmosfera, Cieli, CieloDati, Pulito, Raccolte, RaccoltaDati, Presentazione, Stile, Ritagli, Stampa, Confronto, ConfrontoDati, Esporto, FileFoto, Miniatura, Pannello, SezioneDati, Gruppi, TintaDati, ProfiloDati, Archivio, Selezione, ParolaDati, Storia, PassoDati, Importa, Mancante, Controllo, Opzione, PuntoCurva, TrattoCurva } from "dati.slint";
+import { AvvisoFile, Provino, Rinomina, Unisci, AggiungiRaccolta } from "file.slint";
 import { Libreria, StatoLibreria } from "libreria.slint";
 import { TargaInsieme } from "selezione.slint";
 import { SceltaCartella } from "scelta.slint";
@@ -28,7 +28,7 @@ import { VistaConfronto } from "confronto.slint";
 import { StrumentiGuide } from "guide.slint";
 import { DialogoEsporta, AvvisoEsporta } from "esporta.slint";
 
-export { Tela, SegnoTela, PuntoTela, Macchie, Maschere, MascheraDati, ParteDati, Tema, Aptica, TipoAptico, Pannello, Gruppi, TintaDati, ProfiloDati, Archivio, Selezione, Assistita, Importazione, Prova, Migliora, Miglioria, Raccolte, RaccoltaDati, Presentazione, Stile, Ritagli, Stampa, Confronto, ConfrontoDati, Esporto, FileFoto, ParolaDati, Storia, PassoDati, Importa, Mancante, PuntoCurva, TrattoCurva, SezioneDati, Controllo, Opzione, Miniatura, StatoLibreria }
+export { Tela, SegnoTela, PuntoTela, Macchie, Maschere, MascheraDati, ParteDati, Tema, Aptica, TipoAptico, Pannello, Gruppi, TintaDati, ProfiloDati, Archivio, Selezione, Assistita, Importazione, Prova, Migliora, Miglioria, Atmosfera, Cieli, CieloDati, Pulito, Raccolte, RaccoltaDati, Presentazione, Stile, Ritagli, Stampa, Confronto, ConfrontoDati, Esporto, FileFoto, ParolaDati, Storia, PassoDati, Importa, Mancante, PuntoCurva, TrattoCurva, SezioneDati, Controllo, Opzione, Miniatura, StatoLibreria }
 
 // Why a photo could not be opened (the detail text comes from Rust, in English).
 export enum ErroreApertura { nessuno, non-raw, formato, danneggiato, lettura, gpu, salvataggio }
@@ -1299,6 +1299,14 @@ export component MainWindow inherits Window {
             height: root.height;
         }
 
+        if FileFoto.unione-aperta: Unisci {
+            width: 100%;
+            height: 100%;
+            chiudi => {
+                FileFoto.unione-aperta = false;
+                tasti.focus();
+            }
+        }
         if FileFoto.rinomina-aperta: Rinomina {
             width: root.width;
             height: root.height;

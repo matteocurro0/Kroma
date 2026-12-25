@@ -1,0 +1,256 @@
+// The air of the photo: the sun is put on it by hand and its rays follow; below, each light is a
+// beam that lengthens as it gets stronger, fog and the two lights by how far things are.
+// Controls: 0 glow, 1 its size, 2 golden hour, 3 rays, 4 their length.
+
+import { Tema, Aptica, TipoAptico } from "../tema.slint";
+import { Atmosfera, Controllo, Etichette, Migliora, Miglioria, Pannello, SezioneDati } from "../dati.slint";
+import { Nome, Pagine } from "comune.slint";
+
+// A light: its beam grows from the left, with its lamp at the end.
+component Lume {
+    in property <string> nome;
+    in property <float> valore;
+    in property <float> partenza;
+    in property <color> tinta;
+    in property <bool> inerte;
+    in property <bool> cerca;
+    in property <bool> niente;
+    in property <length> alta: Tema.android ? 38px : 34px;
+    callback prendi();
+    callback muovi(float);
+    callback lascia();
+    height: root.alta;
+    min-width: 0px;
+    accessible-role: slider;
+    accessible-label: root.nome;
+    accessible-value: round(root.valore);
+    accessible-value-minimum: 0;
+    accessible-value-maximum: 100;
+    accessible-action-increment => { root.prendi(); root.muovi(min(100, root.valore + 5)); }
+    accessible-action-decrement => { root.muovi(max(0, root.valore - 5)); root.lascia(); }
+    opacity: root.niente || root.inerte ? 0.45 : 1;
+    animate opacity { duration: Tema.d-media; }
+    property <float> forza: root.valore / 100;
+    animate forza { duration: ta.pressed ? 0ms : Tema.d-media; easing: ease-out; }
+    property <length> da: min(root.width * 0.42, 150px);
+    property <length> corsa: root.width - root.da - 40px;
+
+    Nome {
+        x: 0;
+        width: root.da - 8px;
+        height: parent.height;
+        text: root.nome;
+        vivo: ta.pressed || ta.has-hover || root.valore > 0;
+        overflow: elide;
+    }
+    Rectangle {
+        x: root.da;
+        width: root.corsa;
+        height: 3px;
+        border-radius: 1.5px;
+        background: Tema.vetro-divisore;
+    }
+    Rectangle {
+        x: root.da;
+        width: root.corsa * root.forza;
+        height: ta.pressed ? 12px : ta.has-hover ? 10px : 8px;
+        border-radius: self.height / 2;
+        background: @linear-gradient(90deg, root.tinta.with-alpha(0) 0%, root.tinta.with-alpha(0.55) 45%, root.tinta 100%);
+        animate height { duration: Tema.d-rapida; easing: ease-out; }
+    }
+    // Runs along the beam while the photo is being looked at.
+    if root.cerca: Rectangle {
+        x: root.da + (root.corsa - self.width) * abs(sin(360deg * mod(animation-tick(), 1800ms) / 1800ms));
+        width: 26px;
+        height: 3px;
+        border-radius: 1.5px;
+        background: root.tinta;
+    }
+    lampada := Rectangle {
+        property <length> lato: ta.pressed ? 20px : ta.has-hover ? 18px : 16px;
+        x: root.da + root.corsa * root.forza - self.lato / 2;
+        width: self.lato;
+        height: self.lato;
+        border-radius: self.lato / 2;
+        background: root.valore > 0 ? root.tinta.mix(white, 0.45) : #8b8b90;
+        border-width: 1px;
+        border-color: #00000060;
+        drop-shadow-blur: root.valore > 0 ? 6px + 12px * root.forza : 4px;
+        drop-shadow-color: root.valore > 0 ? root.tinta : #00000080;
+        animate lato, background { duration: Tema.d-rapida; easing: ease-out; }
+    }
+    Text {
+        x: root.width - self.width;
+        width: 28px;
+        height: parent.height;
+        text: root.niente ? "—" : root.cerca ? "…" : round(root.valore);
+        font-family: Tema.font-mono;
+        font-size: 12px;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+        color: ta.pressed ? Tema.rosso-testo : root.valore > 0 ? Tema.testo : Tema.testo-terziario;
+        animate color { duration: Tema.d-rapida; }
+    }
+    ta := TouchArea {
+        property <float> prima;
+        property <float> fine;
+        mouse-cursor: ew-resize;
+        pointer-event(e) => {
+            Tema.presa = e.kind == PointerEventKind.down || (e.kind == PointerEventKind.move && Tema.presa);
+            if (e.kind == PointerEventKind.down) {
+                root.prendi();
+                self.fine = e.modifiers.shift ? 0.2 : 1;
+                // On the desktop a press on the beam sends the lamp there; a finger only drags it.
+                if (!Tema.android && !e.modifiers.shift && self.mouse-x > root.da - 8px && self.mouse-x < root.da + root.corsa + 10px && abs(self.mouse-x - root.da - root.corsa * root.forza) > 12px) {
+                    root.muovi(clamp(round((self.mouse-x - root.da) / root.corsa * 100), 0, 100));
+                }
+                self.prima = root.valore;
+            }
+            if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
+                root.lascia();
+            }
+        }
+        moved => {
+            if (self.pressed) {
+                let v = clamp(round(self.prima + (self.mouse-x - self.pressed-x) / root.corsa * 100 * self.fine), 0, 100);
+                if (v != root.valore && (v == 0 || v == 100)) {
+                    Aptica.vibra(TipoAptico.scatto);
+                }
+                root.muovi(v);
+            }
+        }
+        double-clicked => {
+            Aptica.vibra(TipoAptico.conferma);
+            root.muovi(root.partenza);
+            root.lascia();
+        }
+    }
+}
+
+// A light among the photo's controls.
+component Luce inherits Lume {
+    in property <Controllo> c;
+    nome: Etichette.controllo(root.c.id);
+    valore: root.c.valore;
+    partenza: root.c.partenza;
+    inerte: root.c.inerte;
+    muovi(v) => { Pannello.muovi(root.c, v, 0); }
+}
+
+// The photo, small, with the sun on it.
+component Cielo inherits Rectangle {
+    in property <Controllo> raggi;
+    in property <Controllo> lunghi;
+    property <float> rapporto: Pannello.anteprima.width > 0 ? Pannello.anteprima.width / Pannello.anteprima.height : 1.5;
+    foto := Rectangle {
+        width: min(root.width, root.height * root.rapporto);
+        height: self.width / root.rapporto;
+        border-radius: 8px;
+        clip: true;
+        background: Tema.fondo;
+        property <length> sx: Atmosfera.sole-x * self.width;
+        property <length> sy: Atmosfera.sole-y * self.height;
+        property <float> forza: root.raggi.valore / 100;
+        animate sx, sy { duration: ts.pressed ? 0ms : Tema.d-media; easing: ease-out; }
+        Image {
+            width: parent.width;
+            height: parent.height;
+            source: Pannello.anteprima;
+            image-fit: fill;
+            opacity: 0.8;
+        }
+        // Its rays, as long as they reach.
+        for i in 12: Path {
+            property <angle> a: i * 30deg + 8deg;
+            property <float> fuori: 17 + 0.3 * root.raggi.valore + (mod(i, 2) == 0 ? 0.22 : 0.1) * root.lunghi.valore * foto.forza;
+            x: foto.sx - 100px;
+            y: foto.sy - 100px;
+            width: 200px;
+            height: 200px;
+            viewbox-x: -1000;
+            viewbox-y: -1000;
+            viewbox-width: 2000;
+            viewbox-height: 2000;
+            stroke: #ffe3a8;
+            stroke-width: 1.5px;
+            opacity: 0.25 + 0.65 * foto.forza;
+            commands: "M" + round(150 * cos(self.a)) + " " + round(150 * sin(self.a)) + "L" + round(10 * self.fuori * cos(self.a)) + " " + round(10 * self.fuori * sin(self.a));
+        }
+        Rectangle {
+            x: foto.sx - self.width / 2;
+            y: foto.sy - self.height / 2;
+            width: ts.pressed ? 26px : ts.has-hover ? 23px : 20px;
+            height: self.width;
+            border-radius: self.width / 2;
+            background: @radial-gradient(circle, #fffdf4 0%, #ffe2a0 60%, #f5ad4a 100%);
+            border-width: ts.pressed ? 2px : 0px;
+            border-color: Tema.rosso;
+            drop-shadow-blur: 16px;
+            drop-shadow-color: #ffcf7a;
+            animate width { duration: Tema.d-rapida; easing: ease-out; }
+        }
+        ts := TouchArea {
+            mouse-cursor: crosshair;
+            function porta() {
+                // A little outside too: the sun is often just past the edge.
+                Atmosfera.sposta(clamp(self.mouse-x / self.width, -0.4, 1.4), clamp(self.mouse-y / self.height, -0.4, 1.4));
+            }
+            pointer-event(e) => {
+                Tema.presa = e.kind == PointerEventKind.down || (e.kind == PointerEventKind.move && Tema.presa);
+                if (e.kind == PointerEventKind.down) {
+                    Aptica.vibra(TipoAptico.tocco);
+                    self.porta();
+                }
+            }
+            moved => { if (self.pressed) { self.porta(); } }
+            double-clicked => {
+                Aptica.vibra(TipoAptico.conferma);
+                Atmosfera.cerca-sole(true);
+            }
+        }
+    }
+}
+
+component Aria inherits VerticalLayout {
+    in property <SezioneDati> s;
+    in property <length> riga;
+    // The first three, or the ones by distance.
+    in property <bool> luci: true;
+    in property <bool> piani: true;
+    if root.luci: Luce { alta: root.riga; c: root.s.controlli[0]; tinta: #f3e3c0; }
+    if root.luci: Luce { alta: root.riga; c: root.s.controlli[1]; tinta: #b9ad93; }
+    if root.luci: Luce { alta: root.riga; c: root.s.controlli[2]; tinta: #ff9d3c; prendi => { Atmosfera.cerca-sole(false); } }
+    for i in root.piani ? 3 : 0: Lume {
+        alta: root.riga;
+        nome: i == 0 ? @tr("Fog") : i == 1 ? @tr("Light on what is near") : @tr("Light on what is far");
+        tinta: i == 0 ? #a9c4d6 : i == 1 ? #ffd58a : #7fa8ff;
+        property <Miglioria> m: Migliora.voci[8 + i];
+        valore: self.m.valore;
+        cerca: self.m.cerca;
+        niente: self.m.niente;
+        muovi(v) => { Migliora.muovi(8 + i, v); }
+        lascia => { Migliora.lascia(); }
+    }
+}
+
+export component Aere inherits VerticalLayout {
+    in property <SezioneDati> s;
+    in property <length> spazio: 226px;
+    spacing: 6px;
+    if Pannello.compatto: pag := Pagine {
+        spazio: root.spazio;
+        nomi: [Etichette.controllo("atmosphere.rays"), @tr("Air"), @tr("Distance")];
+        valori: [root.s.controlli[3].testo, "", ""];
+        property <length> riga: clamp((pag.area-h - 4px) / 3, 34px, 48px);
+        if pag.pagina == 0: Cielo { height: pag.area-h - 80px; raggi: root.s.controlli[3]; lunghi: root.s.controlli[4]; }
+        if pag.pagina == 0: Luce { c: root.s.controlli[3]; tinta: #ffdf9a; prendi => { Atmosfera.cerca-sole(false); } }
+        if pag.pagina == 0: Luce { c: root.s.controlli[4]; tinta: #c9b27c; }
+        if pag.pagina > 0: Aria { s: root.s; riga: pag.riga; luci: pag.pagina == 1; piani: pag.pagina == 2; }
+    }
+    if !Pannello.compatto: Cielo { height: min(root.width / 1.5, 190px); raggi: root.s.controlli[3]; lunghi: root.s.controlli[4]; }
+    if !Pannello.compatto: VerticalLayout {
+        Luce { c: root.s.controlli[3]; tinta: #ffdf9a; prendi => { Atmosfera.cerca-sole(false); } }
+        Luce { c: root.s.controlli[4]; tinta: #c9b27c; }
+        Aria { s: root.s; riga: Tema.android ? 38px : 34px; }
+    }
+}

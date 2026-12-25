@@ -95,7 +95,7 @@ Ogni voce del catalogo condiviso, con lo stato vero del codice al 25 dicembre 20
 ### Dettaglio
 - ✅ Nitidezza, riduzione rumore classica
 - 🔶 Frange viola e verdi su tutta la foto
-- ⬜ **Riduzione rumore AI** · ⬜ super risoluzione · ⬜ dettagli RAW migliorati · ⬜ moiré su tutta la foto (nelle maschere c'è)
+- 🔶 **Riduzione rumore sul RAW** (BM3D sui dati del sensore, sulla GPU; solo sensori Bayer, non i Fujifilm X-Trans) · ⬜ riduzione rumore con una rete · ⬜ super risoluzione · ⬜ dettagli RAW migliorati · ⬜ moiré su tutta la foto (nelle maschere c'è)
 
 ### Geometria
 - ✅ Ritaglio, profili obiettivo, distorsione e vignettatura a mano
@@ -103,21 +103,21 @@ Ogni voce del catalogo condiviso, con lo stato vero del codice al 25 dicembre 20
 
 ### Ritocco
 - ✅ Macchie e polvere, con ricerca automatica
-- ⬜ **Rimozione AI di oggetti** · ⬜ elementi di disturbo · ⬜ riflessi · ✅ occhi rossi · 🔶 occhi degli animali (non provati)
+- 🔶 **Rimozione di oggetti con l'AI**: un tocco toglie la cosa intera, una passata quello che copre, quattro versioni · ⬜ elementi di disturbo · ⬜ riflessi · ✅ occhi rossi · 🔶 occhi degli animali (non provati)
 
 ### Maschere
 - ✅ Pennello, lineare, radiale, luminanza, colore, combinazioni
 - ✅ **Intelligenti, sul dispositivo:** soggetto, cielo, sfondo, oggetti al tocco, persone e loro parti (viso, pelle, capelli, vestiti, occhi, labbra, denti, sopracciglia)
 - 🔶 Ricalcolate su ogni foto quando si copiano
-- ⬜ Per profondità · ⬜ contornando l'oggetto
+- 🔶 Per profondità (vicino, lontano) · ⬜ contornando l'oggetto
 
 ### HDR e unioni
 - ✅ Sviluppo HDR · 🔶 esportazione HDR (JPEG con gain map, AVIF, JPEG XL, PNG: file creati e controllati dai test, non guardati su uno schermo HDR)
 - 🔶 Regolazione della resa SDR di una foto HDR (scritta, da provare)
-- ✅ Unione HDR · ✅ panorama · 🔶 panorama HDR (solo nei test del motore) · ⬜ fuoco composto
+- ✅ Unione HDR · ✅ panorama · 🔶 panorama HDR (solo nei test del motore) · ✅ fuoco composto · ✅ via i passanti (mediana) · 🔶 meno rumore (media) · 🔶 scie di luce
 
 ### Effetti
-- ✅ Vignettatura, grana · 🔶 sfocatura dello sfondo · ⬜ bagliore
+- ✅ Vignettatura, grana · 🔶 sfocatura dello sfondo · ✅ bagliore
 
 ### Flusso di lavoro
 - ✅ Annulla, cronologia salvata con la foto, copia e incolla, preset (anche di Lightroom), salvataggio continuo
@@ -140,12 +140,12 @@ Ogni voce del catalogo condiviso, con lo stato vero del codice al 25 dicembre 20
 - ✅ Regolazioni sulla GPU, fluide in 4K HDR · 🔶 funzionamento senza GPU (provato solo nell'ambiente di sviluppo)
 
 ### Idee tue
-- ✅ Migliora, con un cursore ciascuno: cielo, soggetto, sfondo, pelle, occhi, labbra, denti, capelli · ⬜ sostituisci cielo · ⬜ nebbia che cresce con la distanza · ⬜ sfocatura di tratto (significato da chiarire)
+- ✅ Migliora, con un cursore ciascuno: cielo, soggetto, sfondo, pelle, occhi, labbra, denti, capelli · ✅ sostituisci cielo: sei cieli pronti o i tuoi, con la luce della scena che si adatta · ✅ nebbia che cresce con la distanza · ⬜ sfocatura di tratto (significato da chiarire)
 - ✅ Stile da una foto di riferimento, come curve e saturazione modificabili · ⬜ impara il mio stile · ✅ assistente di ritaglio, intorno al soggetto o al viso
 - ⬜ Nitidezza avanzata senza aloni · ⬜ gamma dinamica in 3 zone · ⬜ laboratorio degli esperimenti
 
 ### Ispirate a Luminar
-- ⬜ Rilluminazione per profondità · ✅ ritocco di viso e pelle (in Migliora) · ⬜ raggi di sole · ⬜ ora d'oro · ⬜ armonia dei colori · ⬜ livelli e fusione
+- 🔶 Rilluminazione per profondità (luce vicina e lontana) · ✅ ritocco di viso e pelle (in Migliora) · ✅ raggi di sole · 🔶 ora d'oro · ⬜ armonia dei colori · ⬜ livelli e fusione
 - 🔶 Sfocatura dello sfondo (vedi Effetti)
 
 ### Dopo la 1.0

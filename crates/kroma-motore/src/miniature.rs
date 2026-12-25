@@ -1,7 +1,7 @@
 //! Thumbnails for the library grid: the camera's own embedded JPEG for photos never edited
 //! (a few milliseconds), a small real development for edited ones. Both oriented, sRGB.
 
-use crate::{DevelopSettings, RenderRequest, Rgba8, StageCache};
+use crate::{DevelopSettings, RenderRequest, Rgba8};
 use std::hash::{Hash, Hasher};
 use std::path::Path;
 
@@ -29,14 +29,7 @@ pub fn sviluppata(bytes: Vec<u8>, s: &DevelopSettings, lato: u32) -> Result<Rgba
     // A small photo stays small: enlarged, it would only look blurred.
     let lato = (lato as usize).min(img.width.max(img.height)).max(1);
     let req = RenderRequest::fit(lato, lato);
-    Ok(lightcraft_pipeline::render_cached(
-        &std::sync::Arc::new(img),
-        &info,
-        s,
-        &req,
-        &StageCache::default(),
-    )
-    .image)
+    Ok(crate::immagine(&std::sync::Arc::new(img), &info, s, &req))
 }
 
 /// Downscales `img` (box filter) so its long edge is at most `lato`.

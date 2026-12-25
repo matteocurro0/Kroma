@@ -151,6 +151,7 @@ fn auto_straighten_levels_a_tilted_horizon() {
         info: kroma_motore::SourceInfo::default(),
         meta: Default::default(),
         profilo: String::new(),
+        pulita: None,
     };
     let mut s = foto.impostazioni_iniziali();
     let a = kroma_motore::ritaglio::raddrizza_auto(&mut s, &foto).expect("a horizon");

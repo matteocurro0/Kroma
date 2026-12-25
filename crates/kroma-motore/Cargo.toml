@@ -9,7 +9,7 @@ repository.workspace = true
 
 [dependencies]
 lightcraft-engine.workspace = true
-lightcraft-gpu.workspace = true
+lightcraft-gpu = { workspace = true, features = ["denoise"] }
 lightcraft-pipeline.workspace = true
 lightcraft-develop.workspace = true
 lightcraft-raster.workspace = true
@@ -19,6 +19,9 @@ lightcraft-raw.workspace = true
 lightcraft-codecs.workspace = true
 lightcraft-merge.workspace = true
 lightcraft-meta.workspace = true
+lightcraft-denoise-core.workspace = true
+miniz_oxide = "0.9"
+rayon = "1"
 serde.workspace = true
 serde_json.workspace = true
 unicode-normalization = "0.1"

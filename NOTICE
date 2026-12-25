@@ -47,3 +47,11 @@ Models for the masks that find things by themselves (crates/kroma-motore/modelli
   Google, all under the Apache License 2.0. Converted to ONNX with half-precision weights; where
   each comes from is in LEGGIMI.md beside them. They run on the device through tract
   (https://github.com/sonos/tract, MIT OR Apache-2.0).
+  MiDaS v2.1 small (https://github.com/isl-org/MiDaS), Copyright (c) 2019 Intel ISL (Intel
+  Intelligent Systems Lab), and MI-GAN (https://github.com/Picsart-AI-Research/MI-GAN), Copyright
+  (c) 2024 Picsart AI Research (PAIR), are under the MIT License; its text is in LICENSE-MIT.txt
+  beside them.
+
+vendor/lightcraft-develop
+  A copy of LightCraft's settings crate (MIT OR Apache-2.0, same revision as the dependency), with
+  Kroma's own settings added. They are listed in vendor/lightcraft-develop/KROMA.md.

@@ -8,7 +8,7 @@ import { Chip } from "componenti/riga.slint";
 import { Icone, Icona } from "componenti/icone.slint";
 import { Simbolo } from "componenti/simbolo.slint";
 import { Etichetta } from "valutazione.slint";
-import { Confronto, FileFoto, Miniatura, Presentazione, Raccolte, Selezione, Stampa, Stile } from "dati.slint";
+import { Cieli, Confronto, FileFoto, Miniatura, Presentazione, Raccolte, Selezione, Stampa, Stile } from "dati.slint";
 
 // One line of a menu.
 component VoceMenu {
@@ -154,10 +154,10 @@ export component MenuFoto {
             if root.in-raccolta: VoceMenu { testo: @tr("Remove from the collection"); icona: Icone.chiudi; cliccato => { root.chiudi(); Raccolte.togli-foto(); } }
             VoceMenu { testo: @tr("Print…"); icona: Icone.stampa; scorciatoia: "Ctrl+P"; cliccato => { root.chiudi(); Stampa.apri(); } }
             VoceMenu { testo: @tr("Slideshow"); icona: Icone.vai; scorciatoia: "F5"; cliccato => { root.chiudi(); Presentazione.apri(); } }
+            if Selezione.quante <= 1: VoceMenu { testo: @tr("Keep its sky"); icona: Icone.cielo; cliccato => { root.chiudi(); Cieli.da-libreria(); } }
             if Selezione.quante <= 1: VoceMenu { testo: @tr("Use as style"); icona: Icone.bacchetta; cliccato => { root.chiudi(); Stile.prendi(); } }
             if Selezione.quante > 1: VoceMenu { testo: @tr("Compare"); icona: Icone.affianca; scorciatoia: "C"; cliccato => { root.chiudi(); Confronto.apri(); } }
-            if Selezione.quante > 1: VoceMenu { testo: @tr("Merge into an HDR photo"); icona: Icone.luminanza; abilitato: !FileFoto.in-corso; cliccato => { root.chiudi(); FileFoto.unisci(5); } }
-            if Selezione.quante > 1: VoceMenu { testo: @tr("Merge into a panorama"); icona: Icone.provino; abilitato: !FileFoto.in-corso; cliccato => { root.chiudi(); FileFoto.unisci(6); } }
+            if Selezione.quante > 1: VoceMenu { testo: @tr("Make one photo of them…"); icona: Icone.insieme; abilitato: !FileFoto.in-corso; cliccato => { root.chiudi(); FileFoto.unione-aperta = true; } }
             if !Tema.android: VoceMenu { testo: @tr("Show in its folder"); icona: Icone.apri; cliccato => { root.chiudi(); FileFoto.mostra(); } }
             Riga { }
             VoceMenu { testo: @tr("Move to the trash"); icona: Icone.cestino; scorciatoia: @tr("Del"); pericolo: true; cliccato => { root.chiudi(); FileFoto.cestina(); } }
@@ -250,7 +250,12 @@ export component AvvisoFile {
             padding-left: 16px;
             spacing: 8px;
             Text {
-                text: FileFoto.in-corso && FileFoto.lavoro > 0 ? (FileFoto.lavoro == 5 ? @tr("Merging into HDR…") : @tr("Merging into a panorama…")) + " " + round(FileFoto.quota * 100) + "%"
+                text: FileFoto.in-corso && FileFoto.lavoro > 0 ? (FileFoto.lavoro == 5 ? @tr("Merging into HDR…")
+                        : FileFoto.lavoro == 6 ? @tr("Merging into a panorama…")
+                        : FileFoto.lavoro == 7 ? @tr("Taking the sharpest parts…")
+                        : FileFoto.lavoro == 8 ? @tr("Averaging the photos…")
+                        : FileFoto.lavoro == 9 ? @tr("Taking away what moves…")
+                        : @tr("Joining the trails…")) + " " + round(FileFoto.quota * 100) + "%"
                     : FileFoto.in-corso ? @tr("Working on the files…")
                     : FileFoto.fatto == 4 ? @tr("Not taken back: {}", FileFoto.dettaglio)
                     : FileFoto.fallite > 0 && FileFoto.quante == 0 ? @tr("Nothing was changed: {}", FileFoto.dettaglio)
@@ -430,6 +435,165 @@ export component Rinomina {
                 alignment: end;
                 Pulsante { testo: @tr("Cancel"); cliccato => { root.chiudi(); } }
                 Pulsante { testo: @tr("Rename"); tipo: "primario"; abilitato: FileFoto.modello != ""; cliccato => { root.fai(); } }
+            }
+        }
+    }
+}
+
+// One way to make a photo of several: its frames lie apart, and come together under the pointer.
+component ModoUnione inherits Rectangle {
+    in property <int> come;
+    in property <string> nome;
+    in property <string> spiega;
+    callback scelto();
+    border-radius: Tema.raggio-m;
+    background: ta.pressed ? Tema.vetro-divisore : ta.has-hover ? Tema.vetro-divisore : Tema.vetro-tasto;
+    transform-scale-x: ta.pressed ? 97% : 100%;
+    transform-scale-y: self.transform-scale-x;
+    animate background, transform-scale-x { duration: Tema.d-rapida; easing: ease-out; }
+    accessible-role: button;
+    accessible-label: root.nome;
+    accessible-description: root.spiega;
+    accessible-action-default => { root.scelto(); }
+    // 0 apart, 1 together.
+    property <float> uniti: ta.has-hover || ta.pressed ? 1 : 0;
+    animate uniti { duration: Tema.d-lenta; easing: ease-out; }
+    VerticalLayout {
+        padding: 10px;
+        spacing: 3px;
+        scena := Rectangle {
+            height: 58px;
+            for i in 3: Rectangle {
+                property <float> da: i - 1;
+                property <length> largo: root.come == 6 ? 24px : 15px;
+                x: (parent.width - self.width) / 2 + self.da * self.largo * (1 - root.uniti * (root.come == 6 ? 0.18 : 1));
+                y: (parent.height - self.height) / 2 + (root.come == 6 ? 0px : self.da * 5px * (1 - root.uniti));
+                width: root.come == 6 ? 25px : 52px;
+                height: 36px;
+                border-radius: 5px;
+                border-width: 1px;
+                border-color: #ffffff30;
+                clip: true;
+                // Exposures: dark, right, bright.
+                background: root.come == 5 ? (i == 0 ? #2c2c31 : i == 1 ? #8d8a84 : #f2ede2) : root.come == 6 ? (i == 0 ? #6d86a8 : i == 1 ? #8aa0ba : #a9b9c9) : root.come == 10 ? #14171f : #45474f;
+                opacity: root.come == 5 ? 1 - root.uniti * 0.35 * i : root.come == 6 ? 1 : 1 - root.uniti * 0.4 * i;
+                // What is sharp in each.
+                if root.come == 7: Rectangle {
+                    x: i * parent.width / 3;
+                    width: parent.width / 3;
+                    background: #f4f2ee;
+                }
+                // Grains, fewer when they come together.
+                for k in root.come == 8 ? 14 : 0: Rectangle {
+                    x: mod(k * 23 + i * 17, 50) * 1px;
+                    y: mod(k * 13 + i * 7, 34) * 1px;
+                    width: 2px;
+                    height: 2px;
+                    background: #ffffff;
+                    opacity: 0.75 * (1 - root.uniti);
+                }
+                // Someone walking by.
+                if root.come == 9: Rectangle {
+                    x: 8px + i * 14px;
+                    y: 12px;
+                    width: 7px;
+                    height: 24px;
+                    border-radius: 3.5px;
+                    background: Tema.rosso;
+                    opacity: 1 - root.uniti;
+                }
+                // A star on its way.
+                if root.come == 10: Rectangle {
+                    x: 6px + i * 13px - root.uniti * i * 13px;
+                    y: 22px - i * 5px;
+                    width: 4px + root.uniti * (i + 1) * 12px;
+                    height: 2px + (1 - root.uniti) * 2px;
+                    border-radius: 2px;
+                    background: #ffe9b8;
+                }
+            }
+        }
+        Text {
+            text: root.nome;
+            font-family: Tema.font-ui;
+            font-size: 13px;
+            font-weight: 650;
+            color: Tema.testo;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+        Text {
+            text: root.spiega;
+            font-family: Tema.font-ui;
+            font-size: 11.5px;
+            color: Tema.testo-secondario;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+            height: 32px;
+        }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            Aptica.vibra(TipoAptico.tocco);
+            root.scelto();
+        }
+    }
+}
+
+// Several photos into one.
+export component Unisci {
+    callback chiudi();
+    property <float> entrata: 0;
+    init => { self.entrata = 1; tasti.focus(); }
+    animate entrata { duration: Tema.d-media; easing: ease-out; }
+    opacity: root.entrata;
+    property <int> colonne: self.width < 560px ? 2 : 3;
+    property <length> alta: 134px;
+    tasti := FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.Escape || e.text == Key.Back) { root.chiudi(); }
+            return accept;
+        }
+    }
+    Rectangle {
+        background: #000000a0;
+        TouchArea { clicked => { root.chiudi(); } }
+    }
+    Vetro {
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2 + (1 - root.entrata) * 10px;
+        width: min(root.width - 24px, 600px);
+        height: 60px + 6 / root.colonne * (root.alta + 8px) + 8px;
+        border-radius: Tema.raggio-l;
+        background: Tema.superficie-alta;
+        TouchArea { }
+        Text {
+            x: 16px;
+            y: 16px;
+            text: @tr("One photo out of {n}" | "One photo out of {n}" % Selezione.quante);
+            font-family: Tema.font-ui;
+            font-size: 17px;
+            font-weight: 700;
+            color: Tema.testo;
+        }
+        griglia := Rectangle {
+            x: 16px;
+            y: 52px;
+            width: parent.width - 32px;
+            height: parent.height - self.y - 16px;
+            for i in 6: ModoUnione {
+                come: 5 + i;
+                width: (parent.width - (root.colonne - 1) * 8px) / root.colonne;
+                height: root.alta;
+                x: mod(i, root.colonne) * (self.width + 8px);
+                y: floor(i / root.colonne) * (root.alta + 8px);
+                nome: i == 0 ? @tr("HDR") : i == 1 ? @tr("Panorama") : i == 2 ? @tr("Focus stack") : i == 3 ? @tr("Less noise") : i == 4 ? @tr("No passers-by") : @tr("Light trails");
+                spiega: i == 0 ? @tr("Different exposures, all the light") : i == 1 ? @tr("Side by side, a wider view") : i == 2 ? @tr("Each part from where it is sharp") : i == 3 ? @tr("The mean of many shots") : i == 4 ? @tr("Only what stays still") : @tr("Stars and cars, from a tripod");
+                scelto => {
+                    root.chiudi();
+                    FileFoto.unisci(self.come);
+                }
             }
         }
     }

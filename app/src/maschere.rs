@@ -322,8 +322,13 @@ pub fn aggiorna(app: &MainWindow) {
                 .masks
                 .iter()
                 .map(|m| MascheraDati {
-                    nome: if kroma_motore::migliora::quale(m).is_some() {
-                        "@migliora".into()
+                    nome: if let Some(i) = kroma_motore::migliora::quale(m) {
+                        match i {
+                            kroma_motore::migliora::NEBBIA => "@nebbia".into(),
+                            kroma_motore::migliora::LUCE_VICINA => "@vicino".into(),
+                            kroma_motore::migliora::LUCE_LONTANA => "@lontano".into(),
+                            _ => "@migliora".into(),
+                        }
                     } else if m.name == format!("Mask {}", m.id) {
                         slint::SharedString::default()
                     } else {
@@ -1251,6 +1256,7 @@ mod tests {
             info: Default::default(),
             meta: Default::default(),
             profilo: String::new(),
+            pulita: None,
         };
         let mut s = DevelopSettings::default();
         s.crop.geometry.angle = 5.0;

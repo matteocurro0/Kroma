@@ -1,0 +1,21 @@
+# LightCraft's develop settings (MIT OR Apache-2.0, https://github.com/storytold/lightcraft, rev
+# c14ac339), copied from `crates/develop` with Kroma's changes: see KROMA.md. Used in place of the
+# original through `[patch]` in the root manifest. Update it together with that revision.
+[package]
+name = "lightcraft-develop"
+version = "0.23.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+description = "LightCraft develop settings (Kroma's copy)"
+publish = false
+
+[dependencies]
+craft-mime = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39" }
+lightcraft-geom = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
+lightcraft-color = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+miniz_oxide = "0.9"
+
+[dev-dependencies]
+proptest = "1"

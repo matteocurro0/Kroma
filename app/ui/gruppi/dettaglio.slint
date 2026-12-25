@@ -1,12 +1,13 @@
 // Detail: a loupe on the photo's real pixels with two rings to turn, like focusing a lens:
 // sharpening outside, noise reduction inside. Dragging the glass looks elsewhere.
 // Controls: 0–3 sharpening (amount, radius, detail, masking), 4–6 noise (luminance, detail,
-// contrast), 7–9 colour noise (amount, detail, smoothness).
+// contrast), 7–9 colour noise (amount, detail, smoothness), 10 noise taken out of the RAW.
 
 import { Tema, Aptica, TipoAptico } from "../tema.slint";
-import { Controllo, Etichette, Pannello, SezioneDati } from "../dati.slint";
+import { Controllo, Etichette, Pannello, Pulito, SezioneDati } from "../dati.slint";
+import { Icone } from "../componenti/icone.slint";
 import { Valore } from "../componenti/valore.slint";
-import { Fini, Nome, Pagine, Regolazione } from "comune.slint";
+import { Fini, Nome, Pagine, Regolazione, Tondo } from "comune.slint";
 
 component Anello {
     in property <length> raggio;
@@ -216,6 +217,55 @@ component Ghiere inherits VerticalLayout {
     }
 }
 
+// Noise taken out of the RAW before its colours are worked out. The grains settle into a clean
+// line while it is made; then the slider says how much of it to use.
+component Pulizia inherits VerticalLayout {
+    in property <Controllo> c;
+    spacing: 4px;
+    Regolazione { c: root.c; nome: Etichette.controllo(root.c.id); }
+    if Pulito.lavora: Rectangle {
+        height: 34px;
+        accessible-role: progress-indicator;
+        accessible-label: @tr("Cleaning the RAW…");
+        accessible-value: round(Pulito.quanto * 100) + "%";
+        property <length> larga: self.width - 46px;
+        property <float> q: Pulito.quanto;
+        animate q { duration: 200ms; easing: ease-out; }
+        Text {
+            x: 0;
+            y: 0;
+            text: @tr("Cleaning the RAW…") + " " + round(Pulito.quanto * 100) + "%";
+            font-family: Tema.font-ui;
+            font-size: 11.5px;
+            color: Tema.testo-secondario;
+        }
+        for i in 40: Rectangle {
+            property <float> posto: (i + 0.5) / 40;
+            property <bool> fatto: self.posto <= parent.q;
+            property <length> salto: self.fatto ? 0px : (mod(i * 37, 11) - 5) * 1px;
+            x: parent.larga * self.posto - self.width / 2;
+            y: 25px + self.salto - self.height / 2;
+            width: self.fatto ? parent.larga / 40 + 1px : 2px;
+            height: 2px;
+            border-radius: 1px;
+            background: self.fatto ? Tema.testo : Tema.testo-terziario;
+            animate salto, width, background { duration: Tema.d-lenta; easing: ease-out; }
+        }
+        Tondo {
+            x: parent.width - self.width;
+            y: 0;
+            descrizione: @tr("Stop");
+            icona: Icone.chiudi;
+            cliccato => { Pulito.ferma(); }
+        }
+    }
+    if Pulito.guasto > 0: Nome {
+        text: Pulito.guasto == 1 ? @tr("This sensor's RAW cannot be cleaned this way.") : @tr("The RAW could not be cleaned.");
+        font-size: 11.5px;
+        wrap: word-wrap;
+    }
+}
+
 export component Dettaglio inherits VerticalLayout {
     in property <SezioneDati> s;
     // Phone: the height it has to fit in, so that nothing asks for a taller sheet.
@@ -234,6 +284,7 @@ export component Dettaglio inherits VerticalLayout {
         for i in pag.pagina == 0 ? [] : pag.pagina == 1 ? [0, 1, 2, 3] : pag.pagina == 2 ? [4, 5, 6] : [7, 8, 9]: Regolazione {
             c: root.s.controlli[i];
         }
+        if pag.pagina == 2 && Pulito.adatta: Pulizia { c: root.s.controlli[10]; }
     }
     if !Pannello.compatto: Ghiere { s: root.s; preso <=> root.preso; }
     if !Pannello.compatto: HorizontalLayout {
@@ -247,6 +298,7 @@ export component Dettaglio inherits VerticalLayout {
             Valore { c: c; nome: Etichette.controllo(c.id); corpo: 14px; attivo: root.preso == i + 1; }
         }
     }
+    if !Pannello.compatto && Pulito.adatta: Pulizia { c: root.s.controlli[10]; }
     if !Pannello.compatto: Fini {
         controlli: root.s.controlli;
         quali: [1, 2, 3, 5, 6, 7, 8, 9];

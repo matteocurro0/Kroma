@@ -57,7 +57,7 @@ pub fn avvia(app: &MainWindow) {
 fn lascia(app: &MainWindow) {
     let tolte = STATO.with_borrow_mut(|s| {
         let prima = s.impostazioni.masks.len();
-        migliora::togli(&mut s.impostazioni, false);
+        migliora::togli(&mut s.impostazioni);
         s.impostazioni.masks.len() != prima
     });
     if tolte {

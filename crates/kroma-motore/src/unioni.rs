@@ -15,6 +15,8 @@ pub enum Unione {
     Hdr,
     /// A wider scene than one photo holds; every position may be a bracket.
     Panorama,
+    /// The same scene, laid one on another.
+    Pila(crate::impila::Pila),
 }
 
 /// How bright a photo was taken, in stops.
@@ -41,6 +43,27 @@ fn a_gruppi(ev: &[f64]) -> usize {
         .unwrap_or(1)
 }
 
+/// Writes a merged photo beside `primo`, under a name nothing has yet.
+fn salva(primo: &Path, coda: &str, dng: &[u8]) -> Result<PathBuf, String> {
+    let cartella = primo.parent().unwrap_or(Path::new("."));
+    let nome = format!(
+        "{}-{coda}",
+        primo.file_stem().unwrap_or_default().to_string_lossy()
+    );
+    let dest = esporta::nome_libero(cartella, &nome, "dng");
+    let mut f = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&dest)
+        .map_err(|e| e.to_string())?;
+    if let Err(e) = f.write_all(dng).and_then(|()| f.sync_all()) {
+        drop(f);
+        let _ = std::fs::remove_file(&dest);
+        return Err(e.to_string());
+    }
+    Ok(dest)
+}
+
 /// Makes one photo of `foto` and gives its file. `avanza` hears how far along it is and stops
 /// the work by answering `false`. The photos themselves are only read.
 pub fn unisci(
@@ -49,6 +72,16 @@ pub fn unisci(
     avanza: impl Fn(f32) -> bool + Sync,
 ) -> Result<PathBuf, String> {
     let primo = foto.first().ok_or("no photos")?;
+    if let Unione::Pila(come) = tipo {
+        use crate::impila::Pila;
+        let coda = match come {
+            Pila::Fuoco => "Focus",
+            Pila::Media => "Mean",
+            Pila::Fermo => "Still",
+            Pila::Scie => "Trails",
+        };
+        return salva(primo, coda, &crate::impila::impila(foto, come, &avanza)?);
+    }
     let hdr = lightcraft_merge::HdrOptions {
         align: true,
         deghost: lightcraft_merge::Deghost::Medium,
@@ -58,7 +91,7 @@ pub fn unisci(
         ..Default::default()
     };
     let gruppi = match tipo {
-        Unione::Hdr => 1,
+        Unione::Hdr | Unione::Pila(_) => 1,
         Unione::Panorama => foto
             .iter()
             .map(|p| esposizione(p))
@@ -66,7 +99,7 @@ pub fn unisci(
             .map_or(1, |ev| a_gruppi(&ev)),
     };
     let (kind, coda) = match tipo {
-        Unione::Hdr => (MergeKind::Hdr { hdr }, "HDR"),
+        Unione::Hdr | Unione::Pila(_) => (MergeKind::Hdr { hdr }, "HDR"),
         Unione::Panorama if gruppi > 1 => (
             MergeKind::HdrPanorama {
                 hdr,
@@ -90,22 +123,7 @@ pub fn unisci(
     };
     let fatto = lavoro.run(&|quota, _| avanza(quota))?;
 
-    let cartella = primo.parent().unwrap_or(Path::new("."));
-    let nome = format!(
-        "{}-{coda}",
-        primo.file_stem().unwrap_or_default().to_string_lossy()
-    );
-    let dest = esporta::nome_libero(cartella, &nome, "dng");
-    let mut f = std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(&dest)
-        .map_err(|e| e.to_string())?;
-    if let Err(e) = f.write_all(&fatto.dng).and_then(|()| f.sync_all()) {
-        drop(f);
-        let _ = std::fs::remove_file(&dest);
-        return Err(e.to_string());
-    }
+    let dest = salva(primo, coda, &fatto.dng)?;
     // The empty edges of a panorama start cropped away: they are still there, under the crop.
     if let Some([x, y, w, h]) = fatto.crop
         && let Ok(aperta) = crate::carica_byte(&dest, &fatto.dng, 256)

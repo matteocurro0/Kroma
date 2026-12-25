@@ -8,7 +8,7 @@ use crate::intelligenti::{self, Cosa, Vista};
 use crate::maschere::{self, Mask, MaskShape};
 
 /// What there is to improve, in the order the interface shows it, with what a full slider does.
-pub const TUTTI: [(Cosa, &[(&str, f64)]); 8] = [
+pub const TUTTI: [(Cosa, &[(&str, f64)]); 11] = [
     (
         Cosa::Cielo,
         &[
@@ -71,20 +71,55 @@ pub const TUTTI: [(Cosa, &[(&str, f64)]); 8] = [
             ("mask.highlights", 14.0),
         ],
     ),
+    // In the air of the photo, by how far things are.
+    (
+        Cosa::Lontano,
+        &[
+            ("mask.dehaze", -62.0),
+            ("mask.saturation", -24.0),
+            ("mask.contrast", -22.0),
+            ("mask.exposure", 0.25),
+        ],
+    ),
+    (
+        Cosa::Vicino,
+        &[
+            ("mask.exposure", 1.3),
+            ("mask.shadows", 34.0),
+            ("mask.contrast", 6.0),
+        ],
+    ),
+    (
+        Cosa::Lontano,
+        &[("mask.exposure", 1.1), ("mask.shadows", 18.0)],
+    ),
 ];
+
+/// The improvements that are in the air: fog that grows with the distance, light on what is near
+/// and on what is far.
+pub const NEBBIA: usize = 8;
+/// See [`NEBBIA`].
+pub const LUCE_VICINA: usize = 9;
+/// See [`NEBBIA`].
+pub const LUCE_LONTANA: usize = 10;
 
 /// What the masks made here are called, before what they are for.
 const NOME: &str = "Enhance ";
 
-fn nome(cosa: Cosa) -> String {
-    format!("{NOME}{}", cosa.id())
+fn nome(i: usize) -> String {
+    let di = TUTTI.get(i).map_or("", |(c, _)| c.id());
+    match i {
+        NEBBIA => format!("{NOME}fog"),
+        LUCE_VICINA | LUCE_LONTANA => format!("{NOME}light {di}"),
+        _ => format!("{NOME}{di}"),
+    }
 }
 
 /// Which improvement a mask is, by its place in [`TUTTI`].
 #[must_use]
 pub fn quale(m: &Mask) -> Option<usize> {
-    let di = m.name.strip_prefix(NOME)?;
-    TUTTI.iter().position(|(c, _)| c.id() == di)
+    m.name.strip_prefix(NOME)?;
+    (0..TUTTI.len()).find(|i| nome(*i) == m.name)
 }
 
 /// How much improvement `i` is on, 0…100.
@@ -111,7 +146,7 @@ pub fn cerca(v: &Vista, i: usize) -> Option<MaskShape> {
 
 /// Puts improvement `i` on the photo, where `forma` says, at rest until [`imposta`].
 pub fn metti(s: &mut DevelopSettings, i: usize, forma: MaskShape) {
-    let Some((cosa, regole)) = TUTTI.get(i) else {
+    let Some((_, regole)) = TUTTI.get(i) else {
         return;
     };
     if trovato(s, i) {
@@ -119,7 +154,7 @@ pub fn metti(s: &mut DevelopSettings, i: usize, forma: MaskShape) {
     }
     let k = maschere::aggiungi(s, forma);
     let m = &mut s.masks[k];
-    m.name = nome(*cosa);
+    m.name = nome(i);
     for (id, v) in *regole {
         maschere::imposta(m, id, *v);
     }
@@ -134,10 +169,25 @@ pub fn imposta(s: &mut DevelopSettings, i: usize, v: f64) -> bool {
         .is_some_and(|m| maschere::imposta(m, "mask.amount", v.clamp(0.0, 100.0)))
 }
 
-/// Takes the improvements left at zero off the photo, or all of them.
-pub fn togli(s: &mut DevelopSettings, tutti: bool) {
+/// Takes the improvements left at zero off the photo.
+pub fn togli(s: &mut DevelopSettings) {
     s.masks
-        .retain(|m| quale(m).is_none() || (!tutti && m.adjust.amount > 0.0));
+        .retain(|m| quale(m).is_none() || m.adjust.amount > 0.0);
+}
+
+/// Takes all of them off the photo: those in the air ([`NEBBIA`] on), or the others.
+pub fn togli_tutti(s: &mut DevelopSettings, aria: bool) {
+    s.masks
+        .retain(|m| quale(m).is_none_or(|i| (i >= NEBBIA) != aria));
+}
+
+/// Whether the photo has some of them ([`togli_tutti`]).
+#[must_use]
+pub fn ce_ne(s: &DevelopSettings, aria: bool) -> bool {
+    s.masks
+        .iter()
+        .filter_map(quale)
+        .any(|i| (i >= NEBBIA) == aria)
 }
 
 #[cfg(test)]
@@ -191,7 +241,7 @@ mod tests {
         assert!(dopo.0 > prima.0 + 6, "{prima:?} then {dopo:?}");
         assert_eq!(prima.1, dopo.1, "only the eyes");
         imposta(&mut s, 4, 0.0);
-        togli(&mut s, false);
+        togli(&mut s);
         assert!(s.masks.is_empty());
 
         let razzo = apri("razzo.jpg");

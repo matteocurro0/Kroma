@@ -361,6 +361,7 @@ pub fn ridisegna(app: &MainWindow) {
     };
     let mut d = Disegno::nuovo(parte, q.aspetto());
     match strumento {
+        MACCHIE if crate::cancella::attiva(app) => crate::cancella::disegna(&mut d, &q),
         MACCHIE if crate::occhi::attivi(app) => crate::occhi::disegna(&mut d, &q),
         MACCHIE => crate::macchie::disegna(&mut d, &q),
         GUIDE => crate::guide::disegna(&mut d, &q),
@@ -470,6 +471,7 @@ pub fn avvia(app: &MainWindow) {
             MASCHERE => crate::maschere::puntatore(&c, g.get_nascosti()),
             GUIDE => crate::guide::puntatore(&c),
             MACCHIE if g.get_nascosti() => Puntatore::Punta,
+            MACCHIE if crate::cancella::attiva(&app) => crate::cancella::puntatore(&c),
             MACCHIE if crate::occhi::attivi(&app) => crate::occhi::puntatore(&c),
             MACCHIE => crate::macchie::puntatore(&c),
             _ => Puntatore::Punta,

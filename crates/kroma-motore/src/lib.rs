@@ -6,11 +6,15 @@
 //! on the CPU otherwise. This crate is the narrow surface the app uses.
 
 pub mod archivio;
+pub mod atmosfera;
 pub mod automatico;
+pub mod cancella;
+pub mod cielo;
 pub mod cronologia;
 pub mod curva;
 pub mod esporta;
 pub mod file;
+pub mod impila;
 pub mod importa;
 pub mod inquadratura;
 pub mod intelligenti;
@@ -24,6 +28,7 @@ pub mod prelievo;
 pub mod preset;
 pub mod profili;
 pub mod prova;
+pub mod pulito;
 pub mod ritaglio;
 pub mod scelta;
 pub mod scheda;
@@ -58,6 +63,8 @@ pub struct Foto {
     pub meta: lightcraft_meta::Metadata,
     /// The user's camera profile it was decoded with, or "" (see [`miei_profili`]).
     pub profilo: String,
+    /// Its RAW cleaned of noise, when the settings it was read for asked for it.
+    pub pulita: Option<Arc<pulito::Pulita>>,
 }
 
 impl Foto {
@@ -66,6 +73,10 @@ impl Foto {
     pub fn fotocamera(&self) -> String {
         let marca = self.meta.make.as_deref().unwrap_or("").trim();
         let modello = self.meta.model.as_deref().unwrap_or("").trim();
+        // What the merges write when they were made of photos without a camera.
+        if modello == "LightCraft" {
+            return String::new();
+        }
         // Most models already start with the make ("Canon EOS 200D"); don't say it twice.
         let prima = marca.split_whitespace().next().unwrap_or("");
         if prima.is_empty() || modello.to_lowercase().starts_with(&prima.to_lowercase()) {
@@ -143,7 +154,11 @@ pub fn carica(path: &Path, lato_max: usize) -> Result<Foto, ErroreCarica> {
 /// [`carica`] for a photo with settings `s`: a camera profile of the user's is part of decoding.
 pub fn carica_per(path: &Path, lato_max: usize, s: &DevelopSettings) -> Result<Foto, ErroreCarica> {
     let bytes = std::fs::read(path).map_err(ErroreCarica::Lettura)?;
-    carica_byte_con(path, &bytes, lato_max, &s.profile.id)
+    let pulita = (pulito::quanto(s) > 0.0)
+        .then(|| pulito::dove(path))
+        .flatten()
+        .filter(|_| pulito::pronta(path));
+    carica_byte_con(path, &bytes, lato_max, &s.profile.id, pulita.as_ref())
 }
 
 /// The camera profile a photo with settings `s` is decoded with: what [`Foto::profilo`] says of
@@ -159,7 +174,7 @@ pub fn profilo_di(s: &DevelopSettings) -> &str {
 
 /// [`carica`] from bytes already read.
 pub fn carica_byte(path: &Path, bytes: &[u8], lato_max: usize) -> Result<Foto, ErroreCarica> {
-    carica_byte_con(path, bytes, lato_max, "")
+    carica_byte_con(path, bytes, lato_max, "", None)
 }
 
 fn carica_byte_con(
@@ -167,15 +182,25 @@ fn carica_byte_con(
     bytes: &[u8],
     lato_max: usize,
     profilo: &str,
+    pulita: Option<&lightcraft_engine::media::DenoiseSpec>,
 ) -> Result<Foto, ErroreCarica> {
     let dcp = miei_profili::dcp(profilo);
     if !e_foto(bytes) {
         return Err(ErroreCarica::NonImmagine);
     }
     let meta = lightcraft_meta::extract(bytes);
-    let (img, mut info) =
-        lightcraft_engine::files::load_bytes_with(bytes, lato_max, dcp.as_deref())
-            .map_err(ErroreCarica::Danneggiato)?;
+    let (img, pulita, mut info) = match pulita {
+        Some(d) => {
+            let con = lightcraft_engine::media::RawDecode {
+                dcp: dcp.as_deref(),
+                ..Default::default()
+            };
+            lightcraft_engine::files::load_vec_pair(bytes.to_vec(), lato_max, d, con)
+        }
+        None => lightcraft_engine::files::load_bytes_with(bytes, lato_max, dcp.as_deref())
+            .map(|(img, info)| (img, None, info)),
+    }
+    .map_err(ErroreCarica::Danneggiato)?;
     // A reduced source still knows the photo's real size: 100 % zoom and the preview's
     // spatial adjustments (sharpening, noise reduction) follow the full-size picture.
     if info.native_size.is_none()
@@ -201,6 +226,7 @@ fn carica_byte_con(
         info,
         meta,
         profilo: dcp.map_or_else(String::new, |_| profilo.to_owned()),
+        pulita: pulita.map(pulito::Pulita::nuova),
     })
 }
 
@@ -276,7 +302,8 @@ pub fn sviluppa_hdr(
     req.depth = lightcraft_pipeline::OutputDepth::F32Hdr;
     req.space = lightcraft_pipeline::OutputSpace::Srgb;
     Velo::in_richiesta(sopra, &mut req);
-    let r = match lightcraft_gpu::render_display(&foto.sorgente, &foto.info, s, &req, Some(cache)) {
+    let r = match lightcraft_gpu::render_display(&foto.quadro(s), &foto.info, s, &req, Some(cache))
+    {
         Some(lightcraft_gpu::Output::Display { frame, histogram }) => {
             let r = Risultato::Texture {
                 texture: frame.texture,
@@ -286,7 +313,7 @@ pub fn sviluppa_hdr(
             return (r, frame.hdr.map(FotoHdr::Texture));
         }
         Some(lightcraft_gpu::Output::Image(r)) => r,
-        None => lightcraft_pipeline::render_cached(&foto.sorgente, &foto.info, s, &req, cache),
+        None => lightcraft_pipeline::render_cached(&foto.quadro(s), &foto.info, s, &req, cache),
     };
     let hdr = r.deep.and_then(|d| match d.samples {
         lightcraft_pipeline::DeepSamples::F32(rgb) => Some(FotoHdr::Float {
@@ -418,7 +445,7 @@ fn richiesta_finestra(intero: (u32, u32), f: (u32, u32, u32, u32)) -> RenderRequ
 }
 
 fn rendi(foto: &Foto, s: &DevelopSettings, req: &RenderRequest, cache: &StageCache) -> Risultato {
-    match lightcraft_gpu::render_display(&foto.sorgente, &foto.info, s, req, Some(cache)) {
+    match lightcraft_gpu::render_display(&foto.quadro(s), &foto.info, s, req, Some(cache)) {
         Some(lightcraft_gpu::Output::Display { frame, histogram }) => Risultato::Texture {
             texture: frame.texture,
             istogramma: histogram,
@@ -429,7 +456,7 @@ fn rendi(foto: &Foto, s: &DevelopSettings, req: &RenderRequest, cache: &StageCac
             istogramma: r.histogram,
         },
         None => {
-            let r = lightcraft_pipeline::render_cached(&foto.sorgente, &foto.info, s, req, cache);
+            let r = lightcraft_pipeline::render_cached(&foto.quadro(s), &foto.info, s, req, cache);
             Risultato::Pixel {
                 immagine: r.image,
                 istogramma: r.histogram,
@@ -438,11 +465,28 @@ fn rendi(foto: &Foto, s: &DevelopSettings, req: &RenderRequest, cache: &StageCac
     }
 }
 
+/// Develops a still picture: on the CPU, which leaves the device to the photo on screen, unless
+/// there is light in the air, which only the GPU spreads.
+#[must_use]
+pub fn immagine(
+    sorgente: &std::sync::Arc<lightcraft_raster::Rgb32f>,
+    info: &lightcraft_pipeline::SourceInfo,
+    s: &DevelopSettings,
+    req: &RenderRequest,
+) -> Rgba8 {
+    if s.atmosphere.renders()
+        && let Some(r) = lightcraft_gpu::render(sorgente, info, s, req, None)
+    {
+        return r.image;
+    }
+    lightcraft_pipeline::render_cached(sorgente, info, s, req, &StageCache::default()).image
+}
+
 /// Develops `req` on the CPU whatever the device: what the GPU is checked against.
 #[must_use]
 pub fn sulla_cpu(foto: &Foto, s: &DevelopSettings, req: &RenderRequest) -> Rgba8 {
     let cache = StageCache::default();
-    lightcraft_pipeline::render_cached(&foto.sorgente, &foto.info, s, req, &cache).image
+    lightcraft_pipeline::render_cached(&foto.quadro(s), &foto.info, s, req, &cache).image
 }
 
 /// Mired per step of the relative temperature (LightCraft's scale for rendered files).

@@ -58,12 +58,18 @@ export global Etichette {
         if (id == "dettaglio") { return @tr("Detail"); }
         if (id == "ottica") { return @tr("Lens corrections"); }
         if (id == "effetti") { return @tr("Effects"); }
+        if (id == "cielo") { return @tr("Sky"); }
+        if (id == "atmosfera") { return @tr("Atmosphere"); }
         if (id == "sdr") { return @tr("Without HDR"); }
         return id;
     }
 
     // A control's name (mixer bands go by colour: the mode says the rest).
     public pure function controllo(id: string) -> string {
+        if (id == "sky.shift") { return @tr("Height"); }
+        if (id == "sky.scale") { return @tr("Size"); }
+        if (id == "sky.light") { return @tr("Light on the scene"); }
+        if (id == "sky.haze") { return @tr("Haze"); }
         if (id == "mixer.red.hue" || id == "mixer.red.sat" || id == "mixer.red.lum") { return @tr("Red"); }
         if (id == "mixer.orange.hue" || id == "mixer.orange.sat" || id == "mixer.orange.lum") { return @tr("Orange"); }
         if (id == "mixer.yellow.hue" || id == "mixer.yellow.sat" || id == "mixer.yellow.lum") { return @tr("Yellow"); }
@@ -72,6 +78,13 @@ export global Etichette {
         if (id == "mixer.blue.hue" || id == "mixer.blue.sat" || id == "mixer.blue.lum") { return @tr("Blue"); }
         if (id == "mixer.purple.hue" || id == "mixer.purple.sat" || id == "mixer.purple.lum") { return @tr("Purple"); }
         if (id == "mixer.magenta.hue" || id == "mixer.magenta.sat" || id == "mixer.magenta.lum") { return @tr("Magenta"); }
+        if (id == "enhance.denoise") { return @tr("Noise in the RAW"); }
+        if (id == "atmosphere.glow") { return @tr("Glow"); }
+        if (id == "atmosphere.glowSize") { return @tr("Glow spread"); }
+        if (id == "atmosphere.golden") { return @tr("Golden hour"); }
+        if (id == "atmosphere.rays") { return @tr("Sun rays"); }
+        if (id == "atmosphere.raysLength") { return @tr("Rays length"); }
+        if (id == "atmosphere.sunX" || id == "atmosphere.sunY") { return @tr("Sun position"); }
         if (id == "hdr.sdrBrightness") { return @tr("Brightness"); }
         if (id == "hdr.sdrContrast") { return @tr("Contrast"); }
         if (id == "hdr.sdrHighlights") { return @tr("Highlights"); }
@@ -380,6 +393,51 @@ export global Migliora {
     callback lascia();
 }
 
+// Noise taken out of the RAW: made once per photo, in the background.
+export global Pulito {
+    // The photo is a RAW.
+    in property <bool> adatta;
+    in property <bool> lavora;
+    in property <float> quanto;
+    // 0 nothing, 1 not a sensor it knows, 2 it failed.
+    in property <int> guasto;
+    callback ferma();
+}
+
+// Where the sun is on the shown picture, in fractions of it.
+// One of the skies that can be put in the photo.
+export struct CieloDati {
+    id: string,
+    immagine: image,
+    mio: bool,
+}
+
+export global Cieli {
+    in property <[CieloDati]> voci;
+    // Which one is in the photo, or -1.
+    in property <int> scelto: -1;
+    in property <bool> specchiato;
+    in property <bool> al-lavoro;
+    // The photo has no sky to change.
+    in property <bool> niente;
+    callback in-vista();
+    // By its place; -1 for the photo's own.
+    callback scegli(int);
+    callback specchia();
+    callback togli(int);
+    // From a file (the dialog's title), or from the photo chosen in the library.
+    callback da-file(string);
+    callback da-libreria();
+}
+
+export global Atmosfera {
+    in property <float> sole-x: 0.5;
+    in property <float> sole-y: 0.15;
+    callback sposta(float, float);
+    // Puts it where the photo's light comes from; `true` even when it was put somewhere by hand.
+    callback cerca-sole(bool);
+}
+
 // Soft proofing: the photo as it will be elsewhere.
 export global Prova {
     in-out property <bool> attiva;
@@ -472,7 +530,7 @@ export global Confronto {
 // The photos' files: to the trash, to another folder.
 export global FileFoto {
     in property <bool> in-corso;
-    // The work under way: 5 merging into an HDR photo, 6 into a panorama, 0 anything else; and
+    // The work under way: one of `unisci`, 0 anything else; and
     // how far along it is.
     in property <int> lavoro;
     in property <float> quota;
@@ -489,7 +547,9 @@ export global FileFoto {
     callback verso(bool, string);
     callback mostra();
     callback annulla();
-    // Makes one photo of the selected ones: 5 HDR, 6 panorama. `ferma` stops it.
+    // Makes one photo of the selected ones: 5 HDR, 6 panorama, 7 the sharpest parts, 8 their
+    // mean, 9 what stays still, 10 the brightest. `ferma` stops it.
+    in-out property <bool> unione-aperta;
     callback unisci(int);
     callback ferma();
     // The names the photos are given, with the export's placeholders, and the first one's.
@@ -546,6 +606,8 @@ export global Selezione {
     callback azzera();
     callback annulla();
     callback modifica-insieme(bool);
+    // Only the selected ones, even when it is one (the bar's command takes all those shown).
+    callback esporta();
 }
 
 // A step of the photo's history: what was changed (a control's or a group's id), its new value,
@@ -674,7 +736,7 @@ export global Pannello {
     in-out property <int> colore;
 
     // Which groups are open on the desktop, in the panel's order.
-    in-out property <[bool]> aperti: [false, true, true, true, true, false, false, false, false, false, false, false, false, false, false, false];
+    in-out property <[bool]> aperti: [false, true, true, true, true, false, false, false, false, false, false, false, false, false, false, false, false, false];
 
     // The phone's sheet: the groups draw themselves shorter, to fit it without scrolling.
     in-out property <bool> compatto;

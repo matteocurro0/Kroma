@@ -14,3 +14,7 @@ Source: https://github.com/storytold/lightcraft, `crates/gpu`, rev
    the mask in its alpha. (`render.rs`: `veil`; `wgsl/present.wgsl`: `veil`.)
 4. **The brush is evaluated tile by tile** (`wgsl/mask.wgsl`: `brush`), so a pixel goes through the
    dabs near it and not all of them, and up to 32768 dabs stay on the GPU (4096 before).
+5. **Light in the air** (`DevelopSettings::atmosphere` of Kroma's `lightcraft-develop`): glow,
+   golden hour and sun rays, in scene-linear light before the spatial planes. The light spreads
+   from a small render of the whole photo, kept between renders. (`render.rs`: `atmosphere`;
+   `wgsl/aria.wgsl`.) The CPU renderer leaves it out.

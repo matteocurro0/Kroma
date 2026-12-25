@@ -36,11 +36,15 @@ pub enum Cosa {
     Denti,
     /// Eyebrows.
     Sopracciglia,
+    /// What is near, the more the nearer.
+    Vicino,
+    /// What is far, the more the farther.
+    Lontano,
 }
 
 impl Cosa {
     /// In the order the interface shows them.
-    pub const TUTTE: [Self; 12] = [
+    pub const TUTTE: [Self; 14] = [
         Self::Soggetto,
         Self::Sfondo,
         Self::Cielo,
@@ -53,6 +57,8 @@ impl Cosa {
         Self::Labbra,
         Self::Denti,
         Self::Sopracciglia,
+        Self::Vicino,
+        Self::Lontano,
     ];
 
     /// The name kept in the mask.
@@ -71,6 +77,8 @@ impl Cosa {
             Self::Labbra => "lips",
             Self::Denti => "teeth",
             Self::Sopracciglia => "eyebrows",
+            Self::Vicino => "near",
+            Self::Lontano => "far",
         }
     }
 
@@ -95,7 +103,7 @@ pub fn da_cercare(cosa: Cosa) -> MaskShape {
     }
 }
 
-type Modello = Arc<TypedRunnableModel>;
+pub(crate) type Modello = Arc<TypedRunnableModel>;
 
 fn modello(
     pronto: &'static OnceLock<Option<Modello>>,
@@ -116,7 +124,7 @@ fn modello(
 
 macro_rules! modelli {
     ($($nome:ident, $file:literal, $forma:expr;)*) => {$(
-        fn $nome() -> Option<&'static Modello> {
+        pub(crate) fn $nome() -> Option<&'static Modello> {
             static PRONTO: OnceLock<Option<Modello>> = OnceLock::new();
             modello(&PRONTO, include_bytes!(concat!("../modelli/", $file, ".onnx")), $forma)
         }
@@ -127,9 +135,11 @@ modelli! {
     rete_tocco, "tocco", [1, 512, 512, 4];
     rete_persone, "persone", [1, 256, 256, 3];
     rete_volto, "volto", [1, 256, 256, 3];
+    rete_profondita, "profondita", [1, 3, 256, 256];
+    rete_cancella, "cancella", [1, 4, 512, 512];
 }
 
-fn esegui(m: &Modello, forma: [usize; 4], dati: &[f32]) -> Option<Vec<Vec<f32>>> {
+pub(crate) fn esegui(m: &Modello, forma: [usize; 4], dati: &[f32]) -> Option<Vec<Vec<f32>>> {
     let t = Tensor::from_shape(&forma, dati).ok()?;
     let out = m.run(tvec!(t.into())).ok()?;
     out.iter()
@@ -207,6 +217,11 @@ impl Vista {
             }
         }
         Self { w, h, dati }
+    }
+
+    /// The whole photo on `n × n`.
+    pub(crate) fn piccola(&self, n: usize) -> Vec<[f32; 3]> {
+        self.ritaglia(TUTTA, n, n)
     }
 
     /// `z` stretched to `lw × lh`, averaged when it shrinks.
@@ -802,6 +817,57 @@ fn persone(v: &Vista, cosa: Cosa) -> Option<(Option<Griglia>, Vec<Griglia>)> {
     Some((None, parti))
 }
 
+/// How near everything is, from the farthest (0) to the nearest (1): the model's answer, spread so
+/// that near and far each have their share of the photo, with the sky behind everything.
+fn vicinanza(v: &Vista) -> Option<(usize, Vec<f32>)> {
+    const N: usize = 256;
+    let img = v.ritaglia(TUTTA, N, N);
+    let mut dati = Vec::with_capacity(3 * N * N);
+    for k in 0..3 {
+        dati.extend(img.iter().map(|p| p[k]));
+    }
+    let d = esegui(rete_profondita()?, [1, 3, N, N], &dati)?.swap_remove(0);
+    if d.len() != N * N || d.iter().any(|x| !x.is_finite()) {
+        return None;
+    }
+    let mut ordine: Vec<usize> = (0..d.len()).collect();
+    ordine.sort_unstable_by(|a, b| d[*a].total_cmp(&d[*b]));
+    let ultimo = (d.len() - 1) as f32;
+    let (a, b) = (d[ordine[d.len() / 50]], d[ordine[d.len() * 49 / 50]]);
+    if b - a < 1e-3 {
+        return None;
+    }
+    let mut t = vec![0f32; d.len()];
+    for (r, i) in ordine.iter().enumerate() {
+        t[*i] = 0.65 * ((d[*i] - a) / (b - a)).clamp(0.0, 1.0) + 0.35 * r as f32 / ultimo;
+    }
+    if let Some(c) = cielo(v) {
+        for (i, t) in t.iter_mut().enumerate() {
+            let k = c.lato as f64 / N as f64;
+            let (x, y) = ((i % N) as f64 * k, (i / N) as f64 * k);
+            let l = c.l[(y as usize).min(c.lato - 1) * c.lato + (x as usize).min(c.lato - 1)];
+            *t *= 1.0 - 1.0 / (1.0 + (-l).exp());
+        }
+    }
+    Some((N, t))
+}
+
+/// A mask that grows with how near (`vicino`) or far things are.
+fn per_profondita(v: &Vista, vicino: bool) -> Option<Griglia> {
+    let (lato, t) = vicinanza(v)?;
+    Some(Griglia {
+        lato,
+        zona: TUTTA,
+        l: t.iter()
+            .map(|t| {
+                let p = if vicino { *t } else { 1.0 - t };
+                let p = ((p - 0.12) / 0.76).clamp(0.0, 1.0);
+                logit(p * p * (3.0 - 2.0 * p))
+            })
+            .collect(),
+    })
+}
+
 /// Finds `cosa` in the photo. `None` when it is not there.
 #[must_use]
 pub fn trova(v: &Vista, cosa: Cosa) -> Option<MaskShape> {
@@ -818,6 +884,8 @@ pub fn trova(v: &Vista, cosa: Cosa) -> Option<MaskShape> {
             }
         }
         Cosa::Cielo => (Some(cielo(v)?), Vec::new()),
+        Cosa::Vicino => (Some(per_profondita(v, true)?), Vec::new()),
+        Cosa::Lontano => (Some(per_profondita(v, false)?), Vec::new()),
         _ => persone(v, cosa)?,
     };
     Some(MaskShape::Prompt {

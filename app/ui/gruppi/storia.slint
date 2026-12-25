@@ -23,6 +23,7 @@ component Passo inherits Rectangle {
         if (root.p.tipo == "@macchie") { return @tr("Remove spots"); }
         if (root.p.tipo == "preset") { return root.p.nota; }
         if (root.p.tipo == "ritaglio") { return @tr("Crop"); }
+        if (root.p.tipo == "cancella") { return @tr("Erase objects"); }
         if (root.p.tipo == "macchie") { return @tr("Remove spots"); }
         if (root.p.tipo == "maschere") { return @tr("Masks"); }
         if (root.p.tipo == "vari") { return @tr("Several settings"); }

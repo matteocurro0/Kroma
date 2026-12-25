@@ -696,7 +696,7 @@ export component Libreria {
         in-raccolta: root.raccolta >= 0;
         alto-max: !root.wide ? max(200px, root.menu-y) : root.height - 8px;
         apri => { root.apri(root.selezionata); }
-        esporta => { root.esporta(); }
+        esporta => { Selezione.esporta(); }
         chiudi => { root.menu-aperto = false; }
     }
 

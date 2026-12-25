@@ -25,6 +25,8 @@ import { Migliorie } from "gruppi/migliora.slint";
 import { Dettaglio } from "gruppi/dettaglio.slint";
 import { Ottica } from "gruppi/ottica.slint";
 import { Effetti } from "gruppi/effetti.slint";
+import { Aere } from "gruppi/atmosfera.slint";
+import { Volta } from "gruppi/cielo.slint";
 import { Puntuale } from "gruppi/puntuale.slint";
 import { Prospettiva } from "gruppi/prospettiva.slint";
 import { Sfocatura } from "gruppi/sfocatura.slint";
@@ -176,6 +178,8 @@ component Gruppo inherits VerticalLayout {
     if root.s.id == "prospettiva": Prospettiva { s: root.s; spazio: root.spazio; }
     if root.s.id == "sfocatura": Sfocatura { s: root.s; spazio: root.spazio; }
     if root.s.id == "sdr": ResaSdr { s: root.s; spazio: root.spazio; }
+    if root.s.id == "cielo": Volta { s: root.s; spazio: root.spazio; }
+    if root.s.id == "atmosfera": Aere { s: root.s; spazio: root.spazio; }
     if root.s.id == "effetti": Effetti { s: root.s; spazio: root.spazio; }
 }
 

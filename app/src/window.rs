@@ -302,6 +302,7 @@ pub(crate) fn prepara(
         app.set_registro(p.display().to_string().into());
     }
     obiettivi(app, config_dir.as_deref());
+    crate::pulito::avvia(app, config_dir.as_deref());
     app.on_apri_registro(|| {
         #[cfg(not(target_os = "android"))]
         if let Some(p) = crate::registro::percorso() {
@@ -421,6 +422,10 @@ pub(crate) fn prepara(
     crate::lente::avvia(app);
     crate::tela::avvia(app);
     crate::macchie::avvia(app);
+    crate::cancella::avvia(app, config_dir.as_deref());
+    if let Some(c) = config_dir.as_deref() {
+        kroma_motore::cielo::cartella(c.join("cieli"));
+    }
     crate::maschere::avvia(app);
     crate::profili::carica(config_dir.as_deref());
     crate::selezione::avvia(app);
@@ -534,7 +539,7 @@ pub(crate) fn prepara(
         crate::esportazione::scegli_cartella(&app)
     });
     curva!(on_esp_solo_scelte_cambiato, |app, v| {
-        crate::esportazione::cambia_foto(&app, crate::libreria::da_esportare(v))
+        crate::esportazione::solo_scelte(&app, v)
     });
     curva!(on_esp_avvia, |app| crate::esportazione::avvia_coda(&app));
     curva!(on_esp_ferma, |_app| crate::esportazione::ferma());

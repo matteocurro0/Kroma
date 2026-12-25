@@ -2119,3 +2119,185 @@ msgstr "安静的背景"
 
 msgid "Looking at the photo…"
 msgstr "正在分析照片…"
+
+msgid "Atmosphere"
+msgstr "氛围"
+
+msgid "Glow"
+msgstr "柔光"
+
+msgid "Glow spread"
+msgstr "柔光范围"
+
+msgid "Golden hour"
+msgstr "黄金时刻"
+
+msgid "Sun rays"
+msgstr "阳光光束"
+
+msgid "Rays length"
+msgstr "光束长度"
+
+msgid "Sun position"
+msgstr "太阳位置"
+
+msgid "Fog"
+msgstr "雾"
+
+msgid "Light on what is near"
+msgstr "近处光线"
+
+msgid "Light on what is far"
+msgstr "远处光线"
+
+msgid "Air"
+msgstr "空气"
+
+msgid "Distance"
+msgstr "距离"
+
+msgid "Near"
+msgstr "近处"
+
+msgid "Far"
+msgstr "远处"
+
+msgid "Noise in the RAW"
+msgstr "RAW 噪点"
+
+msgid "Cleaning the RAW…"
+msgstr "正在净化 RAW…"
+
+msgid "This sensor's RAW cannot be cleaned this way."
+msgstr "此传感器的 RAW 无法这样净化。"
+
+msgid "The RAW could not be cleaned."
+msgstr "无法净化 RAW。"
+
+msgid "Make one photo of them…"
+msgstr "合成一张照片…"
+
+msgid "Taking the sharpest parts…"
+msgstr "正在提取最清晰的部分…"
+
+msgid "Averaging the photos…"
+msgstr "正在平均照片…"
+
+msgid "Taking away what moves…"
+msgstr "正在去除移动的物体…"
+
+msgid "Joining the trails…"
+msgstr "正在合成光轨…"
+
+msgid "Panorama"
+msgstr "全景"
+
+msgid "Focus stack"
+msgstr "焦点合成"
+
+msgid "Less noise"
+msgstr "降低噪点"
+
+msgid "No passers-by"
+msgstr "去除路人"
+
+msgid "Light trails"
+msgstr "光轨"
+
+msgid "Different exposures, all the light"
+msgstr "不同曝光，保留全部光线"
+
+msgid "Side by side, a wider view"
+msgstr "并排拼接，视野更广"
+
+msgid "Each part from where it is sharp"
+msgstr "每个部分取自最清晰处"
+
+msgid "The mean of many shots"
+msgstr "多次拍摄的平均"
+
+msgid "Only what stays still"
+msgstr "只保留静止的部分"
+
+msgid "Stars and cars, from a tripod"
+msgstr "星星与车流，需三脚架"
+
+msgid "One photo out of {n}"
+msgid_plural "One photo out of {n}"
+msgstr[0] "{n} 张合成一张"
+
+msgid "Another version"
+msgstr "换一个版本"
+
+msgid "Bring all back"
+msgstr "全部恢复"
+
+msgid "Bring it back"
+msgstr "恢复"
+
+msgid "Click a thing to erase it whole, or paint over it."
+msgstr "点击物体可整体擦除，也可涂抹。"
+
+msgid "Tap a thing to erase it whole, or paint over it."
+msgstr "轻触物体可整体擦除，也可涂抹。"
+
+msgid "Erase objects"
+msgstr "擦除物体"
+
+msgid "Filling in what was behind…"
+msgstr "正在补全背景…"
+
+msgid "{n} thing erased"
+msgid_plural "{n} things erased"
+msgstr[0] "已擦除 {n} 个物体"
+
+msgid "Clear"
+msgstr "晴朗"
+
+msgid "Clouds"
+msgstr "多云"
+
+msgid "Dawn"
+msgstr "黎明"
+
+msgid "Sunset"
+msgstr "日落"
+
+msgid "Storm"
+msgstr "暴风雨"
+
+msgid "Delete this sky"
+msgstr "删除此天空"
+
+msgid "Haze"
+msgstr "薄雾"
+
+msgid "Height"
+msgstr "高度"
+
+msgid "Its own"
+msgstr "原有"
+
+msgid "Keep its sky"
+msgstr "保存它的天空"
+
+msgid "Light on the scene"
+msgstr "场景光线"
+
+msgid "Mirror the sky"
+msgstr "镜像天空"
+
+msgid "No sky found in this photo"
+msgstr "这张照片中没有天空"
+
+msgid "Place"
+msgstr "位置"
+
+msgid "Take the sky of a photo…"
+msgstr "使用照片中的天空…"
+
+msgid "The photo’s own sky"
+msgstr "照片原有的天空"
+
+msgid "Your sky"
+msgstr "您的天空"

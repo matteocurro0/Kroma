@@ -2,10 +2,10 @@
 //! a longer one; spots and their sources are moved on the photo. Sensor dust is found by itself,
 //! looked for in a high-contrast view, and healed on other photos at the same place.
 
-use crate::occhi;
 use crate::sviluppo::STATO;
 use crate::tela::{self, Colpo, Disegno};
 use crate::ui::{Macchie, MainWindow, TipoAptico};
+use crate::{cancella, occhi};
 use kroma_motore::inquadratura::Inquadratura;
 use kroma_motore::macchie::{self, MISURA, Punta, Spot, SpotMode, Verso};
 use kroma_motore::{DevelopSettings, Foto};
@@ -78,6 +78,7 @@ pub fn inizia(app: &MainWindow) {
         l.presa = None;
     });
     occhi::inizia();
+    cancella::inizia();
     aggiorna(app);
 }
 
@@ -99,6 +100,7 @@ pub fn aggiorna(app: &MainWindow) {
     g.set_clona(punta.clona);
     g.set_puo_incollare(appunti);
     tela::punta(app, punta.misura, punta.sfumatura);
+    cancella::aggiorna(app);
     // It draws the outlines too.
     occhi::aggiorna(app);
 }
@@ -166,6 +168,10 @@ fn sotto(
 
 /// The pointer went down.
 pub fn premi(app: &MainWindow, c: &Colpo) {
+    if cancella::attiva(app) {
+        let r = LAVORO.with_borrow(|l| l.punta.misura);
+        return cancella::premi(app, c, r);
+    }
     if occhi::attivi(app) {
         let r = LAVORO.with_borrow(|l| l.punta.misura);
         return occhi::premi(app, c, r);
@@ -210,6 +216,9 @@ pub fn premi(app: &MainWindow, c: &Colpo) {
 
 /// The pointer moved while down.
 pub fn muovi(app: &MainWindow, c: &Colpo) {
+    if cancella::attiva(app) {
+        return cancella::muovi(app, c);
+    }
     if occhi::attivi(app) {
         return occhi::muovi(app, c);
     }
@@ -266,6 +275,9 @@ pub fn muovi(app: &MainWindow, c: &Colpo) {
 
 /// The pointer went up: a new spot takes its place.
 pub fn rilascia(app: &MainWindow) {
+    if cancella::attiva(app) {
+        return cancella::rilascia(app);
+    }
     if occhi::attivi(app) {
         return occhi::rilascia(app);
     }
@@ -285,6 +297,9 @@ pub fn rilascia(app: &MainWindow) {
 
 /// The gesture became something else (two fingers): nothing is added.
 pub fn lascia(app: &MainWindow) {
+    if cancella::attiva(app) {
+        return cancella::lascia(app);
+    }
     if occhi::attivi(app) {
         return occhi::rilascia(app);
     }
@@ -332,6 +347,9 @@ pub fn ingrandisci(app: &MainWindow, passi: f64) {
 
 /// The chosen spot goes away.
 pub fn elimina(app: &MainWindow) {
+    if cancella::attiva(app) {
+        return cancella::elimina(app, false);
+    }
     if occhi::attivi(app) {
         return occhi::elimina(app, false);
     }
@@ -348,6 +366,9 @@ pub fn elimina(app: &MainWindow) {
 
 /// Nothing chosen any more; false when nothing was.
 pub fn deseleziona(app: &MainWindow) -> bool {
+    if cancella::attiva(app) {
+        return cancella::deseleziona(app);
+    }
     if occhi::attivi(app) {
         return occhi::deseleziona(app);
     }
@@ -487,6 +508,7 @@ pub fn avvia(app: &MainWindow) {
     collega!(on_occhi_cambiati, |app| {
         LAVORO.with_borrow_mut(|l| l.scelta = None);
         occhi::inizia();
+        cancella::inizia();
         aggiorna(&app);
     });
     collega!(on_cambia_occhio, |app, che, v| occhi::cambia(

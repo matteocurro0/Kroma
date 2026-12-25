@@ -30,6 +30,7 @@ lightcraft-raw = { git = "https://github.com/storytold/lightcraft", rev = "c14ac
 lightcraft-codecs = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
 lightcraft-merge = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
 lightcraft-meta = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
+lightcraft-denoise-core = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
 
 bytemuck = { version = "1", features = ["derive"] }
 pollster = "0.4"
@@ -57,6 +58,8 @@ codegen-units = 1
 # LightCraft's GPU crate with HDR previews that stay on the GPU (vendor/lightcraft-gpu/KROMA.md).
 [patch."https://github.com/storytold/lightcraft"]
 lightcraft-gpu = { path = "vendor/lightcraft-gpu" }
+# The settings, with light in the air (vendor/lightcraft-develop/KROMA.md).
+lightcraft-develop = { path = "vendor/lightcraft-develop" }
 
 # Without optimisation the models would take minutes in tests.
 [profile.dev.package]
@@ -65,6 +68,8 @@ tract-data.opt-level = 3
 tract-linalg.opt-level = 3
 lightcraft-pipeline.opt-level = 2
 lightcraft-raster.opt-level = 2
+lightcraft-raw.opt-level = 2
+lightcraft-denoise-core.opt-level = 3
 lightcraft-color.opt-level = 2
 lightcraft-merge.opt-level = 2
 kroma-motore.opt-level = 1

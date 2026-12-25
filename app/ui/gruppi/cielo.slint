@@ -1,0 +1,227 @@
+// Another sky: a strip of windows, each on a sky, and the one chosen as a big one, to be dragged
+// up and down behind the line of the land. Controls: 0 height, 1 size, 2 light, 3 haze.
+
+import { Tema, Aptica, TipoAptico } from "../tema.slint";
+import { Cieli, CieloDati, Pannello, SezioneDati } from "../dati.slint";
+import { Icone } from "../componenti/icone.slint";
+import { Nome, Pagine, Regolazione, Tondo } from "comune.slint";
+
+component Finestra inherits Rectangle {
+    in property <CieloDati> c;
+    in property <bool> scelta;
+    in property <string> nome;
+    callback cliccata();
+    callback tolta();
+    width: 64px;
+    border-radius: 10px;
+    border-width: root.scelta ? 2px : 0px;
+    border-color: Tema.rosso;
+    transform-scale-x: ta.pressed ? 95% : 100%;
+    transform-scale-y: self.transform-scale-x;
+    animate transform-scale-x { duration: Tema.d-rapida; easing: ease-out; }
+    accessible-role: button;
+    accessible-label: root.nome;
+    accessible-item-selected: root.scelta;
+    accessible-action-default => { root.cliccata(); }
+    vetro := Rectangle {
+        x: root.scelta ? 4px : 0px;
+        y: self.x;
+        width: parent.width - 2 * self.x;
+        height: parent.height - 2 * self.x;
+        border-radius: root.scelta ? 6px : 10px;
+        clip: true;
+        background: Tema.vetro-tasto;
+        animate x { duration: Tema.d-rapida; easing: ease-out; }
+        // The sky slides a little when it is looked at.
+        Image {
+            y: ta.has-hover ? -6px : 0px;
+            width: parent.width;
+            height: parent.height + 6px;
+            source: root.c.immagine;
+            image-fit: cover;
+            animate y { duration: Tema.d-lenta; easing: ease-out; }
+        }
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { Aptica.vibra(TipoAptico.tocco); root.cliccata(); }
+        pointer-event(e) => {
+            if (root.c.mio && e.kind == PointerEventKind.up && e.button == PointerEventButton.right) { root.tolta(); }
+        }
+    }
+    if root.c.mio && root.scelta: Rectangle {
+        x: parent.width - 24px;
+        y: 4px;
+        width: 20px;
+        height: 20px;
+        border-radius: 10px;
+        background: #000000a0;
+        accessible-role: button;
+        accessible-label: @tr("Delete this sky");
+        accessible-action-default => { root.tolta(); }
+        Path {
+            width: 8px;
+            height: 8px;
+            viewbox-width: 8;
+            viewbox-height: 8;
+            stroke: #ffffff;
+            stroke-width: 1.5px;
+            commands: "M0 0L8 8M8 0L0 8";
+        }
+        TouchArea { mouse-cursor: pointer; clicked => { root.tolta(); } }
+    }
+}
+
+component Striscia inherits Flickable {
+    height: 48px;
+    content-width: riga.preferred-width;
+    content-height: self.height;
+    pure function nome(id: string) -> string {
+        return id == "@sereno" ? @tr("Clear") : id == "@nuvole" ? @tr("Clouds") : id == "@alba" ? @tr("Dawn") : id == "@tramonto" ? @tr("Sunset") : id == "@tempesta" ? @tr("Storm") : id == "@stelle" ? @tr("Stars") : @tr("Your sky");
+    }
+    riga := HorizontalLayout {
+        x: 0;
+        y: 0;
+        height: root.height;
+        spacing: 6px;
+        alignment: start;
+        Rectangle {
+            width: 48px;
+            border-radius: 10px;
+            background: Cieli.scelto < 0 ? Tema.testo : tn.has-hover ? Tema.vetro-divisore : Tema.vetro-tasto;
+            animate background { duration: Tema.d-rapida; }
+            accessible-role: button;
+            accessible-label: @tr("The photo\u{2019}s own sky");
+            accessible-action-default => { Cieli.scegli(-1); }
+            Nome {
+                width: 100%;
+                height: 100%;
+                text: @tr("Its own");
+                font-size: 11px;
+                color: Cieli.scelto < 0 ? Tema.fondo : Tema.testo;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+            tn := TouchArea { mouse-cursor: pointer; clicked => { Aptica.vibra(TipoAptico.tocco); Cieli.scegli(-1); } }
+        }
+        for v[i] in Cieli.voci: Finestra {
+            c: v;
+            scelta: Cieli.scelto == i;
+            nome: root.nome(v.id);
+            cliccata => { Cieli.scegli(i); }
+            tolta => { Aptica.vibra(TipoAptico.conferma); Cieli.togli(i); }
+        }
+        if !Tema.android: Rectangle {
+            width: 48px;
+            Tondo {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                descrizione: @tr("Take the sky of a photo\u{2026}");
+                icona: Icone.aggiungi;
+                cliccato => { Cieli.da-file(@tr("Take the sky of a photo\u{2026}")); }
+            }
+        }
+    }
+}
+
+// The photo itself: what is dragged on it is its sky.
+component Quadro inherits Rectangle {
+    in property <SezioneDati> s;
+    property <float> rapporto: Pannello.anteprima.width > 0 ? Pannello.anteprima.width / Pannello.anteprima.height : 1.5;
+    foto := Rectangle {
+        width: min(root.width, root.height * root.rapporto);
+        height: self.width / root.rapporto;
+        border-radius: 8px;
+        clip: true;
+        background: Tema.fondo;
+        Image { width: 100%; height: 100%; source: Pannello.anteprima; image-fit: fill; }
+        // Where the sky is held: arrows that follow the hand.
+        Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: parent.height * 0.22 - self.height / 2 - root.s.controlli[0].valore / 100 * 14px;
+            width: tq.pressed ? 40px : 34px;
+            height: self.width;
+            border-radius: self.width / 2;
+            background: #00000078;
+            border-width: tq.pressed ? 2px : 1px;
+            border-color: tq.pressed ? Tema.rosso : #ffffff70;
+            opacity: Cieli.scelto < 0 ? 0 : 1;
+            animate width, opacity { duration: Tema.d-rapida; easing: ease-out; }
+            Path {
+                width: 12px;
+                height: 20px;
+                viewbox-width: 12;
+                viewbox-height: 20;
+                stroke: #ffffff;
+                stroke-width: 1.8px;
+                commands: "M1 6L6 1L11 6M1 14L6 19L11 14";
+            }
+        }
+        // While the sky is looked for, a line goes over it.
+        if Cieli.al-lavoro: Rectangle {
+            y: parent.height * 0.5 * (1 + sin(animation-tick() / 1ms * 0.2deg)) - 1px;
+            height: 2px;
+            background: Tema.rosso;
+        }
+        tq := TouchArea {
+            enabled: Cieli.scelto >= 0;
+            mouse-cursor: ns-resize;
+            property <float> da;
+            pointer-event(e) => {
+                Tema.presa = e.kind == PointerEventKind.down || (e.kind == PointerEventKind.move && Tema.presa);
+                if (e.kind == PointerEventKind.down) {
+                    Aptica.vibra(TipoAptico.tocco);
+                    self.da = root.s.controlli[0].valore;
+                }
+            }
+            moved => {
+                if (self.pressed) {
+                    Pannello.muovi(root.s.controlli[0], self.da + (self.pressed-y - self.mouse-y) / self.height * 160, 0);
+                }
+            }
+            double-clicked => {
+                Aptica.vibra(TipoAptico.conferma);
+                Pannello.azzera(root.s.controlli[0].id);
+            }
+        }
+    }
+}
+
+component Specchio inherits Tondo {
+    descrizione: @tr("Mirror the sky");
+    icona: Icone.rifletti;
+    acceso: Cieli.specchiato;
+    cliccato => { Cieli.specchia(); }
+}
+
+export component Volta inherits VerticalLayout {
+    in property <SezioneDati> s;
+    in property <length> spazio: 226px;
+    spacing: 8px;
+    init => { Cieli.in-vista(); }
+    if Pannello.compatto: pag := Pagine {
+        spazio: root.spazio;
+        nomi: [@tr("Sky"), @tr("Place"), @tr("Light")];
+        valori: ["", root.s.controlli[0].testo, root.s.controlli[2].testo];
+        if pag.pagina == 0: Striscia { }
+        if pag.pagina == 0: Rectangle { height: 8px; }
+        if pag.pagina == 0: Quadro { height: max(60px, pag.area-h - 60px); s: root.s; }
+        if pag.pagina == 1: Regolazione { c: root.s.controlli[0]; }
+        if pag.pagina == 1: Regolazione { c: root.s.controlli[1]; }
+        if pag.pagina == 1: HorizontalLayout { alignment: start; Specchio { } }
+        if pag.pagina == 2: Regolazione { c: root.s.controlli[2]; }
+        if pag.pagina == 2: Regolazione { c: root.s.controlli[3]; }
+    }
+    if !Pannello.compatto: Striscia { }
+    if !Pannello.compatto && Cieli.niente && Cieli.scelto >= 0: Nome {
+        text: @tr("No sky found in this photo");
+    }
+    if !Pannello.compatto && Cieli.scelto >= 0: Quadro { height: min(root.width / 1.5, 180px); s: root.s; }
+    if !Pannello.compatto && Cieli.scelto >= 0: VerticalLayout {
+        Regolazione { c: root.s.controlli[0]; }
+        Regolazione { c: root.s.controlli[1]; }
+        Regolazione { c: root.s.controlli[2]; }
+        Regolazione { c: root.s.controlli[3]; }
+        HorizontalLayout { alignment: start; Specchio { } }
+    }
+}

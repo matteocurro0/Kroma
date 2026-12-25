@@ -57,6 +57,7 @@ pub fn ridotta(foto: &Foto, lato: usize) -> Foto {
             height: h,
             data,
         }),
+        pulita: None,
         ..foto.clone()
     }
 }
@@ -104,6 +105,7 @@ mod tests {
             info: crate::SourceInfo::default(),
             meta: lightcraft_meta::Metadata::default(),
             profilo: String::new(),
+            pulita: None,
         };
         let piccola = ridotta(&foto, 45);
         assert_eq!((piccola.sorgente.width, piccola.sorgente.height), (45, 30));

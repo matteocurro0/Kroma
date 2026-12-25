@@ -40,6 +40,15 @@ struct Entry {
     /// The noise at black the signed spot heal works in (`lightcraft_pipeline::black_noise`), keyed by `Plan::black_key`.
     black_noise: Option<(u64, Option<f32>)>,
     planes: Planes,
+    /// Kroma: the whole photo small, which its light spreads from, and the photo with that light.
+    air: Air,
+}
+
+/// Kroma: what [`atmosphere`] keeps between renders, each with its key.
+#[derive(Clone, Default)]
+struct Air {
+    small: Option<(u64, Arc<Buf>, usize, usize)>,
+    lit: Option<(u64, Arc<Buf>)>,
 }
 
 /// Spatial planes of one linear image (`key` = its `lin_key`), each tagged with its radius.
@@ -114,6 +123,8 @@ impl GpuStages {
             if let Some((_, b)) = &e.lin {
                 add(b);
             }
+            e.air.small.iter().for_each(|(_, b, ..)| add(b));
+            e.air.lit.iter().for_each(|(_, b)| add(b));
             let p = &e.planes;
             p.log_l.iter().for_each(&mut add);
             p.base.iter().for_each(|(_, b)| add(b));
@@ -902,11 +913,21 @@ pub fn render(
         }
     };
     lap("wb/nr", &mut t, &mut cx);
+    // Kroma: the light in the air, on what every later stage reads
+    let mut air = cached.as_ref().map(|e| e.air.clone()).unwrap_or_default();
+    let plain = lin.clone();
+    let (lin, planes_key) = if s.atmosphere.renders() {
+        atmosphere(&mut cx, src, info, &plan, stages, &lin, &mut air)
+    } else {
+        air = Air::default();
+        (lin, plan.lin_key)
+    };
+    lap("atmosphere", &mut t, &mut cx);
 
     // 3. spatial planes
     let mut planes = match cached.map(|e| e.planes) {
-        Some(p) if p.key == plan.lin_key => p,
-        _ => Planes { key: plan.lin_key, ..Default::default() },
+        Some(p) if p.key == planes_key => p,
+        _ => Planes { key: planes_key, ..Default::default() },
     };
     let mut prep = prepare(&mut cx, &lin, &plan, req, &mut planes);
     // a window dehazes with the whole frame's airlight
@@ -916,7 +937,7 @@ pub fn render(
     lap("planes", &mut t, &mut cx);
     // A concurrent view must not reuse these stages before finish verifies their workgroup count.
     let entry = stages.map(|c| {
-        (c, Entry { src: Arc::downgrade(src), geo: plan.geo, sampled, lin: Some((plan.lin_key, lin.clone())), colour_noise, black_noise, planes })
+        (c, Entry { src: Arc::downgrade(src), geo: plan.geo, sampled, lin: Some((plan.lin_key, plain)), colour_noise, black_noise, planes, air })
     });
     let verified = |output| {
         if let Some((cache, entry)) = entry {
@@ -1289,6 +1310,96 @@ fn linear(
     let mut host_img = cx.read_rgb(&img, w, h);
     lightcraft_pipeline::lens_blur::apply_with(&mut host_img, s, &plan.frame, plan.px_per_long, plan.mattes.as_deref(), plan.lens_subject.as_deref());
     cx.gpu.upload(rgb_words(&host_img))
+}
+
+/// Long side of the small copy of the photo its light spreads from.
+const AIR_EDGE: usize = 720;
+
+/// Kroma: `lin` with the light [`lightcraft_develop::Atmosphere`] puts in the air, and the key of
+/// what is computed from it. The light comes from a small render of the whole, uncropped photo, so
+/// that a window, a preview and an export have the same.
+fn atmosphere(
+    cx: &mut Cx<'_>,
+    src: &Arc<Rgb32f>,
+    info: &SourceInfo,
+    plan: &Plan<'_>,
+    stages: Option<&GpuStages>,
+    lin: &Arc<Buf>,
+    air: &mut Air,
+) -> (Arc<Buf>, u64) {
+    use std::hash::{Hash, Hasher};
+    let key_of = |v: &dyn Fn(&mut std::hash::DefaultHasher)| {
+        let mut h = std::hash::DefaultHasher::new();
+        v(&mut h);
+        h.finish()
+    };
+    let v = plan.settings.atmosphere.sane();
+    let key = key_of(&|h| (plan.geo, plan.lin_key, v.map(f32::to_bits)).hash(h));
+    if let Some((_, b)) = air.lit.as_ref().filter(|(k, _)| *k == key) {
+        return (b.clone(), key);
+    }
+    let [glow, size, golden, rays, reach, sun_x, sun_y] = v;
+    // what the small copy needs of the settings: what light there is, and where
+    let mut s = plan.settings.clone().into_owned();
+    let rest = DevelopSettings::default();
+    s.masks.clear();
+    s.red_eye.clear();
+    s.lens_blur = rest.lens_blur;
+    s.light = rest.light;
+    s.effects = rest.effects;
+    s.atmosphere = rest.atmosphere;
+    s.detail.nr_luminance = 0.0;
+    s.detail.nr_color = 0.0;
+    let req = RenderRequest { apply_crop: false, ..RenderRequest::fit(AIR_EDGE, AIR_EDGE) };
+    let small = lightcraft_pipeline::plan(src, info, &s, &req);
+    let (sw, sh) = (small.w, small.h);
+    let small_key = key_of(&|h| (small.geo, small.lin_key).hash(h));
+    let whole = match air.small.as_ref().filter(|(k, ..)| *k == small_key) {
+        Some((_, b, ..)) => b.clone(),
+        None => {
+            let mut host = Host::default();
+            let sampled = if cx.gpu.fits(src.data.len() * 3) && !small.frame.warp.as_ref().is_some_and(|w| w.needs_f64()) {
+                let gpu = cx.gpu;
+                let upload = || gpu.upload(rgb_words(src));
+                let buf = match stages {
+                    Some(c) if src.data.len() * 12 <= RETAIN_SOURCE_BYTES => c.source(src, upload),
+                    Some(_) => shared_source(src, upload),
+                    None => Arc::new(upload()),
+                };
+                sample(cx, src, buf, &small)
+            } else {
+                Arc::new(cx.gpu.upload(rgb_words(&small.frame.sample(src, sw, sh))))
+            };
+            let b = Arc::new(linear(cx, &sampled, info, &small, &mut host, None, None));
+            air.small = Some((small_key, b.clone(), sw, sh));
+            b
+        }
+    };
+    let m = sw * sh;
+    let long = sw.max(sh) as f32;
+    let bright = cx.gpu.buffer(m * 3);
+    map(cx, "aria_bright", m, &[], [Some(&whole), None, None], &bright);
+    let spread = (glow > 0.0).then(|| {
+        let tight = gaussian(cx, &bright, sw, sh, 3, long * (0.004 + 0.012 * size));
+        let wide = gaussian(cx, &bright, sw, sh, 3, long * (0.02 + 0.075 * size));
+        let out = cx.gpu.buffer(m * 3);
+        map(cx, "aria_join", m, &[(0.35 + 0.3 * size).to_bits()], [Some(&tight), Some(&wide), None], &out);
+        out
+    });
+    let beams = (rays > 0.0).then(|| {
+        let out = cx.gpu.buffer(m * 3);
+        let p = [sw as u32, sh as u32, (sun_x * sw as f32).to_bits(), (sun_y * sh as f32).to_bits(), (0.15 + 0.95 * reach).to_bits()];
+        cx.run("aria_rays", &p, &[Some(&bright), Some(&whole), None, Some(&out)], groups2(sw, sh, [16, 16]));
+        gaussian(cx, &out, sw, sh, 3, long * 0.0022)
+    });
+    let (w, h) = (plan.w, plan.h);
+    let mut p = vec![w as u32, h as u32, sw as u32, sh as u32];
+    p.extend(affine_bits(&plan.frame.out_to_norm(w, h)));
+    p.extend([glow, golden, rays, sun_x, sun_y].map(f32::to_bits));
+    let out = Arc::new(cx.gpu.buffer(w * h * 3));
+    cx.run("aria_lay", &p, &[Some(lin), spread.as_ref(), beams.as_ref(), Some(&*out)], groups2(w, h, [16, 16]));
+    air.lit = Some((key, out.clone()));
+    (out, key)
 }
 
 /// Defringe (`optics::defringe`) of the white-balanced image.

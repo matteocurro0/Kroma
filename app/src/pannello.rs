@@ -122,6 +122,8 @@ pub const SEZIONI: &[(&str, &[&str], &[&str])] = &[
             "detail.nrColor",
             "detail.nrColorDetail",
             "detail.nrColorSmoothness",
+            // Noise taken out of the RAW itself.
+            "enhance.denoise",
         ],
         &[],
     ),
@@ -174,6 +176,22 @@ pub const SEZIONI: &[(&str, &[&str], &[&str])] = &[
             "grain.amount",
             "grain.size",
             "grain.roughness",
+        ],
+        &[],
+    ),
+    (
+        "cielo",
+        &["sky.shift", "sky.scale", "sky.light", "sky.haze"],
+        &[],
+    ),
+    (
+        "atmosfera",
+        &[
+            "atmosphere.glow",
+            "atmosphere.glowSize",
+            "atmosphere.golden",
+            "atmosphere.rays",
+            "atmosphere.raysLength",
         ],
         &[],
     ),
@@ -233,6 +251,8 @@ fn inerte(s: &DevelopSettings, id: &str) -> bool {
             "vignette.amount"
         }
         "grain.size" | "grain.roughness" => "grain.amount",
+        "atmosphere.glowSize" => "atmosphere.glow",
+        "atmosphere.raysLength" => "atmosphere.rays",
         // The plain look has no strength.
         "profile.amount" => return s.profile.id == "lc.color",
         "grading.blending" | "grading.balance" => return s.grading.is_neutral(),
@@ -370,6 +390,8 @@ pub fn avvia(app: &MainWindow) {
     crate::profili::avvia(app);
     crate::gruppi::avvia(app);
     crate::migliora::avvia(app);
+    crate::atmosfera::avvia(app);
+    crate::cielo::avvia(app);
 }
 
 /// Section `i` as the open photo has it.
@@ -410,6 +432,8 @@ pub fn ricostruisci(app: &MainWindow) {
             .collect()
     });
     app.set_sezioni(ModelRc::from(Rc::new(VecModel::from(sezioni))));
+    // What the groups show beside their controls.
+    aggiorna(app);
 }
 
 /// Brings every control's shown value up to date, touching only the rows that changed.
@@ -417,6 +441,10 @@ pub fn aggiorna(app: &MainWindow) {
     crate::profili::aggiorna_scelta(app);
     crate::gruppi::aggiorna(app);
     crate::migliora::aggiorna(app);
+    crate::atmosfera::aggiorna(app);
+    crate::cielo::aggiorna(app);
+    crate::pulito::aggiorna(app);
+    crate::cancella::lavora(app);
     let sep = separatore(app);
     let sezioni = app.get_sezioni();
     STATO.with_borrow(|st| {
@@ -691,7 +719,12 @@ pub fn azzera_sezione(app: &MainWindow, i: usize) {
             "puntuale" => st.impostazioni.point_colors = iniziali.point_colors,
             // The lines found, besides the controls.
             "prospettiva" => st.impostazioni.geometry = iniziali.geometry,
-            "migliora" => kroma_motore::migliora::togli(&mut st.impostazioni, true),
+            "migliora" => kroma_motore::migliora::togli_tutti(&mut st.impostazioni, false),
+            "cielo" => st.impostazioni.sky = iniziali.sky,
+            "atmosfera" => {
+                kroma_motore::migliora::togli_tutti(&mut st.impostazioni, true);
+                st.impostazioni.atmosphere = iniziali.atmosphere;
+            }
             "sfocatura" => {
                 kroma_motore::automatico::togli_sfocatura(&mut st.impostazioni, &iniziali);
             }
@@ -726,10 +759,11 @@ fn modificata(
         "curva" => s.curve != iniziali.curve,
         "puntuale" => s.point_colors != iniziali.point_colors,
         "prospettiva" => s.geometry != iniziali.geometry,
-        "migliora" => s
-            .masks
-            .iter()
-            .any(|m| kroma_motore::migliora::quale(m).is_some()),
+        "migliora" => kroma_motore::migliora::ce_ne(s, false),
+        "cielo" => s.sky != iniziali.sky,
+        "atmosfera" => {
+            s.atmosphere != iniziali.atmosphere || kroma_motore::migliora::ce_ne(s, true)
+        }
         "sfocatura" => s.lens_blur != iniziali.lens_blur,
         _ => {
             let valore = kroma_motore::controls::get;

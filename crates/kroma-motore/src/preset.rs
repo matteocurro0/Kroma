@@ -211,6 +211,7 @@ mod tests {
             info: crate::SourceInfo::default(),
             meta: lightcraft_meta::Metadata::default(),
             profilo: String::new(),
+            pulita: None,
         }
     }
 

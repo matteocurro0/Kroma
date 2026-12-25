@@ -84,6 +84,21 @@ impl Inquadratura {
         self.da_macchie(self.maschere.mask_to_norm(p))
     }
 
+    /// Where a shown point is on the photo as the camera turned it, before the user's turns.
+    #[must_use]
+    pub fn a_sorgente(&self, x: f64, y: f64) -> Point {
+        let p = self.a_maschere(x, y);
+        let (x, y) = self.spazio.orient.inverse().map(p.x, p.y, 1.0, 1.0);
+        Point::new(x, y)
+    }
+
+    /// Where a point of the photo as the camera turned it is shown.
+    #[must_use]
+    pub fn da_sorgente(&self, p: Point) -> (f64, f64) {
+        let (x, y) = self.spazio.orient.map(p.x, p.y, 1.0, 1.0);
+        self.da_maschere(Point::new(x, y))
+    }
+
     /// A mask's point in long edges, the measure its ellipses are kept in, and back.
     #[must_use]
     pub fn a_lunghi(&self, p: Point) -> (f64, f64) {

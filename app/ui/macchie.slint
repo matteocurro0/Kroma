@@ -22,6 +22,14 @@ export global Macchie {
     callback cambia-opacita(float);
     callback cambia-modo(bool);
     callback altra-sorgente();
+    // The tool erases things: how many, the chosen one (-1 for none), and whether what is behind
+    // one is being made up.
+    in-out property <bool> cancella: true;
+    in property <int> cancellate;
+    in property <int> cancellata: -1;
+    in property <bool> riempie;
+    callback altra-versione();
+    callback rimetti-tutto();
     // The tool is about red eyes: how many, the chosen one (-1 for none) and its values.
     in-out property <bool> occhi;
     in property <int> quanti-occhi;
@@ -70,17 +78,79 @@ component Divisore inherits Rectangle {
 }
 
 component Modo inherits Scelta {
-    opzioni: [@tr("Heal"), @tr("Clone"), @tr("Red eyes")];
+    opzioni: [@tr("Erase"), @tr("Heal"), @tr("Clone"), @tr("Red eyes")];
     descrizione: @tr("Retouching mode");
-    property <int> dato: Macchie.occhi ? 2 : Macchie.clona ? 1 : 0;
+    property <int> dato: Macchie.cancella ? 0 : Macchie.occhi ? 3 : Macchie.clona ? 2 : 1;
     changed dato => { self.scelta = self.dato; }
     init => { self.scelta = self.dato; }
     scelto(i) => {
-        if (Macchie.occhi != (i == 2)) {
-            Macchie.occhi = i == 2;
+        if (Macchie.occhi != (i == 3) || Macchie.cancella != (i == 0)) {
+            Macchie.occhi = i == 3;
+            Macchie.cancella = i == 0;
             Macchie.occhi-cambiati();
         }
-        if (i < 2) { Macchie.cambia-modo(i == 1); }
+        if (i == 1 || i == 2) { Macchie.cambia-modo(i == 2); }
+    }
+}
+
+// What was there comes apart into grains, and the place closes, over and over while it is made up.
+component Svanisce inherits Rectangle {
+    height: 40px;
+    border-radius: Tema.raggio-m;
+    background: Tema.vetro-tasto;
+    clip: true;
+    accessible-role: progress-indicator;
+    accessible-label: @tr("Filling in what was behind…");
+    property <float> t: mod(animation-tick() / 1ms, 1500) / 1500;
+    for i in 26: Rectangle {
+        property <float> suo: max(0, min(1, root.t * 1.7 - i / 37));
+        x: 14px + mod(i * 11, 28) * 1px + self.suo * (10px + mod(i * 7, 23) * 1px);
+        y: 10px + mod(i * 17, 20) * 1px - self.suo * (mod(i * 5, 9) - 2) * 1px;
+        width: 3px;
+        height: 3px;
+        border-radius: 1.5px;
+        background: mod(i, 5) == 0 ? Tema.rosso : Tema.testo;
+        opacity: 0.9 - self.suo * 0.9;
+    }
+    Text {
+        x: 72px;
+        width: parent.width - 80px;
+        height: 100%;
+        text: @tr("Filling in what was behind…");
+        font-family: Tema.font-ui;
+        font-size: 13px;
+        color: Tema.testo-secondario;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+}
+
+component Cancellate inherits VerticalLayout {
+    spacing: 6px;
+    if Macchie.riempie: Svanisce { }
+    if !Macchie.riempie: HorizontalLayout {
+        height: 40px;
+        spacing: 8px;
+        cross-axis-alignment: center;
+        if Macchie.cancellata >= 0: Chip {
+            testo: @tr("Another version");
+            cliccato => { Aptica.vibra(TipoAptico.tocco); Macchie.altra-versione(); }
+        }
+        if Macchie.cancellata >= 0: Tondo {
+            descrizione: @tr("Bring it back");
+            icona: Icone.annulla;
+            cliccato => { Macchie.elimina(); }
+        }
+        if Macchie.cancellata < 0: Nome {
+            horizontal-stretch: 1;
+            wrap: word-wrap;
+            text: Macchie.cancellate > 0 ? @tr("{n} thing erased" | "{n} things erased" % Macchie.cancellate)
+                : Tema.android ? @tr("Tap a thing to erase it whole, or paint over it.") : @tr("Click a thing to erase it whole, or paint over it.");
+        }
+        if Macchie.cancellata < 0 && Macchie.cancellate > 0: Chip {
+            testo: @tr("Bring all back");
+            cliccato => { Macchie.rimetti-tutto(); }
+        }
     }
 }
 
@@ -290,7 +360,7 @@ export component StrumentiMacchie {
                             cambia(v) => { Macchie.cambia-misura(v); }
                             scrivi(t) => { if (t.is-float()) { Macchie.cambia-misura(max(0, min(100, t.to-float()))); } }
                         }
-                        if !Macchie.occhi: Cursore {
+                        if !Macchie.occhi && !Macchie.cancella: Cursore {
                             controllata: true;
                             nome: @tr("Feather");
                             minimo: 0;
@@ -304,12 +374,13 @@ export component StrumentiMacchie {
                             cambia(v) => { Macchie.cambia-sfumatura(v); }
                             scrivi(t) => { if (t.is-float()) { Macchie.cambia-sfumatura(max(0, min(100, t.to-float()))); } }
                         }
-                        if !Macchie.occhi: Opacita { }
+                        if !Macchie.occhi && !Macchie.cancella: Opacita { }
                     }
                 }
                 Rectangle { height: 10px; }
                 if Macchie.occhi: Occhi { }
-                if !Macchie.occhi: HorizontalLayout {
+                if Macchie.cancella: Cancellate { }
+                if !Macchie.occhi && !Macchie.cancella: HorizontalLayout {
                     height: 34px;
                     spacing: 8px;
                     cross-axis-alignment: center;
@@ -324,7 +395,7 @@ export component StrumentiMacchie {
                         cliccato => { Macchie.elimina-tutte(); }
                     }
                 }
-                if !Macchie.occhi: VerticalLayout {
+                if !Macchie.occhi && !Macchie.cancella: VerticalLayout {
                     Divisore { }
                     Titoletto { text: @tr("Sensor dust"); }
                     Polvere { }
@@ -365,7 +436,12 @@ export component StrumentiMacchie {
                     cambia-sfumatura(v) => { Macchie.cambia-sfumatura(v); }
                 }
                 if Macchie.occhi: Occhi { width: root.width * 0.52; }
-                if !Macchie.occhi: VerticalLayout {
+                if Macchie.cancella: VerticalLayout {
+                    width: root.width * 0.52;
+                    alignment: center;
+                    Cancellate { }
+                }
+                if !Macchie.occhi && !Macchie.cancella: VerticalLayout {
                     width: root.width * 0.44;
                     spacing: 10px;
                     alignment: center;

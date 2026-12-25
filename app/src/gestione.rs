@@ -5,6 +5,7 @@
 use crate::libreria;
 use crate::ui::{FileFoto, MainWindow, TipoAptico};
 use kroma_motore::file::{self, Gruppo, Mossa};
+use kroma_motore::impila::Pila;
 use kroma_motore::unioni::{self, Unione};
 use slint::ComponentHandle;
 use std::cell::RefCell;
@@ -92,14 +93,16 @@ pub fn avvia(app: &MainWindow) {
     let weak = app.as_weak();
     g.on_unisci(move |come| {
         if let Some(app) = weak.upgrade() {
-            unisci(
-                &app,
-                if come == 5 {
-                    Unione::Hdr
-                } else {
-                    Unione::Panorama
-                },
-            );
+            let tipo = match come {
+                5 => Unione::Hdr,
+                6 => Unione::Panorama,
+                7 => Unione::Pila(Pila::Fuoco),
+                8 => Unione::Pila(Pila::Media),
+                9 => Unione::Pila(Pila::Fermo),
+                10 => Unione::Pila(Pila::Scie),
+                _ => return,
+            };
+            unisci(&app, tipo, come);
         }
     });
     g.on_ferma(|| FERMA.store(true, Ordering::Relaxed));
@@ -115,7 +118,7 @@ fn nuovo_nome(modello: &str, g: &Gruppo, n: usize) -> String {
 }
 
 /// Makes one photo of those selected, on a worker. The photos stay as they are.
-fn unisci(app: &MainWindow, tipo: Unione) {
+fn unisci(app: &MainWindow, tipo: Unione, come: i32) {
     let g = app.global::<FileFoto>();
     let foto: Vec<PathBuf> = libreria::da_trattare(app)
         .into_iter()
@@ -126,7 +129,7 @@ fn unisci(app: &MainWindow, tipo: Unione) {
     }
     crate::aptica::vibra(TipoAptico::Scatto);
     FERMA.store(false, Ordering::Relaxed);
-    g.set_lavoro(if tipo == Unione::Hdr { 5 } else { 6 });
+    g.set_lavoro(come);
     g.set_quota(0.0);
     g.set_in_corso(true);
     g.set_fatto(0);

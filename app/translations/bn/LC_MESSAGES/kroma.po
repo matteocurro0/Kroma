@@ -2147,3 +2147,187 @@ msgstr "শান্ত পটভূমি"
 
 msgid "Looking at the photo…"
 msgstr "ছবি দেখা হচ্ছে…"
+
+msgid "Atmosphere"
+msgstr "আবহ"
+
+msgid "Glow"
+msgstr "আভা"
+
+msgid "Glow spread"
+msgstr "আভার বিস্তার"
+
+msgid "Golden hour"
+msgstr "সোনালি সময়"
+
+msgid "Sun rays"
+msgstr "সূর্যের রশ্মি"
+
+msgid "Rays length"
+msgstr "রশ্মির দৈর্ঘ্য"
+
+msgid "Sun position"
+msgstr "সূর্যের অবস্থান"
+
+msgid "Fog"
+msgstr "কুয়াশা"
+
+msgid "Light on what is near"
+msgstr "কাছের আলো"
+
+msgid "Light on what is far"
+msgstr "দূরের আলো"
+
+msgid "Air"
+msgstr "বাতাস"
+
+msgid "Distance"
+msgstr "দূরত্ব"
+
+msgid "Near"
+msgstr "কাছে"
+
+msgid "Far"
+msgstr "দূরে"
+
+msgid "Noise in the RAW"
+msgstr "RAW-এর নয়েজ"
+
+msgid "Cleaning the RAW…"
+msgstr "RAW পরিষ্কার হচ্ছে…"
+
+msgid "This sensor's RAW cannot be cleaned this way."
+msgstr "এই সেন্সরের RAW এভাবে পরিষ্কার করা যায় না।"
+
+msgid "The RAW could not be cleaned."
+msgstr "RAW পরিষ্কার করা যায়নি।"
+
+msgid "Make one photo of them…"
+msgstr "এগুলো দিয়ে একটি ছবি বানান…"
+
+msgid "Taking the sharpest parts…"
+msgstr "সবচেয়ে স্পষ্ট অংশ নেওয়া হচ্ছে…"
+
+msgid "Averaging the photos…"
+msgstr "ছবিগুলোর গড় করা হচ্ছে…"
+
+msgid "Taking away what moves…"
+msgstr "যা নড়ছে তা সরানো হচ্ছে…"
+
+msgid "Joining the trails…"
+msgstr "আলোর রেখা জোড়া হচ্ছে…"
+
+msgid "Panorama"
+msgstr "প্যানোরামা"
+
+msgid "Focus stack"
+msgstr "ফোকাস স্ট্যাক"
+
+msgid "Less noise"
+msgstr "কম নয়েজ"
+
+msgid "No passers-by"
+msgstr "পথচারী ছাড়া"
+
+msgid "Light trails"
+msgstr "আলোর রেখা"
+
+msgid "Different exposures, all the light"
+msgstr "ভিন্ন এক্সপোজার, সব আলো"
+
+msgid "Side by side, a wider view"
+msgstr "পাশাপাশি, আরও চওড়া দৃশ্য"
+
+msgid "Each part from where it is sharp"
+msgstr "প্রতিটি অংশ যেখানে স্পষ্ট"
+
+msgid "The mean of many shots"
+msgstr "অনেক শটের গড়"
+
+msgid "Only what stays still"
+msgstr "শুধু যা স্থির থাকে"
+
+msgid "Stars and cars, from a tripod"
+msgstr "তারা ও গাড়ি, ট্রাইপড থেকে"
+
+msgid "One photo out of {n}"
+msgid_plural "One photo out of {n}"
+msgstr[0] "{n}টি থেকে একটি ছবি"
+msgstr[1] "{n}টি থেকে একটি ছবি"
+
+msgid "Another version"
+msgstr "অন্য সংস্করণ"
+
+msgid "Bring all back"
+msgstr "সব ফিরিয়ে আনুন"
+
+msgid "Bring it back"
+msgstr "ফিরিয়ে আনুন"
+
+msgid "Click a thing to erase it whole, or paint over it."
+msgstr "কোনো জিনিসে ক্লিক করে পুরোটা মুছুন, অথবা তার ওপর আঁকুন।"
+
+msgid "Tap a thing to erase it whole, or paint over it."
+msgstr "কোনো জিনিস ছুঁয়ে পুরোটা মুছুন, অথবা তার ওপর আঁকুন।"
+
+msgid "Erase objects"
+msgstr "বস্তু মুছুন"
+
+msgid "Filling in what was behind…"
+msgstr "পেছনের অংশ ভরা হচ্ছে…"
+
+msgid "{n} thing erased"
+msgid_plural "{n} things erased"
+msgstr[0] "{n}টি জিনিস মোছা হয়েছে"
+msgstr[1] "{n}টি জিনিস মোছা হয়েছে"
+
+msgid "Clear"
+msgstr "পরিষ্কার"
+
+msgid "Clouds"
+msgstr "মেঘ"
+
+msgid "Dawn"
+msgstr "ভোর"
+
+msgid "Sunset"
+msgstr "সূর্যাস্ত"
+
+msgid "Storm"
+msgstr "ঝড়"
+
+msgid "Delete this sky"
+msgstr "এই আকাশ মুছুন"
+
+msgid "Haze"
+msgstr "কুয়াশা"
+
+msgid "Height"
+msgstr "উচ্চতা"
+
+msgid "Its own"
+msgstr "নিজস্ব"
+
+msgid "Keep its sky"
+msgstr "এর আকাশ রাখুন"
+
+msgid "Light on the scene"
+msgstr "দৃশ্যের উপর আলো"
+
+msgid "Mirror the sky"
+msgstr "আকাশ উল্টান"
+
+msgid "No sky found in this photo"
+msgstr "এই ছবিতে আকাশ পাওয়া যায়নি"
+
+msgid "Place"
+msgstr "অবস্থান"
+
+msgid "Take the sky of a photo…"
+msgstr "একটি ছবির আকাশ নিন…"
+
+msgid "The photo’s own sky"
+msgstr "ছবির নিজস্ব আকাশ"
+
+msgid "Your sky"
+msgstr "আপনার আকাশ"

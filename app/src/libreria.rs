@@ -1030,11 +1030,12 @@ pub fn apri_selezionata(app: &MainWindow) {
     }
 }
 
-/// The photos to export from the grid: the selected ones when they are more than one, else all.
-pub fn da_esportare(solo_scelte: bool) -> Vec<PathBuf> {
+/// The photos to export from the grid: the selected ones when they are more than one, else all;
+/// with `selezione` the selected ones, however many.
+pub fn da_esportare(solo_scelte: bool, selezione: bool) -> Vec<PathBuf> {
     let sel = scelte();
     let mut v = percorsi(solo_scelte);
-    if sel.len() > 1 {
+    if sel.len() > 1 || (selezione && !sel.is_empty()) {
         v.retain(|p| sel.contains(p));
     }
     v

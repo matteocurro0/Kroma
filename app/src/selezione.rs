@@ -49,6 +49,7 @@ pub fn avvia(app: &MainWindow) {
     collega!(on_nessuna, |app| crate::libreria::seleziona_tutte(
         &app, false
     ));
+    collega!(on_esporta, |app| crate::esportazione::apri_selezione(&app));
     collega!(on_copia, |app| crate::preset_sviluppo::copia(&app));
     collega!(on_incolla, |_app| incolla());
     collega!(on_preset, |_app, i| {

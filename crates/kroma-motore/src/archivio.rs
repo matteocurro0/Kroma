@@ -114,7 +114,8 @@ fn leggi(foto: &Path, impronta: [u64; 4]) -> Scheda {
     .join(" ");
     Scheda {
         impronta,
-        fotocamera: m.model.unwrap_or_default(),
+        // Photos made of several say who made them, not with what.
+        fotocamera: m.model.filter(|m| m != "LightCraft").unwrap_or_default(),
         obiettivo: m.lens_model.unwrap_or_default(),
         quando: m.capture_time.map_or_else(String::new, |t| {
             format!(

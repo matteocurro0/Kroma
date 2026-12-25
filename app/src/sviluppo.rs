@@ -257,11 +257,14 @@ pub fn chiudi(app: &MainWindow) {
 }
 
 /// Decodes the open photo again when `impostazioni` ask for another camera profile than the one
-/// it was decoded with; until then it shows as it is.
+/// it was decoded with, or for its RAW without noise, once that is made; until then it shows as it is.
 pub fn ridecodifica(app: &MainWindow, impostazioni: &DevelopSettings) {
     let chiesto = STATO.with_borrow_mut(|s| {
         let foto = s.foto.as_ref()?;
-        if s.ridecodifica || foto.profilo == kroma_motore::profilo_di(impostazioni) {
+        if s.ridecodifica
+            || (foto.profilo == kroma_motore::profilo_di(impostazioni)
+                && !(foto.info.raw && foto.da_pulire(impostazioni)))
+        {
             return None;
         }
         s.ridecodifica = true;
@@ -306,6 +309,11 @@ const MS_FLUIDO: f64 = 20.0;
 
 /// Changes closer than this are one drag: they render at half size.
 pub const TRASCINAMENTO: std::time::Duration = std::time::Duration::from_millis(250);
+
+/// The photo itself changed under the same settings: the next preview is made anew.
+pub fn rifai() {
+    STATO.with_borrow_mut(|s| s.inviato = None);
+}
 
 /// Asks the worker for a preview of `impostazioni` fitting `w × h`, unless that is what it last
 /// asked for. Returns `true` when it asked for a reduced preview (a control is being dragged):

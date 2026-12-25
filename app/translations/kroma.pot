@@ -2165,3 +2165,187 @@ msgstr ""
 
 msgid "Looking at the photo…"
 msgstr ""
+
+msgid "Atmosphere"
+msgstr ""
+
+msgid "Glow"
+msgstr ""
+
+msgid "Glow spread"
+msgstr ""
+
+msgid "Golden hour"
+msgstr ""
+
+msgid "Sun rays"
+msgstr ""
+
+msgid "Rays length"
+msgstr ""
+
+msgid "Sun position"
+msgstr ""
+
+msgid "Fog"
+msgstr ""
+
+msgid "Light on what is near"
+msgstr ""
+
+msgid "Light on what is far"
+msgstr ""
+
+msgid "Air"
+msgstr ""
+
+msgid "Distance"
+msgstr ""
+
+msgid "Near"
+msgstr ""
+
+msgid "Far"
+msgstr ""
+
+msgid "Noise in the RAW"
+msgstr ""
+
+msgid "Cleaning the RAW…"
+msgstr ""
+
+msgid "This sensor's RAW cannot be cleaned this way."
+msgstr ""
+
+msgid "The RAW could not be cleaned."
+msgstr ""
+
+msgid "Make one photo of them…"
+msgstr ""
+
+msgid "Taking the sharpest parts…"
+msgstr ""
+
+msgid "Averaging the photos…"
+msgstr ""
+
+msgid "Taking away what moves…"
+msgstr ""
+
+msgid "Joining the trails…"
+msgstr ""
+
+msgid "Panorama"
+msgstr ""
+
+msgid "Focus stack"
+msgstr ""
+
+msgid "Less noise"
+msgstr ""
+
+msgid "No passers-by"
+msgstr ""
+
+msgid "Light trails"
+msgstr ""
+
+msgid "Different exposures, all the light"
+msgstr ""
+
+msgid "Side by side, a wider view"
+msgstr ""
+
+msgid "Each part from where it is sharp"
+msgstr ""
+
+msgid "The mean of many shots"
+msgstr ""
+
+msgid "Only what stays still"
+msgstr ""
+
+msgid "Stars and cars, from a tripod"
+msgstr ""
+
+msgid "One photo out of {n}"
+msgid_plural "One photo out of {n}"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Another version"
+msgstr ""
+
+msgid "Bring all back"
+msgstr ""
+
+msgid "Bring it back"
+msgstr ""
+
+msgid "Click a thing to erase it whole, or paint over it."
+msgstr ""
+
+msgid "Tap a thing to erase it whole, or paint over it."
+msgstr ""
+
+msgid "Erase objects"
+msgstr ""
+
+msgid "Filling in what was behind…"
+msgstr ""
+
+msgid "{n} thing erased"
+msgid_plural "{n} things erased"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Clear"
+msgstr ""
+
+msgid "Clouds"
+msgstr ""
+
+msgid "Dawn"
+msgstr ""
+
+msgid "Sunset"
+msgstr ""
+
+msgid "Storm"
+msgstr ""
+
+msgid "Delete this sky"
+msgstr ""
+
+msgid "Haze"
+msgstr ""
+
+msgid "Height"
+msgstr ""
+
+msgid "Its own"
+msgstr ""
+
+msgid "Keep its sky"
+msgstr ""
+
+msgid "Light on the scene"
+msgstr ""
+
+msgid "Mirror the sky"
+msgstr ""
+
+msgid "No sky found in this photo"
+msgstr ""
+
+msgid "Place"
+msgstr ""
+
+msgid "Take the sky of a photo…"
+msgstr ""
+
+msgid "The photo’s own sky"
+msgstr ""
+
+msgid "Your sky"
+msgstr ""

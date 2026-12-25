@@ -62,7 +62,7 @@ fn confronta(a: &Value, b: &Value, dove: &str, fuori: &mut Vec<Vec<Value>>) {
 }
 
 /// The lists drawn on the photo itself: another photo has its own.
-const DELLA_FOTO: [&str; 2] = ["/masks", "/spots"];
+const DELLA_FOTO: [&str; 3] = ["/masks", "/spots", "/erase"];
 
 /// What changed from `prima` to `dopo` on one photo, made on another one with settings `su`:
 /// what did not change stays its own. Lists change whole; masks and spots only when `su` had

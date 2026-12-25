@@ -89,6 +89,8 @@ struct Stato {
 
 thread_local! {
     static STATO: RefCell<Option<Stato>> = const { RefCell::new(None) };
+    /// The dialog was opened for the selection.
+    static SELEZIONE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 fn con<R>(f: impl FnOnce(&mut Stato) -> R) -> Option<R> {
@@ -323,8 +325,20 @@ pub fn apri_aperta(app: &MainWindow) {
 
 /// Opens the dialog for the folder shown in the library (`solo_scelte`: only picked photos).
 pub fn apri_cartella(app: &MainWindow, solo_scelte: bool) {
-    let foto = crate::libreria::da_esportare(solo_scelte);
-    apri(app, foto);
+    SELEZIONE.set(false);
+    apri(app, crate::libreria::da_esportare(solo_scelte, false));
+}
+
+/// Opens the dialog for the selected photos, even when it is one.
+pub fn apri_selezione(app: &MainWindow) {
+    SELEZIONE.set(true);
+    app.set_esp_solo_scelte(false);
+    apri(app, crate::libreria::da_esportare(false, true));
+}
+
+/// The dialog's switch: only the picked photos among those it was opened for.
+pub fn solo_scelte(app: &MainWindow, v: bool) {
+    cambia_foto(app, crate::libreria::da_esportare(v, SELEZIONE.get()));
 }
 
 /// Preset chip `i`.
@@ -412,7 +426,14 @@ pub fn avvia_coda(app: &MainWindow) {
                 } else {
                     usize::MAX
                 };
+                if o.formato != Formato::Dng {
+                    kroma_motore::pulito::assicura(percorso, &s).map_err(|e| e.to_string())?;
+                }
                 let f = kroma_motore::carica_per(percorso, lato, &s).map_err(|e| e.to_string())?;
+                if o.formato != Formato::Dng {
+                    kroma_motore::cancella::assicura(&f, &s)?;
+                    kroma_motore::cielo::assicura(&f, &s);
+                }
                 let nome = kroma_motore::esporta::nome_da(&o.nome, percorso, &f.meta, i + 1);
                 let dest = kroma_motore::esporta::nome_libero(&cartella, &nome, o.estensione());
                 kroma_motore::esporta::esporta(&f, &s, segni.as_ref(), &o, &dest)?;
