@@ -28,6 +28,14 @@ impl Default for Lente {
     }
 }
 
+impl Lente {
+    /// The photo changed under the same settings: its picture is asked for anew, where it was.
+    pub fn rifai(&mut self) {
+        self.cache = Arc::new(StageCache::default());
+        self.inviato = None;
+    }
+}
+
 struct Lavoro {
     foto: Arc<Foto>,
     impostazioni: DevelopSettings,

@@ -290,6 +290,7 @@ pub fn ridecodifica(app: &MainWindow, impostazioni: &DevelopSettings) {
                         s.piena = None;
                         s.caricando_piena = false;
                         s.cache_piena = Arc::new(StageCache::default());
+                        s.lente.rifai();
                         s.inviato = None;
                     }
                     Err(e) => avviso!("cannot decode with the profile: {e}"),
@@ -312,7 +313,10 @@ pub const TRASCINAMENTO: std::time::Duration = std::time::Duration::from_millis(
 
 /// The photo itself changed under the same settings: the next preview is made anew.
 pub fn rifai() {
-    STATO.with_borrow_mut(|s| s.inviato = None);
+    STATO.with_borrow_mut(|s| {
+        s.inviato = None;
+        s.lente.rifai();
+    });
 }
 
 /// Asks the worker for a preview of `impostazioni` fitting `w × h`, unless that is what it last

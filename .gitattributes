@@ -1,0 +1,4 @@
+# Never touch the line ends of these.
+*.onnx binary
+*.ico binary
+*.png binary
