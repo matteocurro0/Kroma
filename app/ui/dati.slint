@@ -27,6 +27,8 @@ export struct Controllo {
 export struct Opzione {
     id: string,
     attiva: bool,
+    // As the photo came: what a double press goes back to.
+    partenza: bool,
     // Why it can't act on this photo: 0 nothing to say, 1 its lens is not in the lens database,
     // 2 the lens database is not downloaded.
     nota: int,
@@ -340,6 +342,10 @@ export global Stampa {
     in-out property <bool> orizzontale;
     in-out property <int> colonne: 1;
     in-out property <int> righe: 1;
+    // What fits this many photos.
+    in property <int> colonne-base: 1;
+    in property <int> righe-base: 1;
+    in property <bool> nomi-base;
     // Millimetres.
     in-out property <float> margine: 10;
     in-out property <bool> nomi;
@@ -721,6 +727,8 @@ export global Pannello {
     callback curva-rilasciata();
     callback curva-doppio(float, float);
     callback curva-scegli(int);
+    // That channel is straight again.
+    callback curva-azzera(int);
 
     // White balance measured on the whole photo.
     callback bianco-auto();
@@ -771,6 +779,8 @@ export global Pannello {
     // Their prints are made only while someone looks at them.
     in-out property <bool> profili-in-vista;
     callback scegli-profilo(int);
+    // The one the photo came with.
+    callback azzera-profilo();
     callback prova-profilo(int);
     callback profili-mostrati();
     changed profili-in-vista => { if (self.profili-in-vista) { self.profili-mostrati(); } }

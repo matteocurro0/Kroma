@@ -123,6 +123,11 @@ component Dove inherits Rectangle {
                     Gruppi.sposta-fuoco(max(0, min(1, self.mouse-x / self.width)), max(0, min(1, self.mouse-y / self.height)));
                 }
             }
+            // The subject again, wherever it is.
+            double-clicked => {
+                Aptica.vibra(TipoAptico.conferma);
+                Gruppi.metti-fuoco(0);
+            }
         }
     }
 }

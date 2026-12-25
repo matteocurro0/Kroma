@@ -12,6 +12,7 @@ component Avviso {
     in property <string> testo;
     in property <color> tinta;
     in-out property <bool> attivo;
+    in property <bool> partenza;
     callback cambiato();
     height: Tema.android ? 40px : 32px;
     accessible-role: switch;
@@ -24,6 +25,12 @@ component Avviso {
             Aptica.vibra(root.attivo ? TipoAptico.interruttore-spento : TipoAptico.interruttore-acceso);
             root.attivo = !root.attivo;
             root.cambiato();
+        }
+        double-clicked => {
+            if (root.attivo != root.partenza) {
+                root.attivo = root.partenza;
+                root.cambiato();
+            }
         }
     }
     HorizontalLayout {
@@ -64,11 +71,13 @@ export component StrisciaProva inherits VerticalLayout {
                 testo: n;
                 scelta: Prova.scelta == i;
                 cliccato => { Prova.scelta = i; Prova.errore = ""; Prova.cambiata(); }
+                doppio => { Prova.scelta = 0; Prova.errore = ""; Prova.cambiata(); }
             }
             for n[i] in Prova.carte: Chip {
                 testo: n;
                 scelta: Prova.scelta == i + 3;
                 cliccato => { Prova.scelta = i + 3; Prova.errore = ""; Prova.cambiata(); }
+                doppio => { Prova.scelta = 0; Prova.errore = ""; Prova.cambiata(); }
             }
             Chip {
                 testo: @tr("Paper…");
@@ -88,6 +97,7 @@ export component StrisciaProva inherits VerticalLayout {
         testo: Prova.scelta >= 3 ? @tr("Colours the paper cannot hold") : @tr("Colours that do not fit there");
         tinta: #ff3030;
         attivo <=> Prova.fuori;
+        partenza: true;
         cambiato => { Prova.cambiata(); }
     }
     Avviso {
@@ -99,6 +109,7 @@ export component StrisciaProva inherits VerticalLayout {
     if Prova.scelta >= 3: RigaOpzione {
         testo: @tr("White of the paper, black of the ink");
         attiva: Prova.bianco;
+        partenza: true;
         cambia(v) => { Prova.bianco = v; Prova.cambiata(); }
     }
     if Prova.scelta >= 3: HorizontalLayout {

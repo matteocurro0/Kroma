@@ -39,6 +39,10 @@ component Canale inherits Rectangle {
             Aptica.vibra(TipoAptico.tocco);
             Pannello.curva-scegli(root.i);
         }
+        double-clicked => {
+            Aptica.vibra(TipoAptico.conferma);
+            Pannello.curva-azzera(root.i);
+        }
     }
 }
 

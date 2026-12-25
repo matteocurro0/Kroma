@@ -1,5 +1,5 @@
 //! The point curve editor: a press on the curve picks the nearest point or adds one, a drag
-//! moves it between its neighbours, a double press removes it. Rust keeps the points and gives
+//! moves it between its neighbours, a double press removes it (an end goes back to its corner). Rust keeps the points and gives
 //! the panel the curve's pieces to draw, and the photo's luminance as an image.
 
 use crate::sviluppo::STATO;
@@ -85,18 +85,24 @@ pub fn rilasciata(app: &MainWindow) {
     disegna(app);
 }
 
-/// A double press removes the point under it (the two end points stay).
+/// A double press removes the point under it; the two ends go back to their corners.
 pub fn doppio(app: &MainWindow, x: f32, y: f32) {
     let (x, y) = (f64::from(x), f64::from(y));
-    modifica(app, |p| {
-        if let Some(i) = vicino(p, x, y)
-            && i > 0
-            && i + 1 < p.len()
-        {
+    modifica(app, |p| match vicino(p, x, y) {
+        Some(0) => p[0] = (0.0, 0.0),
+        Some(i) if i + 1 == p.len() => p[i] = (1.0, 1.0),
+        Some(i) => {
             p.remove(i);
         }
+        None => {}
     });
     SCELTO.set(None);
+}
+
+/// Shows channel `c` and makes it straight again.
+pub fn azzera(app: &MainWindow, c: i32) {
+    canale(app, c);
+    modifica(app, |p| *p = vec![(0.0, 0.0), (1.0, 1.0)]);
 }
 
 /// Shows another channel's curve (0 RGB, 1 red, 2 green, 3 blue).

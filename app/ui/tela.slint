@@ -179,6 +179,9 @@ export component StratoTela inherits Rectangle {
 export component Punta {
     in property <float> misura;
     in property <float> sfumatura;
+    // What a double press goes back to.
+    in property <float> misura-base;
+    in property <float> sfumatura-base;
     // The two values written in it, where no slider shows them.
     in property <bool> con-numeri;
     callback cambia-misura(float);
@@ -275,6 +278,11 @@ export component Punta {
                     root.cambia-sfumatura(v);
                 }
             }
+        }
+        double-clicked => {
+            Aptica.vibra(TipoAptico.conferma);
+            root.cambia-misura(root.misura-base);
+            root.cambia-sfumatura(root.sfumatura-base);
         }
     }
 }

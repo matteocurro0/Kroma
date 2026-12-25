@@ -208,6 +208,7 @@ export component Luce inherits VerticalLayout {
                         Aptica.vibra(root.hdr ? TipoAptico.interruttore-spento : TipoAptico.interruttore-acceso);
                         Pannello.opzione("hdr.enabled", !root.hdr);
                     }
+                    doppio => { Aptica.vibra(TipoAptico.conferma); Pannello.opzione("hdr.enabled", root.s.opzioni[0].partenza); }
                 }
             }
         }
@@ -235,6 +236,7 @@ export component Luce inherits VerticalLayout {
             RigaOpzione {
                 testo: Etichette.opzione("hdr.enabled");
                 attiva: root.hdr;
+                partenza: root.s.opzioni[0].partenza;
                 cambia(v) => { Pannello.opzione("hdr.enabled", v); }
             }
             if root.hdr: Regolazione { c: root.s.controlli[0]; }

@@ -334,7 +334,7 @@ pub fn separatore(app: &MainWindow) -> String {
 }
 
 /// An option's row: on, and why it can't act on this photo (a lens profile with no profile).
-fn dati_opzione(foto: &Foto, s: &DevelopSettings, id: &str) -> Opzione {
+fn dati_opzione(foto: &Foto, s: &DevelopSettings, iniziali: &DevelopSettings, id: &str) -> Opzione {
     let nota = if id == "optics.lensProfile" && foto.info.lens.is_none() {
         if kroma_motore::obiettivi::disponibili() {
             1
@@ -347,6 +347,7 @@ fn dati_opzione(foto: &Foto, s: &DevelopSettings, id: &str) -> Opzione {
     Opzione {
         id: id.into(),
         attiva: kroma_motore::opzione(s, id),
+        partenza: kroma_motore::opzione(iniziali, id),
         nota,
     }
 }
@@ -381,6 +382,7 @@ pub fn avvia(app: &MainWindow) {
     ));
     collega!(on_curva_mossa, |app, x, y| crate::curva::mossa(&app, x, y));
     collega!(on_curva_rilasciata, |app| crate::curva::rilasciata(&app));
+    collega!(on_curva_azzera, |app, c| crate::curva::azzera(&app, c));
     collega!(on_curva_doppio, |app, x, y| crate::curva::doppio(
         &app, x, y
     ));
@@ -408,7 +410,7 @@ fn sezione(foto: &Foto, st: &crate::sviluppo::Stato, i: usize, sep: &str) -> Sez
         opzioni: ModelRc::new(VecModel::from(
             opzioni
                 .iter()
-                .map(|o| dati_opzione(foto, &st.impostazioni, o))
+                .map(|o| dati_opzione(foto, &st.impostazioni, &st.iniziali, o))
                 .collect::<Vec<_>>(),
         )),
         modificata: modificata(&st.impostazioni, &st.iniziali, id, controlli, opzioni),
@@ -480,7 +482,7 @@ pub fn aggiorna(app: &MainWindow) {
                 }
             }
             for (j, id) in opzioni.iter().enumerate() {
-                let nuova = dati_opzione(foto, &st.impostazioni, id);
+                let nuova = dati_opzione(foto, &st.impostazioni, &st.iniziali, id);
                 if sez.opzioni.row_data(j).is_some_and(|o| o != nuova) {
                     sez.opzioni.set_row_data(j, nuova);
                 }

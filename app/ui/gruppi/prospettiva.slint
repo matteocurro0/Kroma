@@ -62,6 +62,12 @@ component Modi inherits VerticalLayout {
                     Aptica.vibra(TipoAptico.scatto);
                     Gruppi.raddrizza-come(i);
                 }
+                double-clicked => {
+                    Aptica.vibra(TipoAptico.conferma);
+                    Gruppi.raddrizza-come(0);
+                    // Straightening had turned it on.
+                    Pannello.opzione("geometry.constrain", false);
+                }
             }
         }
     }
@@ -183,6 +189,7 @@ export component Prospettiva inherits VerticalLayout {
             RigaOpzione {
                 testo: Etichette.opzione("geometry.constrain");
                 attiva: root.s.opzioni[0].attiva;
+                partenza: root.s.opzioni[0].partenza;
                 cambia(v) => { Pannello.opzione("geometry.constrain", v); }
             }
         }
@@ -200,6 +207,7 @@ export component Prospettiva inherits VerticalLayout {
     if !Pannello.compatto: RigaOpzione {
         testo: Etichette.opzione("geometry.constrain");
         attiva: root.s.opzioni[0].attiva;
+        partenza: root.s.opzioni[0].partenza;
         cambia(v) => { Pannello.opzione("geometry.constrain", v); }
     }
 }

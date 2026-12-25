@@ -11,6 +11,7 @@ import { Barra } from "barra.slint";
 import { Impostazioni } from "impostazioni.slint";
 import { Strumenti, PresetVoce, StrumentiTelefono } from "pannello.slint";
 import { Assistita, Importazione, Prova, Migliora, Miglioria, Atmosfera, Cieli, CieloDati, Pulito, Raccolte, RaccoltaDati, Presentazione, Stile, Ritagli, Stampa, Confronto, ConfrontoDati, Esporto, FileFoto, Miniatura, Pannello, SezioneDati, Gruppi, TintaDati, ProfiloDati, Archivio, Selezione, ParolaDati, Storia, PassoDati, Importa, Mancante, Controllo, Opzione, PuntoCurva, TrattoCurva } from "dati.slint";
+import { Etichetta } from "valutazione.slint";
 import { AvvisoFile, Provino, Rinomina, Unisci, AggiungiRaccolta } from "file.slint";
 import { Libreria, StatoLibreria } from "libreria.slint";
 import { TargaInsieme } from "selezione.slint";
@@ -120,6 +121,7 @@ export component MainWindow inherits Window {
     callback ritaglio-premi(int, float, float);
     callback ritaglio-muovi(float, float);
     callback ritaglio-rilascia();
+    callback ritaglio-intera();
     callback ritaglio-aspetto(int);
     callback ritaglio-scambia();
     callback ritaglio-angolo(float);
@@ -241,7 +243,7 @@ export component MainWindow inherits Window {
     in-out property <bool> mostra-prestazioni: false;
     in-out property <bool> scrive-xmp;
     in-out property <bool> abbina: true;
-    in-out property <bool> avanza;
+    in-out property <bool> avanza <=> Etichetta.avanza;
     in-out property <bool> provino: true;
     in property <int> ordine;
     in property <bool> ordine-inverso;
@@ -776,6 +778,7 @@ export component MainWindow inherits Window {
                 premi(k, x, y) => { root.ritaglio-premi(k, x, y); }
                 muovi(x, y) => { root.ritaglio-muovi(x, y); }
                 rilascia => { root.ritaglio-rilascia(); }
+                intera => { root.ritaglio-intera(); }
             }
 
             if Macchie.vista && Tela.strumento == 1: Image {

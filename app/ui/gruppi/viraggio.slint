@@ -123,6 +123,12 @@ export component Viraggio inherits VerticalLayout {
                         Aptica.vibra(TipoAptico.tocco);
                         root.q = i;
                     }
+                    double-clicked => {
+                        Aptica.vibra(TipoAptico.conferma);
+                        Pannello.azzera(voce.ch.id);
+                        Pannello.azzera(voce.ca.id);
+                        Pannello.azzera(voce.cl.id);
+                    }
                 }
             }
         }

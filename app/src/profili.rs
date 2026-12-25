@@ -163,6 +163,16 @@ pub fn avvia(app: &MainWindow) {
         }
     });
     let weak = app.as_weak();
+    g.on_azzera_profilo(move || {
+        if let Some(app) = weak.upgrade() {
+            STATO.with_borrow_mut(|s| {
+                s.prova = None;
+                s.impostazioni.profile = s.iniziali.profile.clone();
+            });
+            crate::pannello::cambiate(&app);
+        }
+    });
+    let weak = app.as_weak();
     g.on_prova_profilo(move |i| {
         if let Some(app) = weak.upgrade() {
             prova(&app, i);

@@ -38,7 +38,17 @@ The direction, in short:
 | Lens | The lens in use, the profile, and a grid that bends the way the photo does; its corners darken or lighten. |
 | Effects | The vignette on the photo itself, and a strip of grain. |
 
-On all of them: Shift drags finely, a double click resets, a drag is caught by the starting value.
+**Any control, double-clicked or double-tapped, goes back to its default.** It holds for every control there is and for every new one, on the desktop and on the phone:
+
+- sliders, knobs, fields, rings and the shapes drawn on the photo; also the number beside them (a single click types it);
+- switches and on/off chips; choices among a few (`Scelta.partenza`), format and paper included;
+- stars, flag and colour label (nothing), except while *Next photo after each mark* is on: there the second press belongs to the next photo;
+- the crop box (the whole photo, with the angle and the shape it has), the point curve's points (an inner one goes, an end returns to its corner) and channels (straight again), a colour of the mixer or of the grading (all its values);
+- things that hold no value do not reset: commands (undo, export), pages, folders, a stepper's + and −, and text fields, where a double click selects a word.
+
+The default of a photo's adjustment is what the photo opened with, not zero. New controls take it from `double-clicked`, `Chip.doppio`, `Tondo.doppio`, or `partenza` on `Scelta`, `Interruttore` and `RigaOpzione`. A double press always arrives after two single ones, so a reset sets the default outright rather than toggling.
+
+On all the groups: Shift drags finely, a drag is caught by the starting value.
 
 ## Motion and haptics
 

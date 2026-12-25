@@ -40,6 +40,7 @@ export component Tondo {
     in property <string> descrizione;
     in property <bool> acceso;
     callback cliccato();
+    callback doppio();
     width: Tema.android ? 40px : 32px;
     height: self.width;
     accessible-role: button;
@@ -68,6 +69,7 @@ export component Tondo {
             Aptica.vibra(TipoAptico.tocco);
             root.cliccato();
         }
+        double-clicked => { root.doppio(); }
     }
 }
 

@@ -68,6 +68,7 @@ component Sfondo {
     in property <bool> scelto;
     in property <length> alto;
     callback cliccato();
+    callback doppio();
     accessible-role: radio-button;
     accessible-label: root.nome;
     accessible-checked: root.scelto;
@@ -120,6 +121,7 @@ component Sfondo {
             Aptica.vibra(TipoAptico.scatto);
             root.cliccato();
         }
+        double-clicked => { root.doppio(); }
     }
 }
 
@@ -326,6 +328,10 @@ export component Impostazioni {
                                         root.modo-alone = i;
                                         root.cambiate();
                                     }
+                                    doppio => {
+                                        root.modo-alone = 0;
+                                        root.cambiate();
+                                    }
                                 }
                             }
                             Nota {
@@ -383,6 +389,7 @@ export component Impostazioni {
                                 testo: @tr("Haptic feedback");
                                 dettaglio: @tr("Ticks and clicks when you move and tap controls. Follows the phone's touch feedback setting.");
                                 acceso <=> root.aptica-attiva;
+                                partenza: true;
                                 cambiato => { root.cambiate(); }
                             }
                         }
@@ -543,6 +550,7 @@ export component Impostazioni {
                                 testo: @tr("RAW and JPEG as one photo");
                                 dettaglio: @tr("When the camera saves both, the library shows the RAW and moves, copies or deletes the JPEG with it.");
                                 acceso <=> root.abbina;
+                                partenza: true;
                                 cambiato => { root.cambiate(); }
                             }
                             Interruttore {

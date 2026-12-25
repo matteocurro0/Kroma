@@ -1,6 +1,6 @@
 // Cursore: the slider behind every numeric adjustment. Name and value above, the track below.
 // Drag the handle (Shift = fine) or click the track to jump there; click the value to type it;
-// double-click resets; Up/Down one step, with Shift ten (Left/Right too once reached with Tab).
+// double-click resets (on the number too); Up/Down one step, with Shift ten (Left/Right too once reached with Tab).
 // On a phone the finger moves the value from where it is, so scrolling never changes it.
 // The handle follows the pointer directly; only jumps (reset, preset, undo) are animated.
 
@@ -14,7 +14,10 @@ export component CampoValore inherits Rectangle {
     // The text, and whether Return confirmed it (else the focus went elsewhere).
     callback fatto(string, bool);
     callback annullato();
+    // The press that opened it was the first of two: the value goes back to its default.
+    callback doppio();
     property <bool> chiuso;
+    property <bool> appena: true;
 
     border-radius: 5px;
     background: #00000066;
@@ -52,6 +55,19 @@ export component CampoValore inherits Rectangle {
                 root.chiuso = true;
                 root.fatto(self.text, false);
             }
+        }
+    }
+
+    Timer {
+        interval: 450ms;
+        running: root.appena;
+        triggered => { root.appena = false; }
+    }
+    if root.appena: TouchArea {
+        mouse-cursor: text;
+        clicked => {
+            root.chiuso = true;
+            root.doppio();
         }
     }
 
@@ -239,6 +255,11 @@ export component Cursore {
             annullato => {
                 root.scrivendo = false;
                 fs.focus();
+            }
+            doppio => {
+                root.scrivendo = false;
+                fs.focus();
+                root.azzera();
             }
         }
     }

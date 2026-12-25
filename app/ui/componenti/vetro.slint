@@ -238,6 +238,8 @@ export component Scelta {
     in property <[string]> opzioni;
     in-out property <int> scelta;
     in property <string> descrizione;
+    // What a double press goes back to; -1 where there is no such thing (pages).
+    in property <int> partenza: 0;
     callback scelto(int);
 
     property <int> n: max(1, root.opzioni.length);
@@ -254,6 +256,13 @@ export component Scelta {
             Aptica.vibra(TipoAptico.tocco);
             root.scelta = i;
             root.scelto(i);
+        }
+    }
+
+    function azzera() {
+        if (root.partenza >= 0 && root.partenza != root.scelta) {
+            root.scegli(root.partenza);
+            Aptica.vibra(TipoAptico.conferma);
         }
     }
 
@@ -308,6 +317,7 @@ export component Scelta {
         ta := TouchArea {
             mouse-cursor: pointer;
             clicked => { root.scegli(i); }
+            double-clicked => { root.azzera(); }
         }
     }
 
@@ -344,6 +354,8 @@ export component Interruttore {
     in property <string> testo;
     in property <string> dettaglio;
     in-out property <bool> acceso;
+    // A double press puts it back to this.
+    in property <bool> partenza;
     callback cambiato(bool);
 
     property <bool> da-tastiera;
@@ -424,6 +436,11 @@ export component Interruttore {
     ta := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.commuta(); }
+        double-clicked => {
+            if (root.acceso != root.partenza) {
+                root.commuta();
+            }
+        }
     }
 
     fs := FocusScope {

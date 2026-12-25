@@ -78,6 +78,12 @@ pub fn proporzione(s: &mut DevelopSettings, foto: &Foto, aspetto: Option<(u32, u
     vincola(s, w, h);
 }
 
+/// The largest box there is with the shape and the angle the crop has.
+pub fn intero(s: &mut DevelopSettings, foto: &Foto) {
+    s.crop.geometry.rect = Rect::UNIT;
+    proporzione(s, foto, s.crop.aspect);
+}
+
 /// Swaps a locked aspect between landscape and portrait.
 pub fn scambia(s: &mut DevelopSettings, foto: &Foto) {
     if let Some((a, b)) = s.crop.aspect {

@@ -77,6 +77,9 @@ fn apri(app: &MainWindow) {
     g.set_colonne(c);
     g.set_righe(r);
     g.set_nomi(foto.len() > 6);
+    g.set_colonne_base(c);
+    g.set_righe_base(r);
+    g.set_nomi_base(foto.len() > 6);
     g.set_pagina(0);
     g.set_fatte(-1);
     g.set_errore(Default::default());

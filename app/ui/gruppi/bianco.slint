@@ -22,6 +22,7 @@ component Luci inherits HorizontalLayout {
         testo: n;
         scelta: root.da + i == 0 && root.scatto;
         cliccato => { root.scelta(root.da + i); }
+        doppio => { Aptica.vibra(TipoAptico.conferma); root.scelta(0); }
     }
 }
 

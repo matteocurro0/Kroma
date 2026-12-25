@@ -8,6 +8,7 @@ use kroma_motore::{DevelopSettings, Foto, automatico, develop::PointColor};
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use std::cell::Cell;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU32, Ordering};
 
 /// The chosen colour's controls: `punto.` stands for it in the panel.
 const PUNTO: [&str; 8] = [
@@ -16,6 +17,8 @@ const PUNTO: [&str; 8] = [
 
 /// The perspective correction that goes by the lines drawn on the photo.
 const LINEE: usize = 5;
+/// Counts the searches for lines, so that an older one cannot undo a newer choice.
+static GIRO_LINEE: AtomicU32 = AtomicU32::new(0);
 
 thread_local! {
     static SCELTA: Cell<usize> = const { Cell::new(0) };
@@ -63,17 +66,18 @@ pub fn avvia(app: &MainWindow) {
                 s.light = n.light;
                 s.color = n.color;
                 s.bw_mix = n.bw_mix;
+                true
             });
         }
     });
 }
 
 /// Works `f` out on the open photo off the UI thread, then takes from it what `prendi` says,
-/// unless another photo was opened in between.
+/// unless another photo was opened in between or it says that it is no longer wanted.
 fn sul_fondo<R: Into<Esito>>(
     app: &MainWindow,
     f: impl FnOnce(&mut DevelopSettings, &Foto) -> R + Send + 'static,
-    prendi: impl FnOnce(&mut DevelopSettings, DevelopSettings) + Send + 'static,
+    prendi: impl FnOnce(&mut DevelopSettings, DevelopSettings) -> bool + Send + 'static,
 ) {
     let Some((foto, mut s)) =
         STATO.with_borrow(|st| Some((st.foto.clone()?, st.impostazioni.clone())))
@@ -87,10 +91,7 @@ fn sul_fondo<R: Into<Esito>>(
             app.global::<Gruppi>().set_cerca_linee(false);
             let ancora = STATO.with_borrow_mut(|st| {
                 let ancora = st.foto.as_ref().is_some_and(|f| Arc::ptr_eq(f, &foto));
-                if ancora {
-                    prendi(&mut st.impostazioni, s);
-                }
-                ancora
+                ancora && prendi(&mut st.impostazioni, s)
             });
             if ancora {
                 app.global::<Gruppi>().set_senza_linee(!esito.0);
@@ -250,14 +251,20 @@ fn raddrizza(app: &MainWindow, modo: usize) {
     // Shown at once: the lines take a moment to find.
     g.set_raddrizza(modo as i32);
     g.set_cerca_linee(modo > 0);
+    // Another choice may come while the lines are looked for: only the last one counts.
+    let giro = GIRO_LINEE.fetch_add(1, Ordering::Relaxed) + 1;
     sul_fondo(
         app,
         move |s, foto| automatico::raddrizza(s, foto, modo),
         move |s, n| {
+            if GIRO_LINEE.load(Ordering::Relaxed) != giro {
+                return false;
+            }
             s.geometry.upright = n.geometry.upright;
             s.geometry.upright_transform = n.geometry.upright_transform;
             // Straightened, the photo leaves empty corners: they are cut away.
             s.geometry.constrain_crop |= modo > 0;
+            true
         },
     );
 }

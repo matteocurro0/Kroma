@@ -11,6 +11,7 @@ component Finestra inherits Rectangle {
     in property <bool> scelta;
     in property <string> nome;
     callback cliccata();
+    callback doppia();
     callback tolta();
     width: 64px;
     border-radius: 10px;
@@ -45,6 +46,7 @@ component Finestra inherits Rectangle {
     ta := TouchArea {
         mouse-cursor: pointer;
         clicked => { Aptica.vibra(TipoAptico.tocco); root.cliccata(); }
+        double-clicked => { root.doppia(); }
         pointer-event(e) => {
             if (root.c.mio && e.kind == PointerEventKind.up && e.button == PointerEventButton.right) { root.tolta(); }
         }
@@ -109,6 +111,7 @@ component Striscia inherits Flickable {
             scelta: Cieli.scelto == i;
             nome: root.nome(v.id);
             cliccata => { Cieli.scegli(i); }
+            doppia => { Aptica.vibra(TipoAptico.conferma); Cieli.scegli(-1); }
             tolta => { Aptica.vibra(TipoAptico.conferma); Cieli.togli(i); }
         }
         if !Tema.android: Rectangle {
@@ -192,6 +195,7 @@ component Specchio inherits Tondo {
     icona: Icone.rifletti;
     acceso: Cieli.specchiato;
     cliccato => { Cieli.specchia(); }
+    doppio => { if (Cieli.specchiato) { Cieli.specchia(); } }
 }
 
 export component Volta inherits VerticalLayout {

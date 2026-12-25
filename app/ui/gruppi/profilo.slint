@@ -157,6 +157,11 @@ export component Profilo inherits VerticalLayout {
                         Aptica.vibra(TipoAptico.scatto);
                         Pannello.scegli-profilo(i);
                     }
+                    double-clicked => {
+                        Aptica.vibra(TipoAptico.conferma);
+                        Pannello.azzera-profilo();
+                        root.gruppo = Pannello.profilo >= 0 ? Pannello.profili[Pannello.profilo].gruppo : root.gruppo;
+                    }
                     changed has-hover => {
                         if (!Tema.android) { Pannello.prova-profilo(self.has-hover ? i : -1); }
                     }

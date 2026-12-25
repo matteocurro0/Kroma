@@ -19,9 +19,11 @@ component Titolo inherits Text {
 component Quanti inherits HorizontalLayout {
     in property <string> nome;
     in-out property <int> valore;
+    // A double press on the name or the number goes back to this.
+    in property <int> partenza: 1;
     callback cambiato();
     function passo(d: int) {
-        if (root.valore + d >= 1 && root.valore + d <= 8) {
+        if (d != 0 && root.valore + d >= 1 && root.valore + d <= 8) {
             Aptica.vibra(TipoAptico.scatto);
             root.valore += d;
             root.cambiato();
@@ -29,7 +31,11 @@ component Quanti inherits HorizontalLayout {
     }
     spacing: 2px;
     cross-axis-alignment: center;
-    Titolo { text: root.nome; horizontal-stretch: 1; }
+    Titolo {
+        text: root.nome;
+        horizontal-stretch: 1;
+        TouchArea { double-clicked => { root.passo(root.partenza - root.valore); } }
+    }
     IconaPulsante { icona: Icone.meno; descrizione: @tr("Fewer: {}", root.nome); quieto: true; cliccato => { root.passo(-1); } }
     Text {
         width: 18px;
@@ -38,6 +44,7 @@ component Quanti inherits HorizontalLayout {
         font-family: Tema.font-mono;
         font-size: 14px;
         color: Tema.testo;
+        TouchArea { double-clicked => { root.passo(root.partenza - root.valore); } }
     }
     IconaPulsante { icona: Icone.piu; descrizione: @tr("More: {}", root.nome); quieto: true; cliccato => { root.passo(1); } }
 }
@@ -131,16 +138,18 @@ export component DialogoStampa {
                     testo: Stampa.carte[riga * 3 + k];
                     scelta: Stampa.carta == riga * 3 + k;
                     cliccato => { Stampa.carta = riga * 3 + k; Stampa.cambia(); }
+                    doppio => { Stampa.carta = 0; Stampa.cambia(); }
                 }
             }
             HorizontalLayout {
                 spacing: 12px;
-                Quanti { nome: @tr("Across"); valore <=> Stampa.colonne; cambiato => { Stampa.cambia(); } }
-                Quanti { nome: @tr("Down"); valore <=> Stampa.righe; cambiato => { Stampa.cambia(); } }
+                Quanti { nome: @tr("Across"); valore <=> Stampa.colonne; partenza: Stampa.colonne-base; cambiato => { Stampa.cambia(); } }
+                Quanti { nome: @tr("Down"); valore <=> Stampa.righe; partenza: Stampa.righe-base; cambiato => { Stampa.cambia(); } }
             }
             Cursore {
                 nome: @tr("Margins");
                 value: Stampa.margine;
+                partenza: 10;
                 minimo: 0;
                 massimo: 30;
                 passo: 1;
@@ -152,7 +161,7 @@ export component DialogoStampa {
             }
             Interruttore { testo: @tr("Landscape paper"); acceso <=> Stampa.orizzontale; cambiato => { Stampa.cambia(); } }
             Interruttore { testo: @tr("Fill the space"); acceso <=> Stampa.riempi; cambiato => { Stampa.cambia(); } }
-            Interruttore { testo: @tr("File names"); acceso <=> Stampa.nomi; cambiato => { Stampa.cambia(); } }
+            Interruttore { testo: @tr("File names"); acceso <=> Stampa.nomi; partenza: Stampa.nomi-base; cambiato => { Stampa.cambia(); } }
             Text {
                 wrap: word-wrap;
                 text: Stampa.errore != "" ? Stampa.errore

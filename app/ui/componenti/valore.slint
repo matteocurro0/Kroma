@@ -1,7 +1,8 @@
-// The number of an adjustment, wherever its control has a shape of its own. A click types it;
+// The number of an adjustment, wherever its control has a shape of its own. A click types it, a
+// double click resets it;
 // from the keyboard it is the control: Up/Down one step (Shift ten), Return types, Delete resets.
 
-import { Tema } from "../tema.slint";
+import { Tema, Aptica, TipoAptico } from "../tema.slint";
 import { Controllo, Pannello } from "../dati.slint";
 import { CampoValore } from "cursore.slint";
 
@@ -88,6 +89,12 @@ export component Valore {
         annullato => {
             root.scrivendo = false;
             fs.focus();
+        }
+        doppio => {
+            root.scrivendo = false;
+            fs.focus();
+            Aptica.vibra(TipoAptico.conferma);
+            Pannello.azzera(root.c.id);
         }
     }
 }

@@ -97,6 +97,7 @@ export component VistaPresentazione inherits Rectangle {
                 testo: @tr("{} s", s);
                 scelta: Presentazione.secondi == s;
                 cliccato => { Presentazione.secondi = s; }
+                doppio => { Presentazione.secondi = 5; }
             }
             IconaPulsante { descrizione: @tr("Close"); icona: Icone.chiudi; cliccato => { Presentazione.chiudi(); } }
         }

@@ -208,6 +208,12 @@ pub fn rilascia() {
     PRESA.set(None);
 }
 
+/// The box is as large as it can be again, with the shape and the angle it has.
+pub fn intera(app: &MainWindow) {
+    PRESA.set(None);
+    modifica(app, ritaglio::intero);
+}
+
 /// Aspect chip `i` (see [`ASPETTI`]; 0 is the photo's own shape).
 pub fn aspetto(app: &MainWindow, i: i32) {
     let i = usize::try_from(i).unwrap_or(1);

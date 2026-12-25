@@ -5,6 +5,8 @@ import { Simbolo } from "componenti/simbolo.slint";
 
 // The colour of a label name.
 export global Etichetta {
+    // Each mark opens the next photo: a second press is that photo's, not a reset.
+    in-out property <bool> avanza;
     out property <[string]> nomi: ["red", "yellow", "green", "blue", "purple"];
     public pure function colore(nome: string) -> color {
         if (nome == "red") { return #e5483b; }
@@ -89,6 +91,13 @@ export component Stelle {
                 root.tiene = -1;
             }
         }
+        double-clicked => {
+            if (!Etichetta.avanza && !self.mosso) {
+                root.tiene = -1;
+                Aptica.vibra(TipoAptico.conferma);
+                root.scelte(0);
+            }
+        }
         moved => {
             if (root.tiene >= 0 && root.indice(self.mouse-x) != root.tiene) {
                 self.mosso = true;
@@ -131,6 +140,11 @@ export component Segno {
         clicked => {
             Aptica.vibra(TipoAptico.tocco);
             root.cliccato();
+        }
+        double-clicked => {
+            if (!Etichetta.avanza && root.acceso) {
+                root.cliccato();
+            }
         }
     }
 }
@@ -188,6 +202,12 @@ export component Colore {
                 root.scelta(e);
                 if (!root.disteso) {
                     root.aperto = false;
+                }
+            }
+            // Choosing the one it has takes it away.
+            double-clicked => {
+                if (!Etichetta.avanza && root.etichetta != "") {
+                    root.scelta(root.etichetta);
                 }
             }
         }

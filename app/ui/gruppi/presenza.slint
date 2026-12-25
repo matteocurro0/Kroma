@@ -169,6 +169,7 @@ export component Presenza inherits VerticalLayout {
                 Aptica.vibra(self.scelta ? TipoAptico.interruttore-spento : TipoAptico.interruttore-acceso);
                 Pannello.opzione(root.s.opzioni[0].id, !self.scelta);
             }
+            doppio => { Aptica.vibra(TipoAptico.conferma); Pannello.opzione(root.s.opzioni[0].id, root.s.opzioni[0].partenza); }
         }
     }
     function muovi(c: Controllo, v: float) {
@@ -178,6 +179,7 @@ export component Presenza inherits VerticalLayout {
     for o in Pannello.compatto ? [] : root.s.opzioni: RigaOpzione {
         testo: Etichette.opzione(o.id);
         attiva: o.attiva;
+        partenza: o.partenza;
         cambia(v) => { Pannello.opzione(o.id, v); }
     }
 }

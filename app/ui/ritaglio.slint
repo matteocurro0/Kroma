@@ -18,6 +18,8 @@ export component RiquadroRitaglio {
     callback premi(int, float, float);
     callback muovi(float, float);
     callback rilascia();
+    // Pressed twice: the box is the whole photo again.
+    callback intera();
 
     property <length> x0: root.rx * root.width;
     property <length> y0: root.ry * root.height;
@@ -62,6 +64,10 @@ export component RiquadroRitaglio {
                 root.muovi((self.x + self.mouse-x) / root.width, (self.y + self.mouse-y) / root.height);
             }
         }
+        double-clicked => {
+            Aptica.vibra(TipoAptico.conferma);
+            root.intera();
+        }
     }
 
     // Corners and edges: (fx, fy) where on the box, 0, 0.5 or 1.
@@ -86,6 +92,10 @@ export component RiquadroRitaglio {
             if (self.pressed) {
                 root.muovi((self.x + self.mouse-x) / root.width, (self.y + self.mouse-y) / root.height);
             }
+        }
+        double-clicked => {
+            Aptica.vibra(TipoAptico.conferma);
+            root.intera();
         }
         Rectangle {
             x: (parent.width - self.width) / 2;
@@ -148,17 +158,17 @@ export component StrumentiRitaglio {
         HorizontalLayout {
             spacing: 6px;
             alignment: start;
-            Chip { testo: @tr("Original"); scelta: root.aspetto-scelto == 0; cliccato => { root.aspetto(0); } }
-            Chip { testo: @tr("Free"); scelta: root.aspetto-scelto == 1; cliccato => { root.aspetto(1); } }
-            Chip { testo: "1:1"; scelta: root.aspetto-scelto == 2; cliccato => { root.aspetto(2); } }
+            Chip { testo: @tr("Original"); scelta: root.aspetto-scelto == 0; cliccato => { root.aspetto(0); } doppio => { root.aspetto(1); } }
+            Chip { testo: @tr("Free"); scelta: root.aspetto-scelto == 1; cliccato => { root.aspetto(1); } doppio => { root.aspetto(1); } }
+            Chip { testo: "1:1"; scelta: root.aspetto-scelto == 2; cliccato => { root.aspetto(2); } doppio => { root.aspetto(1); } }
         }
         HorizontalLayout {
             spacing: 6px;
             alignment: start;
             cross-axis-alignment: center;
-            Chip { testo: "4:5"; scelta: root.aspetto-scelto == 3; cliccato => { root.aspetto(3); } }
-            Chip { testo: "3:2"; scelta: root.aspetto-scelto == 4; cliccato => { root.aspetto(4); } }
-            Chip { testo: "16:9"; scelta: root.aspetto-scelto == 5; cliccato => { root.aspetto(5); } }
+            Chip { testo: "4:5"; scelta: root.aspetto-scelto == 3; cliccato => { root.aspetto(3); } doppio => { root.aspetto(1); } }
+            Chip { testo: "3:2"; scelta: root.aspetto-scelto == 4; cliccato => { root.aspetto(4); } doppio => { root.aspetto(1); } }
+            Chip { testo: "16:9"; scelta: root.aspetto-scelto == 5; cliccato => { root.aspetto(5); } doppio => { root.aspetto(1); } }
             IconaPulsante {
                 descrizione: @tr("Swap landscape and portrait");
                 scorciatoia: Tema.android ? "" : "X";

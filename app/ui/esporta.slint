@@ -63,6 +63,13 @@ component Formati {
                     Esporto.nome-cambiato();
                 }
             }
+            double-clicked => {
+                if (Esporto.formato != 0) {
+                    Aptica.vibra(TipoAptico.conferma);
+                    Esporto.formato = 0;
+                    Esporto.nome-cambiato();
+                }
+            }
         }
     }
 }
@@ -146,6 +153,7 @@ export component DialogoEsporta {
                     if Esporto.c-e-hdr && root.porta-hdr: RigaOpzione {
                         testo: Esporto.formato == 0 ? @tr("HDR, with a normal photo for other screens") : @tr("HDR");
                         attiva: Esporto.hdr;
+                        partenza: true;
                         cambia(v) => { Esporto.hdr = v; }
                     }
                     if Esporto.formato == 7: Text {
@@ -272,6 +280,7 @@ export component DialogoEsporta {
                     RigaOpzione {
                         testo: @tr("Information in the file (camera, title, keywords)");
                         attiva: Esporto.metadati;
+                        partenza: true;
                         cambia(v) => { Esporto.metadati = v; }
                     }
                     if Esporto.metadati: VerticalLayout {
@@ -279,6 +288,7 @@ export component DialogoEsporta {
                         RigaOpzione {
                             testo: @tr("Where it was taken too");
                             attiva: Esporto.luogo;
+                            partenza: true;
                             cambia(v) => { Esporto.luogo = v; }
                         }
                         HorizontalLayout {

@@ -270,6 +270,7 @@ component Riga inherits Rectangle {
             descrizione: root.m.visibile ? @tr("Hide mask") : @tr("Show mask");
             icona: root.m.visibile ? Icone.occhio : Icone.occhio-chiuso;
             cliccato => { Maschere.mostra-maschera(root.i, !root.m.visibile); }
+            doppio => { Maschere.mostra-maschera(root.i, true); }
         }
         Tondo {
             descrizione: @tr("Delete mask");
@@ -306,6 +307,7 @@ component Velo inherits HorizontalLayout {
                 Aptica.vibra(TipoAptico.tocco);
                 if (parent.uso) { Maschere.cambia-velo(false); } else { Maschere.cambia-colore-velo(i); }
             }
+            double-clicked => { Aptica.vibra(TipoAptico.conferma); Maschere.cambia-colore-velo(0); }
         }
     }
 }
@@ -489,6 +491,11 @@ component Fascia inherits Rectangle {
                 Maschere.cambia-fascia(self.a0 + k, self.b0 + k, self.c0 + k, self.d0 + k);
             }
         }
+        // The bright part, as when the mask was made.
+        double-clicked => {
+            Aptica.vibra(TipoAptico.conferma);
+            Maschere.cambia-fascia(0.53, 0.65, 1, 1);
+        }
     }
 }
 
@@ -556,10 +563,13 @@ component Forma inherits VerticalLayout {
         spacing: 14px;
         Punta {
             width: root.pad;
-            height: root.telefono ? 112px : self.preferred-height;
+            // Beside the four sliders, as tall as they are.
+            height: root.telefono ? 112px : 158px;
             con-numeri: root.telefono;
             misura: Maschere.misura;
             sfumatura: Maschere.sfumatura;
+            misura-base: 62;
+            sfumatura-base: 60;
             cambia-misura(v) => { Maschere.cambia-misura(v); }
             cambia-sfumatura(v) => { Maschere.cambia-sfumatura(v); }
         }
@@ -568,7 +578,7 @@ component Forma inherits VerticalLayout {
             alignment: start;
             if !root.telefono: Cento {
                 nome: @tr("Size");
-                partenza: 50;
+                partenza: 62;
                 value: Maschere.misura;
                 cambia(v) => { Maschere.cambia-misura(v); }
             }
@@ -624,11 +634,13 @@ component Forma inherits VerticalLayout {
             testo: @tr("Erase");
             scelta: Maschere.cancella;
             cliccato => { Aptica.vibra(TipoAptico.tocco); Maschere.cambia-cancella(!Maschere.cancella); }
+            doppio => { Maschere.cambia-cancella(false); }
         }
         if root.tipo == 0: Chip {
             testo: @tr("Auto mask");
             scelta: Maschere.automatica;
             cliccato => { Aptica.vibra(TipoAptico.tocco); Maschere.cambia-automatica(!Maschere.automatica); }
+            doppio => { Maschere.cambia-automatica(false); }
         }
         if !root.attesa: Chip {
             testo: @tr("Invert");
@@ -637,11 +649,19 @@ component Forma inherits VerticalLayout {
                 Aptica.vibra(TipoAptico.tocco);
                 if (Maschere.parti.length > 1) { Maschere.inverti-parte(); } else { Maschere.inverti(); }
             }
+            doppio => {
+                if (Maschere.parti.length > 1) {
+                    if (Maschere.parte-inversa) { Maschere.inverti-parte(); }
+                } else if (Maschere.inversa) {
+                    Maschere.inverti();
+                }
+            }
         }
         if !root.attesa && Maschere.parti.length > 1: Chip {
             testo: @tr("Invert all");
             scelta: Maschere.inversa;
             cliccato => { Aptica.vibra(TipoAptico.tocco); Maschere.inverti(); }
+            doppio => { if (Maschere.inversa) { Maschere.inverti(); } }
         }
     }
 }

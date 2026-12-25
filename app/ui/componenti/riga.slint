@@ -10,6 +10,8 @@ export component Chip {
     // A symbol before the text: "" for none, else a `Simbolo` type ("stella", "spunta"…).
     in property <string> simbolo;
     callback cliccato();
+    // Pressed twice: back to the default of what it chooses.
+    callback doppio();
 
     accessible-role: tab;
     accessible-label: root.testo;
@@ -53,6 +55,7 @@ export component Chip {
 
     ta := TouchArea {
         clicked => { root.cliccato(); }
+        double-clicked => { root.doppio(); }
     }
 }
 
@@ -61,6 +64,8 @@ export component Chip {
 export component RigaOpzione {
     in property <string> testo;
     in property <bool> attiva;
+    // A double press puts it back to this.
+    in property <bool> partenza;
     callback cambia(bool);
 
     accessible-role: switch;
@@ -109,5 +114,9 @@ export component RigaOpzione {
     tr := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.premi(); }
+        double-clicked => {
+            Aptica.vibra(TipoAptico.conferma);
+            root.cambia(root.partenza);
+        }
     }
 }

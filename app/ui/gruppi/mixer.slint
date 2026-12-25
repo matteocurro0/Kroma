@@ -66,6 +66,12 @@ export component Mixer inherits VerticalLayout {
                     Aptica.vibra(TipoAptico.tocco);
                     Pannello.colore = i;
                 }
+                double-clicked => {
+                    Aptica.vibra(TipoAptico.conferma);
+                    Pannello.azzera(root.h.id);
+                    Pannello.azzera(root.a.id);
+                    Pannello.azzera(root.l.id);
+                }
             }
         }
     }

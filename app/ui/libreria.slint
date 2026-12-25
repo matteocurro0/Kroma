@@ -539,14 +539,15 @@ export component Libreria {
                                 Aptica.vibra(TipoAptico.tocco);
                                 root.filtro-stelle-cambiato(root.filtro-stelle == n ? 0 : n);
                             }
+                            double-clicked => { root.filtro-stelle-cambiato(0); }
                         }
                     }
                 }
             }
-            Chip { testo: @tr("Picked"); scelta: root.filtro-scelte; cliccato => { root.filtro-scelte-cambiato(!root.filtro-scelte); } }
-            Chip { testo: @tr("Hide rejected"); scelta: root.filtro-nascondi; cliccato => { root.filtro-nascondi-cambiato(!root.filtro-nascondi); } }
-            Chip { testo: @tr("Edited"); scelta: root.filtro-modificate; cliccato => { root.filtro-modificate-cambiato(!root.filtro-modificate); } }
-            Chip { testo: @tr("Subfolders"); scelta: root.sottocartelle; cliccato => { root.sottocartelle-cambiate(!root.sottocartelle); } }
+            Chip { testo: @tr("Picked"); scelta: root.filtro-scelte; cliccato => { root.filtro-scelte-cambiato(!root.filtro-scelte); } doppio => { root.filtro-scelte-cambiato(false); } }
+            Chip { testo: @tr("Hide rejected"); scelta: root.filtro-nascondi; cliccato => { root.filtro-nascondi-cambiato(!root.filtro-nascondi); } doppio => { root.filtro-nascondi-cambiato(false); } }
+            Chip { testo: @tr("Edited"); scelta: root.filtro-modificate; cliccato => { root.filtro-modificate-cambiato(!root.filtro-modificate); } doppio => { root.filtro-modificate-cambiato(false); } }
+            Chip { testo: @tr("Subfolders"); scelta: root.sottocartelle; cliccato => { root.sottocartelle-cambiate(!root.sottocartelle); } doppio => { root.sottocartelle-cambiate(false); } }
             for e in ["red", "yellow", "green", "blue", "purple"]: Rectangle {
                 width: 30px;
                 height: 32px;
@@ -566,6 +567,7 @@ export component Libreria {
                         Aptica.vibra(TipoAptico.tocco);
                         root.filtro-etichetta-cambiata(root.filtro-etichetta == e ? "" : e);
                     }
+                    double-clicked => { root.filtro-etichetta-cambiata(""); }
                 }
             }
         }

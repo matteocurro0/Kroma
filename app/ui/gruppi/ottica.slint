@@ -71,6 +71,7 @@ component Profilo inherits VerticalLayout {
     for o in root.s.opzioni: RigaOpzione {
         testo: Etichette.opzione(o.id);
         attiva: o.attiva;
+        partenza: o.partenza;
         opacity: o.nota > 0 ? 0.45 : 1;
         animate opacity { duration: Tema.d-media; }
         cambia(x) => { Pannello.opzione(o.id, x); }

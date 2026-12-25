@@ -557,6 +557,7 @@ pub(crate) fn prepara(
         &app, x, y
     ));
     curva!(on_ritaglio_rilascia, |_app| crate::ritaglio::rilascia());
+    curva!(on_ritaglio_intera, |app| crate::ritaglio::intera(&app));
     curva!(on_ritaglio_aspetto, |app, i| crate::ritaglio::aspetto(
         &app, i
     ));
