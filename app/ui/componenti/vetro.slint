@@ -4,6 +4,7 @@
 // - plays a haptic effect on Android (Aptica);
 // - is reachable by keyboard and has an accessible role and label.
 
+import { Tocco } from "tocco.slint";
 import { Tema, Aptica, TipoAptico } from "../tema.slint";
 import { Icone, Icona } from "icone.slint";
 
@@ -314,10 +315,10 @@ export component Scelta {
             animate color { duration: Tema.d-rapida; }
         }
 
-        ta := TouchArea {
+        ta := Tocco {
             mouse-cursor: pointer;
-            clicked => { root.scegli(i); }
-            double-clicked => { root.azzera(); }
+            tocco => { root.scegli(i); }
+            doppio => { root.azzera(); }
         }
     }
 
@@ -433,10 +434,10 @@ export component Interruttore {
         }
     }
 
-    ta := TouchArea {
+    ta := Tocco {
         mouse-cursor: pointer;
-        clicked => { root.commuta(); }
-        double-clicked => {
+        tocco => { root.commuta(); }
+        doppio => {
             if (root.acceso != root.partenza) {
                 root.commuta();
             }

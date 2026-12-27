@@ -1,6 +1,7 @@
 // The photos selected, side by side: enlarged and moved together, so the same spot of each can be
 // looked at, marked where they stand, and put aside one by one until the best is left.
 
+import { Tocco } from "componenti/tocco.slint";
 import { Tema, Aptica, TipoAptico } from "tema.slint";
 import { Confronto, ConfrontoDati } from "dati.slint";
 import { Icone } from "componenti/icone.slint";
@@ -52,7 +53,7 @@ component Quadro inherits Rectangle {
             opacity: root.f.bandiera < 0 ? 0.35 : 1;
             animate opacity { duration: Tema.d-media; }
         }
-        ta := TouchArea {
+        ta := Tocco {
             property <length> x0;
             property <length> y0;
             mouse-cursor: self.pressed ? grabbing : root.ingr > 1 ? grab : pointer;
@@ -69,7 +70,7 @@ component Quadro inherits Rectangle {
                     self.y0 = self.mouse-y;
                 }
             }
-            double-clicked => { root.tutto(root.su(self.mouse-x), root.giu(self.mouse-y)); }
+            doppio => { root.tutto(root.su(self.mouse-x), root.giu(self.mouse-y)); }
             scroll-event(e) => {
                 root.ingrandisci(e.delta-y > 0 ? 1.2 : 1 / 1.2, root.su(self.mouse-x), root.giu(self.mouse-y));
                 return accept;

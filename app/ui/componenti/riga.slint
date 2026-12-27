@@ -1,5 +1,6 @@
 // Small pieces of the panels: chips and on/off rows.
 
+import { Tocco } from "tocco.slint";
 import { Tema, Aptica, TipoAptico } from "../tema.slint";
 import { Simbolo } from "simbolo.slint";
 
@@ -53,9 +54,9 @@ export component Chip {
         }
     }
 
-    ta := TouchArea {
-        clicked => { root.cliccato(); }
-        double-clicked => { root.doppio(); }
+    ta := Tocco {
+        tocco => { root.cliccato(); }
+        doppio => { root.doppio(); }
     }
 }
 
@@ -111,10 +112,10 @@ export component RigaOpzione {
         }
     }
 
-    tr := TouchArea {
+    tr := Tocco {
         mouse-cursor: pointer;
-        clicked => { root.premi(); }
-        double-clicked => {
+        tocco => { root.premi(); }
+        doppio => {
             Aptica.vibra(TipoAptico.conferma);
             root.cambia(root.partenza);
         }

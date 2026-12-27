@@ -3,6 +3,7 @@
 // Controls: 0–3 sharpening (amount, radius, detail, masking), 4–6 noise (luminance, detail,
 // contrast), 7–9 colour noise (amount, detail, smoothness), 10 noise taken out of the RAW.
 
+import { Tocco } from "../componenti/tocco.slint";
 import { Tema, Aptica, TipoAptico } from "../tema.slint";
 import { Controllo, Etichette, Pannello, Pulito, SezioneDati } from "../dati.slint";
 import { Icone } from "../componenti/icone.slint";
@@ -108,7 +109,7 @@ component Ghiere inherits VerticalLayout {
                 preso: root.preso == 2;
                 acceso: root.preso == 2 || (root.preso == 0 && root.sopra == 2);
             }
-            giro-ta := TouchArea {
+            giro-ta := Tocco {
                 property <angle> prima;
                 property <float> v;
                 property <float> fine;
@@ -148,7 +149,7 @@ component Ghiere inherits VerticalLayout {
                         }
                     }
                 }
-                double-clicked => {
+                doppio => {
                     if (self.quale() > 0) {
                         Aptica.vibra(TipoAptico.conferma);
                         Pannello.azzera(self.quale() == 1 ? root.n.id : root.d.id);
@@ -181,7 +182,7 @@ component Ghiere inherits VerticalLayout {
                 visible: self.opacity > 0.01;
                 animate opacity { duration: Tema.d-media; }
             }
-            tv := TouchArea {
+            tv := Tocco {
                 property <length> ux;
                 property <length> uy;
                 mouse-cursor: self.pressed ? grabbing : grab;
@@ -199,7 +200,7 @@ component Ghiere inherits VerticalLayout {
                         self.uy = self.mouse-y;
                     }
                 }
-                double-clicked => {
+                doppio => {
                     Aptica.vibra(TipoAptico.conferma);
                     Pannello.lente-centra();
                 }

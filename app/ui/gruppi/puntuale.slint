@@ -3,6 +3,7 @@
 // Controls (of the chosen colour): 0 hue, 1 saturation, 2 luminance, 3 variance, 4 range, then
 // the hue's, the saturation's and the luminance's own range.
 
+import { Tocco } from "../componenti/tocco.slint";
 import { Tema, Aptica, TipoAptico } from "../tema.slint";
 import { Icone } from "../componenti/icone.slint";
 import { Controllo, Etichette, Gruppi, Pannello, SezioneDati } from "../dati.slint";
@@ -50,7 +51,7 @@ component Campo2 inherits VerticalLayout {
             drop-shadow-blur: 6px;
             drop-shadow-color: #000000a0;
         }
-        ta := TouchArea {
+        ta := Tocco {
             property <float> x0;
             property <float> y0;
             property <float> fine;
@@ -69,7 +70,7 @@ component Campo2 inherits VerticalLayout {
                     Pannello.muovi(root.f, self.y0 - (self.mouse-y - self.pressed-y) / (self.height - 22px) * 200 * self.fine, self.fine == 1 ? 3 : 0);
                 }
             }
-            double-clicked => {
+            doppio => {
                 Aptica.vibra(TipoAptico.conferma);
                 Pannello.azzera(root.h.id);
                 Pannello.azzera(root.f.id);

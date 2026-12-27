@@ -1,6 +1,7 @@
 // Exporting: the dialog (presets, format, quality, colour space, size, metadata, folder) and
 // the banner that follows the queue.
 
+import { Tocco } from "componenti/tocco.slint";
 import { Tema, Aptica, TipoAptico } from "tema.slint";
 import { Icone } from "componenti/icone.slint";
 import { Cursore } from "componenti/cursore.slint";
@@ -44,7 +45,7 @@ component Formati {
         accessible-role: tab;
         accessible-label: n;
         accessible-item-selected: Esporto.formato == i;
-        accessible-action-default => { tf.clicked(); }
+        accessible-action-default => { tf.tocco(); }
         Text {
             text: n;
             font-family: Tema.font-ui;
@@ -54,16 +55,16 @@ component Formati {
             vertical-alignment: center;
             horizontal-alignment: center;
         }
-        tf := TouchArea {
+        tf := Tocco {
             mouse-cursor: pointer;
-            clicked => {
+            tocco => {
                 if (Esporto.formato != i) {
                     Aptica.vibra(TipoAptico.tocco);
                     Esporto.formato = i;
                     Esporto.nome-cambiato();
                 }
             }
-            double-clicked => {
+            doppio => {
                 if (Esporto.formato != 0) {
                     Aptica.vibra(TipoAptico.conferma);
                     Esporto.formato = 0;

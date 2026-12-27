@@ -1,6 +1,7 @@
 // Another sky: a strip of windows, each on a sky, and the one chosen as a big one, to be dragged
 // up and down behind the line of the land. Controls: 0 height, 1 size, 2 light, 3 haze.
 
+import { Tocco } from "../componenti/tocco.slint";
 import { Tema, Aptica, TipoAptico } from "../tema.slint";
 import { Cieli, CieloDati, Pannello, SezioneDati } from "../dati.slint";
 import { Icone } from "../componenti/icone.slint";
@@ -43,10 +44,10 @@ component Finestra inherits Rectangle {
             animate y { duration: Tema.d-lenta; easing: ease-out; }
         }
     }
-    ta := TouchArea {
+    ta := Tocco {
         mouse-cursor: pointer;
-        clicked => { Aptica.vibra(TipoAptico.tocco); root.cliccata(); }
-        double-clicked => { root.doppia(); }
+        tocco => { Aptica.vibra(TipoAptico.tocco); root.cliccata(); }
+        doppio => { root.doppia(); }
         pointer-event(e) => {
             if (root.c.mio && e.kind == PointerEventKind.up && e.button == PointerEventButton.right) { root.tolta(); }
         }
@@ -166,7 +167,7 @@ component Quadro inherits Rectangle {
             height: 2px;
             background: Tema.rosso;
         }
-        tq := TouchArea {
+        tq := Tocco {
             enabled: Cieli.scelto >= 0;
             mouse-cursor: ns-resize;
             property <float> da;
@@ -182,7 +183,7 @@ component Quadro inherits Rectangle {
                     Pannello.muovi(root.s.controlli[0], self.da + (self.pressed-y - self.mouse-y) / self.height * 160, 0);
                 }
             }
-            double-clicked => {
+            doppio => {
                 Aptica.vibra(TipoAptico.conferma);
                 Pannello.azzera(root.s.controlli[0].id);
             }

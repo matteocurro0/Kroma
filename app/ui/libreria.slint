@@ -2,6 +2,7 @@
 // Desktop: folders in a glass column on the left; phone: folder chips above the grid.
 // Rust fills the thumbnails of the rows on screen (`scorsa` says which).
 
+import { Tocco } from "componenti/tocco.slint";
 import { Tema, Aptica, TipoAptico } from "tema.slint";
 import { Vetro, IconaPulsante } from "componenti/vetro.slint";
 import { Cursore } from "componenti/cursore.slint";
@@ -144,9 +145,9 @@ component Cella {
         }
 
         // Phones open with a tap; desktop selects with a click and opens with a double click.
-        ta := TouchArea {
+        ta := Tocco {
             mouse-cursor: pointer;
-            clicked => {
+            tocco => {
                 if (root.tenuta) {
                     // Selected already.
                 } else if (Tema.android && !Selezione.in-corso) {
@@ -166,7 +167,7 @@ component Cella {
                     root.controllo = e.modifiers.control || e.modifiers.meta;
                 }
             }
-            double-clicked => {
+            doppio => {
                 if (!Tema.android && !root.maiuscolo && !root.controllo) {
                     root.apri();
                 }
@@ -533,13 +534,13 @@ export component Libreria {
                             lato: 15px;
                             colore: n <= root.filtro-stelle ? Tema.ambra-testo : ta-s.has-hover ? Tema.testo : Tema.testo-secondario;
                         }
-                        ta-s := TouchArea {
+                        ta-s := Tocco {
                             mouse-cursor: pointer;
-                            clicked => {
+                            tocco => {
                                 Aptica.vibra(TipoAptico.tocco);
                                 root.filtro-stelle-cambiato(root.filtro-stelle == n ? 0 : n);
                             }
-                            double-clicked => { root.filtro-stelle-cambiato(0); }
+                            doppio => { root.filtro-stelle-cambiato(0); }
                         }
                     }
                 }
@@ -561,13 +562,13 @@ export component Libreria {
                     border-color: Tema.testo;
                     animate width { duration: Tema.d-rapida; }
                 }
-                TouchArea {
+                Tocco {
                     mouse-cursor: pointer;
-                    clicked => {
+                    tocco => {
                         Aptica.vibra(TipoAptico.tocco);
                         root.filtro-etichetta-cambiata(root.filtro-etichetta == e ? "" : e);
                     }
-                    double-clicked => { root.filtro-etichetta-cambiata(""); }
+                    doppio => { root.filtro-etichetta-cambiata(""); }
                 }
             }
         }

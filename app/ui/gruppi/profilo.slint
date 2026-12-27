@@ -1,6 +1,7 @@
 // Colour profile: the base look every other adjustment starts from, chosen by seeing this very
 // photo in each. Resting the pointer on one tries it on the big photo.
 
+import { Tocco } from "../componenti/tocco.slint";
 import { Tema, Aptica, TipoAptico } from "../tema.slint";
 import { Pannello, ProfiloDati, SezioneDati } from "../dati.slint";
 import { Chip } from "../componenti/riga.slint";
@@ -150,14 +151,14 @@ export component Profilo inherits VerticalLayout {
                     color: quadro.scelto ? Tema.testo : Tema.testo-secondario;
                     overflow: elide;
                 }
-                tp := TouchArea {
+                tp := Tocco {
                     enabled: p.gruppo == root.gruppo;
                     mouse-cursor: pointer;
-                    clicked => {
+                    tocco => {
                         Aptica.vibra(TipoAptico.scatto);
                         Pannello.scegli-profilo(i);
                     }
-                    double-clicked => {
+                    doppio => {
                         Aptica.vibra(TipoAptico.conferma);
                         Pannello.azzera-profilo();
                         root.gruppo = Pannello.profilo >= 0 ? Pannello.profili[Pannello.profilo].gruppo : root.gruppo;

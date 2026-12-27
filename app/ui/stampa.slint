@@ -1,5 +1,6 @@
 // Prints and contact sheets: the page as it will be, and what is on it.
 
+import { Tocco } from "componenti/tocco.slint";
 import { Tema, Aptica, TipoAptico } from "tema.slint";
 import { Stampa } from "dati.slint";
 import { Icone } from "componenti/icone.slint";
@@ -34,7 +35,7 @@ component Quanti inherits HorizontalLayout {
     Titolo {
         text: root.nome;
         horizontal-stretch: 1;
-        TouchArea { double-clicked => { root.passo(root.partenza - root.valore); } }
+        Tocco { doppio => { root.passo(root.partenza - root.valore); } }
     }
     IconaPulsante { icona: Icone.meno; descrizione: @tr("Fewer: {}", root.nome); quieto: true; cliccato => { root.passo(-1); } }
     Text {
@@ -44,7 +45,7 @@ component Quanti inherits HorizontalLayout {
         font-family: Tema.font-mono;
         font-size: 14px;
         color: Tema.testo;
-        TouchArea { double-clicked => { root.passo(root.partenza - root.valore); } }
+        Tocco { doppio => { root.passo(root.partenza - root.valore); } }
     }
     IconaPulsante { icona: Icone.piu; descrizione: @tr("More: {}", root.nome); quieto: true; cliccato => { root.passo(1); } }
 }

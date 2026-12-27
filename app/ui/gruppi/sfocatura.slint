@@ -2,6 +2,7 @@
 // sharp drawn on it, to be put elsewhere.
 // Controls: 0 amount, 1 boost, 2 transition, 3 the focus's size.
 
+import { Tocco } from "../componenti/tocco.slint";
 import { Tema, Aptica, TipoAptico } from "../tema.slint";
 import { Controllo, Etichette, Gruppi, Pannello, SezioneDati } from "../dati.slint";
 import { Valore } from "../componenti/valore.slint";
@@ -48,7 +49,7 @@ component Diaframma inherits VerticalLayout {
                 commands: "M" + root.v(i) + "L" + round(1000 * cos(root.giro + i * 45deg + 62deg)) + " " + round(1000 * sin(root.giro + i * 45deg + 62deg));
             }
         }
-        ta := TouchArea {
+        ta := Tocco {
             property <float> da;
             property <float> fine;
             mouse-cursor: ns-resize;
@@ -65,7 +66,7 @@ component Diaframma inherits VerticalLayout {
                     Pannello.muovi(root.c, n, 0);
                 }
             }
-            double-clicked => {
+            doppio => {
                 Aptica.vibra(TipoAptico.conferma);
                 Pannello.azzera(root.c.id);
             }
@@ -109,7 +110,7 @@ component Dove inherits Rectangle {
                 commands: "M0 " + Tema.dec(self.height / 2) + self.raggi + Tema.dec(self.width) + " " + Tema.dec(self.height / 2) + self.raggi + "0 " + Tema.dec(self.height / 2) + "Z";
             }
         }
-        tf := TouchArea {
+        tf := Tocco {
             mouse-cursor: crosshair;
             pointer-event(e) => {
                 Tema.presa = e.kind == PointerEventKind.down || (e.kind == PointerEventKind.move && Tema.presa);
@@ -124,7 +125,7 @@ component Dove inherits Rectangle {
                 }
             }
             // The subject again, wherever it is.
-            double-clicked => {
+            doppio => {
                 Aptica.vibra(TipoAptico.conferma);
                 Gruppi.metti-fuoco(0);
             }

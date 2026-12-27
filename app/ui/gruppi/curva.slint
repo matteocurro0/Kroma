@@ -2,6 +2,7 @@
 // moves it, a double click removes it; each zone under the graph is pulled up or down.
 // Controls: 0 highlights, 1 lights, 2 darks, 3 shadows (the parametric curve).
 
+import { Tocco } from "../componenti/tocco.slint";
 import { Tema, Aptica, TipoAptico } from "../tema.slint";
 import { Controllo, Etichette, Pannello, SezioneDati } from "../dati.slint";
 import { Valore } from "../componenti/valore.slint";
@@ -33,13 +34,13 @@ component Canale inherits Rectangle {
         border-width: 1.5px;
         border-color: root.c;
     }
-    TouchArea {
+    Tocco {
         mouse-cursor: pointer;
-        clicked => {
+        tocco => {
             Aptica.vibra(TipoAptico.tocco);
             Pannello.curva-scegli(root.i);
         }
-        double-clicked => {
+        doppio => {
             Aptica.vibra(TipoAptico.conferma);
             Pannello.curva-azzera(root.i);
         }
@@ -127,7 +128,7 @@ export component Curva inherits VerticalLayout {
                     animate width { duration: Tema.d-rapida; easing: ease-out; }
                 }
             }
-            TouchArea {
+            Tocco {
                 mouse-cursor: crosshair;
                 pure function fx() -> float { return (self.mouse-x - 7px) / campo.width; }
                 pure function fy() -> float { return 1 - (self.mouse-y - 7px) / campo.height; }
@@ -144,7 +145,7 @@ export component Curva inherits VerticalLayout {
                         Pannello.curva-mossa(self.fx(), self.fy());
                     }
                 }
-                double-clicked => { Pannello.curva-doppio(self.fx(), self.fy()); }
+                doppio => { Pannello.curva-doppio(self.fx(), self.fy()); }
             }
         }
     }
@@ -178,7 +179,7 @@ export component Curva inherits VerticalLayout {
                     border-color: tz.pressed ? Tema.rosso : tz.has-hover ? #ffffff66 : #ffffff24;
                     animate border-color { duration: Tema.d-rapida; }
                 }
-                tz := TouchArea {
+                tz := Tocco {
                     property <float> da;
                     property <float> fine;
                     mouse-cursor: ns-resize;
@@ -194,7 +195,7 @@ export component Curva inherits VerticalLayout {
                             Pannello.muovi(c, self.da - (self.mouse-y - self.pressed-y) / 90px * c.massimo * self.fine, self.fine == 1 ? 3 : 0);
                         }
                     }
-                    double-clicked => {
+                    doppio => {
                         Aptica.vibra(TipoAptico.conferma);
                         Pannello.azzera(c.id);
                     }

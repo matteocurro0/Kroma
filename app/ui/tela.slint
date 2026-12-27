@@ -1,6 +1,7 @@
 // What the tools that work on the photo itself share (retouching, masks): the layer over the photo
 // that takes the pointer and shows the outlines Rust sends, the brush, and a tool's heading.
 
+import { Tocco } from "componenti/tocco.slint";
 import { Tema, Aptica, TipoAptico } from "tema.slint";
 import { Icone, Icona } from "componenti/icone.slint";
 import { Chip } from "componenti/riga.slint";
@@ -235,7 +236,7 @@ export component Punta {
     accessible-action-increment => { root.cambia-misura(min(100, root.misura + 2)); }
     accessible-action-decrement => { root.cambia-misura(max(0, root.misura - 2)); }
 
-    ta := TouchArea {
+    ta := Tocco {
         property <float> m0;
         property <float> s0;
         property <length> px;
@@ -279,7 +280,7 @@ export component Punta {
                 }
             }
         }
-        double-clicked => {
+        doppio => {
             Aptica.vibra(TipoAptico.conferma);
             root.cambia-misura(root.misura-base);
             root.cambia-sfumatura(root.sfumatura-base);

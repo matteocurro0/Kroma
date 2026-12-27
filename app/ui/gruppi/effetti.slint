@@ -3,6 +3,7 @@
 // Controls: 0–4 vignette (amount, midpoint, roundness, feather, highlights), 5–7 grain (amount,
 // size, roughness).
 
+import { Tocco } from "../componenti/tocco.slint";
 import { Tema, Aptica, TipoAptico } from "../tema.slint";
 import { Icone } from "../componenti/icone.slint";
 import { Controllo, Etichette, Pannello, SezioneDati } from "../dati.slint";
@@ -95,7 +96,7 @@ component Vignetta inherits VerticalLayout {
                 }
             }
         }
-        ta := TouchArea {
+        ta := Tocco {
             property <float> da;
             property <float> fine;
             pure function dist() -> float {
@@ -128,7 +129,7 @@ component Vignetta inherits VerticalLayout {
                     root.verso(root.f, (self.da + self.dist() - quadro.r1 - 0.04) / 0.4);
                 }
             }
-            double-clicked => {
+            doppio => {
                 Aptica.vibra(TipoAptico.conferma);
                 Pannello.azzera(root.v.id);
                 Pannello.azzera(root.m.id);
@@ -178,7 +179,7 @@ component Grana inherits VerticalLayout {
             background: tg.pressed ? Tema.rosso : #ffffff;
             animate width, background { duration: Tema.d-rapida; easing: ease-out; }
         }
-        tg := TouchArea {
+        tg := Tocco {
             property <float> da;
             property <float> fine;
             property <bool> mosso;
@@ -200,7 +201,7 @@ component Grana inherits VerticalLayout {
                     Pannello.muovi(root.g, self.da + (self.mouse-x - self.pressed-x) / self.width * root.g.massimo * self.fine, 0);
                 }
             }
-            double-clicked => {
+            doppio => {
                 Aptica.vibra(TipoAptico.conferma);
                 Pannello.azzera(root.g.id);
             }

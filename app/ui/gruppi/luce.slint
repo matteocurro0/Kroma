@@ -2,6 +2,7 @@
 // line so the shape of the edit is seen at once. Contrast is a knob beside the HDR switch.
 // Controls: 0 HDR headroom, 1 exposure, 2 contrast, 3 highlights, 4 shadows, 5 whites, 6 blacks.
 
+import { Tocco } from "../componenti/tocco.slint";
 import { Tema, Aptica, TipoAptico } from "../tema.slint";
 import { Controllo, Etichette, Pannello, SezioneDati } from "../dati.slint";
 import { Valore } from "../componenti/valore.slint";
@@ -100,7 +101,7 @@ component Console {
         }
     }
 
-    ta := TouchArea {
+    ta := Tocco {
         mouse-cursor: ns-resize;
         changed mouse-x => { root.sopra = self.has-hover ? max(0, min(4, floor(self.mouse-x / root.passo-x))) : -1; }
         changed has-hover => { if (!self.has-hover) { root.sopra = -1; } }
@@ -119,7 +120,7 @@ component Console {
                 root.muovi(root.k[root.ordine[root.preso]], max(-1, min(1, root.da - (self.mouse-y - self.pressed-y) / root.corsa * root.fine)));
             }
         }
-        double-clicked => {
+        doppio => {
             Aptica.vibra(TipoAptico.conferma);
             Pannello.azzera(root.k[root.ordine[max(0, min(4, floor(self.mouse-x / root.passo-x)))]].id);
         }

@@ -1,6 +1,7 @@
 // What the photo has in it, each poured in like a drink: drag along a glass to fill it. What it
 // works on is found the first time it is touched, and becomes a mask of the photo.
 
+import { Tocco } from "../componenti/tocco.slint";
 import { Tema, Aptica, TipoAptico } from "../tema.slint";
 import { Migliora, Miglioria, Pannello } from "../dati.slint";
 
@@ -72,7 +73,7 @@ component Bicchiere {
         color: root.m.valore > 0 ? Tema.testo : Tema.testo-terziario;
         vertical-alignment: center;
     }
-    ta := TouchArea {
+    ta := Tocco {
         property <float> prima;
         mouse-cursor: ew-resize;
         pointer-event(e) => {
@@ -90,7 +91,7 @@ component Bicchiere {
                 root.muovi(clamp(round(self.prima + (self.mouse-x - self.pressed-x) / self.width * 100), 0, 100));
             }
         }
-        double-clicked => {
+        doppio => {
             Aptica.vibra(TipoAptico.conferma);
             root.muovi(root.m.valore > 0 ? 0 : 60);
             root.lascia();

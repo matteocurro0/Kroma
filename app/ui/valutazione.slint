@@ -1,5 +1,6 @@
 // A photo's marks: stars, picked or rejected, colour label (keys 0–5, P, X, U, 6–9).
 
+import { Tocco } from "componenti/tocco.slint";
 import { Tema, Aptica, TipoAptico } from "tema.slint";
 import { Simbolo } from "componenti/simbolo.slint";
 
@@ -74,7 +75,7 @@ export component Stelle {
         }
     }
 
-    ta := TouchArea {
+    ta := Tocco {
         property <int> prima;
         property <bool> mosso;
         mouse-cursor: pointer;
@@ -91,7 +92,7 @@ export component Stelle {
                 root.tiene = -1;
             }
         }
-        double-clicked => {
+        doppio => {
             if (!Etichetta.avanza && !self.mosso) {
                 root.tiene = -1;
                 Aptica.vibra(TipoAptico.conferma);
@@ -135,13 +136,13 @@ export component Segno {
             animate colore { duration: Tema.d-rapida; }
         }
     }
-    ta := TouchArea {
+    ta := Tocco {
         mouse-cursor: pointer;
-        clicked => {
+        tocco => {
             Aptica.vibra(TipoAptico.tocco);
             root.cliccato();
         }
-        double-clicked => {
+        doppio => {
             if (!Etichetta.avanza && root.acceso) {
                 root.cliccato();
             }
@@ -194,10 +195,10 @@ export component Colore {
                 animate transform-scale-x { duration: Tema.d-rapida; easing: ease-out; }
             }
         }
-        ta-e := TouchArea {
+        ta-e := Tocco {
             enabled: root.aperto;
             mouse-cursor: pointer;
-            clicked => {
+            tocco => {
                 Aptica.vibra(TipoAptico.tocco);
                 root.scelta(e);
                 if (!root.disteso) {
@@ -205,7 +206,7 @@ export component Colore {
                 }
             }
             // Choosing the one it has takes it away.
-            double-clicked => {
+            doppio => {
                 if (!Etichetta.avanza && root.etichetta != "") {
                     root.scelta(root.etichetta);
                 }

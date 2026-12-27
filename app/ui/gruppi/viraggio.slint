@@ -3,6 +3,7 @@
 // Controls: hue, saturation and luminance of shadows, midtones, highlights and all; then the
 // blending and the balance.
 
+import { Tocco } from "../componenti/tocco.slint";
 import { Tema, Aptica, TipoAptico } from "../tema.slint";
 import { Controllo, Pannello, SezioneDati } from "../dati.slint";
 import { Ruota } from "../componenti/ruota.slint";
@@ -58,7 +59,7 @@ export component Viraggio inherits VerticalLayout {
                 drop-shadow-color: #000000a0;
                 animate width { duration: Tema.d-rapida; easing: ease-out; }
             }
-            tl := TouchArea {
+            tl := Tocco {
                 property <float> da;
                 property <float> fine;
                 mouse-cursor: ns-resize;
@@ -74,7 +75,7 @@ export component Viraggio inherits VerticalLayout {
                         Pannello.muovi(root.l, self.da - (self.mouse-y - self.pressed-y) / (self.height - 30px) * 200 * self.fine, self.fine == 1 ? 3 : 0);
                     }
                 }
-                double-clicked => {
+                doppio => {
                     Aptica.vibra(TipoAptico.conferma);
                     Pannello.azzera(root.l.id);
                 }
@@ -117,13 +118,13 @@ export component Viraggio inherits VerticalLayout {
                     font-size: 11.5px;
                     overflow: elide;
                 }
-                tv := TouchArea {
+                tv := Tocco {
                     mouse-cursor: pointer;
-                    clicked => {
+                    tocco => {
                         Aptica.vibra(TipoAptico.tocco);
                         root.q = i;
                     }
-                    double-clicked => {
+                    doppio => {
                         Aptica.vibra(TipoAptico.conferma);
                         Pannello.azzera(voce.ch.id);
                         Pannello.azzera(voce.ca.id);

@@ -1,0 +1,37 @@
+// Copyright 2026 Kroma contributors, Apache-2.0 OR MIT
+// A touch area that knows a double press made with a finger.
+//
+// Slint's own `double-clicked` wants the two presses within 10 px, less than a fingertip strays:
+// on a phone it often missed. Here they may be `scarto` apart. Set `tocco` and `doppio` where a
+// TouchArea has `clicked` and `double-clicked`: `tocco` comes for both presses, then `doppio`.
+// A drag is never one of the two.
+
+export component Tocco inherits TouchArea {
+    // How far apart the two presses may land, and how long after one another they may end.
+    in property <length> scarto: 44px;
+    in property <duration> tempo: 400ms;
+    callback tocco();
+    callback doppio();
+
+    property <duration> prima: -10s;
+    property <length> prima-x;
+    property <length> prima-y;
+
+    clicked => {
+        if (abs(self.mouse-x - self.pressed-x) + abs(self.mouse-y - self.pressed-y) > 14px) {
+            self.prima = -10s;
+            root.tocco();
+            return;
+        }
+        if (animation-tick() - self.prima < self.tempo && abs(self.mouse-x - self.prima-x) < self.scarto && abs(self.mouse-y - self.prima-y) < self.scarto) {
+            self.prima = -10s;
+            root.tocco();
+            root.doppio();
+        } else {
+            self.prima = animation-tick();
+            self.prima-x = self.mouse-x;
+            self.prima-y = self.mouse-y;
+            root.tocco();
+        }
+    }
+}

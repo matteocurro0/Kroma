@@ -3,6 +3,7 @@
 // Controls: 0 vertical, 1 horizontal, 2 rotate, 3 aspect, 4 scale, 5 and 6 offsets. Option:
 // constrain crop.
 
+import { Tocco } from "../componenti/tocco.slint";
 import { Tema, Aptica, TipoAptico } from "../tema.slint";
 import { Controllo, Etichette, Gruppi, Pannello, SezioneDati } from "../dati.slint";
 import { Valore } from "../componenti/valore.slint";
@@ -56,13 +57,13 @@ component Modi inherits VerticalLayout {
                 horizontal-alignment: center;
                 overflow: elide;
             }
-            tm := TouchArea {
+            tm := Tocco {
                 mouse-cursor: pointer;
-                clicked => {
+                tocco => {
                     Aptica.vibra(TipoAptico.scatto);
                     Gruppi.raddrizza-come(i);
                 }
-                double-clicked => {
+                doppio => {
                     Aptica.vibra(TipoAptico.conferma);
                     Gruppi.raddrizza-come(0);
                     // Straightening had turned it on.
@@ -126,7 +127,7 @@ component Facciata inherits VerticalLayout {
             fill: #38465c;
             commands: "M" + facciata.p(ox, oy) + "L" + facciata.p(ox + 0.24, oy) + "L" + facciata.p(ox + 0.24, oy + 0.36) + "L" + facciata.p(ox, oy + 0.36) + "Z";
         }
-        ta := TouchArea {
+        ta := Tocco {
             property <float> v0;
             property <float> h0;
             property <float> fine;
@@ -158,7 +159,7 @@ component Facciata inherits VerticalLayout {
                     Pannello.muovi(root.h, self.h0 + dx / 1px * 0.7 * self.fine, self.fine == 1 ? 2 : 0);
                 }
             }
-            double-clicked => {
+            doppio => {
                 Aptica.vibra(TipoAptico.conferma);
                 Pannello.azzera(root.v.id);
                 Pannello.azzera(root.h.id);

@@ -2,6 +2,7 @@
 // towards magenta. The eyedropper takes a grey from the photo.
 // Controls: 0 temperature, 1 tint.
 
+import { Tocco } from "../componenti/tocco.slint";
 import { Tema, Aptica, TipoAptico } from "../tema.slint";
 import { Icone } from "../componenti/icone.slint";
 import { Controllo, Etichette, Pannello, SezioneDati } from "../dati.slint";
@@ -80,7 +81,7 @@ export component Bianco inherits VerticalLayout {
                 border-color: #00000070;
             }
         }
-        ta := TouchArea {
+        ta := Tocco {
             property <bool> mosso;
             mouse-cursor: crosshair;
             pointer-event(e) => {
@@ -102,7 +103,7 @@ export component Bianco inherits VerticalLayout {
                     root.vai(root.tx + (self.mouse-x - self.pressed-x) / self.width * root.fine, root.ty + (self.mouse-y - self.pressed-y) / self.height * root.fine);
                 }
             }
-            double-clicked => {
+            doppio => {
                 Aptica.vibra(TipoAptico.conferma);
                 root.scatto();
             }

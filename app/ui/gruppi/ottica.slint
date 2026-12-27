@@ -3,6 +3,7 @@
 // Controls: 0 distortion, 1 vignetting, 2 vignetting midpoint, 3 purple and 4 green fringes, then
 // the hues each takes. Options: profile, fringes.
 
+import { Tocco } from "../componenti/tocco.slint";
 import { Tema, Aptica, TipoAptico } from "../tema.slint";
 import { Icone } from "../componenti/icone.slint";
 import { Controllo, Etichette, Pannello, SezioneDati } from "../dati.slint";
@@ -157,7 +158,7 @@ component Griglia inherits VerticalLayout {
             drop-shadow-blur: 5px;
             drop-shadow-color: #00000090;
         }
-        ta := TouchArea {
+        ta := Tocco {
             property <float> da;
             property <float> fine;
             property <bool> era-aperto;
@@ -186,7 +187,7 @@ component Griglia inherits VerticalLayout {
                     Pannello.muovi(root.d, n, self.fine == 1 ? 3 : 0);
                 }
             }
-            double-clicked => {
+            doppio => {
                 Aptica.vibra(TipoAptico.conferma);
                 Pannello.azzera(self.angolo() ? root.v.id : root.d.id);
             }

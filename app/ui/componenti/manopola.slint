@@ -1,6 +1,7 @@
 // A knob, for the few adjustments that are a single amount felt by hand (contrast). It turns with
 // a drag up or right (Shift = fine); double-click resets.
 
+import { Tocco } from "tocco.slint";
 import { Tema, Aptica, TipoAptico } from "../tema.slint";
 import { Controllo, Pannello } from "../dati.slint";
 
@@ -71,7 +72,7 @@ export component Manopola {
         commands: "M " + root.px(root.vista, root.r - 21px) + " " + root.py(root.vista, root.r - 21px) + " L " + root.px(root.vista, root.r - 12px) + " " + root.py(root.vista, root.r - 12px);
     }
 
-    ta := TouchArea {
+    ta := Tocco {
         mouse-cursor: ns-resize;
         pointer-event(e) => {
             Tema.presa = e.kind == PointerEventKind.down || (e.kind == PointerEventKind.move && Tema.presa);
@@ -85,7 +86,7 @@ export component Manopola {
                 Pannello.muovi(root.c, root.da + ((self.mouse-x - self.pressed-x) - (self.mouse-y - self.pressed-y)) / 190px * (root.c.massimo - root.c.minimo) * root.fine, root.fine == 1 ? 3 : 0);
             }
         }
-        double-clicked => {
+        doppio => {
             Aptica.vibra(TipoAptico.conferma);
             Pannello.azzera(root.c.id);
         }

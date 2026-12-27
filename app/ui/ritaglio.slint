@@ -1,6 +1,7 @@
 // The crop tool: the box drawn over the straightened photo (dimmed outside, rule-of-thirds
 // grid, eight handles) and its controls (aspect, straighten, quarter turns, flip).
 
+import { Tocco } from "componenti/tocco.slint";
 import { Tema, Aptica, TipoAptico } from "tema.slint";
 import { Icone } from "componenti/icone.slint";
 import { Cursore } from "componenti/cursore.slint";
@@ -46,7 +47,7 @@ export component RiquadroRitaglio {
     }
 
     // The inside moves the box.
-    TouchArea {
+    Tocco {
         x: root.x0;
         y: root.y0;
         width: root.bw;
@@ -64,7 +65,7 @@ export component RiquadroRitaglio {
                 root.muovi((self.x + self.mouse-x) / root.width, (self.y + self.mouse-y) / root.height);
             }
         }
-        double-clicked => {
+        doppio => {
             Aptica.vibra(TipoAptico.conferma);
             root.intera();
         }
@@ -74,7 +75,7 @@ export component RiquadroRitaglio {
     for h[i] in [
         { k: 1, fx: 0.0, fy: 0.0 }, { k: 2, fx: 0.5, fy: 0.0 }, { k: 3, fx: 1.0, fy: 0.0 }, { k: 4, fx: 1.0, fy: 0.5 },
         { k: 5, fx: 1.0, fy: 1.0 }, { k: 6, fx: 0.5, fy: 1.0 }, { k: 7, fx: 0.0, fy: 1.0 }, { k: 8, fx: 0.0, fy: 0.5 },
-    ]: TouchArea {
+    ]: Tocco {
         x: root.x0 + root.bw * h.fx - root.presa / 2;
         y: root.y0 + root.bh * h.fy - root.presa / 2;
         width: root.presa;
@@ -93,7 +94,7 @@ export component RiquadroRitaglio {
                 root.muovi((self.x + self.mouse-x) / root.width, (self.y + self.mouse-y) / root.height);
             }
         }
-        double-clicked => {
+        doppio => {
             Aptica.vibra(TipoAptico.conferma);
             root.intera();
         }

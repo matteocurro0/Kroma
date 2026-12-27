@@ -4,6 +4,7 @@
 // On a phone the finger moves the value from where it is, so scrolling never changes it.
 // The handle follows the pointer directly; only jumps (reset, preset, undo) are animated.
 
+import { Tocco } from "tocco.slint";
 import { Tema, Aptica, TipoAptico } from "../tema.slint";
 import { Formato } from "formato.slint";
 
@@ -208,9 +209,9 @@ export component Cursore {
         vertical-alignment: center;
         overflow: elide;
         animate color { duration: Tema.d-rapida; }
-        TouchArea {
-            clicked => { fs.focus(); }
-            double-clicked => { root.azzera(); }
+        Tocco {
+            tocco => { fs.focus(); }
+            doppio => { root.azzera(); }
         }
     }
 
@@ -316,7 +317,7 @@ export component Cursore {
             border-color: Tema.fuoco;
         }
 
-        ta := TouchArea {
+        ta := Tocco {
             mouse-cursor: ew-resize;
             pointer-event(event) => {
                 if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) {
@@ -343,7 +344,7 @@ export component Cursore {
                     }
                 }
             }
-            double-clicked => { root.azzera(); }
+            doppio => { root.azzera(); }
         }
     }
 

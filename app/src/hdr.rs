@@ -82,6 +82,8 @@ impl WindowAdapter for Adattatore {
 /// or the request to quit.
 enum Evento {
     Esegui(Box<dyn FnOnce() + Send>),
+    /// A finger from the test hook (see [`dita_di_prova`]): which, what it does, where (logical).
+    Dito(u64, TouchPhase, f64, f64),
     Esci,
 }
 
@@ -261,6 +263,8 @@ struct Grafica {
     _tenuta: crate::window::Tenuta,
     avvio: Instant,
     cursore: LogicalPosition,
+    /// The fingers down, each at the number Slint knows it by.
+    dita: Vec<Option<u64>>,
     modificatori: ModifiersState,
     /// Whether the on-screen keyboard was last asked for (Android).
     tastiera: bool,
@@ -427,6 +431,7 @@ impl Grafica {
             _tenuta: tenuta,
             avvio,
             cursore: LogicalPosition::new(0.0, 0.0),
+            dita: Vec::new(),
             modificatori: ModifiersState::empty(),
             tastiera: false,
             margini_letti: Instant::now(),
@@ -676,6 +681,42 @@ impl Grafica {
         self.app.window().dispatch_event(e);
     }
 
+    /// A finger: Slint gets each one apart, so that two make a pinch.
+    fn tocco(&mut self, dito: u64, fase: TouchPhase) {
+        use i_slint_core::input::TouchPhase as Fase;
+        // Slint wants small numbers; Windows gives each touch a new, large one.
+        let posto = match self.dita.iter().position(|d| *d == Some(dito)) {
+            Some(i) => i,
+            None if fase == TouchPhase::Started => {
+                let libero = self.dita.iter().position(Option::is_none);
+                let i = libero.unwrap_or(self.dita.len());
+                if libero.is_none() {
+                    self.dita.push(None);
+                }
+                self.dita[i] = Some(dito);
+                i
+            }
+            None => return,
+        };
+        if matches!(fase, TouchPhase::Ended | TouchPhase::Cancelled) {
+            self.dita[posto] = None;
+        }
+        self.invia(WindowEvent::internal(
+            slint::platform::InternalEvent::Touch {
+                id: posto as i32,
+                position: i_slint_core::lengths::logical_point_from_api(self.cursore),
+                phase: match fase {
+                    TouchPhase::Started => Fase::Started,
+                    TouchPhase::Moved => Fase::Moved,
+                    TouchPhase::Ended => Fase::Ended,
+                    TouchPhase::Cancelled => Fase::Cancelled,
+                },
+                event_time: None,
+                history: Default::default(),
+            },
+        ));
+    }
+
     fn logica(&self, x: f64, y: f64) -> LogicalPosition {
         let s = self.window.scale_factor();
         LogicalPosition::new((x / s) as f32, (y / s) as f32)
@@ -726,6 +767,12 @@ impl ApplicationHandler<Evento> for Applicazione {
     fn user_event(&mut self, event_loop: &ActiveEventLoop, evento: Evento) {
         match evento {
             Evento::Esegui(f) => f(),
+            Evento::Dito(dito, fase, x, y) => {
+                if let Some(g) = self.grafica.as_mut() {
+                    g.cursore = LogicalPosition::new(x as f32, y as f32);
+                    g.tocco(dito, fase);
+                }
+            }
             Evento::Esci => event_loop.exit(),
         }
         if let Some(g) = self.grafica.as_ref()
@@ -850,25 +897,8 @@ impl ApplicationHandler<Evento> for Applicazione {
                 });
             }
             W::Touch(t) => {
-                let position = g.logica(t.location.x, t.location.y);
-                g.cursore = position;
-                match t.phase {
-                    TouchPhase::Started => {
-                        g.invia(WindowEvent::PointerMoved { position });
-                        g.invia(WindowEvent::PointerPressed {
-                            position,
-                            button: PointerEventButton::Left,
-                        });
-                    }
-                    TouchPhase::Moved => g.invia(WindowEvent::PointerMoved { position }),
-                    TouchPhase::Ended | TouchPhase::Cancelled => {
-                        g.invia(WindowEvent::PointerReleased {
-                            position,
-                            button: PointerEventButton::Left,
-                        });
-                        g.invia(WindowEvent::PointerExited);
-                    }
-                }
+                g.cursore = g.logica(t.location.x, t.location.y);
+                g.tocco(t.id, t.phase);
             }
             W::KeyboardInput { event, .. } => {
                 if let Some(text) = testo_tasto(&event) {
@@ -942,11 +972,44 @@ pub fn esegui_android(
     esegui_con(event_loop, config)
 }
 
+/// Test hook: `KROMA_DITA=<pipe>` plays the fingers written there, since no tool can touch a
+/// virtual screen. A line is `finger phase x y`, the phase one of `d`own, `m`ove, `u`p.
+fn dita_di_prova(proxy: winit::event_loop::EventLoopProxy<Evento>) {
+    use std::io::BufRead;
+    let Some(p) = std::env::var_os("KROMA_DITA") else {
+        return;
+    };
+    std::thread::spawn(move || {
+        while let Ok(f) = std::fs::File::open(&p) {
+            for riga in std::io::BufReader::new(f).lines().map_while(Result::ok) {
+                let mut c = riga.split_whitespace();
+                let (Some(dito), Some(fase), Some(x), Some(y)) = (
+                    c.next().and_then(|v| v.parse().ok()),
+                    c.next(),
+                    c.next().and_then(|v| v.parse().ok()),
+                    c.next().and_then(|v| v.parse().ok()),
+                ) else {
+                    continue;
+                };
+                let fase = match fase {
+                    "d" => TouchPhase::Started,
+                    "m" => TouchPhase::Moved,
+                    _ => TouchPhase::Ended,
+                };
+                if proxy.send_event(Evento::Dito(dito, fase, x, y)).is_err() {
+                    return;
+                }
+            }
+        }
+    });
+}
+
 fn esegui_con(
     event_loop: EventLoop<Evento>,
     config: Option<PathBuf>,
 ) -> Result<(), slint::PlatformError> {
     let proxy = event_loop.create_proxy();
+    dita_di_prova(proxy.clone());
     let mut app = Applicazione {
         grafica: None,
         config,

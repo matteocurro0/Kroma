@@ -1,6 +1,7 @@
 // Ruota: a tint chosen on a wheel. The angle is the hue (red on the right, turning anticlockwise),
 // the distance from the middle how strong it is. Shift moves finely; a double click takes it away.
 
+import { Tocco } from "tocco.slint";
 import { Tema, Aptica, TipoAptico } from "../tema.slint";
 import { Pannello } from "../dati.slint";
 
@@ -66,7 +67,7 @@ export component Ruota {
             drop-shadow-blur: 6px;
             drop-shadow-color: #000000a0;
         }
-        ta := TouchArea {
+        ta := Tocco {
             property <float> x0;
             property <float> y0;
             property <float> fine;
@@ -91,7 +92,7 @@ export component Ruota {
                     root.vai(self.x0 + (self.mouse-x - self.pressed-x) / root.raggio * self.fine, self.y0 + (self.pressed-y - self.mouse-y) / root.raggio * self.fine);
                 }
             }
-            double-clicked => {
+            doppio => {
                 Aptica.vibra(TipoAptico.conferma);
                 root.cambia(root.tinta, 0);
             }

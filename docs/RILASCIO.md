@@ -15,7 +15,7 @@ Come si pubblica una versione di Kroma e cosa contiene.
 ## Pubblicare una versione
 
 1. Aggiorna `version` in `Cargo.toml` (la radice) e la data in `packaging/linux/io.github.matteocurro0.kroma.metainfo.xml`. Il `versionCode` di Android deriva dalla versione e deve solo crescere.
-2. Crea il tag e mandalo su GitHub: `git tag v0.2.0 && git push origin v0.2.0`.
+2. Crea il tag e mandalo su GitHub: `git tag v0.2.1 && git push origin v0.2.1`.
 3. Il workflow **Release** compila tutto e prepara una release in bozza con i file. Controllala, poi pubblicala dalla pagina Releases.
 
 Il workflow si può anche lanciare a mano (Actions > Release > Run workflow): compila i pacchetti senza creare la release, e li lascia come artefatti.

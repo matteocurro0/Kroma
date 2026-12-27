@@ -46,7 +46,7 @@ The direction, in short:
 - the crop box (the whole photo, with the angle and the shape it has), the point curve's points (an inner one goes, an end returns to its corner) and channels (straight again), a colour of the mixer or of the grading (all its values);
 - things that hold no value do not reset: commands (undo, export), pages, folders, a stepper's + and −, and text fields, where a double click selects a word.
 
-The default of a photo's adjustment is what the photo opened with, not zero. New controls take it from `double-clicked`, `Chip.doppio`, `Tondo.doppio`, or `partenza` on `Scelta`, `Interruttore` and `RigaOpzione`. A double press always arrives after two single ones, so a reset sets the default outright rather than toggling.
+The default of a photo's adjustment is what the photo opened with, not zero. New controls take it from `Tocco.doppio` (`componenti/tocco.slint`: a TouchArea whose double press may land a fingertip apart, where Slint's `double-clicked` wants 10 px), `Chip.doppio`, `Tondo.doppio`, or `partenza` on `Scelta`, `Interruttore` and `RigaOpzione`. A double press always arrives after two single ones, so a reset sets the default outright rather than toggling.
 
 On all the groups: Shift drags finely, a drag is caught by the starting value.
 

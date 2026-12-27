@@ -2,6 +2,7 @@
 // the shape they make is the character given to the photo, read at a glance.
 // Controls: 0 texture, 1 clarity, 2 dehaze, 3 vibrance, 4 saturation.
 
+import { Tocco } from "../componenti/tocco.slint";
 import { Tema, Aptica, TipoAptico } from "../tema.slint";
 import { Controllo, Etichette, Pannello, SezioneDati } from "../dati.slint";
 import { Valore } from "../componenti/valore.slint";
@@ -93,7 +94,7 @@ export component Presenza inherits VerticalLayout {
             drop-shadow-color: #00000090;
         }
 
-        ta := TouchArea {
+        ta := Tocco {
             property <float> da;
             property <float> fine;
             mouse-cursor: root.sopra >= 0 || self.pressed ? grab : default;
@@ -131,7 +132,7 @@ export component Presenza inherits VerticalLayout {
                     root.muovi(root.s.controlli[root.preso], self.da + self.lungo(root.preso) * 2 * self.fine);
                 }
             }
-            double-clicked => {
+            doppio => {
                 Aptica.vibra(TipoAptico.conferma);
                 let v = self.vicino();
                 Pannello.azzera(root.s.controlli[v >= 0 ? v : self.asse()].id);

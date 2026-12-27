@@ -24,6 +24,8 @@ kroma-motore.workspace = true
 pollster.workspace = true
 bytemuck.workspace = true
 half = "2"
+# Slint's own: the HDR window hands it each finger by itself (no public call does).
+i-slint-core = { version = "=1.19.1", default-features = false }
 sys-locale.workspace = true
 serde.workspace = true
 serde_json.workspace = true

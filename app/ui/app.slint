@@ -5,6 +5,7 @@
 // Phone: top bar, a sheet under the photo with the half-dial, settings as a full page.
 // Every user-visible string goes through @tr(); translations live in ../translations.
 
+import { Tocco } from "componenti/tocco.slint";
 import { Tema, Aptica, TipoAptico } from "tema.slint";
 import { Vetro } from "componenti/vetro.slint";
 import { Barra } from "barra.slint";
@@ -713,12 +714,12 @@ export component MainWindow inherits Window {
 
             // A click gives the keyboard back to the window's shortcuts; a double click zooms,
             // Ctrl+wheel zooms further, a drag pans the zoomed photo.
-            TouchArea {
+            Tocco {
                 property <length> px;
                 property <length> py;
                 property <bool> mossa;
                 mouse-cursor: Pannello.contagocce > 0 ? crosshair : root.zoom-attivo ? (self.pressed ? grabbing : grab) : default;
-                clicked => {
+                tocco => {
                     if (Pannello.contagocce > 0) {
                         Pannello.preleva(self.mouse-x / self.width, self.mouse-y / self.height);
                     } else if (Tema.android && !self.mossa) {
@@ -726,7 +727,7 @@ export component MainWindow inherits Window {
                     }
                     tasti.focus();
                 }
-                double-clicked => {
+                doppio => {
                     attesa.running = false;
                     if (Pannello.contagocce == 0) {
                         root.zoom-commuta(self.mouse-x / self.width, self.mouse-y / self.height);

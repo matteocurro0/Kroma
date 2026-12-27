@@ -2,6 +2,7 @@
 // Turning a corner shifts that primary's hue, pulling it out or in makes it stronger or weaker.
 // Controls: the shadows' tint, then hue and saturation of red, green and blue.
 
+import { Tocco } from "../componenti/tocco.slint";
 import { Tema, Aptica, TipoAptico } from "../tema.slint";
 import { Controllo, Pannello, SezioneDati } from "../dati.slint";
 import { Cursore } from "../componenti/cursore.slint";
@@ -65,7 +66,7 @@ export component Calibra inherits VerticalLayout {
                 drop-shadow-blur: 6px;
                 drop-shadow-color: #000000a0;
             }
-            tc := TouchArea {
+            tc := Tocco {
                 property <float> x0;
                 property <float> y0;
                 property <float> fine;
@@ -98,7 +99,7 @@ export component Calibra inherits VerticalLayout {
                         Pannello.muovi(root.s.controlli[2 + 2 * root.presa], max(-100, min(100, (sqrt(a * a + b * b) - 0.62) / 0.0034)), self.fine == 1 ? 5 : 0);
                     }
                 }
-                double-clicked => {
+                doppio => {
                     let i = self.lontano(0) <= self.lontano(1) && self.lontano(0) <= self.lontano(2) ? 0 : self.lontano(1) <= self.lontano(2) ? 1 : 2;
                     Aptica.vibra(TipoAptico.conferma);
                     Pannello.azzera(root.s.controlli[1 + 2 * i].id);

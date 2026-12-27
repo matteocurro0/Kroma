@@ -2,6 +2,7 @@
 // beam that lengthens as it gets stronger, fog and the two lights by how far things are.
 // Controls: 0 glow, 1 its size, 2 golden hour, 3 rays, 4 their length.
 
+import { Tocco } from "../componenti/tocco.slint";
 import { Tema, Aptica, TipoAptico } from "../tema.slint";
 import { Atmosfera, Controllo, Etichette, Migliora, Miglioria, Pannello, SezioneDati } from "../dati.slint";
 import { Nome, Pagine } from "comune.slint";
@@ -91,7 +92,7 @@ component Lume {
         color: ta.pressed ? Tema.rosso-testo : root.valore > 0 ? Tema.testo : Tema.testo-terziario;
         animate color { duration: Tema.d-rapida; }
     }
-    ta := TouchArea {
+    ta := Tocco {
         property <float> prima;
         property <float> fine;
         mouse-cursor: ew-resize;
@@ -119,7 +120,7 @@ component Lume {
                 root.muovi(v);
             }
         }
-        double-clicked => {
+        doppio => {
             Aptica.vibra(TipoAptico.conferma);
             root.muovi(root.partenza);
             root.lascia();
@@ -189,7 +190,7 @@ component Cielo inherits Rectangle {
             drop-shadow-color: #ffcf7a;
             animate width { duration: Tema.d-rapida; easing: ease-out; }
         }
-        ts := TouchArea {
+        ts := Tocco {
             mouse-cursor: crosshair;
             function porta() {
                 // A little outside too: the sun is often just past the edge.
@@ -203,7 +204,7 @@ component Cielo inherits Rectangle {
                 }
             }
             moved => { if (self.pressed) { self.porta(); } }
-            double-clicked => {
+            doppio => {
                 Aptica.vibra(TipoAptico.conferma);
                 Atmosfera.cerca-sole(true);
             }

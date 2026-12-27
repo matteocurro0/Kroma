@@ -1,6 +1,7 @@
 // Soft proofing: the photo as it will be in a smaller colour space or on a paper, and the colours
 // that do not fit there.
 
+import { Tocco } from "componenti/tocco.slint";
 import { Tema, Aptica, TipoAptico } from "tema.slint";
 import { Prova } from "dati.slint";
 import { Icone } from "componenti/icone.slint";
@@ -18,15 +19,15 @@ component Avviso {
     accessible-role: switch;
     accessible-label: root.testo;
     accessible-checked: root.attivo;
-    accessible-action-default => { ta.clicked(); }
-    ta := TouchArea {
+    accessible-action-default => { ta.tocco(); }
+    ta := Tocco {
         mouse-cursor: pointer;
-        clicked => {
+        tocco => {
             Aptica.vibra(root.attivo ? TipoAptico.interruttore-spento : TipoAptico.interruttore-acceso);
             root.attivo = !root.attivo;
             root.cambiato();
         }
-        double-clicked => {
+        doppio => {
             if (root.attivo != root.partenza) {
                 root.attivo = root.partenza;
                 root.cambiato();
