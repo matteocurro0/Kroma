@@ -145,6 +145,18 @@ fn pop_scopes(scopes: [wgpu::ErrorScopeGuard; 2]) -> Option<String> {
     internal.or(validation).map(|e| e.to_string())
 }
 
+/// Kroma: the pipeline cache to build the window's device's kernels from (see `KROMA.md`).
+static WINDOW_CACHE: std::sync::Mutex<Option<wgpu::PipelineCache>> = std::sync::Mutex::new(None);
+
+/// The cache [`Gpu::adopt`] builds its kernels from. It must be of the device then adopted.
+pub fn set_window_cache(cache: Option<wgpu::PipelineCache>) {
+    *WINDOW_CACHE.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = cache;
+}
+
+fn window_cache() -> Option<wgpu::PipelineCache> {
+    WINDOW_CACHE.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
+}
+
 /// Build every kernel. A kernel the driver's compiler refuses is a validation or an internal error,
 /// and then there is no GPU, not a half-built one.
 ///
@@ -153,7 +165,7 @@ fn pop_scopes(scopes: [wgpu::ErrorScopeGuard; 2]) -> Option<String> {
 /// compiles each one, single-threaded, inside `create_compute_pipeline`. The
 /// device takes pipeline creation from any thread, so the entry points are shared out to worker
 /// threads. This thread works too: every kernel is built even when no thread can be started.
-fn build_kernels(device: &wgpu::Device) -> Result<HashMap<&'static str, Kernel>, String> {
+fn build_kernels(device: &wgpu::Device, cache: Option<&wgpu::PipelineCache>) -> Result<HashMap<&'static str, Kernel>, String> {
     let scopes = push_scopes(device);
     let consts = constants();
     let prepared: Vec<Prepared> = MODULES
@@ -180,7 +192,7 @@ fn build_kernels(device: &wgpu::Device) -> Result<HashMap<&'static str, Kernel>,
     let built = std::sync::Mutex::new(HashMap::with_capacity(jobs.len()));
     let workers = std::thread::available_parallelism().map_or(1, |n| n.get()).min(jobs.len()).saturating_sub(1);
     let errors: Vec<String> = std::thread::scope(|s| {
-        let work = || build_jobs(device, &jobs, &next, &built);
+        let work = || build_jobs(device, cache, &jobs, &next, &built);
         let threads: Vec<_> =
             (0..workers).filter_map(|_| std::thread::Builder::new().name("lc-gpu-kernels".into()).spawn_scoped(s, work).ok()).collect();
         let mut errors: Vec<String> = work().into_iter().collect();
@@ -201,6 +213,7 @@ fn build_kernels(device: &wgpu::Device) -> Result<HashMap<&'static str, Kernel>,
 /// One worker of [`build_kernels`]: build kernels until none is left; the first error its scopes caught.
 fn build_jobs(
     device: &wgpu::Device,
+    cache: Option<&wgpu::PipelineCache>,
     jobs: &[(&Prepared, &'static str)],
     next: &AtomicUsize,
     built: &std::sync::Mutex<HashMap<&'static str, Kernel>>,
@@ -218,7 +231,7 @@ fn build_jobs(
             // element, which made FXC take about 87 s over these kernels at every start of a
             // release build.
             compilation_options: wgpu::PipelineCompilationOptions { zero_initialize_workgroup_memory: false, ..Default::default() },
-            cache: None,
+            cache,
         });
         let kernel = Kernel { pipeline, layout: p.layout.clone(), nbuf: p.nbuf };
         built.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(entry, kernel);
@@ -566,7 +579,7 @@ impl Gpu {
             return Err(format!("{} has too few storage buffers per shader stage ({} < 10)", info.name, limits.max_storage_buffers_per_shader_stage));
         }
         let started = std::time::Instant::now();
-        let kernels = match build_kernels(&device) {
+        let kernels = match build_kernels(&device, window.then(window_cache).flatten().as_ref()) {
             Ok(kernels) => kernels,
             Err(e) => {
                 log::error!("gpu: kernels failed to build on {}: {e}", info.name);

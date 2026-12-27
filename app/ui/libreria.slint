@@ -54,6 +54,17 @@ component Cella {
         transform-scale-y: self.transform-scale-x;
         animate transform-scale-x { duration: Tema.d-rapida; easing: ease-out; }
 
+        // Where the photo will be, until it is read: scrolling fast never shows an empty page.
+        if !root.m.pronta: Rectangle {
+            property <length> lato: min(parent.width - 12px, (parent.height - 30px) * 1.5);
+            x: (parent.width - self.width) / 2;
+            y: 6px + (parent.height - 30px - self.height) / 2;
+            width: self.lato;
+            height: self.lato / 1.5;
+            border-radius: 3px;
+            background: Tema.vetro-tasto;
+        }
+
         Image {
             x: 6px;
             y: 6px;

@@ -13,6 +13,7 @@ use std::cell::{Cell, RefCell};
 use std::fmt::Write as _;
 use std::rc::Rc;
 use std::sync::Arc;
+use std::time::Instant;
 
 /// The tools, as `Tela.strumento` numbers them.
 pub const NESSUNO: i32 = 0;
@@ -247,6 +248,8 @@ thread_local! {
     static CORNICE: RefCell<Option<(Chiave, Rc<Inquadratura>)>> = const { RefCell::new(None) };
     /// A drag of the photo, and where it last was.
     static TRASCINA: Cell<bool> = const { Cell::new(false) };
+    /// When a tool was last pressed on the photo, and the settings before it.
+    static PRIMA: RefCell<Option<(Instant, DevelopSettings)>> = const { RefCell::new(None) };
 }
 
 /// How the open photo is framed, made again only when something it depends on changes.
@@ -283,9 +286,8 @@ pub fn inquadratura() -> Option<Rc<Inquadratura>> {
     STATO.with_borrow(cornice)
 }
 
-/// Pixels of the photo's long edge at the size it is shown.
-pub fn lungo_mostrato(s: &Stato, larghezza: u32) -> f64 {
-    let intera = f64::from(larghezza) / s.parte_mostrata().2;
+/// Pixels of the photo's long edge where the whole developed picture is `intera` wide.
+pub fn lungo_mostrato(s: &Stato, intera: f64) -> f64 {
     cornice(s).map_or(intera, |q| q.larghezza(1.0) * intera)
 }
 
@@ -345,6 +347,44 @@ pub fn punta(app: &MainWindow, misura: f64, sfumatura: f64) {
     let g = app.global::<Tela>();
     g.set_raggio(raggio as f32);
     g.set_raggio_dentro((raggio * (1.0 - sfumatura / 100.0)) as f32);
+}
+
+/// A second finger landed: the first was not painting but about to zoom, so the dab it left goes.
+pub fn era_un_pizzico(app: &MainWindow) {
+    let Some((quando, prima)) = PRIMA.take() else {
+        return;
+    };
+    if quando.elapsed() > std::time::Duration::from_millis(400)
+        || app.global::<Tela>().get_strumento() == NESSUNO
+    {
+        return;
+    }
+    let cambiata = STATO.with_borrow_mut(|s| {
+        let cambiata = s.impostazioni != prima;
+        s.impostazioni = prima;
+        cambiata
+    });
+    if cambiata {
+        aggiorna(app);
+        ridisegna(app);
+        app.window().request_redraw();
+    }
+}
+
+/// The view moved over the photo: the outlines and the brush follow it.
+pub fn vista_mossa(app: &MainWindow) {
+    match app.global::<Tela>().get_strumento() {
+        NESSUNO => {}
+        MACCHIE => {
+            crate::macchie::ripunta(app);
+            ridisegna(app);
+        }
+        MASCHERE => {
+            crate::maschere::ripunta(app);
+            ridisegna(app);
+        }
+        _ => ridisegna(app),
+    }
 }
 
 /// Draws the open tool's outlines over the photo.
@@ -423,8 +463,11 @@ pub fn avvia(app: &MainWindow) {
     });
     let quale = |app: &MainWindow| app.global::<Tela>().get_strumento();
     collega!(on_premi, |app, x, y, trascina| {
+        let trascina = trascina || crate::zoom::appena_pizzicato();
         TRASCINA.set(trascina);
         if !trascina {
+            let prima = STATO.with_borrow(|s| s.impostazioni.clone());
+            PRIMA.set(Some((Instant::now(), prima)));
             let c = colpo(&app, x, y);
             match quale(&app) {
                 MACCHIE => crate::macchie::premi(&app, &c),

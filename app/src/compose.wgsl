@@ -9,14 +9,18 @@ struct U {
     photo_srgb: u32,  // 1: the photo texture is 8-bit sRGB-encoded; 0: linear float
     width: f32,
     height: f32,
-    // The photo's rectangle in window pixels (w = 0: no photo).
+    // The part of the window the photo may cover (w = 0: no photo).
     rx: f32,
     ry: f32,
     rw: f32,
     rh: f32,
     // 0 halo texture, 1 neutral colour.
     sfondo: u32,
-    _pad: u32,
+    // 1: the sharp picture is 8-bit sRGB-encoded.
+    nitida_srgb: u32,
+    // Where the whole photo lies, and its sharp part (z = 0: none): x, y, width, height.
+    intera: vec4<f32>,
+    nitida: vec4<f32>,
     neutro: vec4<f32>,
 };
 
@@ -25,6 +29,8 @@ struct U {
 @group(0) @binding(2) var lin_sampler: sampler;
 @group(0) @binding(3) var ui: texture_2d<f32>;
 @group(0) @binding(4) var halo: texture_2d<f32>;
+
+@group(0) @binding(5) var sharp: texture_2d<f32>;
 
 @vertex
 fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4<f32> {
@@ -80,10 +86,19 @@ fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     }
     // The photo in its rectangle.
     if (u.rw > 0.0) {
-        let uv = (pos.xy - vec2<f32>(u.rx, u.ry)) / vec2<f32>(u.rw, u.rh);
-        if (all(uv >= vec2<f32>(0.0)) && all(uv <= vec2<f32>(1.0))) {
-            let p = textureSampleLevel(photo, lin_sampler, uv, 0.0).rgb;
-            if (u.photo_srgb == 1u) {
+        let q = pos.xy - vec2<f32>(u.rx, u.ry);
+        if (all(q >= vec2<f32>(0.0)) && all(q <= vec2<f32>(u.rw, u.rh))) {
+            let n = (pos.xy - u.nitida.xy) / max(u.nitida.zw, vec2<f32>(1.0));
+            var p: vec3<f32>;
+            var srgb = u.photo_srgb;
+            if (u.nitida.z > 0.0 && all(n >= vec2<f32>(0.0)) && all(n <= vec2<f32>(1.0))) {
+                p = textureSampleLevel(sharp, lin_sampler, n, 0.0).rgb;
+                srgb = u.nitida_srgb;
+            } else {
+                let uv = (pos.xy - u.intera.xy) / max(u.intera.zw, vec2<f32>(1.0));
+                p = textureSampleLevel(photo, lin_sampler, uv, 0.0).rgb;
+            }
+            if (srgb == 1u) {
                 c = srgb_decode(p);
             } else {
                 c = shoulder(max(p, vec3<f32>(0.0)), u.headroom);

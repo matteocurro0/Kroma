@@ -6,6 +6,7 @@
 mod coda;
 mod halo;
 mod polvere;
+pub mod programmi;
 mod tagli;
 
 #[cfg(any(target_os = "android", target_os = "linux"))]

@@ -18,3 +18,5 @@ Source: https://github.com/storytold/lightcraft, `crates/gpu`, rev
    golden hour and sun rays, in scene-linear light before the spatial planes. The light spreads
    from a small render of the whole photo, kept between renders. (`render.rs`: `atmosphere`;
    `wgsl/aria.wgsl`.) The CPU renderer leaves it out.
+6. **The kernels are built from a pipeline cache** the app keeps on disk (`ctx.rs`:
+   `set_window_cache`): on Android nobody else keeps them, and they were compiled at every start.

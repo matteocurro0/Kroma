@@ -82,6 +82,12 @@ pub fn inizia(app: &MainWindow) {
     aggiorna(app);
 }
 
+/// The brush's ring at the size the photo is now shown.
+pub fn ripunta(app: &MainWindow) {
+    let p = LAVORO.with_borrow(|l| l.punta);
+    tela::punta(app, p.misura, p.sfumatura);
+}
+
 /// Shows the brush, the chosen spot's values and what can be done.
 pub fn aggiorna(app: &MainWindow) {
     let g = app.global::<Macchie>();

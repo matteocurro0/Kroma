@@ -76,7 +76,7 @@ component Lume {
         background: root.valore > 0 ? root.tinta.mix(white, 0.45) : #8b8b90;
         border-width: 1px;
         border-color: #00000060;
-        drop-shadow-blur: root.valore > 0 ? 6px + 12px * root.forza : 4px;
+        drop-shadow-blur: root.valore > 0 ? 6px + 2px * round(6 * root.forza) : 4px;
         drop-shadow-color: root.valore > 0 ? root.tinta : #00000080;
         animate lato, background { duration: Tema.d-rapida; easing: ease-out; }
     }

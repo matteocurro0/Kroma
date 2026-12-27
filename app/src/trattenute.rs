@@ -16,8 +16,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 pub enum Posto {
     /// The developed photo.
     Foto,
-    /// The whole photo, in the effects group.
-    Anteprima,
+    /// Its part in view, sharp, when zoomed.
+    Nitida,
     /// The loupe.
     Lente,
     /// The clipping overlay.
@@ -94,7 +94,7 @@ mod tests {
         };
         let prima = nuova();
         posa(&queue, Posto::Foto, Some(&prima));
-        posa(&queue, Posto::Anteprima, Some(&prima));
+        posa(&queue, Posto::Nitida, Some(&prima));
         posa(&queue, Posto::Foto, Some(&prima));
         assert_eq!(in_attesa(), 0, "still shown");
         posa(&queue, Posto::Foto, Some(&nuova()));

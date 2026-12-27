@@ -53,6 +53,24 @@ mod zoom;
 pub use window::run;
 pub use window::run_with_config;
 
+#[cfg(target_os = "android")]
+thread_local! {
+    /// The activity, for the calls that need it (its insets, its screen).
+    static ATTIVITA: std::cell::RefCell<Option<slint::android::AndroidApp>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Android: the window is there, new or again. It asks for the screen's fastest rate.
+#[cfg(target_os = "android")]
+fn finestra_pronta() {
+    let hz = ATTIVITA.with_borrow(|a| {
+        let a = a.as_ref()?;
+        let finestra = a.native_window()?;
+        kroma_android::fluidita(a.activity_as_ptr(), finestra.ptr().as_ptr().cast())
+    });
+    avviso!("kroma: screen rate asked for: {hz:?} Hz");
+}
+
 /// Android entry point, called by `NativeActivity`.
 #[cfg(target_os = "android")]
 #[allow(unsafe_code)] // `no_mangle` is required for the activity to find this symbol.
@@ -64,6 +82,7 @@ fn android_main(android_app: slint::android::AndroidApp) {
             .with_tag("kroma"),
     );
     let config = android_app.internal_data_path();
+    ATTIVITA.set(Some(android_app.clone()));
     // The HDR window owns the activity's window itself (Settings > HDR display).
     if hdr::richiesto(config.as_deref()) {
         registro::avvia(config.as_deref());

@@ -17,7 +17,7 @@ component Quadro inherits Rectangle {
     in property <float> cy;
     in property <bool> ultime;
     callback muovi(float, float);
-    callback ingrandisci(float, float, float);
+    callback ingrandisci(float, float, float, bool);
     callback tutto(float, float);
     property <length> piede: 44px;
     property <length> alto: self.height - self.piede;
@@ -72,7 +72,7 @@ component Quadro inherits Rectangle {
             }
             doppio => { root.tutto(root.su(self.mouse-x), root.giu(self.mouse-y)); }
             scroll-event(e) => {
-                root.ingrandisci(e.delta-y > 0 ? 1.2 : 1 / 1.2, root.su(self.mouse-x), root.giu(self.mouse-y));
+                root.ingrandisci(pow(1.002, clamp(e.delta-y / 1px, -240, 240)), root.su(self.mouse-x), root.giu(self.mouse-y), true);
                 return accept;
             }
         }
@@ -80,7 +80,7 @@ component Quadro inherits Rectangle {
             property <float> prima;
             started => { self.prima = 1; }
             updated => {
-                root.ingrandisci(self.scale / self.prima, root.su(self.center.x), root.giu(self.center.y));
+                root.ingrandisci(self.scale / self.prima, root.su(self.center.x), root.giu(self.center.y), false);
                 self.prima = self.scale;
             }
         }
@@ -134,9 +134,20 @@ component Quadro inherits Rectangle {
 
 export component VistaConfronto inherits Rectangle {
     background: Tema.fondo;
-    property <float> ingr: 1;
-    property <float> cx: 0.5;
-    property <float> cy: 0.5;
+    // How much larger, on its way to `meta`: at once under two fingers, smoothly otherwise.
+    property <float> meta: 1;
+    property <bool> dolce;
+    property <float> ingr: root.meta;
+    animate ingr { duration: root.dolce ? Tema.d-media : 0ms; easing: ease-out; }
+    // The middle of what is shown, moved so that the spot (`ax`, `ay`) stays where it is on the
+    // screen as the enlargement changes from `da`, when the middle was (`bx`, `by`).
+    property <float> da: 1;
+    property <float> ax: 0.5;
+    property <float> ay: 0.5;
+    property <float> bx: 0.5;
+    property <float> by: 0.5;
+    property <float> cx: clamp(root.ax + (root.bx - root.ax) * root.da / root.ingr, 0, 1);
+    property <float> cy: clamp(root.ay + (root.by - root.ay) * root.da / root.ingr, 0, 1);
     property <int> n: Confronto.foto.length;
     property <length> testa: 44px;
     property <length> spazio: 8px;
@@ -149,12 +160,27 @@ export component VistaConfronto inherits Rectangle {
     property <int> colonne: self.lato(1) >= self.lato(2) && self.lato(1) >= self.lato(3) ? 1 : self.lato(2) >= self.lato(3) ? 2 : 3;
     property <int> righe: max(1, ceil(self.n / self.colonne));
 
-    function a(nuovo: float, x: float, y: float) {
-        let prima = root.ingr;
-        root.ingr = clamp(nuovo, 1, 16);
-        // The spot under the pointer stays there.
-        root.cx = clamp(x + (root.cx - x) * prima / root.ingr, 0, 1);
-        root.cy = clamp(y + (root.cy - y) * prima / root.ingr, 0, 1);
+    function a(nuovo: float, x: float, y: float, dolce: bool) {
+        // All three before any is written: each depends on the others.
+        let ora = root.ingr;
+        let px = root.cx;
+        let py = root.cy;
+        root.da = ora;
+        root.bx = px;
+        root.by = py;
+        root.ax = x;
+        root.ay = y;
+        root.dolce = dolce;
+        root.meta = clamp(nuovo, 1, 16);
+    }
+    function sposta(dx: float, dy: float) {
+        let ora = root.ingr;
+        let bordo = 0.5 / ora;
+        let px = clamp(root.cx + dx, bordo, 1 - bordo);
+        let py = clamp(root.cy + dy, bordo, 1 - bordo);
+        root.da = ora;
+        root.bx = px;
+        root.by = py;
     }
 
     TouchArea { }
@@ -177,7 +203,7 @@ export component VistaConfronto inherits Rectangle {
         if root.ingr > 1: Chip {
             testo: @tr("Whole photo");
             scelta: false;
-            cliccato => { root.ingr = 1; root.cx = 0.5; root.cy = 0.5; }
+            cliccato => { root.a(1, 0.5, 0.5, true); }
         }
         Chip {
             testo: @tr("Done");
@@ -200,11 +226,11 @@ export component VistaConfronto inherits Rectangle {
         cx: root.cx;
         cy: root.cy;
         ultime: root.n <= 1;
-        muovi(dx, dy) => { root.cx = clamp(root.cx + dx, 0, 1); root.cy = clamp(root.cy + dy, 0, 1); }
-        ingrandisci(k, x, y) => { root.a(root.ingr * k, x, y); }
+        muovi(dx, dy) => { root.sposta(dx, dy); }
+        ingrandisci(k, x, y, dolce) => { root.a((dolce ? root.meta : root.ingr) * k, x, y, dolce); }
         tutto(x, y) => {
             Aptica.vibra(TipoAptico.tocco);
-            if (root.ingr > 1) { root.ingr = 1; root.cx = 0.5; root.cy = 0.5; } else { root.a(4, x, y); root.cx = x; root.cy = y; }
+            root.a(root.meta > 1 ? 1 : 4, x, y, true);
         }
     }
 }

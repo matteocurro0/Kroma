@@ -30,13 +30,46 @@ fn altezza(preview: &wgpu::Texture) -> u32 {
         .clamp(1, 4 * u64::from(HALO_WIDTH)) as u32
 }
 
-/// Halo pipelines and textures for one preview texture.
-pub struct HaloPipeline {
+/// The passes themselves, the same for every preview.
+#[derive(Clone)]
+struct Passate {
     reduce: wgpu::ComputePipeline,
     blur_h: wgpu::ComputePipeline,
     blur_v: wgpu::ComputePipeline,
     dominant: wgpu::ComputePipeline,
     finish: wgpu::ComputePipeline,
+}
+
+impl Passate {
+    fn nuove(device: &wgpu::Device) -> Self {
+        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("kroma.halo.wgsl"),
+            source: wgpu::ShaderSource::Wgsl(include_str!("halo.wgsl").into()),
+        });
+        let cache = crate::programmi::di(device);
+        let pipeline = |entry| {
+            device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+                label: Some(entry),
+                layout: None,
+                module: &module,
+                entry_point: Some(entry),
+                compilation_options: wgpu::PipelineCompilationOptions::default(),
+                cache: cache.as_ref(),
+            })
+        };
+        Self {
+            reduce: pipeline("reduce"),
+            blur_h: pipeline("blur_h"),
+            blur_v: pipeline("blur_v"),
+            dominant: pipeline("dominant"),
+            finish: pipeline("finish"),
+        }
+    }
+}
+
+/// Halo pipelines and textures for one preview texture.
+pub struct HaloPipeline {
+    passate: Passate,
     bg_reduce: wgpu::BindGroup,
     bg_blur_h: wgpu::BindGroup,
     bg_blur_v: wgpu::BindGroup,
@@ -54,6 +87,17 @@ impl HaloPipeline {
     /// Builds the halo passes reading from `preview` (the develop output).
     #[must_use]
     pub fn new(device: &wgpu::Device, preview: &wgpu::Texture) -> Self {
+        Self::con(Passate::nuove(device), device, preview)
+    }
+
+    /// The halo of a preview of another shape. The passes are kept: compiling them takes long
+    /// enough to be seen, and the preview's size changes at every drag and zoom.
+    #[must_use]
+    pub fn per(&self, device: &wgpu::Device, preview: &wgpu::Texture) -> Self {
+        Self::con(self.passate.clone(), device, preview)
+    }
+
+    fn con(passate: Passate, device: &wgpu::Device, preview: &wgpu::Texture) -> Self {
         let width = HALO_WIDTH;
         let height = altezza(preview);
         let size = wgpu::Extent3d {
@@ -96,26 +140,13 @@ impl HaloPipeline {
             mapped_at_creation: false,
         });
 
-        let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("kroma.halo.wgsl"),
-            source: wgpu::ShaderSource::Wgsl(include_str!("halo.wgsl").into()),
-        });
-        let pipeline = |entry| {
-            device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
-                label: Some(entry),
-                layout: None,
-                module: &module,
-                entry_point: Some(entry),
-                compilation_options: wgpu::PipelineCompilationOptions::default(),
-                cache: None,
-            })
-        };
-        let reduce = pipeline("reduce");
-        let blur_h = pipeline("blur_h");
-        let blur_v = pipeline("blur_v");
-        let dominant = pipeline("dominant");
-        let finish = pipeline("finish");
-
+        let Passate {
+            reduce,
+            blur_h,
+            blur_v,
+            dominant,
+            finish,
+        } = &passate;
         let view = |t: &wgpu::Texture| t.create_view(&wgpu::TextureViewDescriptor::default());
         let (pv, av, bv, ov) = (view(preview), view(&a), view(&b), view(&output));
         let tex = |binding, v| wgpu::BindGroupEntry {
@@ -133,19 +164,15 @@ impl HaloPipeline {
             binding: 2,
             resource: params.as_entire_binding(),
         };
-        let bg_reduce = group(&reduce, &[tex(0, &pv), tex(1, &av)]);
-        let bg_blur_h = group(&blur_h, &[tex(0, &av), tex(1, &bv)]);
-        let bg_blur_v = group(&blur_v, &[tex(0, &bv), tex(1, &av)]);
-        let bg_dominant = group(&dominant, &[tex(0, &av), tex(1, &bv)]);
-        let bg_finish_a = group(&finish, &[tex(0, &av), uniform.clone(), tex(3, &ov)]);
-        let bg_finish_b = group(&finish, &[tex(0, &bv), uniform, tex(3, &ov)]);
+        let bg_reduce = group(reduce, &[tex(0, &pv), tex(1, &av)]);
+        let bg_blur_h = group(blur_h, &[tex(0, &av), tex(1, &bv)]);
+        let bg_blur_v = group(blur_v, &[tex(0, &bv), tex(1, &av)]);
+        let bg_dominant = group(dominant, &[tex(0, &av), tex(1, &bv)]);
+        let bg_finish_a = group(finish, &[tex(0, &av), uniform.clone(), tex(3, &ov)]);
+        let bg_finish_b = group(finish, &[tex(0, &bv), uniform, tex(3, &ov)]);
 
         Self {
-            reduce,
-            blur_h,
-            blur_v,
-            dominant,
-            finish,
+            passate,
             bg_reduce,
             bg_blur_h,
             bg_blur_v,
@@ -173,7 +200,7 @@ impl HaloPipeline {
         let av = self.a.create_view(&wgpu::TextureViewDescriptor::default());
         self.bg_reduce = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: None,
-            layout: &self.reduce.get_bind_group_layout(0),
+            layout: &self.passate.reduce.get_bind_group_layout(0),
             entries: &[
                 wgpu::BindGroupEntry {
                     binding: 0,
@@ -225,16 +252,16 @@ impl HaloPipeline {
                 pass.set_bind_group(0, bg, &[]);
                 pass.dispatch_workgroups(x, y, 1);
             };
-            step(&self.reduce, &self.bg_reduce);
+            step(&self.passate.reduce, &self.bg_reduce);
             match mode {
                 HaloMode::Blurred => {
-                    step(&self.blur_h, &self.bg_blur_h);
-                    step(&self.blur_v, &self.bg_blur_v);
-                    step(&self.finish, &self.bg_finish_a);
+                    step(&self.passate.blur_h, &self.bg_blur_h);
+                    step(&self.passate.blur_v, &self.bg_blur_v);
+                    step(&self.passate.finish, &self.bg_finish_a);
                 }
                 HaloMode::Dominant => {
-                    step(&self.dominant, &self.bg_dominant);
-                    step(&self.finish, &self.bg_finish_b);
+                    step(&self.passate.dominant, &self.bg_dominant);
+                    step(&self.passate.finish, &self.bg_finish_b);
                 }
             }
         }

@@ -463,6 +463,10 @@ pub(crate) fn prepara(
         crate::preset_sviluppo::incolla(&app)
     });
     curva!(on_prima_dopo_cambiato, |app| app.window().request_redraw());
+    curva!(on_pizzico_fine, |app| crate::zoom::pizzico_fine(&app));
+    curva!(on_zoom_prendi, |app| crate::zoom::prendi(&app));
+    curva!(on_zoom_rilascia, |app| crate::zoom::rilascia(&app));
+    curva!(on_zoom_tasto, |app, p| crate::zoom::tasto(&app, p));
     curva!(on_pizzico_inizio, |app, x, y| crate::zoom::pizzico_inizio(
         &app, x, y
     ));
@@ -746,7 +750,9 @@ pub(crate) fn prepara(
             };
             match rendering_state {
                 slint::RenderingState::RenderingSetup => {
-                    sviluppo::dispositivo_pronto(device, queue)
+                    sviluppo::dispositivo_pronto(device, queue);
+                    #[cfg(target_os = "android")]
+                    crate::finestra_pronta();
                 }
                 slint::RenderingState::BeforeRendering => prima_del_disegno(&app, avvio),
                 slint::RenderingState::AfterRendering => {
@@ -862,6 +868,7 @@ pub(crate) fn prepara(
 /// Before each frame: asks for a new preview when the settings or the photo's zone changed,
 /// and keeps the halo up to date. Both window paths (Slint's, and the HDR one) call it.
 pub(crate) fn prima_del_disegno(app: &MainWindow, avvio: Instant) {
+    crate::zoom::passo(app);
     // Ask for a preview whenever the dials or the photo's zone changed.
     let richiesta = STATO.with_borrow(|s| {
         s.foto.as_ref().map(|_| {
@@ -893,10 +900,9 @@ pub(crate) fn prima_del_disegno(app: &MainWindow, avvio: Instant) {
         let w = (app.get_zona_larghezza() * scala).round() as u32;
         let h = (app.get_zona_altezza() * scala).round() as u32;
         sviluppo::ridecodifica(app, &impostazioni);
-        if sviluppo::richiedi(&impostazioni, w, h) {
-            // A reduced preview while dragging: draw again once the drag pauses, for the full one.
+        if let Some(fra) = sviluppo::richiedi(&impostazioni, w, h) {
             let weak = app.as_weak();
-            slint::Timer::single_shot(sviluppo::TRASCINAMENTO, move || {
+            slint::Timer::single_shot(fra, move || {
                 if let Some(app) = weak.upgrade() {
                     app.window().request_redraw();
                 }

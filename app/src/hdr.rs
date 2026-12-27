@@ -184,7 +184,9 @@ struct Uniformi {
     rw: f32,
     rh: f32,
     sfondo: u32,
-    _pad: u32,
+    nitida_srgb: u32,
+    intera: [f32; 4],
+    nitida: [f32; 4],
     neutro: [f32; 4],
 }
 
@@ -321,6 +323,10 @@ impl Grafica {
         config.format = modi[0].format;
         config.color_space = modi[0].color_space;
         config.view_formats = vec![];
+        // The first mode a phone lists may draw more frames than it shows: only heat.
+        if cfg!(target_os = "android") {
+            config.present_mode = wgpu::PresentMode::AutoVsync;
+        }
 
         #[cfg(not(target_os = "android"))]
         let renderer = UiRenderer::new(instance.clone(), device.clone(), queue.clone())
@@ -404,6 +410,7 @@ impl Grafica {
                 },
                 tex(3, false),
                 tex(4, true),
+                tex(5, true),
             ],
         });
         let pipeline = Self::pipeline(&device, &layout, config.format);
@@ -439,6 +446,8 @@ impl Grafica {
         };
         g.configura();
         g.aggiorna_margini();
+        #[cfg(target_os = "android")]
+        crate::finestra_pronta();
         Ok(g)
     }
 
@@ -540,12 +549,25 @@ impl Grafica {
             avviso!("UI render failed: {e}");
         }
         // 2. The photo and the halo, from the develop worker.
-        let (foto, srgb, halo) =
-            STATO.with_borrow(|s| (s.foto_hdr.clone(), s.foto_hdr_srgb, s.halo_texture()));
+        let (foto, srgb, halo, nitida) = STATO.with_borrow(|s| {
+            (
+                s.foto_hdr.clone(),
+                s.foto_hdr_srgb,
+                s.halo_texture(),
+                s.nitida_hdr.clone(),
+            )
+        });
         let scala = self.window.scale_factor() as f32;
         let mostra_foto = !self.app.get_in_libreria() && foto.is_some();
         let modo = self.modi[0];
         let neutro = self.app.get_mostra_neutro();
+        let intera = [
+            self.app.get_intera_x() * scala,
+            self.app.get_intera_y() * scala,
+            self.app.get_intera_w() * scala,
+            self.app.get_intera_h() * scala,
+        ];
+        let p = self.app.get_parte_nitida();
         let u = Uniformi {
             modo: modo.shader,
             ref_nits: self.ref_nits,
@@ -562,12 +584,24 @@ impl Grafica {
             },
             rh: self.app.get_riquadro_h() * scala,
             sfondo: u32::from(neutro || halo.is_none()),
-            _pad: 0,
+            nitida_srgb: u32::from(nitida.as_ref().is_some_and(|n| n.1)),
+            intera,
+            nitida: if nitida.is_some() {
+                [
+                    intera[0] + p.x * intera[2],
+                    intera[1] + p.y * intera[3],
+                    p.w * intera[2],
+                    p.h * intera[3],
+                ]
+            } else {
+                [0.0; 4]
+            },
             neutro: [0.031, 0.031, 0.035, 1.0],
         };
         self.queue
             .write_buffer(&self.uniformi, 0, bytemuck::bytes_of(&u));
         let vista = |t: &wgpu::Texture| t.create_view(&wgpu::TextureViewDescriptor::default());
+        let nv = vista(nitida.as_ref().map_or(&self.vuota, |n| &n.0));
         let (fv, uv, hv) = (
             vista(foto.as_ref().unwrap_or(&self.vuota)),
             vista(&self.ui_tex),
@@ -596,6 +630,10 @@ impl Grafica {
                 wgpu::BindGroupEntry {
                     binding: 4,
                     resource: wgpu::BindingResource::TextureView(&hv),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 5,
+                    resource: wgpu::BindingResource::TextureView(&nv),
                 },
             ],
         });
@@ -636,7 +674,8 @@ impl Grafica {
         {
             // The window's insets (system bars, cutout, keyboard); else the content rectangle.
             let letti = if self.margini_falliti < 3 {
-                let attivita = ATTIVITA.with_borrow(|a| a.as_ref().map(|a| a.activity_as_ptr()));
+                let attivita =
+                    crate::ATTIVITA.with_borrow(|a| a.as_ref().map(|a| a.activity_as_ptr()));
                 let m = attivita.and_then(kroma_android::margini);
                 if m.is_none() {
                     self.margini_falliti += 1;
@@ -789,6 +828,8 @@ impl ApplicationHandler<Evento> for Applicazione {
                     g.surface = Some(s);
                     g.configura();
                     g.aggiorna_margini();
+                    #[cfg(target_os = "android")]
+                    crate::finestra_pronta();
                 }
                 Err(e) => avviso!("cannot recreate the surface: {e}"),
             }
@@ -951,12 +992,6 @@ pub fn esegui(config: Option<PathBuf>) -> Result<(), slint::PlatformError> {
     esegui_con(event_loop, config)
 }
 
-#[cfg(target_os = "android")]
-thread_local! {
-    /// The activity, for the JNI calls that need it (the window's insets).
-    static ATTIVITA: RefCell<Option<slint::android::AndroidApp>> = const { RefCell::new(None) };
-}
-
 /// Runs Kroma in the HDR window on Android, in the activity `app`.
 #[cfg(target_os = "android")]
 pub fn esegui_android(
@@ -964,7 +999,6 @@ pub fn esegui_android(
     config: Option<PathBuf>,
 ) -> Result<(), slint::PlatformError> {
     use winit::platform::android::EventLoopBuilderExtAndroid;
-    ATTIVITA.set(Some(app.clone()));
     let event_loop = EventLoop::<Evento>::with_user_event()
         .with_android_app(app)
         .build()

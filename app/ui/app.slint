@@ -33,6 +33,9 @@ import { DialogoEsporta, AvvisoEsporta } from "esporta.slint";
 export { Tela, SegnoTela, PuntoTela, Macchie, Maschere, MascheraDati, ParteDati, Tema, Aptica, TipoAptico, Pannello, Gruppi, TintaDati, ProfiloDati, Archivio, Selezione, Assistita, Importazione, Prova, Migliora, Miglioria, Atmosfera, Cieli, CieloDati, Pulito, Raccolte, RaccoltaDati, Presentazione, Stile, Ritagli, Stampa, Confronto, ConfrontoDati, Esporto, FileFoto, ParolaDati, Storia, PassoDati, Importa, Mancante, PuntoCurva, TrattoCurva, SezioneDati, Controllo, Opzione, Miniatura, StatoLibreria }
 
 // Why a photo could not be opened (the detail text comes from Rust, in English).
+// A part of the photo, in fractions of it.
+export struct ParteFoto { x: float, y: float, w: float, h: float }
+
 export enum ErroreApertura { nessuno, non-raw, formato, danneggiato, lettura, gpu, salvataggio }
 
 export component MainWindow inherits Window {
@@ -62,7 +65,12 @@ export component MainWindow inherits Window {
     in property <string> nome-foto;
     // The photo's zone, so the preview is developed at the size it is shown.
     out property <length> zona-larghezza: root.zona-w;
-    // The photo's rectangle (the HDR window draws the photo there).
+    // Where the whole photo lies, also outside its zone (the HDR window draws it there).
+    out property <length> intera-x: root.foto-x;
+    out property <length> intera-y: root.foto-y;
+    out property <length> intera-w: root.tutta-w;
+    out property <length> intera-h: root.tutta-h;
+    // The part of the window it covers.
     out property <length> riquadro-x: foto-riquadro.x;
     out property <length> riquadro-y: foto-riquadro.y;
     out property <length> riquadro-w: foto-riquadro.width;
@@ -134,9 +142,23 @@ export component MainWindow inherits Window {
     // Zoom: double click or Z toggles 100 %, Ctrl+wheel zooms, drag pans.
     in property <bool> zoom-attivo;
     in property <string> zoom-testo;
+    // Zoomed: the photo's point in the middle of the zone, and its whole size (Rust moves them).
+    in property <float> vista-cx: 0.5;
+    in property <float> vista-cy: 0.5;
+    in property <float> vista-w;
+    in property <float> vista-h;
+    // The sharp picture of the part in view, and which part of the photo it is.
+    in property <image> nitida;
+    in property <ParteFoto> parte-nitida;
+    // The part the warnings, the dust and the mask's colour were made for.
+    in property <ParteFoto> parte-veli: { x: 0, y: 0, w: 1, h: 1 };
+    // Points are in pixels from the middle of the photo's zone.
     callback zoom-commuta(float, float);
-    callback zoom-rotella(float, float, float);
+    callback zoom-rotella(/* notches */ float, float, float);
+    callback zoom-tasto(/* notches, 0: whole photo */ float);
+    callback zoom-prendi();
     callback zoom-trascina(float, float);
+    callback zoom-rilascia();
     // A group back to the photo's starting settings.
     callback azzera-sezione(int);
     callback azzera-tutto();
@@ -189,6 +211,7 @@ export component MainWindow inherits Window {
     callback prima-dopo-cambiato();
     callback pizzico(float, float, float);
     callback pizzico-inizio(float, float);
+    callback pizzico-fine();
     callback aggiungi-cartella();
     callback scegli-cartella(int);
     callback rimuovi-cartella(int);
@@ -349,20 +372,25 @@ export component MainWindow inherits Window {
         - (root.wide ? (root.pannello-w + root.margine) * root.pannello : 0px);
     property <length> zona-h: root.height - root.zona-y - (root.striscia-h + root.margine) * root.striscia-p - (root.telefono ? (root.foglio-h + root.margine) * root.interfaccia
         : (root.sicuro-basso + root.margine) * root.interfaccia + (root.tablet ? (root.pannello-h + root.margine) * root.pannello : 0px));
+    // When two fingers were last on it: what they leave behind is no tap.
+    property <duration> pizzicata: -10s;
     // The photo fitted inside its zone (contain), so its shadow follows its real edges.
     property <float> img-ratio: root.preview.width > 0 ? root.preview.width / root.preview.height : 1.5;
-    // The whole photo's shape: a zoomed view has the zone's own, which must not move the panels.
-    property <float> forma: 1.5;
-    changed img-ratio => {
-        if (!root.zoom-attivo) {
-            root.forma = root.img-ratio;
-        }
-    }
+    property <float> forma: root.img-ratio;
     property <length> foto-w: min(root.zona-w, root.zona-h * root.img-ratio);
     property <length> foto-h: root.foto-w / root.img-ratio;
+    // The whole photo, which zoomed is larger than its zone.
+    property <length> tutta-w: root.zoom-attivo ? root.vista-w * 1px : root.intero(root.foto-w);
+    property <length> tutta-h: root.zoom-attivo ? root.vista-h * 1px : root.intero(root.foto-h);
+    property <length> foto-x: root.intero(root.zona-x + root.zona-w / 2 - (root.zoom-attivo ? root.vista-cx * root.tutta-w : root.foto-w / 2));
+    property <length> foto-y: root.intero(root.zona-y + root.zona-h / 2 - (root.zoom-attivo ? root.vista-cy * root.tutta-h : root.foto-h / 2));
+    // A point of the window, from the middle of the zone.
+    pure function dal-centro-x(x: length) -> float { return (x - root.zona-x - root.zona-w / 2) / 1px; }
+    pure function dal-centro-y(y: length) -> float { return (y - root.zona-y - root.zona-h / 2) / 1px; }
     // Whole pixels: half a pixel would leave a dark hairline along the photo.
     pure function intero(l: length) -> length {
-        return floor(l / 1phx) * 1phx;
+        // (a whole number may arrive a hair short)
+        return floor(l / 1phx + 0.02) * 1phx;
     }
 
     function apri() {
@@ -518,11 +546,11 @@ export component MainWindow inherits Window {
                     Tela.elimina();
                     return accept;
                 }
-                if (event.text == "]" || event.text == "+") {
+                if (event.text == "]" || (event.text == "+" && !event.modifiers.control && !event.modifiers.meta)) {
                     Tela.ingrandisci(1);
                     return accept;
                 }
-                if (event.text == "[" || event.text == "-") {
+                if (event.text == "[" || (event.text == "-" && !event.modifiers.control && !event.modifiers.meta)) {
                     Tela.ingrandisci(-1);
                     return accept;
                 }
@@ -580,7 +608,11 @@ export component MainWindow inherits Window {
                 return accept;
             }
             if ((event.text == "z" || event.text == "Z") && !event.modifiers.control && !event.modifiers.meta && !root.in-libreria) {
-                root.zoom-commuta(0.5, 0.5);
+                root.zoom-commuta(0, 0);
+                return accept;
+            }
+            if ((event.modifiers.control || event.modifiers.meta) && !root.in-libreria && (event.text == "+" || event.text == "=" || event.text == "-" || event.text == "0")) {
+                root.zoom-tasto(event.text == "0" ? 0 : event.text == "-" ? -1.5 : 1.5);
                 return accept;
             }
             if (!root.impostazioni-aperte && !root.esportazione-aperta && !root.scelta-aperta) {
@@ -683,20 +715,25 @@ export component MainWindow inherits Window {
         // first develop pass has produced it.
         foto-riquadro := Rectangle {
             visible: !root.in-libreria;
-            x: root.intero(root.zona-x + (root.zona-w - root.foto-w) / 2);
-            y: root.intero(root.zona-y + (root.zona-h - root.foto-h) / 2);
-            width: root.intero(root.foto-w);
-            height: root.intero(root.foto-h);
-            drop-shadow-blur: root.hdr-attivo ? 0px : 60px;
-            drop-shadow-offset-y: 16px;
-            drop-shadow-color: root.hdr-attivo ? transparent : #00000080;
+            x: max(root.foto-x, root.intero(root.zona-x));
+            y: max(root.foto-y, root.intero(root.zona-y));
+            width: max(1px, min(root.foto-x + root.tutta-w, root.intero(root.zona-x + root.zona-w)) - self.x);
+            height: max(1px, min(root.foto-y + root.tutta-h, root.intero(root.zona-y + root.zona-h)) - self.y);
+            clip: true;
+            // (a shadow is blurred anew at every size: not while zooming, nor on a phone, where the
+            // photo reaches the edges)
+            drop-shadow-blur: root.hdr-attivo || root.zoom-attivo || Tema.android ? 0px : 60px;
+            drop-shadow-offset-y: root.zoom-attivo || Tema.android ? 0px : 16px;
+            drop-shadow-color: root.hdr-attivo || root.zoom-attivo || Tema.android ? transparent : #00000080;
             background: root.hdr-attivo ? transparent : Tema.fondo;
             opacity: root.preview.width > 0 ? 1 : 0;
             animate opacity { duration: Tema.d-lenta; }
 
             Image {
-                width: parent.width;
-                height: parent.height;
+                x: root.foto-x - parent.x;
+                y: root.foto-y - parent.y;
+                width: root.tutta-w;
+                height: root.tutta-h;
                 source: root.preview;
                 // The rectangle has the photo's shape: filling it leaves no hairline from rounding.
                 image-fit: fill;
@@ -705,24 +742,39 @@ export component MainWindow inherits Window {
                 accessible-label: @tr("Photo");
             }
 
-            if root.mostra-tagli: Image {
-                width: parent.width;
-                height: parent.height;
-                source: root.tagli;
-                image-fit: contain;
+            // Its part in view, sharp.
+            if root.zoom-attivo && root.parte-nitida.w > 0 && !root.hdr-attivo: Image {
+                x: root.foto-x - parent.x + root.parte-nitida.x * root.tutta-w;
+                y: root.foto-y - parent.y + root.parte-nitida.y * root.tutta-h;
+                width: root.parte-nitida.w * root.tutta-w;
+                height: root.parte-nitida.h * root.tutta-h;
+                source: root.nitida;
+                image-fit: fill;
             }
 
-            // A click gives the keyboard back to the window's shortcuts; a double click zooms,
-            // Ctrl+wheel zooms further, a drag pans the zoomed photo.
+            if root.mostra-tagli: Image {
+                x: root.foto-x - parent.x + root.parte-veli.x * root.tutta-w;
+                y: root.foto-y - parent.y + root.parte-veli.y * root.tutta-h;
+                width: root.parte-veli.w * root.tutta-w;
+                height: root.parte-veli.h * root.tutta-h;
+                source: root.tagli;
+                image-fit: fill;
+            }
+
+            // A click gives the keyboard back to the window's shortcuts; a double click and the
+            // wheel zoom, a drag moves the zoomed photo.
             Tocco {
                 property <length> px;
                 property <length> py;
                 property <bool> mossa;
+                // The photo zooms at once: the second tap is waited for no longer than this.
+                tempo: 300ms;
+                scarto: 60px;
                 mouse-cursor: Pannello.contagocce > 0 ? crosshair : root.zoom-attivo ? (self.pressed ? grabbing : grab) : default;
                 tocco => {
                     if (Pannello.contagocce > 0) {
                         Pannello.preleva(self.mouse-x / self.width, self.mouse-y / self.height);
-                    } else if (Tema.android && !self.mossa) {
+                    } else if (Tema.android && !self.mossa && animation-tick() - root.pizzicata > 350ms) {
                         attesa.running = true;
                     }
                     tasti.focus();
@@ -730,38 +782,41 @@ export component MainWindow inherits Window {
                 doppio => {
                     attesa.running = false;
                     if (Pannello.contagocce == 0) {
-                        root.zoom-commuta(self.mouse-x / self.width, self.mouse-y / self.height);
+                        root.zoom-commuta(root.dal-centro-x(foto-riquadro.x + self.mouse-x), root.dal-centro-y(foto-riquadro.y + self.mouse-y));
                     }
                 }
                 pointer-event(e) => {
                     if (e.kind == PointerEventKind.down) {
-                        self.px = self.mouse-x;
-                        self.py = self.mouse-y;
+                        self.px = foto-riquadro.x + self.mouse-x;
+                        self.py = foto-riquadro.y + self.mouse-y;
                         self.mossa = false;
+                        root.zoom-prendi();
+                    } else if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
+                        root.zoom-rilascia();
                     }
                 }
                 moved => {
-                    if (abs(self.mouse-x - self.px) + abs(self.mouse-y - self.py) > 8px) {
+                    if (!self.mossa && abs(foto-riquadro.x + self.mouse-x - self.px) + abs(foto-riquadro.y + self.mouse-y - self.py) > (Tema.android ? 8px : 2px)) {
+                        // From here on it follows, without a jump.
                         self.mossa = true;
+                        self.px = foto-riquadro.x + self.mouse-x;
+                        self.py = foto-riquadro.y + self.mouse-y;
                     }
-                    if (self.pressed && root.zoom-attivo) {
-                        root.zoom-trascina((self.mouse-x - self.px) / 1px, (self.mouse-y - self.py) / 1px);
-                        self.px = self.mouse-x;
-                        self.py = self.mouse-y;
+                    if (self.pressed && self.mossa && root.zoom-attivo) {
+                        root.zoom-trascina((foto-riquadro.x + self.mouse-x - self.px) / 1px, (foto-riquadro.y + self.mouse-y - self.py) / 1px);
+                        self.px = foto-riquadro.x + self.mouse-x;
+                        self.py = foto-riquadro.y + self.mouse-y;
                     }
                 }
                 scroll-event(e) => {
-                    if (e.modifiers.control || e.modifiers.meta) {
-                        root.zoom-rotella(e.delta-y > 0 ? 1 : -1, self.mouse-x / self.width, self.mouse-y / self.height);
-                        return accept;
-                    }
-                    reject
+                    root.zoom-rotella(clamp(e.delta-y / 60px, -3, 3), root.dal-centro-x(foto-riquadro.x + self.mouse-x), root.dal-centro-y(foto-riquadro.y + self.mouse-y));
+                    return accept;
                 }
             }
 
             // A tap waits to know that it is not the first of two.
             attesa := Timer {
-                interval: 280ms;
+                interval: 310ms;
                 running: false;
                 triggered => {
                     self.running = false;
@@ -783,14 +838,18 @@ export component MainWindow inherits Window {
             }
 
             if Macchie.vista && Tela.strumento == 1: Image {
-                width: parent.width;
-                height: parent.height;
+                x: root.foto-x - parent.x + root.parte-veli.x * root.tutta-w;
+                y: root.foto-y - parent.y + root.parte-veli.y * root.tutta-h;
+                width: root.parte-veli.w * root.tutta-w;
+                height: root.parte-veli.h * root.tutta-h;
                 source: Macchie.polvere;
                 image-fit: fill;
             }
             if Tela.strumento == 2 && Maschere.velo && Maschere.velo-pronto: Image {
-                width: parent.width;
-                height: parent.height;
+                x: root.foto-x - parent.x + root.parte-veli.x * root.tutta-w;
+                y: root.foto-y - parent.y + root.parte-veli.y * root.tutta-h;
+                width: root.parte-veli.w * root.tutta-w;
+                height: root.parte-veli.h * root.tutta-h;
                 source: Maschere.velo-immagine;
                 image-fit: fill;
             }
@@ -798,7 +857,11 @@ export component MainWindow inherits Window {
                 width: parent.width;
                 height: parent.height;
                 zoom: root.zoom-attivo;
-                zoom-rotella(p, x, y) => { root.zoom-rotella(p, x, y); }
+                da-x: foto-riquadro.x;
+                da-y: foto-riquadro.y;
+                zoom-prendi => { root.zoom-prendi(); }
+                zoom-rilascia => { root.zoom-rilascia(); }
+                zoom-rotella(p, x, y) => { root.zoom-rotella(p, root.dal-centro-x(foto-riquadro.x + x * self.width), root.dal-centro-y(foto-riquadro.y + y * self.height)); }
                 zoom-trascina(dx, dy) => { root.zoom-trascina(dx, dy); }
                 premuto => { tasti.focus(); }
             }
@@ -818,12 +881,6 @@ export component MainWindow inherits Window {
                 }
             }
 
-            // Pinch to zoom (phones and touchpads).
-            ScaleRotateGestureHandler {
-                started => { root.pizzico-inizio(self.center.x / self.width, self.center.y / self.height); }
-                updated => { root.pizzico(self.scale, self.center.x / self.width, self.center.y / self.height); }
-            }
-
             if root.zoom-attivo: Rectangle {
                 x: 8px;
                 y: 8px;
@@ -837,6 +894,31 @@ export component MainWindow inherits Window {
                     font-size: 12px;
                     color: Tema.testo;
                 }
+            }
+        }
+
+        // Two fingers zoom and move the photo, wherever in its zone they land (touchpads too).
+        ScaleRotateGestureHandler {
+            x: root.zona-x;
+            y: root.zona-y;
+            width: root.zona-w;
+            height: root.zona-h;
+            enabled: !root.in-libreria && !root.ritaglio-attivo && !root.impostazioni-aperte && !root.esportazione-aperta;
+            started => {
+                attesa.running = false;
+                root.pizzicata = animation-tick();
+                root.pizzico-inizio((self.center.x - self.width / 2) / 1px, (self.center.y - self.height / 2) / 1px);
+            }
+            updated => {
+                root.pizzico(self.scale, (self.center.x - self.width / 2) / 1px, (self.center.y - self.height / 2) / 1px);
+            }
+            ended => {
+                root.pizzicata = animation-tick();
+                root.pizzico-fine();
+            }
+            cancelled => {
+                root.pizzicata = animation-tick();
+                root.pizzico-fine();
             }
         }
 

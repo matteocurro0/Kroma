@@ -14,7 +14,7 @@ use std::cell::RefCell;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 /// Set while Kroma's HDR window runs: photos edited in HDR are then developed in float.
 pub static HDR: AtomicBool = AtomicBool::new(false);
@@ -37,6 +37,8 @@ struct Lavoro {
     ridotta: bool,
     /// The mask to show over it.
     sopra: Sopra,
+    /// Counts the sharp pictures asked for.
+    numero: u64,
 }
 
 /// A zoomed view: `scala` output pixels per screen pixel of the full-size photo (1 = 100 %),
@@ -48,8 +50,15 @@ pub struct Vista {
     pub cy: f64,
 }
 
-/// What a develop was asked for: settings, size, part of the photo, mask shown.
-type Inviato = (DevelopSettings, u32, u32, Option<Vista>, Sopra);
+/// What a develop of the whole photo was asked for: settings, size, mask shown.
+type Inviato = (DevelopSettings, u32, u32, Sopra);
+
+/// What a sharp picture of the part in view was asked for: settings, the window, whether from the
+/// photo at full resolution, mask shown.
+type InviataNitida = (DevelopSettings, kroma_motore::Finestra, bool, Sopra);
+
+/// A part of the photo: x, y, width and height as fractions.
+pub type Parte = (f64, f64, f64, f64);
 
 /// State of the open photo (UI thread only).
 #[derive(Default)]
@@ -68,6 +77,12 @@ pub struct Stato {
     pub modifiche: Option<crate::modifiche::Modifiche>,
     /// What was last sent to the worker.
     inviato: Option<Inviato>,
+    inviata_nitida: Option<InviataNitida>,
+    /// The sharp pictures asked for and come back: while they differ one is being made.
+    chieste: u64,
+    giunte: u64,
+    /// How long the last one took, in milliseconds.
+    ms_nitida: f64,
     /// The mask shown over the photo, and what it is proofed for.
     pub sopra: Sopra,
     /// The zoomed view, if any.
@@ -78,16 +93,20 @@ pub struct Stato {
     pub cache_piena: Arc<StageCache>,
     /// The photo is being decoded again with another camera profile.
     ridecodifica: bool,
-    /// The last window's whole size, for panning.
-    pub intero: (u32, u32),
-    /// The part of the photo last shown zoomed: x, y, width and height as fractions.
-    parte: Option<(f64, f64, f64, f64)>,
+    /// The size of the photo's zone, and since when.
+    zona: Option<((u32, u32), Instant)>,
+    /// The part of the photo in view, when zoomed.
+    pub parte: Option<Parte>,
+    /// The part of the photo the last developed picture holds.
+    parte_ultima: Option<Parte>,
     pub lente: crate::lente::Lente,
     halo: Option<HaloPipeline>,
     /// The HDR window's photo: the last preview as a texture, and whether it is 8-bit sRGB
     /// (else linear float).
     pub foto_hdr: Option<wgpu::Texture>,
     pub foto_hdr_srgb: bool,
+    /// The same for the sharp picture of the part in view.
+    pub nitida_hdr: Option<(wgpu::Texture, bool)>,
     tagli: Option<TagliPipeline>,
     polvere: Option<PolverePipeline>,
     scelta_halo: Option<(HaloMode, f32)>,
@@ -117,13 +136,29 @@ pub fn avvia(app: &MainWindow) {
     std::thread::Builder::new()
         .name("kroma-sviluppo".into())
         .spawn(move || {
-            while let Ok(mut lavoro) = rx.recv() {
-                // Only the newest request matters: a slider dragged quickly queues many.
-                while let Ok(nuovo) = rx.try_recv() {
-                    lavoro = nuovo;
+            // The newest request for the sharp picture in view, and for the whole photo: a slider
+            // dragged quickly queues many. What is in view comes first.
+            let (mut nitida, mut intera) = (None, None);
+            loop {
+                let mut metti = |l: Lavoro| {
+                    if l.finestra.is_some() {
+                        nitida = Some(l);
+                    } else {
+                        intera = Some(l);
+                    }
+                };
+                while let Ok(l) = rx.try_recv() {
+                    metti(l);
                 }
+                let Some(lavoro) = nitida.take().or_else(|| intera.take()) else {
+                    match rx.recv() {
+                        Ok(l) if l.finestra.is_some() => nitida = Some(l),
+                        Ok(l) => intera = Some(l),
+                        Err(_) => return,
+                    }
+                    continue;
+                };
                 let inizio = Instant::now();
-                let zoom = lavoro.finestra.is_some();
                 // The HDR window shows photos edited in HDR in float. One render gives both that
                 // picture and the 8-bit one the histogram, the halo and the overlay need, and on
                 // the window's GPU neither leaves it.
@@ -163,8 +198,9 @@ pub fn avvia(app: &MainWindow) {
                     hdr,
                     ms,
                     generazione: lavoro.generazione,
-                    zoom,
+                    finestra: lavoro.finestra,
                     ridotta: lavoro.ridotta,
+                    numero: lavoro.numero,
                 };
                 let weak = weak.clone();
                 let _ = slint::invoke_from_event_loop(move || {
@@ -198,6 +234,10 @@ pub fn dispositivo_pronto(device: &wgpu::Device, queue: &wgpu::Queue) {
         .spawn(move || {
             let info = device.adapter_info();
             let inizio = Instant::now();
+            if let Some(cartella) = crate::registro::cartella() {
+                kroma_gpu::programmi::apri(&device, &cartella.join("gpu"));
+                kroma_motore::gpu::set_window_cache(kroma_gpu::programmi::di(&device));
+            }
             match kroma_motore::gpu::adopt_window_device(device, queue, info.clone()) {
                 Ok(()) => avviso!(
                     "kroma: developing on {} ({:?}), ready in {:.0} ms",
@@ -206,6 +246,9 @@ pub fn dispositivo_pronto(device: &wgpu::Device, queue: &wgpu::Queue) {
                     inizio.elapsed().as_secs_f64() * 1000.0
                 ),
                 Err(e) => avviso!("not developing on the window's GPU: {e}"),
+            }
+            if let Err(e) = kroma_gpu::programmi::salva() {
+                avviso!("cannot keep the GPU programs: {e}");
             }
         });
 }
@@ -230,6 +273,8 @@ pub fn apri(foto: Foto, iniziali: DevelopSettings, modifiche: crate::modifiche::
         s.cache = Arc::new(StageCache::default());
         s.impostazioni = modifiche.cronologia.attuale().clone();
         s.vista = None;
+        s.parte = None;
+        s.nitida_hdr = None;
         s.piena = None;
         s.caricando_piena = false;
         s.cache_piena = Arc::new(StageCache::default());
@@ -239,6 +284,7 @@ pub fn apri(foto: Foto, iniziali: DevelopSettings, modifiche: crate::modifiche::
         s.iniziali = iniziali;
         s.prova = None;
         s.inviato = None;
+        s.inviata_nitida = None;
     });
 }
 
@@ -249,9 +295,12 @@ pub fn chiudi(app: &MainWindow) {
         s.foto = None;
         s.modifiche = None;
         s.vista = None;
+        s.parte = None;
+        s.nitida_hdr = None;
         s.piena = None;
         s.prova = None;
         s.inviato = None;
+        s.inviata_nitida = None;
     });
     app.set_titolo_foto(slint::SharedString::new());
 }
@@ -292,6 +341,7 @@ pub fn ridecodifica(app: &MainWindow, impostazioni: &DevelopSettings) {
                         s.cache_piena = Arc::new(StageCache::default());
                         s.lente.rifai();
                         s.inviato = None;
+                        s.inviata_nitida = None;
                     }
                     Err(e) => avviso!("cannot decode with the profile: {e}"),
                 }
@@ -305,103 +355,202 @@ pub fn ridecodifica(app: &MainWindow, impostazioni: &DevelopSettings) {
     });
 }
 
-/// A full-size preview slower than this (50 a second) is halved while a control is dragged.
-const MS_FLUIDO: f64 = 20.0;
+/// A full-size preview slower than this is halved while a control is dragged. On a phone's dense
+/// screen the difference is hard to see, a dropped frame is not.
+const MS_FLUIDO: f64 = if cfg!(target_os = "android") {
+    9.0
+} else {
+    20.0
+};
+
+/// A sharp picture that takes longer than this waits until the view rests: it would hold up the
+/// frames the photo is moving in.
+const MS_IN_MOTO: f64 = 7.0;
+
+/// The photo's zone keeps its size for this long before a preview is made for it.
+const FERMA: Duration = Duration::from_millis(90);
+
+/// How much is developed around the part in view, on each side.
+const MARGINE: f64 = 0.12;
 
 /// Changes closer than this are one drag: they render at half size.
-pub const TRASCINAMENTO: std::time::Duration = std::time::Duration::from_millis(250);
+const TRASCINAMENTO: Duration = Duration::from_millis(250);
 
 /// The photo itself changed under the same settings: the next preview is made anew.
 pub fn rifai() {
     STATO.with_borrow_mut(|s| {
         s.inviato = None;
+        s.inviata_nitida = None;
         s.lente.rifai();
     });
 }
 
-/// Asks the worker for a preview of `impostazioni` fitting `w × h`, unless that is what it last
-/// asked for. Returns `true` when it asked for a reduced preview (a control is being dragged):
-/// the caller must draw again after [`TRASCINAMENTO`] so the full size follows.
-pub fn richiedi(impostazioni: &DevelopSettings, w: u32, h: u32) -> bool {
+/// Asks the worker for what is missing on the screen: a preview of the whole photo under
+/// `impostazioni` fitting `w × h`, and when zoomed the sharp picture of the part in view.
+/// Returns how long until the caller must draw again: a reduced preview is on its way (a control
+/// is being dragged) and the full one must follow, or the view is still moving.
+pub fn richiedi(impostazioni: &DevelopSettings, w: u32, h: u32) -> Option<Duration> {
     STATO.with_borrow_mut(|s| {
-        let Some(anteprima) = s.foto.clone() else {
-            return false;
-        };
-        let vista = s.vista;
         let adesso = Instant::now();
-        let cambiate = s.inviato.as_ref().is_none_or(|(u, ..)| u != impostazioni);
-        // On a GPU that keeps up, the preview stays at full size even while dragging.
-        let ridotta = vista.is_none()
-            && cambiate
-            && s.ms_pieno > MS_FLUIDO
-            && s.ultima_modifica
-                .is_some_and(|t| adesso - t < TRASCINAMENTO);
+        let base = s.inviato.as_ref();
+        let nitida = s.inviata_nitida.as_ref().filter(|_| s.vista.is_some());
+        let ultime = nitida.map(|n| &n.0).or(base.map(|b| &b.0));
+        let cambiate = ultime.is_none_or(|u| u != impostazioni);
+        // A control is being dragged.
+        let di_fila = s
+            .ultima_modifica
+            .is_some_and(|t| adesso - t < TRASCINAMENTO);
         if cambiate {
             s.ultima_modifica = Some(adesso);
         }
-        // A quarter of the pixels while dragging: four times the updates.
-        let (w, h) = if ridotta { (w / 2, h / 2) } else { (w, h) };
-        let (w, h) = (w.max(64), h.max(64));
-        if let Some((ultime, uw, uh, uv, sopra)) = &s.inviato {
-            // A resize under 10 % is not worth a render (unless zoomed: the window must fit).
-            let simile = |a: u32, b: u32| a.abs_diff(b) * 10 <= b;
-            let stessa_misura = if vista.is_some() {
-                (w, h) == (*uw, *uh)
-            } else {
-                simile(w, *uw) && simile(h, *uh)
-            };
-            if ultime == impostazioni && stessa_misura && *uv == vista && *sopra == s.sopra {
-                return false;
-            }
+        if s.vista.is_none() {
+            return richiedi_intera(s, impostazioni, (w, h), cambiate && di_fila, s.sopra);
         }
-        s.inviato = Some((impostazioni.clone(), w, h, vista, s.sopra));
-        s.parte = None;
-        let (foto, finestra, piena) = match vista {
-            None => (anteprima, None, false),
-            Some(v) => {
-                // The full-size photo once loaded, the preview scaled up until then.
-                let foto = s.piena.clone().unwrap_or(anteprima);
-                let piena = s.piena.is_some();
-                let (pw, ph) = kroma_motore::dimensioni_piene(&foto, impostazioni);
-                let intero = (
-                    (pw * v.scala).round().max(1.0) as u32,
-                    (ph * v.scala).round().max(1.0) as u32,
-                );
-                let (fw, fh) = (w.min(intero.0), h.min(intero.1));
-                let x = ((v.cx * f64::from(intero.0)) as i64 - i64::from(fw) / 2)
-                    .clamp(0, i64::from(intero.0 - fw)) as u32;
-                let y = ((v.cy * f64::from(intero.1)) as i64 - i64::from(fh) / 2)
-                    .clamp(0, i64::from(intero.1 - fh)) as u32;
-                s.intero = intero;
-                let (iw, ih) = (f64::from(intero.0), f64::from(intero.1));
-                s.parte = Some((
-                    f64::from(x) / iw,
-                    f64::from(y) / ih,
-                    f64::from(fw) / iw,
-                    f64::from(fh) / ih,
-                ));
-                (foto, Some((intero, (x, y, fw, fh))), piena)
-            }
+        let attesa = richiedi_nitida(s, impostazioni, cambiate, di_fila);
+        // The whole photo, seen while moving, follows the edits when they pause.
+        if s.inviato.as_ref().is_some_and(|(u, ..)| u == impostazioni) {
+            return attesa;
+        }
+        if s.inviato.is_some() && (cambiate || di_fila) {
+            return Some(attesa.map_or(TRASCINAMENTO, |a| a.min(TRASCINAMENTO)));
+        }
+        let sopra = Sopra {
+            velo: None,
+            ..s.sopra
         };
-        if let Some(tx) = &s.lavori {
-            let _ = tx.send(Lavoro {
-                foto,
-                impostazioni: impostazioni.clone(),
-                w,
-                h,
-                cache: if piena {
-                    s.cache_piena.clone()
-                } else {
-                    s.cache.clone()
-                },
-                generazione: s.generazione,
-                finestra,
-                ridotta,
-                sopra: s.sopra,
-            });
-        }
-        ridotta
+        richiedi_intera(s, impostazioni, (w, h), false, sopra);
+        attesa
     })
+}
+
+/// The whole photo, at half size while a control is dragged (`veloce`) when the GPU is slow.
+fn richiedi_intera(
+    s: &mut Stato,
+    impostazioni: &DevelopSettings,
+    (w, h): (u32, u32),
+    veloce: bool,
+    sopra: Sopra,
+) -> Option<Duration> {
+    let foto = s.foto.clone()?;
+    if s.zona.is_none_or(|(z, _)| z != (w, h)) {
+        s.zona = Some(((w, h), Instant::now()));
+    }
+    let ridotta = veloce && s.ms_pieno > MS_FLUIDO;
+    // A quarter of the pixels while dragging: four times the updates.
+    let (w, h) = if ridotta { (w / 2, h / 2) } else { (w, h) };
+    let (w, h) = (w.max(64), h.max(64));
+    if let Some((ultime, uw, uh, uv)) = &s.inviato
+        && ultime == impostazioni
+        && *uv == sopra
+    {
+        // A pixel or two is not worth a render.
+        let simile = |a: u32, b: u32| a.abs_diff(b) <= 2;
+        if simile(w, *uw) && simile(h, *uh) {
+            return None;
+        }
+        // A panel sliding or a window being resized: the picture there is stretches, and one of
+        // the right size follows when it stops.
+        let ferma = s.zona.map_or(FERMA, |(_, da)| da.elapsed());
+        if ferma < FERMA {
+            return Some(FERMA - ferma);
+        }
+    }
+    s.inviato = Some((impostazioni.clone(), w, h, sopra));
+    let cache = s.cache.clone();
+    manda(
+        s,
+        Lavoro {
+            foto,
+            impostazioni: impostazioni.clone(),
+            w,
+            h,
+            cache,
+            generazione: s.generazione,
+            finestra: None,
+            ridotta,
+            sopra,
+            numero: 0,
+        },
+    );
+    ridotta.then_some(TRASCINAMENTO)
+}
+
+/// The part in view at the size it is shown, and a little around it so that a short move stays
+/// sharp. Not while the view moves, unless the GPU makes one between two frames: the whole
+/// photo's preview is under the fingers meanwhile.
+fn richiedi_nitida(
+    s: &mut Stato,
+    impostazioni: &DevelopSettings,
+    cambiate: bool,
+    di_fila: bool,
+) -> Option<Duration> {
+    let (vista, parte) = (s.vista?, s.parte?);
+    let foto = s.piena.clone().or_else(|| s.foto.clone())?;
+    let piena = s.piena.is_some();
+    let (pw, ph) = kroma_motore::dimensioni_piene(&foto, impostazioni);
+    let intero = (
+        (pw * vista.scala).round().max(1.0) as u32,
+        (ph * vista.scala).round().max(1.0) as u32,
+    );
+    let sta = |margine: f64| {
+        let lato = |da: f64, quanto: f64, intero: u32| {
+            let t = f64::from(intero);
+            let m = quanto * t * margine;
+            // (a hair less, so that a whole number is not rounded up to the next)
+            let a = (da * t - m + 1e-3).floor().clamp(0.0, t - 1.0);
+            let b = ((da + quanto) * t + m - 1e-3).ceil().clamp(a + 1.0, t);
+            (a as u32, (b - a) as u32)
+        };
+        let (x, w) = lato(parte.0, parte.2, intero.0);
+        let (y, h) = lato(parte.1, parte.3, intero.1);
+        (x, y, w, h)
+    };
+    if let Some((ultime, (ui, uf), up, us)) = &s.inviata_nitida
+        && ultime == impostazioni
+        && *ui == intero
+        && *up == piena
+        && *us == s.sopra
+    {
+        let v = sta(0.0);
+        if v.0 >= uf.0 && v.1 >= uf.1 && v.0 + v.2 <= uf.0 + uf.2 && v.1 + v.3 <= uf.1 + uf.3 {
+            return None;
+        }
+    }
+    if !cambiate && let Some(attesa) = crate::zoom::in_moto() {
+        let stessa = s
+            .inviata_nitida
+            .as_ref()
+            .is_some_and(|(_, (ui, _), ..)| *ui == intero);
+        if !stessa || s.chieste != s.giunte || s.ms_nitida > MS_IN_MOTO {
+            return Some(attesa);
+        }
+    }
+    let f = sta(if cambiate && di_fila { 0.0 } else { MARGINE });
+    s.inviata_nitida = Some((impostazioni.clone(), (intero, f), piena, s.sopra));
+    s.chieste += 1;
+    let cache = if piena { &s.cache_piena } else { &s.cache }.clone();
+    manda(
+        s,
+        Lavoro {
+            foto,
+            impostazioni: impostazioni.clone(),
+            w: f.2,
+            h: f.3,
+            cache,
+            generazione: s.generazione,
+            finestra: Some((intero, f)),
+            ridotta: false,
+            sopra: s.sopra,
+            numero: s.chieste,
+        },
+    );
+    None
+}
+
+fn manda(s: &Stato, l: Lavoro) {
+    if let Some(tx) = &s.lavori {
+        let _ = tx.send(l);
+    }
 }
 
 /// The halo the user chose. Neutral (2) needs no halo: keep the last one ready.
@@ -434,15 +583,35 @@ fn consegna(app: &MainWindow, arrivo: Arrivo) {
         hdr,
         ms,
         generazione,
-        zoom,
+        finestra,
         ridotta,
+        numero,
     } = arrivo;
+    let zoom = finestra.is_some();
     STATO.with_borrow_mut(|s| {
         if generazione != s.generazione {
             return;
         }
         s.sviluppi += 1;
         s.ms_ultimo = ms;
+        // Fractions of the photo the picture holds.
+        let parte = finestra.map_or((0.0, 0.0, 1.0, 1.0), |((iw, ih), (x, y, w, h))| {
+            let (iw, ih) = (f64::from(iw), f64::from(ih));
+            (
+                f64::from(x) / iw,
+                f64::from(y) / ih,
+                f64::from(w) / iw,
+                f64::from(h) / ih,
+            )
+        });
+        if zoom {
+            s.giunte = numero;
+            s.ms_nitida = ms;
+            if s.vista.is_none() {
+                // The zoom ended meanwhile.
+                return;
+            }
+        }
         if !ridotta && !zoom {
             s.ms_pieno = ms;
         }
@@ -455,28 +624,43 @@ fn consegna(app: &MainWindow, arrivo: Arrivo) {
             app.set_taglio_ombre(ombre);
             app.set_taglio_luci(luci);
         }
-        mostra_velo(app, s, &r);
+        // What lies over the photo comes with the picture in view.
+        let in_vista = zoom || s.vista.is_none();
+        if in_vista {
+            mostra_velo(app, s, &r);
+            s.parte_ultima = Some(parte);
+            app.set_parte_veli(in_slint(parte));
+        }
         let (immagine, texture) = in_immagine(s.gpu.as_ref(), r);
         if let Some(img) = immagine {
-            // The effects group draws the vignette over the whole photo.
-            if !zoom {
-                s.posa(Posto::Anteprima, texture.as_ref());
+            if zoom {
+                s.posa(Posto::Nitida, texture.as_ref());
+                app.set_nitida(img);
+                app.set_parte_nitida(in_slint(parte));
+            } else {
+                s.posa(Posto::Foto, texture.as_ref());
+                // The effects group draws the vignette over it.
                 app.global::<Pannello>().set_anteprima(img.clone());
+                app.set_preview(img);
             }
-            s.posa(Posto::Foto, texture.as_ref());
-            app.set_preview(img);
         }
         let (Some(texture), Some((device, queue))) = (texture, s.gpu.clone()) else {
             return;
         };
         // The HDR window draws the photo itself: its HDR picture when edited in HDR, else this.
         if HDR.load(Ordering::Relaxed) {
-            s.foto_hdr_srgb = hdr.is_none();
-            s.foto_hdr = Some(match hdr {
+            let srgb = hdr.is_none();
+            let t = match hdr {
                 Some(PerSchermo::Texture(t)) => t,
                 Some(PerSchermo::F16 { w, h, dati }) => carica_f16(&device, &queue, w, h, &dati),
                 None => texture.clone(),
-            });
+            };
+            if zoom {
+                s.nitida_hdr = Some((t, srgb));
+            } else {
+                s.foto_hdr_srgb = srgb;
+                s.foto_hdr = Some(t);
+            }
         }
         if zoom {
             s.ultima = Some(texture);
@@ -489,7 +673,10 @@ fn consegna(app: &MainWindow, arrivo: Arrivo) {
             .as_mut()
             .is_some_and(|h| h.cambia_sorgente(&device, &texture));
         if !riusata {
-            let halo = HaloPipeline::new(&device, &texture);
+            let halo = match &s.halo {
+                Some(h) => h.per(&device, &texture),
+                None => HaloPipeline::new(&device, &texture),
+            };
             match slint::Image::try_from(halo.output().clone()) {
                 Ok(img) => {
                     crate::trattenute::posa(&queue, Posto::Alone, Some(halo.output()));
@@ -504,9 +691,11 @@ fn consegna(app: &MainWindow, arrivo: Arrivo) {
         if let Some(halo) = &s.halo {
             halo.run(&device, &queue, scelta.0, scelta.1);
         }
-        s.ultima = Some(texture);
-        mostra_tagli(app, s);
-        mostra_polvere(app, s);
+        if in_vista {
+            s.ultima = Some(texture);
+            mostra_tagli(app, s);
+            mostra_polvere(app, s);
+        }
     });
     // What is drawn over the photo follows it.
     crate::tela::ridisegna(app);
@@ -537,6 +726,15 @@ pub fn in_immagine(
             let texture = gpu.map(|(device, queue)| carica_texture(device, queue, px, w, h));
             (Some(slint::Image::from_rgba8(buf)), texture)
         }
+    }
+}
+
+fn in_slint((x, y, w, h): Parte) -> crate::ui::ParteFoto {
+    crate::ui::ParteFoto {
+        x: x as f32,
+        y: y as f32,
+        w: w as f32,
+        h: h as f32,
     }
 }
 
@@ -592,7 +790,8 @@ fn mostra_polvere(app: &MainWindow, s: &mut Stato) {
     let (Some(texture), Some((device, queue))) = (s.ultima.clone(), s.gpu.clone()) else {
         return;
     };
-    let lungo = crate::tela::lungo_mostrato(s, texture.width()) as f32;
+    let intera = f64::from(texture.width()) / s.parte_ultima.map_or(1.0, |p| p.2);
+    let lungo = crate::tela::lungo_mostrato(s, intera) as f32;
     let pass = s
         .polvere
         .get_or_insert_with(|| PolverePipeline::new(&device));
@@ -613,8 +812,19 @@ pub fn polvere_cambiata(app: &MainWindow) {
 
 impl Stato {
     /// The part of the developed photo that is shown: x, y, width and height as fractions.
-    pub fn parte_mostrata(&self) -> (f64, f64, f64, f64) {
+    pub fn parte_mostrata(&self) -> Parte {
         self.parte.unwrap_or((0.0, 0.0, 1.0, 1.0))
+    }
+
+    /// The zoom ended: its sharp picture goes.
+    pub fn senza_nitida(&mut self) {
+        self.nitida_hdr = None;
+        self.inviata_nitida = None;
+        self.posa(Posto::Nitida, None);
+        // What lies over the photo is the part's: the whole photo brings its own again.
+        if self.parte_ultima.is_some_and(|p| p != (0.0, 0.0, 1.0, 1.0)) {
+            self.inviato = None;
+        }
     }
 
     /// A point of what is shown (fractions), as a point of the whole developed photo.
@@ -650,7 +860,9 @@ struct Arrivo {
     hdr: Option<PerSchermo>,
     ms: f64,
     generazione: u64,
-    zoom: bool,
+    /// The window of the photo it holds, when zoomed.
+    finestra: Option<kroma_motore::Finestra>,
+    numero: u64,
     /// Rendered at half size, while a control is dragged.
     ridotta: bool,
 }

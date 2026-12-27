@@ -23,6 +23,12 @@ macro_rules! avviso {
     };
 }
 
+/// The config folder, once the log is open there.
+pub fn cartella() -> Option<PathBuf> {
+    let p = PERCORSO.lock().unwrap_or_else(|e| e.into_inner());
+    p.as_ref().and_then(|p| Some(p.parent()?.to_path_buf()))
+}
+
 /// Opens the log in `dir` and installs the crash handler. Without a folder, warnings still go to
 /// the console (or logcat on Android).
 pub fn avvia(dir: Option<&Path>) {

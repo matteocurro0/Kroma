@@ -52,6 +52,11 @@ export global Tela {
 
 export component StratoTela inherits Rectangle {
     in property <bool> zoom;
+    // Where this layer begins: it moves with the photo's edge, the pointer does not.
+    in property <length> da-x;
+    in property <length> da-y;
+    callback zoom-prendi();
+    callback zoom-rilascia();
     callback zoom-rotella(float, float, float);
     callback zoom-trascina(float, float);
     callback premuto();
@@ -121,21 +126,30 @@ export component StratoTela inherits Rectangle {
                     return;
                 }
                 self.trascina = e.button == PointerEventButton.middle || Tela.spazio;
-                self.px = self.mouse-x;
-                self.py = self.mouse-y;
+                self.px = root.da-x + self.mouse-x;
+                self.py = root.da-y + self.mouse-y;
                 root.premuto();
+                if (self.trascina) {
+                    root.zoom-prendi();
+                }
                 Tela.alt = e.modifiers.alt;
                 Tela.premi(self.mouse-x / self.width, self.mouse-y / self.height, self.trascina);
             } else if (e.kind == PointerEventKind.up) {
+                if (self.trascina) {
+                    root.zoom-rilascia();
+                }
                 self.trascina = false;
                 Tela.rilascia();
             } else if (e.kind == PointerEventKind.cancel) {
+                if (self.trascina) {
+                    root.zoom-rilascia();
+                }
                 self.trascina = false;
                 Tela.lascia();
             } else if (self.trascina) {
-                root.zoom-trascina((self.mouse-x - self.px) / 1px, (self.mouse-y - self.py) / 1px);
-                self.px = self.mouse-x;
-                self.py = self.mouse-y;
+                root.zoom-trascina((root.da-x + self.mouse-x - self.px) / 1px, (root.da-y + self.mouse-y - self.py) / 1px);
+                self.px = root.da-x + self.mouse-x;
+                self.py = root.da-y + self.mouse-y;
             } else if (self.pressed) {
                 Tela.muovi(self.mouse-x / self.width, self.mouse-y / self.height);
             } else {
@@ -144,7 +158,7 @@ export component StratoTela inherits Rectangle {
         }
         scroll-event(e) => {
             if (e.modifiers.control || e.modifiers.meta) {
-                root.zoom-rotella(e.delta-y > 0 ? 1 : -1, self.mouse-x / self.width, self.mouse-y / self.height);
+                root.zoom-rotella(clamp(e.delta-y / 60px, -3, 3), self.mouse-x / self.width, self.mouse-y / self.height);
             } else {
                 Tela.ingrandisci(e.delta-y > 0 ? 1 : -1);
             }

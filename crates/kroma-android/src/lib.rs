@@ -104,6 +104,32 @@ pub fn margini(attivita: *mut std::ffi::c_void) -> Option<[i32; 4]> {
     }
 }
 
+/// Asks for the screen's fastest refresh rate at its present size (Android 11+): left to
+/// themselves many phones show an app at 60 frames a second on a 90, 120 or 144 Hz screen.
+/// `attivita` as in [`margini`]; `finestra` is the activity's `ANativeWindow`, alive during the
+/// call. Returns the rate asked for.
+#[must_use]
+pub fn fluidita(attivita: *mut std::ffi::c_void, finestra: *mut std::ffi::c_void) -> Option<f32> {
+    #[cfg(target_os = "android")]
+    {
+        if attivita.is_null() || finestra.is_null() {
+            return None;
+        }
+        let hz = android::con_env(|env, _| {
+            // SAFETY: as in `margini`.
+            let a = unsafe { jni::objects::JObject::from_raw(attivita.cast()) };
+            android::frequenza(env, &a)
+        })
+        .ok()?;
+        android::chiedi_frequenza(finestra, hz).then_some(hz)
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = (attivita, finestra);
+        None
+    }
+}
+
 #[cfg(target_os = "android")]
 mod android {
     use jni::objects::{JObject, JValue};
@@ -131,6 +157,76 @@ mod android {
             return Err(jni::errors::Error::JavaException);
         }
         esito
+    }
+
+    /// The fastest refresh rate the activity's display has at the size it is using.
+    pub fn frequenza(env: &mut JNIEnv, attivita: &JObject) -> jni::errors::Result<f32> {
+        let gestore = env
+            .call_method(
+                attivita,
+                "getWindowManager",
+                "()Landroid/view/WindowManager;",
+                &[],
+            )?
+            .l()?;
+        let schermo = env
+            .call_method(
+                &gestore,
+                "getDefaultDisplay",
+                "()Landroid/view/Display;",
+                &[],
+            )?
+            .l()?;
+        let ora = env
+            .call_method(&schermo, "getMode", "()Landroid/view/Display$Mode;", &[])?
+            .l()?;
+        let misura = |env: &mut JNIEnv, m: &JObject| -> jni::errors::Result<(i32, i32, f32)> {
+            Ok((
+                env.call_method(m, "getPhysicalWidth", "()I", &[])?.i()?,
+                env.call_method(m, "getPhysicalHeight", "()I", &[])?.i()?,
+                env.call_method(m, "getRefreshRate", "()F", &[])?.f()?,
+            ))
+        };
+        let (w, h, mut hz) = misura(env, &ora)?;
+        let modi: jni::objects::JObjectArray = env
+            .call_method(
+                &schermo,
+                "getSupportedModes",
+                "()[Landroid/view/Display$Mode;",
+                &[],
+            )?
+            .l()?
+            .into();
+        for i in 0..env.get_array_length(&modi)? {
+            let m = env.get_object_array_element(&modi, i)?;
+            let (mw, mh, mhz) = misura(env, &m)?;
+            env.delete_local_ref(m)?;
+            if (mw, mh) == (w, h) {
+                hz = hz.max(mhz);
+            }
+        }
+        Ok(hz)
+    }
+
+    /// `ANativeWindow_setFrameRate`, looked up because Android 8 to 10 do not have it.
+    pub fn chiedi_frequenza(finestra: *mut std::ffi::c_void, hz: f32) -> bool {
+        use std::ffi::{c_char, c_void};
+        type Imposta = unsafe extern "C" fn(*mut c_void, f32, i8) -> i32;
+        unsafe extern "C" {
+            fn dlsym(libreria: *mut c_void, nome: *const c_char) -> *mut c_void;
+        }
+        // SAFETY: a null library is RTLD_DEFAULT on 64-bit Android (libandroid is linked by the
+        // activity), and the name ends with a zero.
+        let f = unsafe { dlsym(std::ptr::null_mut(), c"ANativeWindow_setFrameRate".as_ptr()) };
+        if f.is_null() {
+            return false;
+        }
+        // SAFETY: the function's signature in <android/native_window.h>; the caller keeps the
+        // window alive. 0 is ANATIVEWINDOW_FRAME_RATE_COMPATIBILITY_DEFAULT.
+        unsafe {
+            let f = std::mem::transmute::<*mut c_void, Imposta>(f);
+            f(finestra, hz, 0) == 0
+        }
     }
 
     fn sdk(env: &mut JNIEnv) -> jni::errors::Result<i32> {
