@@ -545,7 +545,7 @@ pub fn rilascia(app: &MainWindow) {
         let dt = (b.0 - a.0).as_secs_f64();
         // Held still before letting go: no throw.
         (dt > 0.008 && b.0.elapsed() < Duration::from_millis(50))
-            .then(|| ((b.1 - a.1) / dt, (b.2 - a.2) / dt))
+            .then_some(((b.1 - a.1) / dt, (b.2 - a.2) / dt))
     });
     if let Some((vx, vy)) = velocita
         && vx.hypot(vy) > 120.0 * m.k
