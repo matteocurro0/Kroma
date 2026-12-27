@@ -558,7 +558,9 @@ impl Grafica {
             )
         });
         let scala = self.window.scale_factor() as f32;
-        let mostra_foto = !self.app.get_in_libreria() && foto.is_some();
+        // (while another is being opened, its thumbnail alone is there)
+        let mostra_foto =
+            !self.app.get_in_libreria() && !self.app.get_volo_attivo() && foto.is_some();
         let modo = self.modi[0];
         let neutro = self.app.get_mostra_neutro();
         let intera = [

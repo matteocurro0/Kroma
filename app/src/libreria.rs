@@ -892,6 +892,13 @@ pub fn apri(app: &MainWindow, riga: usize) {
     app.set_indice_aperto(riga as i32);
     app.set_indice_selezionato(riga as i32);
     app.set_in_libreria(false);
+    // Its thumbnail is there while the photo is read and developed.
+    let m = con(|s| s.modello.row_data(riga)).flatten();
+    if let Some(m) = m.filter(|m| m.pronta && m.immagine.size().height > 0) {
+        app.set_attesa(m.immagine);
+        app.set_volo_pronto(false);
+        app.set_volo_attivo(true);
+    }
     crate::selezione::mostra(app);
     mostra_valutazione(app);
     let weak = app.as_weak();

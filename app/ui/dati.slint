@@ -275,6 +275,9 @@ export global Archivio {
 }
 
 // The photos selected in the library, and what is done to all of them.
+// A place: of a picture in fractions of the photo, or in the window in pixels.
+export struct ParteFoto { x: float, y: float, w: float, h: float }
+
 export struct Miniatura {
     nome: string,
     immagine: image,

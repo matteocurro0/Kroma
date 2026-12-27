@@ -10,7 +10,7 @@ import { Chip } from "componenti/riga.slint";
 import { Icone } from "componenti/icone.slint";
 import { Etichetta } from "valutazione.slint";
 import { CampoRicerca, SchedaFoto } from "archivio.slint";
-import { Assistita, Importazione, Raccolte, Archivio, Selezione, Miniatura } from "dati.slint";
+import { Assistita, Importazione, Raccolte, Archivio, Selezione, Miniatura, ParteFoto } from "dati.slint";
 import { MenuFoto, SceltaOrdine, TastoOrdine } from "file.slint";
 import { PresetVoce } from "pannello.slint";
 import { BarraSelezione, SceltaPreset } from "selezione.slint";
@@ -228,6 +228,25 @@ export component Libreria {
     property <bool> preset-aperti;
     property <length> barra-sel-h: 104px;
     out property <int> colonne-griglia: root.colonne;
+    // Where photo `i` stands in the window, for it to grow from there and go back; nowhere when
+    // it is out of sight or not read yet.
+    public pure function posto(i: int) -> ParteFoto {
+        if (i < 0 || i >= root.miniature.length || !root.miniature[i].pronta || root.miniature[i].immagine.height <= 0) {
+            return { x: 0, y: 0, w: 0, h: 0 };
+        }
+        let su = fl.content-y + floor(i / root.colonne) * root.cella-h;
+        if (su < -root.cella-h / 2 || su > fl.height - root.cella-h / 2) {
+            return { x: 0, y: 0, w: 0, h: 0 };
+        }
+        let forma = root.miniature[i].immagine.width / root.miniature[i].immagine.height;
+        let largo = min(root.cella - 20px, (root.cella-h - 38px) * forma);
+        return {
+            x: (root.x + fl.x + mod(i, root.colonne) * root.cella + (root.cella - largo) / 2) / 1px,
+            y: (root.y + fl.y + su + 10px + (root.cella-h - 38px - largo / forma) / 2) / 1px,
+            w: largo / 1px,
+            h: largo / forma / 1px,
+        };
+    }
     callback aggiungi();
     callback scegli(int);
     callback rimuovi(int);

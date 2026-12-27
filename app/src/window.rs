@@ -65,6 +65,7 @@ pub(crate) fn carica(path: PathBuf, weak: slint::Weak<MainWindow>) {
                 avviso!("cannot open {nome}: {e}");
                 app.set_errore_dettaglio(e.to_string().into());
                 app.set_errore(tipo);
+                app.set_volo_attivo(false);
             }
         }
     });

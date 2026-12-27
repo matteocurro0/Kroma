@@ -93,6 +93,8 @@ pub struct Stato {
     pub cache_piena: Arc<StageCache>,
     /// The photo is being decoded again with another camera profile.
     ridecodifica: bool,
+    /// A photo was just opened and nothing of it is on the screen yet.
+    attesa: bool,
     /// The size of the photo's zone, and since when.
     zona: Option<((u32, u32), Instant)>,
     /// The part of the photo in view, when zoomed.
@@ -269,6 +271,7 @@ pub fn dispositivo_perso() {
 pub fn apri(foto: Foto, iniziali: DevelopSettings, modifiche: crate::modifiche::Modifiche) {
     STATO.with_borrow_mut(|s| {
         s.generazione += 1;
+        s.attesa = true;
         s.foto = Some(Arc::new(foto));
         s.cache = Arc::new(StageCache::default());
         s.impostazioni = modifiche.cronologia.attuale().clone();
@@ -642,6 +645,9 @@ fn consegna(app: &MainWindow, arrivo: Arrivo) {
                 // The effects group draws the vignette over it.
                 app.global::<Pannello>().set_anteprima(img.clone());
                 app.set_preview(img);
+                if std::mem::take(&mut s.attesa) {
+                    app.set_volo_pronto(true);
+                }
             }
         }
         let (Some(texture), Some((device, queue))) = (texture, s.gpu.clone()) else {
