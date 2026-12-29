@@ -2424,3 +2424,155 @@ msgstr "ছবি থেকে"
 
 msgid "No colours here"
 msgstr "কোনো রঙ নেই"
+
+msgid "All back to the defaults"
+msgstr "সব ডিফল্টে ফেরান"
+
+msgid "Any control goes back to its default."
+msgstr "যেকোনো নিয়ন্ত্রণ তার ডিফল্টে ফিরে যায়।"
+
+msgid "Asking…"
+msgstr "জিজ্ঞাসা করা হচ্ছে…"
+
+msgid "Back to Kroma's order"
+msgstr "Kroma-র ক্রমে ফিরুন"
+
+msgid "Before and after"
+msgstr "আগে ও পরে"
+
+msgid "Check now"
+msgstr "এখনই দেখুন"
+
+msgid "Click twice"
+msgstr "দুবার ক্লিক করুন"
+
+msgid "Clipped shadows and highlights"
+msgstr "কাটা পড়া ছায়া ও হাইলাইট"
+
+msgid "Dark"
+msgstr "গাঢ়"
+
+msgid "Dismiss"
+msgstr "সরান"
+
+msgid "Drag"
+msgstr "টানুন"
+
+msgid "Every control follows the finger; tap its number to write it."
+msgstr "প্রতিটি নিয়ন্ত্রণ আঙুল অনুসরণ করে; সংখ্যা লিখতে তাতে ট্যাপ করুন।"
+
+msgid "Every control follows the mouse, finely with Shift; click its number to write it."
+msgstr "প্রতিটি নিয়ন্ত্রণ মাউস অনুসরণ করে, Shift চেপে সূক্ষ্মভাবে; সংখ্যা লিখতে তাতে ক্লিক করুন।"
+
+msgid "Everything answers to your hand"
+msgstr "সবকিছু আপনার হাতে সাড়া দেয়"
+
+msgid "Groups of the panel"
+msgstr "প্যানেলের গ্রুপ"
+
+msgid "Hide the marks on the photo"
+msgstr "ছবির উপরের চিহ্ন লুকান"
+
+msgid "Kroma {} is out."
+msgstr "Kroma {} এসে গেছে।"
+
+msgid "Larger brush"
+msgstr "বড় ব্রাশ"
+
+msgid "Smaller brush"
+msgstr "ছোট ব্রাশ"
+
+msgid "Later"
+msgstr "পরে"
+
+msgid "Light theme"
+msgstr "হালকা"
+
+msgid "Like the system"
+msgstr "সিস্টেমের মতো"
+
+msgid "No answer: check the connection."
+msgstr "সাড়া নেই: সংযোগ দেখুন।"
+
+msgid "No stars"
+msgstr "কোনো তারা নেই"
+
+msgid "Not this one"
+msgstr "এটি নয়"
+
+msgid "Only the photo"
+msgstr "শুধু ছবি"
+
+msgid "Panel"
+msgstr "প্যানেল"
+
+msgid "Place of {}"
+msgstr "{}-এর স্থান"
+
+msgid "Press the keys"
+msgstr "কী চাপুন"
+
+msgid "Reject; in the crop, turn the frame"
+msgstr "বাতিল; ক্রপে ফ্রেম ঘোরান"
+
+msgid "Remove the flag"
+msgstr "পতাকা সরান"
+
+msgid "Shortcuts"
+msgstr "শর্টকাট"
+
+msgid "Show the mask"
+msgstr "মাস্ক দেখান"
+
+msgid "Start"
+msgstr "শুরু করুন"
+
+msgid "Strip of photos"
+msgstr "ছবির সারি"
+
+msgid "Take out of the pile"
+msgstr "স্তূপ থেকে সরান"
+
+msgid "Tap twice"
+msgstr "দুবার ট্যাপ করুন"
+
+msgid "Tell me about new versions"
+msgstr "নতুন সংস্করণের কথা জানান"
+
+msgid "Once a day Kroma asks GitHub which is the latest. Nothing about you or your photos is sent."
+msgstr "দিনে একবার Kroma GitHub-কে জিজ্ঞাসা করে সর্বশেষ কোনটি। আপনার বা আপনার ছবির বিষয়ে কিছুই পাঠানো হয় না।"
+
+msgid "The two halves at the top show the photo as it came out of the camera."
+msgstr "উপরের দুই অর্ধেক দেখায় ছবিটি ক্যামেরা থেকে যেমন এসেছিল।"
+
+msgid "Theme"
+msgstr "থিম"
+
+msgid "This is the latest version."
+msgstr "এটিই সর্বশেষ সংস্করণ।"
+
+msgid "Welcome"
+msgstr "স্বাগতম"
+
+msgid "Where are your photos?"
+msgstr "আপনার ছবিগুলো কোথায়?"
+
+msgid "Kroma works on the folders you choose, without copying or moving anything. Each edit is a small file beside its photo: the photo itself is never touched."
+msgstr "Kroma আপনার বেছে নেওয়া ফোল্ডারে কাজ করে, কিছু কপি বা সরানো ছাড়াই। প্রতিটি সম্পাদনা ছবির পাশে একটি ছোট ফাইল: ছবিটি কখনো বদলানো হয় না।"
+
+msgid "You can add others later, from the library."
+msgstr "পরে লাইব্রেরি থেকে আরও যোগ করতে পারবেন।"
+
+msgid "Zoom to the pixels and back"
+msgstr "পিক্সেল পর্যন্ত জুম ও ফেরত"
+
+msgid "Drag them into your order; the eye hides the ones you do not use. What they did to a photo stays."
+msgstr "টেনে নিজের ক্রমে সাজান; চোখটি অব্যবহৃতগুলো লুকায়। ছবিতে তাদের প্রভাব থেকে যায়।"
+
+msgid "Click a key, then press the ones you want instead. If they already did something, the two change places. A double click brings one back."
+msgstr "একটি কী-তে ক্লিক করুন, তারপর পছন্দেরগুলো চাপুন। সেগুলো আগে কিছু করলে দুটি জায়গা বদল করে। ডাবল ক্লিকে আগেরটি ফেরে।"
+
+msgid "{n} folder added"
+msgid_plural "{n} folders added"
+msgstr[0] "{n}টি ফোল্ডার যোগ হয়েছে"
+msgstr[1] "{n}টি ফোল্ডার যোগ হয়েছে"

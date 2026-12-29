@@ -2391,3 +2391,154 @@ msgstr "取自照片"
 
 msgid "No colours here"
 msgstr "照片没有颜色"
+
+msgid "All back to the defaults"
+msgstr "全部恢复默认"
+
+msgid "Any control goes back to its default."
+msgstr "任何控件都会恢复默认值。"
+
+msgid "Asking…"
+msgstr "正在查询…"
+
+msgid "Back to Kroma's order"
+msgstr "恢复 Kroma 的顺序"
+
+msgid "Before and after"
+msgstr "修改前后"
+
+msgid "Check now"
+msgstr "立即检查"
+
+msgid "Click twice"
+msgstr "双击"
+
+msgid "Clipped shadows and highlights"
+msgstr "溢出的阴影和高光"
+
+msgid "Dark"
+msgstr "深色"
+
+msgid "Dismiss"
+msgstr "忽略"
+
+msgid "Drag"
+msgstr "拖动"
+
+msgid "Every control follows the finger; tap its number to write it."
+msgstr "每个控件都跟随手指；点按数字可直接输入。"
+
+msgid "Every control follows the mouse, finely with Shift; click its number to write it."
+msgstr "每个控件都跟随鼠标，按住 Shift 可精细调整；点击数字可直接输入。"
+
+msgid "Everything answers to your hand"
+msgstr "一切随手而动"
+
+msgid "Groups of the panel"
+msgstr "面板分组"
+
+msgid "Hide the marks on the photo"
+msgstr "隐藏照片上的标记"
+
+msgid "Kroma {} is out."
+msgstr "Kroma {} 已发布。"
+
+msgid "Larger brush"
+msgstr "增大画笔"
+
+msgid "Smaller brush"
+msgstr "缩小画笔"
+
+msgid "Later"
+msgstr "稍后"
+
+msgid "Light theme"
+msgstr "浅色"
+
+msgid "Like the system"
+msgstr "跟随系统"
+
+msgid "No answer: check the connection."
+msgstr "没有响应：请检查网络连接。"
+
+msgid "No stars"
+msgstr "无星级"
+
+msgid "Not this one"
+msgstr "这个不行"
+
+msgid "Only the photo"
+msgstr "仅显示照片"
+
+msgid "Panel"
+msgstr "面板"
+
+msgid "Place of {}"
+msgstr "“{}”的位置"
+
+msgid "Press the keys"
+msgstr "请按键"
+
+msgid "Reject; in the crop, turn the frame"
+msgstr "排除；裁剪时旋转边框"
+
+msgid "Remove the flag"
+msgstr "移除旗标"
+
+msgid "Shortcuts"
+msgstr "快捷键"
+
+msgid "Show the mask"
+msgstr "显示蒙版"
+
+msgid "Start"
+msgstr "开始"
+
+msgid "Strip of photos"
+msgstr "照片条"
+
+msgid "Take out of the pile"
+msgstr "移出堆叠"
+
+msgid "Tap twice"
+msgstr "点按两次"
+
+msgid "Tell me about new versions"
+msgstr "有新版本时通知我"
+
+msgid "Once a day Kroma asks GitHub which is the latest. Nothing about you or your photos is sent."
+msgstr "Kroma 每天向 GitHub 查询一次最新版本，不会发送任何关于您或照片的信息。"
+
+msgid "The two halves at the top show the photo as it came out of the camera."
+msgstr "顶部的两半图标可显示相机直出的照片。"
+
+msgid "Theme"
+msgstr "主题"
+
+msgid "This is the latest version."
+msgstr "已是最新版本。"
+
+msgid "Welcome"
+msgstr "欢迎"
+
+msgid "Where are your photos?"
+msgstr "您的照片在哪里？"
+
+msgid "Kroma works on the folders you choose, without copying or moving anything. Each edit is a small file beside its photo: the photo itself is never touched."
+msgstr "Kroma 直接处理您选择的文件夹，不会复制或移动任何内容。每次编辑都是照片旁边的一个小文件：照片本身绝不会被改动。"
+
+msgid "You can add others later, from the library."
+msgstr "以后可以在图库中添加更多。"
+
+msgid "Zoom to the pixels and back"
+msgstr "放大到像素并返回"
+
+msgid "Drag them into your order; the eye hides the ones you do not use. What they did to a photo stays."
+msgstr "拖动可调整顺序；眼睛图标可隐藏不用的分组。它们对照片的调整会保留。"
+
+msgid "Click a key, then press the ones you want instead. If they already did something, the two change places. A double click brings one back."
+msgstr "点击一个按键，然后按下想要的新按键。如果新按键已有用途，两者会互换。双击可恢复默认。"
+
+msgid "{n} folder added"
+msgid_plural "{n} folders added"
+msgstr[0] "已添加 {n} 个文件夹"

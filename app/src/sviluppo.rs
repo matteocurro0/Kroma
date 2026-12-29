@@ -114,7 +114,7 @@ pub struct Stato {
     pub nitida_hdr: Option<(wgpu::Texture, bool)>,
     tagli: Option<TagliPipeline>,
     polvere: Option<PolverePipeline>,
-    scelta_halo: Option<(HaloMode, f32)>,
+    scelta_halo: Option<(HaloMode, f32, bool)>,
     /// The last developed picture on the GPU, for re-running the halo.
     ultima: Option<wgpu::Texture>,
     /// A preset shown while the pointer rests on it, not applied.
@@ -560,12 +560,16 @@ fn manda(s: &Stato, l: Lavoro) {
 }
 
 /// The halo the user chose. Neutral (2) needs no halo: keep the last one ready.
-fn scelta_halo(app: &MainWindow) -> (HaloMode, f32) {
+fn scelta_halo(app: &MainWindow) -> (HaloMode, f32, bool) {
     let mode = match app.get_modo_alone() {
         1 => HaloMode::Dominant,
         _ => HaloMode::Blurred,
     };
-    (mode, app.get_intensita_alone())
+    (
+        mode,
+        app.get_intensita_alone(),
+        app.global::<crate::ui::Tema>().get_chiaro(),
+    )
 }
 
 /// Seconds the halo of a photo takes to become the next one's.
@@ -594,7 +598,7 @@ pub fn aggiorna_halo(app: &MainWindow) {
         }
         s.scelta_halo = Some(scelta);
         if let (Some(halo), Some((device, queue))) = (&s.halo, &s.gpu) {
-            halo.run(device, queue, scelta.0, scelta.1);
+            halo.run(device, queue, scelta.0, scelta.1, scelta.2);
         }
     });
 }
@@ -729,7 +733,7 @@ fn consegna(app: &MainWindow, arrivo: Arrivo) {
         let scelta = scelta_halo(app);
         s.scelta_halo = Some(scelta);
         if let Some(halo) = &s.halo {
-            halo.run(&device, &queue, scelta.0, scelta.1);
+            halo.run(&device, &queue, scelta.0, scelta.1, scelta.2);
         }
         if in_vista {
             s.ultima = Some(texture);

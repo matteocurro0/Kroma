@@ -2424,3 +2424,155 @@ msgstr "फ़ोटो से"
 
 msgid "No colours here"
 msgstr "यहाँ रंग नहीं"
+
+msgid "All back to the defaults"
+msgstr "सब डिफ़ॉल्ट पर"
+
+msgid "Any control goes back to its default."
+msgstr "कोई भी नियंत्रण अपने डिफ़ॉल्ट पर लौट आता है।"
+
+msgid "Asking…"
+msgstr "पूछ रहे हैं…"
+
+msgid "Back to Kroma's order"
+msgstr "Kroma के क्रम पर लौटें"
+
+msgid "Before and after"
+msgstr "पहले और बाद"
+
+msgid "Check now"
+msgstr "अभी जाँचें"
+
+msgid "Click twice"
+msgstr "दो बार क्लिक करें"
+
+msgid "Clipped shadows and highlights"
+msgstr "कटी छायाएँ और हाइलाइट"
+
+msgid "Dark"
+msgstr "गहरी"
+
+msgid "Dismiss"
+msgstr "हटाएँ"
+
+msgid "Drag"
+msgstr "खींचें"
+
+msgid "Every control follows the finger; tap its number to write it."
+msgstr "हर नियंत्रण उँगली के साथ चलता है; संख्या लिखने के लिए उस पर टैप करें।"
+
+msgid "Every control follows the mouse, finely with Shift; click its number to write it."
+msgstr "हर नियंत्रण माउस के साथ चलता है, Shift के साथ बारीकी से; संख्या लिखने के लिए उस पर क्लिक करें।"
+
+msgid "Everything answers to your hand"
+msgstr "सब कुछ आपके हाथ से चलता है"
+
+msgid "Groups of the panel"
+msgstr "पैनल के समूह"
+
+msgid "Hide the marks on the photo"
+msgstr "फ़ोटो पर के निशान छिपाएँ"
+
+msgid "Kroma {} is out."
+msgstr "Kroma {} आ गया है।"
+
+msgid "Larger brush"
+msgstr "बड़ा ब्रश"
+
+msgid "Smaller brush"
+msgstr "छोटा ब्रश"
+
+msgid "Later"
+msgstr "बाद में"
+
+msgid "Light theme"
+msgstr "हल्की"
+
+msgid "Like the system"
+msgstr "सिस्टम जैसी"
+
+msgid "No answer: check the connection."
+msgstr "कोई जवाब नहीं: कनेक्शन जाँचें।"
+
+msgid "No stars"
+msgstr "कोई तारा नहीं"
+
+msgid "Not this one"
+msgstr "यह नहीं"
+
+msgid "Only the photo"
+msgstr "केवल फ़ोटो"
+
+msgid "Panel"
+msgstr "पैनल"
+
+msgid "Place of {}"
+msgstr "{} का स्थान"
+
+msgid "Press the keys"
+msgstr "कुंजियाँ दबाएँ"
+
+msgid "Reject; in the crop, turn the frame"
+msgstr "अस्वीकार; क्रॉप में फ़्रेम घुमाएँ"
+
+msgid "Remove the flag"
+msgstr "झंडा हटाएँ"
+
+msgid "Shortcuts"
+msgstr "शॉर्टकट"
+
+msgid "Show the mask"
+msgstr "मास्क दिखाएँ"
+
+msgid "Start"
+msgstr "शुरू करें"
+
+msgid "Strip of photos"
+msgstr "फ़ोटो की पट्टी"
+
+msgid "Take out of the pile"
+msgstr "ढेर से निकालें"
+
+msgid "Tap twice"
+msgstr "दो बार टैप करें"
+
+msgid "Tell me about new versions"
+msgstr "नए संस्करणों की सूचना दें"
+
+msgid "Once a day Kroma asks GitHub which is the latest. Nothing about you or your photos is sent."
+msgstr "Kroma दिन में एक बार GitHub से पूछता है कि नवीनतम कौन-सा है। आपके या आपकी फ़ोटो के बारे में कुछ नहीं भेजा जाता।"
+
+msgid "The two halves at the top show the photo as it came out of the camera."
+msgstr "ऊपर के दो हिस्से फ़ोटो को वैसा दिखाते हैं जैसी वह कैमरे से निकली थी।"
+
+msgid "Theme"
+msgstr "थीम"
+
+msgid "This is the latest version."
+msgstr "यह नवीनतम संस्करण है।"
+
+msgid "Welcome"
+msgstr "स्वागत है"
+
+msgid "Where are your photos?"
+msgstr "आपकी फ़ोटो कहाँ हैं?"
+
+msgid "Kroma works on the folders you choose, without copying or moving anything. Each edit is a small file beside its photo: the photo itself is never touched."
+msgstr "Kroma आपके चुने फ़ोल्डरों पर काम करता है, कुछ भी कॉपी या स्थानांतरित किए बिना। हर संपादन फ़ोटो के पास एक छोटी फ़ाइल है: फ़ोटो को कभी छुआ नहीं जाता।"
+
+msgid "You can add others later, from the library."
+msgstr "आप बाद में लाइब्रेरी से और जोड़ सकते हैं।"
+
+msgid "Zoom to the pixels and back"
+msgstr "पिक्सेल तक ज़ूम और वापस"
+
+msgid "Drag them into your order; the eye hides the ones you do not use. What they did to a photo stays."
+msgstr "इन्हें खींचकर अपने क्रम में रखें; आँख उन्हें छिपाती है जिन्हें आप उपयोग नहीं करते। फ़ोटो पर उनका असर बना रहता है।"
+
+msgid "Click a key, then press the ones you want instead. If they already did something, the two change places. A double click brings one back."
+msgstr "किसी कुंजी पर क्लिक करें, फिर मनचाही कुंजियाँ दबाएँ। यदि वे पहले से कुछ करती थीं, तो दोनों की अदला-बदली होती है। दो बार क्लिक से वह वापस आती है।"
+
+msgid "{n} folder added"
+msgid_plural "{n} folders added"
+msgstr[0] "{n} फ़ोल्डर जोड़ा गया"
+msgstr[1] "{n} फ़ोल्डर जोड़े गए"

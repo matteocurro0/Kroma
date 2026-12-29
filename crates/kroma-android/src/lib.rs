@@ -62,6 +62,47 @@ pub fn condividi(file: &[PathBuf], titolo: &str) -> Result<(), String> {
     }
 }
 
+/// Opens a web page in the user's browser.
+///
+/// # Errors
+/// When nothing on the phone opens it.
+pub fn apri_pagina(url: &str) -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    {
+        android::con_env(|env, ctx| android::apri_pagina(env, ctx, url)).map_err(|e| e.to_string())
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = url;
+        Ok(())
+    }
+}
+
+/// Whether the system bars' symbols are drawn dark, for a light window under them (Android 11+;
+/// before, they stay light). `attivita` as in [`margini`].
+///
+/// # Errors
+/// When Android refuses.
+pub fn barre(attivita: *mut std::ffi::c_void, scure: bool) -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    {
+        if attivita.is_null() {
+            return Ok(());
+        }
+        android::con_env(|env, _| {
+            // SAFETY: as in `margini`.
+            let a = unsafe { jni::objects::JObject::from_raw(attivita.cast()) };
+            android::barre(env, &a, scure)
+        })
+        .map_err(|e| e.to_string())
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = (attivita, scure);
+        Ok(())
+    }
+}
+
 /// The root of the shared storage (`/storage/emulated/0`), where the folder picker starts.
 #[must_use]
 pub fn radice() -> PathBuf {
@@ -327,6 +368,71 @@ mod android {
             "startActivity",
             "(Landroid/content/Intent;)V",
             &[JValue::Object(&intento)],
+        )?;
+        Ok(())
+    }
+
+    pub fn apri_pagina(env: &mut JNIEnv, ctx: &JObject, url: &str) -> jni::errors::Result<()> {
+        // FLAG_ACTIVITY_NEW_TASK: started from the application context.
+        const NUOVO_COMPITO: i32 = 0x1000_0000;
+        let testo = env.new_string(url)?;
+        let uri = env
+            .call_static_method(
+                "android/net/Uri",
+                "parse",
+                "(Ljava/lang/String;)Landroid/net/Uri;",
+                &[JValue::Object(&testo)],
+            )?
+            .l()?;
+        let azione = env.new_string("android.intent.action.VIEW")?;
+        let intento = env.new_object(
+            "android/content/Intent",
+            "(Ljava/lang/String;Landroid/net/Uri;)V",
+            &[JValue::Object(&azione), JValue::Object(&uri)],
+        )?;
+        env.call_method(
+            &intento,
+            "addFlags",
+            "(I)Landroid/content/Intent;",
+            &[JValue::Int(NUOVO_COMPITO)],
+        )?;
+        env.call_method(
+            ctx,
+            "startActivity",
+            "(Landroid/content/Intent;)V",
+            &[JValue::Object(&intento)],
+        )?;
+        Ok(())
+    }
+
+    pub fn barre(env: &mut JNIEnv, ctx: &JObject, scure: bool) -> jni::errors::Result<()> {
+        // `APPEARANCE_LIGHT_STATUS_BARS | APPEARANCE_LIGHT_NAVIGATION_BARS`.
+        const CHIARE: i32 = 8 | 16;
+        if sdk(env)? < 30 {
+            return Ok(());
+        }
+        let finestra = env
+            .call_method(ctx, "getWindow", "()Landroid/view/Window;", &[])?
+            .l()?;
+        let c = env
+            .call_method(
+                &finestra,
+                "getInsetsController",
+                "()Landroid/view/WindowInsetsController;",
+                &[],
+            )?
+            .l()?;
+        if c.is_null() {
+            return Ok(());
+        }
+        env.call_method(
+            &c,
+            "setSystemBarsAppearance",
+            "(II)V",
+            &[
+                JValue::Int(if scure { CHIARE } else { 0 }),
+                JValue::Int(CHIARE),
+            ],
         )?;
         Ok(())
     }

@@ -2424,3 +2424,155 @@ msgstr "Da foto"
 
 msgid "No colours here"
 msgstr "Sem cores"
+
+msgid "All back to the defaults"
+msgstr "Tudo de volta ao padrão"
+
+msgid "Any control goes back to its default."
+msgstr "Qualquer controle volta ao padrão."
+
+msgid "Asking…"
+msgstr "Perguntando…"
+
+msgid "Back to Kroma's order"
+msgstr "Voltar à ordem do Kroma"
+
+msgid "Before and after"
+msgstr "Antes e depois"
+
+msgid "Check now"
+msgstr "Verificar agora"
+
+msgid "Click twice"
+msgstr "Clique duas vezes"
+
+msgid "Clipped shadows and highlights"
+msgstr "Sombras e realces cortados"
+
+msgid "Dark"
+msgstr "Escuro"
+
+msgid "Dismiss"
+msgstr "Dispensar"
+
+msgid "Drag"
+msgstr "Arraste"
+
+msgid "Every control follows the finger; tap its number to write it."
+msgstr "Cada controle segue o dedo; toque no número para escrevê-lo."
+
+msgid "Every control follows the mouse, finely with Shift; click its number to write it."
+msgstr "Cada controle segue o mouse, com precisão usando Shift; clique no número para escrevê-lo."
+
+msgid "Everything answers to your hand"
+msgstr "Tudo responde à sua mão"
+
+msgid "Groups of the panel"
+msgstr "Grupos do painel"
+
+msgid "Hide the marks on the photo"
+msgstr "Ocultar as marcas na foto"
+
+msgid "Kroma {} is out."
+msgstr "O Kroma {} já saiu."
+
+msgid "Larger brush"
+msgstr "Pincel maior"
+
+msgid "Smaller brush"
+msgstr "Pincel menor"
+
+msgid "Later"
+msgstr "Depois"
+
+msgid "Light theme"
+msgstr "Claro"
+
+msgid "Like the system"
+msgstr "Como o sistema"
+
+msgid "No answer: check the connection."
+msgstr "Sem resposta: verifique a conexão."
+
+msgid "No stars"
+msgstr "Sem estrelas"
+
+msgid "Not this one"
+msgstr "Esta não"
+
+msgid "Only the photo"
+msgstr "Só a foto"
+
+msgid "Panel"
+msgstr "Painel"
+
+msgid "Place of {}"
+msgstr "Posição de {}"
+
+msgid "Press the keys"
+msgstr "Pressione as teclas"
+
+msgid "Reject; in the crop, turn the frame"
+msgstr "Rejeitar; no corte, girar a moldura"
+
+msgid "Remove the flag"
+msgstr "Remover a bandeira"
+
+msgid "Shortcuts"
+msgstr "Atalhos"
+
+msgid "Show the mask"
+msgstr "Mostrar a máscara"
+
+msgid "Start"
+msgstr "Começar"
+
+msgid "Strip of photos"
+msgstr "Tira de fotos"
+
+msgid "Take out of the pile"
+msgstr "Tirar da pilha"
+
+msgid "Tap twice"
+msgstr "Toque duas vezes"
+
+msgid "Tell me about new versions"
+msgstr "Avise-me sobre novas versões"
+
+msgid "Once a day Kroma asks GitHub which is the latest. Nothing about you or your photos is sent."
+msgstr "Uma vez por dia o Kroma pergunta ao GitHub qual é a mais recente. Nada sobre você ou suas fotos é enviado."
+
+msgid "The two halves at the top show the photo as it came out of the camera."
+msgstr "As duas metades no topo mostram a foto como saiu da câmera."
+
+msgid "Theme"
+msgstr "Tema"
+
+msgid "This is the latest version."
+msgstr "Esta é a versão mais recente."
+
+msgid "Welcome"
+msgstr "Boas-vindas"
+
+msgid "Where are your photos?"
+msgstr "Onde estão suas fotos?"
+
+msgid "Kroma works on the folders you choose, without copying or moving anything. Each edit is a small file beside its photo: the photo itself is never touched."
+msgstr "O Kroma trabalha nas pastas que você escolher, sem copiar nem mover nada. Cada edição é um pequeno arquivo ao lado da foto: a foto nunca é tocada."
+
+msgid "You can add others later, from the library."
+msgstr "Você pode adicionar outras depois, na biblioteca."
+
+msgid "Zoom to the pixels and back"
+msgstr "Ampliar até os pixels e voltar"
+
+msgid "Drag them into your order; the eye hides the ones you do not use. What they did to a photo stays."
+msgstr "Arraste-os para a sua ordem; o olho oculta os que você não usa. O que fizeram numa foto permanece."
+
+msgid "Click a key, then press the ones you want instead. If they already did something, the two change places. A double click brings one back."
+msgstr "Clique numa tecla e pressione as que preferir. Se já faziam algo, as duas trocam de lugar. Um duplo clique traz a original de volta."
+
+msgid "{n} folder added"
+msgid_plural "{n} folders added"
+msgstr[0] "{n} pasta adicionada"
+msgstr[1] "{n} pastas adicionadas"

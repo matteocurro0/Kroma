@@ -339,6 +339,24 @@ pub(crate) fn prepara(
     let tema = app.global::<Tema>();
     tema.set_android(cfg!(target_os = "android") || std::env::var_os("KROMA_ANDROID").is_some());
     tema.set_movimento_ridotto(saved.reduce_motion);
+    tema.set_scelta_tema(saved.theme.clamp(0, 2));
+    app.on_tema_cambiato(|_chiaro| {
+        #[cfg(target_os = "android")]
+        crate::barre(_chiaro);
+    });
+    app.invoke_tema_cambiato(app.global::<Tema>().get_chiaro());
+    crate::scorciatoie::avvia(app, &saved.shortcuts);
+    crate::disposizione::avvia(app, &saved.panel_order, &saved.panel_hidden);
+    app.set_benvenuto(!saved.welcomed);
+    crate::novita::avvia(
+        app,
+        saved.check_updates,
+        saved.updates_asked,
+        &saved.update_seen,
+    );
+    if saved.welcomed {
+        app.global::<crate::ui::Novita>().invoke_chiedi(false);
+    }
     let weak = app.as_weak();
     app.global::<Aptica>().on_vibra(move |kind| {
         if weak.upgrade().is_some_and(|app| app.get_aptica_attiva()) {
@@ -388,6 +406,14 @@ pub(crate) fn prepara(
             pair_raw_jpeg: app.get_abbina(),
             auto_advance: app.get_avanza(),
             filmstrip: app.get_provino(),
+            theme: app.global::<Tema>().get_scelta_tema(),
+            shortcuts: crate::scorciatoie::mie(),
+            panel_order: crate::disposizione::da_salvare().0,
+            panel_hidden: crate::disposizione::da_salvare().1,
+            check_updates: app.global::<crate::ui::Novita>().get_cerca(),
+            updates_asked: crate::novita::chiesto(),
+            update_seen: app.global::<crate::ui::Novita>().get_vista().into(),
+            welcomed: !app.get_benvenuto(),
         };
         crate::modifiche::XMP.store(s.write_xmp, std::sync::atomic::Ordering::Relaxed);
         if crate::libreria::ABBINA.swap(s.pair_raw_jpeg, std::sync::atomic::Ordering::Relaxed)

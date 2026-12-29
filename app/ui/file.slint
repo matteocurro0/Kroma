@@ -9,7 +9,7 @@ import { Chip } from "componenti/riga.slint";
 import { Icone, Icona } from "componenti/icone.slint";
 import { Simbolo } from "componenti/simbolo.slint";
 import { Etichetta } from "valutazione.slint";
-import { Cieli, Confronto, FileFoto, Miniatura, Pile, Presentazione, Raccolte, Selezione, Stampa, Stile } from "dati.slint";
+import { Cieli, Confronto, FileFoto, Miniatura, Pile, Presentazione, Raccolte, Selezione, Stampa, Stile, Scorciatoie } from "dati.slint";
 
 // One line of a menu.
 component VoceMenu {
@@ -146,30 +146,30 @@ export component MenuFoto {
             if Selezione.quante < 2: VoceMenu { testo: @tr("Open"); icona: Icone.aspetto; scorciatoia: "↵"; cliccato => { root.chiudi(); root.apri(); } }
             if Selezione.quante > 1: VoceMenu { testo: @tr("Edit together"); icona: Icone.insieme; cliccato => { root.chiudi(); Selezione.modifica-insieme(true); } }
             Riga { }
-            VoceMenu { testo: @tr("Copy settings"); icona: Icone.copia; scorciatoia: "Ctrl+C"; cliccato => { root.chiudi(); Selezione.copia(); } }
-            VoceMenu { testo: @tr("Paste settings"); icona: Icone.incolla; scorciatoia: "Ctrl+V"; abilitato: Selezione.c-e-copia; cliccato => { root.chiudi(); Selezione.incolla(); } }
+            VoceMenu { testo: @tr("Copy settings"); icona: Icone.copia; scorciatoia: Scorciatoie.di("ctrl+c"); cliccato => { root.chiudi(); Selezione.copia(); } }
+            VoceMenu { testo: @tr("Paste settings"); icona: Icone.incolla; scorciatoia: Scorciatoie.di("ctrl+v"); abilitato: Selezione.c-e-copia; cliccato => { root.chiudi(); Selezione.incolla(); } }
             VoceMenu { testo: @tr("Reset"); icona: Icone.ripristina; cliccato => { root.chiudi(); Selezione.azzera(); } }
             Riga { }
-            VoceMenu { testo: @tr("Export"); icona: Icone.esporta; scorciatoia: "Ctrl+E"; cliccato => { root.chiudi(); root.esporta(); } }
+            VoceMenu { testo: @tr("Export"); icona: Icone.esporta; scorciatoia: Scorciatoie.di("ctrl+e"); cliccato => { root.chiudi(); root.esporta(); } }
             VoceMenu { testo: @tr("Move to a folder…"); icona: Icone.sposta; cliccato => { root.chiudi(); FileFoto.verso(true, @tr("Move to a folder…")); } }
             VoceMenu { testo: @tr("Copy to a folder…"); icona: Icone.duplica; cliccato => { root.chiudi(); FileFoto.verso(false, @tr("Copy to a folder…")); } }
-            VoceMenu { testo: @tr("Rename…"); icona: Icone.etichetta; scorciatoia: "F2"; cliccato => { root.chiudi(); FileFoto.esempio-chiesto(); FileFoto.rinomina-aperta = true; } }
+            VoceMenu { testo: @tr("Rename…"); icona: Icone.etichetta; scorciatoia: Scorciatoie.di("f2"); cliccato => { root.chiudi(); FileFoto.esempio-chiesto(); FileFoto.rinomina-aperta = true; } }
             VoceMenu { testo: @tr("Add to a collection…"); icona: Icone.raccolta; cliccato => { root.chiudi(); Raccolte.scegliendo = true; } }
-            VoceMenu { testo: @tr("Virtual copy"); icona: Icone.copia-virtuale; scorciatoia: "Ctrl+'"; cliccato => { root.chiudi(); Pile.copia(); } }
-            if Selezione.quante > 1: VoceMenu { testo: @tr("Put in a pile"); icona: Icone.pila; scorciatoia: "Ctrl+G"; cliccato => { root.chiudi(); Pile.raggruppa(); } }
+            VoceMenu { testo: @tr("Virtual copy"); icona: Icone.copia-virtuale; scorciatoia: Scorciatoie.di("ctrl+'"); cliccato => { root.chiudi(); Pile.copia(); } }
+            if Selezione.quante > 1: VoceMenu { testo: @tr("Put in a pile"); icona: Icone.pila; scorciatoia: Scorciatoie.di("ctrl+g"); cliccato => { root.chiudi(); Pile.raggruppa(); } }
             if root.in-pila && !root.pila-cima: VoceMenu { testo: @tr("On top of the pile"); icona: Icone.su; cliccato => { root.chiudi(); Pile.in-cima(); } }
             if root.in-pila: VoceMenu { testo: @tr("Take the pile apart"); icona: Icone.separa; cliccato => { root.chiudi(); Pile.separa(); } }
             VoceMenu { testo: @tr("Capture time…"); icona: Icone.ora; cliccato => { root.chiudi(); Pile.data-apri(); } }
             if root.in-raccolta: VoceMenu { testo: @tr("Remove from the collection"); icona: Icone.chiudi; cliccato => { root.chiudi(); Raccolte.togli-foto(); } }
-            VoceMenu { testo: @tr("Print…"); icona: Icone.stampa; scorciatoia: "Ctrl+P"; cliccato => { root.chiudi(); Stampa.apri(); } }
-            VoceMenu { testo: @tr("Slideshow"); icona: Icone.vai; scorciatoia: "F5"; cliccato => { root.chiudi(); Presentazione.apri(); } }
+            VoceMenu { testo: @tr("Print…"); icona: Icone.stampa; scorciatoia: Scorciatoie.di("ctrl+p"); cliccato => { root.chiudi(); Stampa.apri(); } }
+            VoceMenu { testo: @tr("Slideshow"); icona: Icone.vai; scorciatoia: Scorciatoie.di("f5"); cliccato => { root.chiudi(); Presentazione.apri(); } }
             if Selezione.quante <= 1: VoceMenu { testo: @tr("Keep its sky"); icona: Icone.cielo; cliccato => { root.chiudi(); Cieli.da-libreria(); } }
             if Selezione.quante <= 1: VoceMenu { testo: @tr("Use as style"); icona: Icone.bacchetta; cliccato => { root.chiudi(); Stile.prendi(); } }
-            if Selezione.quante > 1: VoceMenu { testo: @tr("Compare"); icona: Icone.affianca; scorciatoia: "C"; cliccato => { root.chiudi(); Confronto.apri(); } }
+            if Selezione.quante > 1: VoceMenu { testo: @tr("Compare"); icona: Icone.affianca; scorciatoia: Scorciatoie.di("c"); cliccato => { root.chiudi(); Confronto.apri(); } }
             if Selezione.quante > 1: VoceMenu { testo: @tr("Make one photo of them…"); icona: Icone.insieme; abilitato: !FileFoto.in-corso; cliccato => { root.chiudi(); FileFoto.unione-aperta = true; } }
             if !Tema.android: VoceMenu { testo: @tr("Show in its folder"); icona: Icone.apri; cliccato => { root.chiudi(); FileFoto.mostra(); } }
             Riga { }
-            VoceMenu { testo: @tr("Move to the trash"); icona: Icone.cestino; scorciatoia: @tr("Del"); pericolo: true; cliccato => { root.chiudi(); FileFoto.cestina(); } }
+            VoceMenu { testo: @tr("Move to the trash"); icona: Icone.cestino; scorciatoia: Scorciatoie.di("del"); pericolo: true; cliccato => { root.chiudi(); FileFoto.cestina(); } }
         }
     }
 }

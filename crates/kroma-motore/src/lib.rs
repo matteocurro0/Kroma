@@ -25,6 +25,7 @@ pub mod maschere;
 pub mod miei_profili;
 pub mod migliora;
 pub mod miniature;
+pub mod novita;
 pub mod obiettivi;
 pub mod orologio;
 pub mod prelievo;

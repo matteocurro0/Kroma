@@ -1,6 +1,7 @@
 // The bar with the commands of the photo or of the library: along the top, or down the left side
 // when the window is wide and short (a phone on its side), so the photo keeps the height.
 
+import { Scorciatoie } from "dati.slint";
 import { Tema } from "tema.slint";
 import { IconaPulsante, Moto, Vetro } from "componenti/vetro.slint";
 import { Icone } from "componenti/icone.slint";
@@ -113,14 +114,14 @@ export component Barra {
         }
         if !root.in-libreria: IconaPulsante {
             descrizione: @tr("Library");
-            scorciatoia: Tema.android ? "" : "G";
+            scorciatoia: Scorciatoie.di("g");
             icona: Icone.libreria;
             da-sinistra: true;
             cliccato => { root.torna-libreria(); }
         }
         if root.puo-aprire: IconaPulsante {
             descrizione: @tr("Open photo");
-            scorciatoia: "Ctrl+O";
+            scorciatoia: Scorciatoie.di("ctrl+o");
             icona: Icone.apri;
             da-sinistra: true;
             abilitato: !root.apertura-in-corso;
@@ -161,7 +162,7 @@ export component Barra {
 
         if !root.in-libreria: IconaPulsante {
             descrizione: @tr("Undo");
-            scorciatoia: Tema.android ? "" : "Ctrl+Z";
+            scorciatoia: Scorciatoie.di("ctrl+z");
             icona: Icone.annulla;
             moto: Moto.sinistra;
             abilitato: root.puo-annullare;
@@ -169,7 +170,7 @@ export component Barra {
         }
         if !root.in-libreria: IconaPulsante {
             descrizione: @tr("Redo");
-            scorciatoia: Tema.android ? "" : "Ctrl+Shift+Z";
+            scorciatoia: Scorciatoie.di("ctrl+shift+z");
             icona: Icone.ripristina-passo;
             moto: Moto.destra;
             abilitato: root.puo-ripristinare;
@@ -178,7 +179,7 @@ export component Barra {
         if !root.in-libreria && !root.telefono: Filo { }
         if !root.in-libreria: IconaPulsante {
             descrizione: @tr("Before / after");
-            scorciatoia: Tema.android ? "" : "\\";
+            scorciatoia: Scorciatoie.di("\\");
             icona: Icone.confronto;
             icona-piena: Icone.confronto-piena;
             premuto: root.prima-dopo;
@@ -186,7 +187,7 @@ export component Barra {
         }
         if !root.in-libreria && !root.telefono: IconaPulsante {
             descrizione: @tr("Crop");
-            scorciatoia: Tema.android ? "" : "R";
+            scorciatoia: Scorciatoie.di("r");
             icona: Icone.ritaglio;
             icona-piena: Icone.ritaglio-piena;
             premuto: root.ritaglio;
@@ -194,7 +195,7 @@ export component Barra {
         }
         if !root.in-libreria && !root.telefono: IconaPulsante {
             descrizione: @tr("Remove spots");
-            scorciatoia: Tema.android ? "" : "Q";
+            scorciatoia: Scorciatoie.di("q");
             icona: Icone.macchie;
             icona-piena: Icone.macchie-piena;
             premuto: root.macchie;
@@ -202,7 +203,7 @@ export component Barra {
         }
         if !root.in-libreria && !root.telefono: IconaPulsante {
             descrizione: @tr("Masks");
-            scorciatoia: Tema.android ? "" : "M";
+            scorciatoia: Scorciatoie.di("m");
             icona: Icone.maschere;
             icona-piena: Icone.maschere-piena;
             premuto: root.maschere;
@@ -210,7 +211,7 @@ export component Barra {
         }
         if !root.telefono: IconaPulsante {
             descrizione: @tr("Neutral background");
-            scorciatoia: Tema.android ? "" : "N";
+            scorciatoia: Scorciatoie.di("n");
             icona: Icone.neutro;
             icona-piena: Icone.neutro-piena;
             premuto: root.neutro;
@@ -218,7 +219,7 @@ export component Barra {
         }
         if !root.in-libreria && root.c-e-provino: IconaPulsante {
             descrizione: root.provino ? @tr("Hide the photo strip") : @tr("Show the photo strip");
-            scorciatoia: Tema.android ? "" : "T";
+            scorciatoia: Scorciatoie.di("t");
             icona: Icone.provino;
             icona-piena: Icone.provino-piena;
             quieto: true;
@@ -227,7 +228,7 @@ export component Barra {
         }
         if !root.in-libreria && !root.telefono: IconaPulsante {
             descrizione: root.pannello ? @tr("Hide panel") : @tr("Show panel");
-            scorciatoia: Tema.android ? "" : "P";
+            scorciatoia: Scorciatoie.di("d");
             icona: Icone.strumenti;
             icona-piena: Icone.strumenti-piena;
             premuto: root.pannello;
@@ -237,14 +238,14 @@ export component Barra {
         if !root.telefono: Filo { }
         IconaPulsante {
             descrizione: @tr("Export");
-            scorciatoia: Tema.android ? "" : "Ctrl+E";
+            scorciatoia: Scorciatoie.di("ctrl+e");
             icona: Icone.esporta;
             moto: Moto.alto;
             cliccato => { root.esporta(); }
         }
         IconaPulsante {
             descrizione: @tr("Settings");
-            scorciatoia: Tema.android ? "" : "Ctrl+,";
+            scorciatoia: Scorciatoie.di("ctrl+,");
             icona: Icone.impostazioni;
             icona-piena: Icone.impostazioni-piena;
             moto: Moto.gira;

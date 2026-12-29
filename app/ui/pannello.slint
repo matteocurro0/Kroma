@@ -60,7 +60,7 @@ component Scheda inherits Rectangle {
     min-height: intestazione.height + corpo.preferred-height * root.apertura;
     max-height: self.min-height;
     border-radius: Tema.raggio-l;
-    background: #ffffff0b;
+    background: Tema.velo(0.04);
     clip: true;
 
     intestazione := Rectangle {
@@ -462,7 +462,7 @@ component Istogramma inherits Rectangle {
     in property <bool> mostra;
     callback premuto();
     border-radius: Tema.raggio-m;
-    background: #0000002e;
+    background: Tema.chiaro ? Tema.campo : #0000002e;
     clip: true;
     Image {
         width: parent.width;
@@ -486,7 +486,7 @@ component Istogramma inherits Rectangle {
         width: 8px;
         height: 8px;
         border-radius: 4px;
-        background: root.ombre ? #4f8cff : #ffffff30;
+        background: root.ombre ? #4f8cff : Tema.velo(0.19);
         border-width: root.mostra ? 1px : 0px;
         border-color: Tema.testo;
     }
@@ -496,7 +496,7 @@ component Istogramma inherits Rectangle {
         width: 8px;
         height: 8px;
         border-radius: 4px;
-        background: root.luci ? Tema.rosso : #ffffff30;
+        background: root.luci ? Tema.rosso : Tema.velo(0.19);
         border-width: root.mostra ? 1px : 0px;
         border-color: Tema.testo;
     }
@@ -643,8 +643,10 @@ export component Strumenti {
                         if st.mostra: Cronologia { alta: 280px; }
                     }
                     }
-                    for s[si] in root.sezioni: posto := VerticalLayout {
-                    property <bool> qui: !root.due-colonne || mod(si, 2) != colonna;
+                    for si[pos] in Pannello.ordine: posto := VerticalLayout {
+                    property <SezioneDati> s: si < root.sezioni.length ? root.sezioni[si] : { };
+                    // The last group is there only in HDR.
+                    property <bool> qui: si < root.sezioni.length && (!root.due-colonne || mod(pos, 2) != colonna);
                     padding-bottom: self.qui ? 8px : 0px;
                     if posto.qui: sez := Scheda {
                         titolo: Etichette.sezione(s.id);
@@ -824,6 +826,9 @@ export component StrumentiTelefono {
     // -2 the marks, -1 the presets, then the groups.
     in-out property <int> sez: 0;
     init => {
+        if (self.sez >= 0 && Pannello.posizione(self.sez, Pannello.ordine) < 0) {
+            self.sez = Pannello.ordine[0];
+        }
         Pannello.compatto = true;
         Pannello.lente-aperta = false;
         Pannello.profili-in-vista = false;
@@ -905,7 +910,7 @@ export component StrumentiTelefono {
         animate content-x { duration: Tema.d-media; easing: ease-out; }
         // Keeps the chosen group in sight, its neighbours too.
         function mostra(i: int) {
-            self.content-x = -max(0px, min(self.content-width - self.width, ((i == -3 ? root.sezioni.length : i == -4 ? root.sezioni.length + 1 : i) + 5.5) * 40px - self.width * 0.45));
+            self.content-x = -max(0px, min(self.content-width - self.width, ((i == -3 ? Pannello.ordine.length : i == -4 ? Pannello.ordine.length + 1 : Pannello.posizione(i, Pannello.ordine)) + 5.5) * 40px - self.width * 0.45));
         }
         // The chosen one grows to show its name.
         changed content-width => { self.mostra(root.sez); }
@@ -942,10 +947,11 @@ export component StrumentiTelefono {
                 scelta: root.sez == -1;
                 cliccato => { root.scegli(-1); }
             }
-            for x[i] in root.sezioni: Linguetta {
-                testo: Etichette.sezione(x.id);
-                icona: Icone.gruppo(x.id);
-                modificata: x.modificata;
+            for i in Pannello.ordine: Linguetta {
+                property <SezioneDati> dati: i < root.sezioni.length ? root.sezioni[i] : { };
+                testo: Etichette.sezione(self.dati.id);
+                icona: Icone.gruppo(self.dati.id);
+                modificata: self.dati.modificata;
                 scelta: i == root.sez;
                 cliccato => { root.scegli(i); }
             }

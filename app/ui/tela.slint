@@ -2,6 +2,7 @@
 // that takes the pointer and shows the outlines Rust sends, the brush, and a tool's heading.
 
 import { Tocco } from "componenti/tocco.slint";
+import { Scorciatoie } from "dati.slint";
 import { Tema, Aptica, TipoAptico } from "tema.slint";
 import { Icone, Icona } from "componenti/icone.slint";
 import { Chip } from "componenti/riga.slint";
@@ -322,7 +323,7 @@ export component Testata inherits HorizontalLayout {
     @children
     if !root.senza-occhio: IconaPulsante {
         descrizione: Tela.nascosti ? @tr("Show outlines") : @tr("Hide outlines");
-        scorciatoia: Tema.android ? "" : "H";
+        scorciatoia: Scorciatoie.di("h");
         icona: Tela.nascosti ? Icone.occhio-chiuso : Icone.occhio;
         cliccato => { Tela.nascosti = !Tela.nascosti; }
     }

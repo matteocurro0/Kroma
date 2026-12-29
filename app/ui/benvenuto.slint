@@ -1,0 +1,336 @@
+// The first steps: the language and the theme, where the photos are, how the controls answer.
+// Three pages over the whole window, shown once. And the note that there is a newer Kroma.
+
+import { Tocco } from "componenti/tocco.slint";
+import { Icone } from "componenti/icone.slint";
+import { Tema, Aptica, TipoAptico } from "tema.slint";
+import { Marchio } from "componenti/marchio.slint";
+import { Novita } from "dati.slint";
+import { Aspetti } from "impostazioni.slint";
+import { Vetro, Interruttore, IconaPulsante, Scorrimento, Pulsante } from "componenti/vetro.slint";
+
+component Grande inherits Text {
+    font-family: Tema.font-ui;
+    font-size: 24px;
+    font-weight: 700;
+    color: Tema.testo;
+    wrap: word-wrap;
+}
+
+component Piccolo inherits Text {
+    font-family: Tema.font-ui;
+    font-size: 14px;
+    color: Tema.testo-secondario;
+    wrap: word-wrap;
+}
+
+// How something answers, shown by doing it: a hand on a control, over and over.
+component Gesto inherits HorizontalLayout {
+    in property <string> titolo;
+    in property <string> testo;
+    // 0 dragged, 1 pressed twice, 2 compared.
+    in property <int> tipo;
+    spacing: 16px;
+    scena := Rectangle {
+        width: 116px;
+        height: 72px;
+        border-radius: Tema.raggio-m;
+        background: Tema.campo;
+        clip: true;
+        // The time of the scene, 0 to 1.
+        property <float> t: mod(animation-tick(), 2600ms) / 2600ms;
+        property <float> dove: Tema.movimento-ridotto ? 0.75
+            : root.tipo == 0 ? 0.5 + 0.32 * sin(self.t * 360deg)
+            : root.tipo == 1 ? (self.t < 0.5 ? 0.8 : self.t < 0.6 ? 0.8 - (self.t - 0.5) * 3 : 0.5)
+            : 0.5 + 0.35 * sin(self.t * 360deg);
+        if root.tipo < 2: Rectangle {
+            x: 14px;
+            width: parent.width - 28px;
+            height: 3px;
+            border-radius: 1.5px;
+            background: #ffffff40;
+        }
+        if root.tipo < 2: Rectangle {
+            width: 1px;
+            height: 11px;
+            background: #ffffff70;
+        }
+        if root.tipo < 2: Rectangle {
+            x: 14px + parent.dove * (parent.width - 28px) - self.width / 2;
+            width: 18px;
+            height: 18px;
+            border-radius: 9px;
+            background: #f4f2ee;
+        }
+        // Two presses, seen as rings.
+        if root.tipo == 1 && !Tema.movimento-ridotto: Rectangle {
+            property <float> q: parent.t < 0.3 ? 0 : parent.t < 0.4 ? (parent.t - 0.3) * 10 : parent.t < 0.5 ? (parent.t - 0.4) * 10 : 0;
+            x: 14px + parent.dove * (parent.width - 28px) - self.width / 2;
+            width: 18px + self.q * 26px;
+            height: self.width;
+            border-radius: self.width / 2;
+            border-width: 2px;
+            border-color: Tema.rosso;
+            opacity: self.q > 0 ? 1 - self.q : 0;
+        }
+        if root.tipo == 2: Rectangle {
+            background: @linear-gradient(160deg, #6f747d 0%, #8f8a84 60%, #6a625c 100%);
+            Rectangle {
+                x: 0;
+                width: scena.dove * parent.width;
+                clip: true;
+                Rectangle {
+                    x: 0;
+                    width: 116px;
+                    background: @linear-gradient(160deg, #2b57c0 0%, #f0915a 60%, #5a2a3c 100%);
+                }
+            }
+            Rectangle {
+                x: scena.dove * parent.width - 1px;
+                width: 2px;
+                background: white;
+            }
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        spacing: 3px;
+        horizontal-stretch: 1;
+        Text {
+            text: root.titolo;
+            font-family: Tema.font-ui;
+            font-size: 15px;
+            font-weight: 650;
+            color: Tema.testo;
+            wrap: word-wrap;
+        }
+        Piccolo { text: root.testo; font-size: 13px; }
+    }
+}
+
+export component Benvenuto {
+    in property <[string]> lingue;
+    in-out property <int> lingua;
+    in property <int> cartelle;
+    in property <length> sicuro-alto;
+    in property <length> sicuro-basso;
+    callback lingua-scelta(int);
+    callback cambiate();
+    callback aggiungi();
+    callback fine();
+    property <int> pagina: 0;
+    property <bool> stretta: root.width < 640px;
+
+    // Nothing behind it answers.
+    Rectangle {
+        background: Tema.fondo.with-alpha(root.stretta ? 1 : 0.72);
+        TouchArea { }
+    }
+
+    Vetro {
+        x: (root.width - self.width) / 2;
+        y: root.stretta ? 0px : (root.height - self.height) / 2;
+        width: root.stretta ? root.width : 620px;
+        height: root.stretta ? root.height : min(root.height - 32px, 600px);
+        border-radius: root.stretta ? 0px : Tema.raggio-xl;
+        border-width: root.stretta ? 0px : 1px;
+        background: root.stretta ? Tema.superficie : Tema.superficie.with-alpha(0.96);
+
+        VerticalLayout {
+            padding: root.stretta ? 20px : 28px;
+            padding-top: (root.stretta ? 20px : 28px) + (root.stretta ? root.sicuro-alto : 0px);
+            padding-bottom: 20px + (root.stretta ? root.sicuro-basso : 0px);
+            spacing: 18px;
+
+            HorizontalLayout {
+                Marchio { font-size: 22px; }
+                Rectangle { horizontal-stretch: 1; }
+            }
+
+            Scorrimento {
+                vertical-stretch: 1;
+                contenuto-h: colonna.preferred-height;
+                colonna := VerticalLayout {
+                    alignment: start;
+                    spacing: 16px;
+                    padding-right: 6px;
+
+                    if root.pagina == 0: Grande { text: @tr("Welcome"); }
+                    if root.pagina == 0: Rectangle {
+                        property <int> colonne: self.width > 480px ? 4 : 2;
+                        height: ceil(root.lingue.length / self.colonne) * 50px - 6px;
+                        for l[i] in root.lingue: Rectangle {
+                            x: mod(i, parent.colonne) * (self.width + 6px);
+                            y: floor(i / parent.colonne) * 50px;
+                            width: (parent.width - (parent.colonne - 1) * 6px) / parent.colonne;
+                            height: 44px;
+                            border-radius: Tema.raggio-m;
+                            background: root.lingua == i ? Tema.velo(0.12) : tl.has-hover ? Tema.velo(0.08) : Tema.velo(0.045);
+                            border-width: root.lingua == i ? 2px : 0px;
+                            border-color: Tema.rosso;
+                            accessible-role: radio-button;
+                            accessible-label: l;
+                            accessible-checked: root.lingua == i;
+                            accessible-action-default => { tl.clicked(); }
+                            Text {
+                                width: parent.width - 12px;
+                                text: l;
+                                font-size: 13.5px;
+                                font-weight: root.lingua == i ? 650 : 500;
+                                color: Tema.testo;
+                                horizontal-alignment: center;
+                                overflow: elide;
+                            }
+                            tl := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    Aptica.vibra(TipoAptico.scatto);
+                                    root.lingua = i;
+                                    root.lingua-scelta(i);
+                                }
+                            }
+                        }
+                    }
+                    if root.pagina == 0: Aspetti { }
+
+                    if root.pagina == 1: Grande { text: @tr("Where are your photos?"); }
+                    if root.pagina == 1: Piccolo { text: @tr("Kroma works on the folders you choose, without copying or moving anything. Each edit is a small file beside its photo: the photo itself is never touched."); }
+                    if root.pagina == 1: Rectangle {
+                        height: 148px;
+                        border-radius: Tema.raggio-l;
+                        background: tc.pressed ? Tema.velo(0.12) : tc.has-hover ? Tema.velo(0.09) : Tema.velo(0.05);
+                        border-width: 1.5px;
+                        border-color: root.cartelle > 0 ? Tema.rosso : Tema.velo(0.2);
+                        animate background { duration: Tema.d-rapida; }
+                        accessible-role: button;
+                        accessible-label: @tr("Choose a folder");
+                        accessible-action-default => { root.aggiungi(); }
+                        VerticalLayout {
+                            alignment: center;
+                            spacing: 10px;
+                            HorizontalLayout {
+                                alignment: center;
+                                Path {
+                                    width: 34px;
+                                    height: 34px;
+                                    viewbox-width: 256;
+                                    viewbox-height: 256;
+                                    fill: root.cartelle > 0 ? Tema.rosso-testo : Tema.testo;
+                                    commands: Icone.cartella;
+                                }
+                            }
+                            Text {
+                                text: root.cartelle > 0 ? @tr("{n} folder added" | "{n} folders added" % root.cartelle) : @tr("Choose a folder");
+                                font-family: Tema.font-ui;
+                                font-size: 15px;
+                                font-weight: 650;
+                                color: Tema.testo;
+                                horizontal-alignment: center;
+                            }
+                        }
+                        tc := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                Aptica.vibra(TipoAptico.tocco);
+                                root.aggiungi();
+                            }
+                        }
+                    }
+                    if root.pagina == 1: Piccolo { text: @tr("You can add others later, from the library."); font-size: 13px; }
+
+                    if root.pagina == 2: Grande { text: @tr("Everything answers to your hand"); }
+                    if root.pagina == 2: Gesto {
+                        tipo: 0;
+                        titolo: @tr("Drag");
+                        testo: Tema.android ? @tr("Every control follows the finger; tap its number to write it.") : @tr("Every control follows the mouse, finely with Shift; click its number to write it.");
+                    }
+                    if root.pagina == 2: Gesto {
+                        tipo: 1;
+                        titolo: Tema.android ? @tr("Tap twice") : @tr("Click twice");
+                        testo: @tr("Any control goes back to its default.");
+                    }
+                    if root.pagina == 2: Gesto {
+                        tipo: 2;
+                        titolo: @tr("Before and after");
+                        testo: @tr("The two halves at the top show the photo as it came out of the camera.");
+                    }
+                    if root.pagina == 2: Rectangle { height: 1px; background: Tema.velo(0.1); }
+                    if root.pagina == 2: Interruttore {
+                        testo: @tr("Tell me about new versions");
+                        dettaglio: @tr("Once a day Kroma asks GitHub which is the latest. Nothing about you or your photos is sent.");
+                        acceso <=> Novita.cerca;
+                        partenza: true;
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 8px;
+                height: 44px;
+                cross-axis-alignment: center;
+                for i in 3: Rectangle {
+                    width: root.pagina == i ? 22px : 7px;
+                    height: 7px;
+                    border-radius: 3.5px;
+                    background: root.pagina == i ? Tema.rosso : Tema.velo(0.25);
+                    animate width { duration: Tema.d-media; easing: ease-out; }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                if root.pagina > 0: Pulsante {
+                    testo: @tr("Back");
+                    tipo: "discreto";
+                    cliccato => { root.pagina -= 1; }
+                }
+                Pulsante {
+                    tipo: "primario";
+                    testo: root.pagina == 2 ? @tr("Start") : root.pagina == 1 && root.cartelle == 0 ? @tr("Later") : @tr("Next");
+                    cliccato => {
+                        if (root.pagina == 2) {
+                            root.fine();
+                        } else {
+                            root.pagina += 1;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// There is a newer Kroma.
+export component AvvisoNovita inherits Vetro {
+    callback chiudi();
+    height: 56px;
+    border-radius: Tema.raggio-l;
+    background: Tema.superficie.with-alpha(0.94);
+    TouchArea { }
+    HorizontalLayout {
+        padding-left: 18px;
+        padding-right: 8px;
+        spacing: 10px;
+        cross-axis-alignment: center;
+        Text {
+            text: @tr("Kroma {} is out.", Novita.versione);
+            font-family: Tema.font-ui;
+            font-size: 14px;
+            font-weight: 600;
+            color: Tema.testo;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            overflow: elide;
+        }
+        Pulsante {
+            tipo: "primario";
+            testo: @tr("Download");
+            cliccato => {
+                Novita.scarica();
+                root.chiudi();
+            }
+        }
+        IconaPulsante {
+            descrizione: @tr("Dismiss");
+            icona: Icone.chiudi;
+            cliccato => { root.chiudi(); }
+        }
+    }
+}

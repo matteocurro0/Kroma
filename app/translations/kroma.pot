@@ -2442,3 +2442,155 @@ msgstr ""
 
 msgid "No colours here"
 msgstr ""
+
+msgid "All back to the defaults"
+msgstr ""
+
+msgid "Any control goes back to its default."
+msgstr ""
+
+msgid "Asking…"
+msgstr ""
+
+msgid "Back to Kroma's order"
+msgstr ""
+
+msgid "Before and after"
+msgstr ""
+
+msgid "Check now"
+msgstr ""
+
+msgid "Click twice"
+msgstr ""
+
+msgid "Clipped shadows and highlights"
+msgstr ""
+
+msgid "Dark"
+msgstr ""
+
+msgid "Dismiss"
+msgstr ""
+
+msgid "Drag"
+msgstr ""
+
+msgid "Every control follows the finger; tap its number to write it."
+msgstr ""
+
+msgid "Every control follows the mouse, finely with Shift; click its number to write it."
+msgstr ""
+
+msgid "Everything answers to your hand"
+msgstr ""
+
+msgid "Groups of the panel"
+msgstr ""
+
+msgid "Hide the marks on the photo"
+msgstr ""
+
+msgid "Kroma {} is out."
+msgstr ""
+
+msgid "Larger brush"
+msgstr ""
+
+msgid "Smaller brush"
+msgstr ""
+
+msgid "Later"
+msgstr ""
+
+msgid "Light theme"
+msgstr ""
+
+msgid "Like the system"
+msgstr ""
+
+msgid "No answer: check the connection."
+msgstr ""
+
+msgid "No stars"
+msgstr ""
+
+msgid "Not this one"
+msgstr ""
+
+msgid "Only the photo"
+msgstr ""
+
+msgid "Panel"
+msgstr ""
+
+msgid "Place of {}"
+msgstr ""
+
+msgid "Press the keys"
+msgstr ""
+
+msgid "Reject; in the crop, turn the frame"
+msgstr ""
+
+msgid "Remove the flag"
+msgstr ""
+
+msgid "Shortcuts"
+msgstr ""
+
+msgid "Show the mask"
+msgstr ""
+
+msgid "Start"
+msgstr ""
+
+msgid "Strip of photos"
+msgstr ""
+
+msgid "Take out of the pile"
+msgstr ""
+
+msgid "Tap twice"
+msgstr ""
+
+msgid "Tell me about new versions"
+msgstr ""
+
+msgid "Once a day Kroma asks GitHub which is the latest. Nothing about you or your photos is sent."
+msgstr ""
+
+msgid "The two halves at the top show the photo as it came out of the camera."
+msgstr ""
+
+msgid "Theme"
+msgstr ""
+
+msgid "This is the latest version."
+msgstr ""
+
+msgid "Welcome"
+msgstr ""
+
+msgid "Where are your photos?"
+msgstr ""
+
+msgid "Kroma works on the folders you choose, without copying or moving anything. Each edit is a small file beside its photo: the photo itself is never touched."
+msgstr ""
+
+msgid "You can add others later, from the library."
+msgstr ""
+
+msgid "Zoom to the pixels and back"
+msgstr ""
+
+msgid "Drag them into your order; the eye hides the ones you do not use. What they did to a photo stays."
+msgstr ""
+
+msgid "Click a key, then press the ones you want instead. If they already did something, the two change places. A double click brings one back."
+msgstr ""
+
+msgid "{n} folder added"
+msgid_plural "{n} folders added"
+msgstr[0] ""
+msgstr[1] ""

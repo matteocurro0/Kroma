@@ -2,7 +2,7 @@
 // names, and the actions every group shares. Values live in Rust: the groups show them and ask
 // for changes through `Pannello`.
 
-import { Aptica, TipoAptico } from "tema.slint";
+import { Tema, Aptica, TipoAptico } from "tema.slint";
 
 // One numeric control, as its slider shows it.
 export struct Controllo {
@@ -40,6 +40,107 @@ export struct SezioneDati {
     opzioni: [Opzione],
     // Something in it differs from the photo's starting settings.
     modificata: bool,
+}
+
+// A key as the window's handler knows it.
+export struct Combinazione {
+    testo: string,
+    ctrl: bool,
+    shift: bool,
+}
+
+// A shortcut that can be changed, by its default keys.
+export struct TastoDati {
+    id: string,
+    cambiata: bool,
+}
+
+// The keyboard shortcuts, as the user has them.
+export global Scorciatoie {
+    in property <[TastoDati]> voci;
+    in property <bool> cambiate;
+    // Grows at every change: what shows the keys asks for them again.
+    in property <int> giro;
+    // The one waiting for its new keys, "" for none; the last ones pressed were not free.
+    in-out property <string> in-ascolto;
+    in-out property <bool> occupata;
+    pure callback traduci(string, bool, bool) -> Combinazione;
+    pure callback tasti(/* id */ string, /* Delete's name */ string, int) -> string;
+    callback premuta(string, bool, bool);
+    // One back to its default keys, or "" for all of them.
+    callback riporta(string);
+    // How a shortcut is written beside what it does; nothing on a phone.
+    public pure function di(id: string) -> string {
+        return Tema.android ? "" : self.tasti(id, @tr("Del"), self.giro);
+    }
+    public pure function nome(id: string) -> string {
+        if (id == "ctrl+o") { return @tr("Open"); }
+        if (id == "g") { return @tr("Library"); }
+        if (id == "ctrl+e") { return @tr("Export"); }
+        if (id == "ctrl+p") { return @tr("Print…"); }
+        if (id == "f5") { return @tr("Slideshow"); }
+        if (id == "ctrl+,") { return @tr("Settings"); }
+        if (id == "ctrl+z") { return @tr("Undo"); }
+        if (id == "ctrl+shift+z") { return @tr("Redo"); }
+        if (id == "ctrl+c") { return @tr("Copy settings"); }
+        if (id == "ctrl+v") { return @tr("Paste settings"); }
+        if (id == "r") { return @tr("Crop"); }
+        if (id == "q") { return @tr("Remove spots"); }
+        if (id == "m") { return @tr("Masks"); }
+        if (id == "z") { return @tr("Zoom to the pixels and back"); }
+        if (id == "f") { return @tr("Only the photo"); }
+        if (id == "\\") { return @tr("Before and after"); }
+        if (id == "n") { return @tr("Neutral background"); }
+        if (id == "j") { return @tr("Clipped shadows and highlights"); }
+        if (id == "s") { return @tr("Soft proof"); }
+        if (id == "d") { return @tr("Panel"); }
+        if (id == "t") { return @tr("Strip of photos"); }
+        if (id == "0") { return @tr("No stars"); }
+        if (id == "1") { return "★"; }
+        if (id == "2") { return "★★"; }
+        if (id == "3") { return "★★★"; }
+        if (id == "4") { return "★★★★"; }
+        if (id == "5") { return "★★★★★"; }
+        if (id == "p") { return @tr("Pick"); }
+        if (id == "x") { return @tr("Reject; in the crop, turn the frame"); }
+        if (id == "u") { return @tr("Remove the flag"); }
+        if (id == "6") { return @tr("Red label"); }
+        if (id == "7") { return @tr("Yellow label"); }
+        if (id == "8") { return @tr("Green label"); }
+        if (id == "9") { return @tr("Blue label"); }
+        if (id == "ctrl+a") { return @tr("Select all"); }
+        if (id == "c") { return @tr("Compare"); }
+        if (id == "ctrl+g") { return @tr("Put in a pile"); }
+        if (id == "ctrl+shift+g") { return @tr("Take out of the pile"); }
+        if (id == "ctrl+'") { return @tr("Virtual copy"); }
+        if (id == "f2") { return @tr("Rename…"); }
+        if (id == "del") { return @tr("Move to the trash"); }
+        if (id == "[") { return @tr("Smaller brush"); }
+        if (id == "]") { return @tr("Larger brush"); }
+        if (id == "h") { return @tr("Hide the marks on the photo"); }
+        if (id == "o") { return @tr("Show the mask"); }
+        return id;
+    }
+}
+
+// A newer Kroma.
+export global Novita {
+    // The user wants to be told.
+    in-out property <bool> cerca;
+    in property <bool> chiede;
+    // 0 not asked, 1 this is the last, 2 there is a newer one, 3 no answer.
+    in property <int> esito;
+    in property <string> versione;
+    // The one the user already knows of.
+    in-out property <string> vista;
+    callback chiedi(/* now */ bool);
+    callback scarica();
+}
+
+// A develop group, in the user's order.
+export struct GruppoDati {
+    id: string,
+    mostrato: bool,
 }
 
 // Translated names of sections, controls and options (ids from LightCraft's control table).
@@ -795,7 +896,16 @@ export global Pannello {
     // The mixer's colour, 0 red … 7 magenta.
     in-out property <int> colore;
 
-    // Which groups are open on the desktop, in the panel's order.
+    // Every group in the user's order; and the places in the panel's model of the ones shown.
+    in property <[GruppoDati]> gruppi;
+    in property <[int]> ordine;
+    callback sposta-gruppo(/* from */ int, /* to */ int);
+    callback mostra-gruppo(int, bool);
+    callback riporta-gruppi();
+    // Where group `i` of the model stands among the ones shown; -1 for a hidden one.
+    pure callback posizione(int, /* only to be asked again */ [int]) -> int;
+
+    // Which groups are open on the desktop, in the panel's own order.
     in-out property <[bool]> aperti: [false, true, true, true, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false];
 
     // The phone's sheet: the groups draw themselves shorter, to fit it without scrolling.

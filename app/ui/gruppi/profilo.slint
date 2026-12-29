@@ -137,7 +137,7 @@ export component Profilo inherits VerticalLayout {
                     Rectangle {
                         border-radius: 10px;
                         border-width: quadro.scelto ? 2.5px : tp.has-hover ? 1.5px : 0px;
-                        border-color: quadro.scelto ? Tema.testo : #ffffff80;
+                        border-color: quadro.scelto ? Tema.testo : Tema.velo(0.5);
                         animate border-width { duration: Tema.d-rapida; }
                     }
                 }

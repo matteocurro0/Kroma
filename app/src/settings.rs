@@ -1,6 +1,7 @@
 //! User preferences, saved as JSON in the platform's config folder and restored at start.
 
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 /// Everything the Settings page can change.
@@ -31,6 +32,22 @@ pub struct Settings {
     pub auto_advance: bool,
     /// The strip of photos under the one open.
     pub filmstrip: bool,
+    /// 0 dark, 1 light, 2 like the system.
+    pub theme: i32,
+    /// Shortcuts the user changed: the default keys, and the ones that do it now.
+    pub shortcuts: BTreeMap<String, String>,
+    /// The develop groups in the user's order; the ones not named follow in theirs.
+    pub panel_order: Vec<String>,
+    /// The develop groups not shown.
+    pub panel_hidden: Vec<String>,
+    /// Ask GitHub, at most once a day, whether there is a newer Kroma.
+    pub check_updates: bool,
+    /// When it was asked last, in seconds since 1970.
+    pub updates_asked: u64,
+    /// The newer version the user already knows of.
+    pub update_seen: String,
+    /// The first steps were shown.
+    pub welcomed: bool,
 }
 
 impl Default for Settings {
@@ -48,6 +65,15 @@ impl Default for Settings {
             pair_raw_jpeg: true,
             auto_advance: false,
             filmstrip: true,
+            theme: 0,
+            shortcuts: BTreeMap::new(),
+            panel_order: Vec::new(),
+            panel_hidden: Vec::new(),
+            // Someone who already used Kroma is not greeted, nor asked: they find it in Settings.
+            check_updates: false,
+            updates_asked: 0,
+            update_seen: String::new(),
+            welcomed: true,
         }
     }
 }
@@ -66,7 +92,12 @@ impl Settings {
                 avviso!("ignoring unreadable settings: {e}");
                 Self::default()
             }),
-            Err(_) => Self::default(),
+            // The first time: greeted, with the updates to agree to.
+            Err(_) => Self {
+                check_updates: true,
+                welcomed: false,
+                ..Self::default()
+            },
         }
     }
 
@@ -103,7 +134,7 @@ mod tests {
     fn round_trips_and_tolerates_missing_or_partial_files() {
         let dir = std::env::temp_dir().join(format!("kroma-settings-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        assert_eq!(Settings::load(Some(&dir)), Settings::default());
+        assert!(!Settings::load(Some(&dir)).welcomed);
 
         let s = Settings {
             language: "it".into(),
@@ -118,6 +149,11 @@ mod tests {
             pair_raw_jpeg: false,
             auto_advance: true,
             filmstrip: false,
+            theme: 1,
+            shortcuts: [("r".to_string(), "k".to_string())].into(),
+            panel_order: vec!["curva".into()],
+            panel_hidden: vec!["calibra".into()],
+            ..Settings::default()
         };
         s.save(&dir).expect("save");
         assert_eq!(Settings::load(Some(&dir)), s);
@@ -128,6 +164,7 @@ mod tests {
         assert_eq!(old.language, "fr");
         assert!((old.halo_intensity - 0.5).abs() < f32::EPSILON);
         assert!(old.haptics && !old.reduce_motion);
+        assert!(old.welcomed && !old.check_updates);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

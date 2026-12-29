@@ -45,29 +45,29 @@ export component Presenza inherits VerticalLayout {
         Path {
             viewbox-width: Tema.dec(self.width);
             viewbox-height: Tema.dec(self.height);
-            fill: @radial-gradient(circle, #ffffff14 0%, #ffffff06 100%);
-            stroke: #ffffff38;
+            fill: @radial-gradient(circle, Tema.velo(0.08) 0%, Tema.velo(0.02) 100%);
+            stroke: Tema.velo(0.22);
             stroke-width: 1px;
             commands: campo.giro(1, 1, 1, 1, 1);
         }
         for l in [0.5, -0.5]: Path {
             viewbox-width: Tema.dec(self.width);
             viewbox-height: Tema.dec(self.height);
-            stroke: #ffffff1c;
+            stroke: Tema.velo(0.11);
             stroke-width: 1px;
             commands: campo.giro(l, l, l, l, l);
         }
         Path {
             viewbox-width: Tema.dec(self.width);
             viewbox-height: Tema.dec(self.height);
-            stroke: #ffffff80;
+            stroke: Tema.velo(0.50);
             stroke-width: 1px;
             commands: campo.giro(0, 0, 0, 0, 0);
         }
         for i in 5: Path {
             viewbox-width: Tema.dec(self.width);
             viewbox-height: Tema.dec(self.height);
-            stroke: #ffffff1c;
+            stroke: Tema.velo(0.11);
             stroke-width: 1px;
             commands: "M " + Tema.dec(campo.cx) + " " + Tema.dec(campo.cy) + " L " + campo.sx(i, 1) + " " + campo.sy(i, 1);
         }

@@ -9,37 +9,48 @@ import "fonts/NotoSansDevanagari-Variable.ttf";
 import "fonts/NotoSansBengali-Variable.ttf";
 
 export global Tema {
-    // Colour: one dark theme.
-    out property <color> fondo: #0B0B0C;
-    out property <color> fondo-neutro: #161618;
-    out property <color> superficie: #111113;
-    out property <color> superficie-alta: #141416;
-    out property <color> bordo: #2A2A2E;
-    out property <color> bordo-tenue: #222225;
-    out property <color> vetro: #10101285;          // rgba(16,16,18,0.52)
-    out property <color> vetro-bordo: #ffffff24;    // 14 %
-    out property <color> vetro-divisore: #ffffff1f; // 12 %
-    out property <color> vetro-tasto: #ffffff1a;    // 10 %
-    out property <color> ghiera-corpo: #ffffff0f;   // 6 %
-    out property <color> ghiera-bordo: #ffffff38;   // 22 %
-    out property <color> ghiera-tacche: #ffffff52;  // 32 %
-    out property <color> ghiera-tacche-attive: #ffffff80; // 50 %
-    out property <color> testo: #E9E7E3;
-    out property <color> testo-secondario: #B8B6B0;
-    out property <color> testo-terziario: #9A9893;
+    // Dark, or light for bright rooms. Pictures and the fields of the controls that stand for a
+    // photo's light stay as they are: their colours are what they say.
+    in-out property <bool> chiaro: false;
+    // The theme asked for: 0 dark, 1 light, 2 like the system.
+    in-out property <int> scelta-tema: 0;
+    out property <color> fondo: self.chiaro ? #EFEDE8 : #0B0B0C;
+    out property <color> fondo-neutro: self.chiaro ? #CDCCC9 : #161618;
+    out property <color> superficie: self.chiaro ? #F7F5F1 : #111113;
+    out property <color> superficie-alta: self.chiaro ? #FFFFFF : #141416;
+    out property <color> bordo: self.chiaro ? #CFCCC4 : #2A2A2E;
+    out property <color> bordo-tenue: self.chiaro ? #DDDAD3 : #222225;
+    out property <color> vetro: self.chiaro ? #F7F5F1C4 : #10101285;          // rgba(16,16,18,0.52)
+    out property <color> vetro-bordo: self.chiaro ? #1B1A1824 : #ffffff24;    // 14 %
+    out property <color> vetro-divisore: self.chiaro ? #1B1A1826 : #ffffff1f; // 12 %
+    out property <color> vetro-tasto: self.chiaro ? #1B1A1814 : #ffffff1a;    // 10 %
+    out property <color> ghiera-corpo: self.chiaro ? #1B1A180F : #ffffff0f;   // 6 %
+    out property <color> ghiera-bordo: self.chiaro ? #1B1A1838 : #ffffff38;   // 22 %
+    out property <color> ghiera-tacche: self.chiaro ? #1B1A1852 : #ffffff52;  // 32 %
+    out property <color> ghiera-tacche-attive: self.chiaro ? #1B1A1880 : #ffffff80; // 50 %
+    out property <color> testo: self.chiaro ? #1B1A19 : #E9E7E3;
+    out property <color> testo-secondario: self.chiaro ? #4B4945 : #B8B6B0;
+    out property <color> testo-terziario: self.chiaro ? #686560 : #9A9893;
     // Active mark only (index, arc, cursor). White text never sits on it: use rosso-pieno.
     out property <color> rosso: #E5483B;
     out property <color> rosso-pieno: #D63F33;
     out property <color> su-rosso: #FFFFFF;
-    out property <color> rosso-testo: #F08A80;
+    out property <color> rosso-testo: self.chiaro ? #B0261A : #F08A80;
     out property <color> rosso-velo: #E5483B29;     // 16 %
     out property <color> ambra: #F2A33A;
-    out property <color> ambra-testo: #F6C27A;
+    out property <color> ambra-testo: self.chiaro ? #7C4A00 : #F6C27A;
     out property <color> ambra-velo: #F2A33A2e;     // 18 %
     out property <color> viraggio: #B39DDB;
-    out property <color> viraggio-testo: #D3C5EE;
+    out property <color> viraggio-testo: self.chiaro ? #4F3691 : #D3C5EE;
     out property <color> viraggio-velo: #B39DDB33;  // 20 %
-    out property <color> fuoco: #E9E7E3;
+    out property <color> fuoco: self.chiaro ? #1B1A19 : #E9E7E3;
+
+    // A shade over a panel, light on dark or dark on light.
+    public pure function velo(quanto: float) -> color {
+        return self.chiaro ? #1b1a18.with-alpha(quanto) : #ffffff.with-alpha(quanto);
+    }
+    // The ground of a control's own drawing: dark in both themes.
+    out property <color> campo: self.chiaro ? #26262A : #00000052;
 
     // Type.
     // Manrope for Latin scripts. Slint falls back only to system fonts, not to bundled ones,

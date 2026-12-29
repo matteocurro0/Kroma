@@ -29,6 +29,7 @@ lightcraft-raster = { git = "https://github.com/storytold/lightcraft", rev = "c1
 lightcraft-raw = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
 lightcraft-codecs = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
 lightcraft-merge = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
+lightcraft-fetch = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
 lightcraft-meta = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
 lightcraft-denoise-core = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
 

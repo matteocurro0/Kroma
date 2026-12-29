@@ -10,8 +10,10 @@ import { Tema, Aptica, TipoAptico } from "tema.slint";
 import { Vetro } from "componenti/vetro.slint";
 import { Barra } from "barra.slint";
 import { Impostazioni } from "impostazioni.slint";
+import { Benvenuto, AvvisoNovita } from "benvenuto.slint";
+import { Palette } from "std-widgets.slint";
 import { Strumenti, PresetVoce, StrumentiTelefono } from "pannello.slint";
-import { Assistita, Importazione, Prova, Migliora, Miglioria, Atmosfera, Armonia, Cieli, CieloDati, Pulito, Raccolte, RaccoltaDati, Presentazione, Stile, Ritagli, Stampa, Confronto, ConfrontoDati, Esporto, FileFoto, Pile, Miniatura, ParteFoto, Pannello, SezioneDati, Gruppi, TintaDati, ProfiloDati, Archivio, Selezione, ParolaDati, Storia, PassoDati, Importa, Mancante, Controllo, Opzione, PuntoCurva, TrattoCurva } from "dati.slint";
+import { Assistita, Importazione, Prova, Migliora, Miglioria, Atmosfera, Armonia, Scorciatoie, Combinazione, TastoDati, Novita, GruppoDati, Cieli, CieloDati, Pulito, Raccolte, RaccoltaDati, Presentazione, Stile, Ritagli, Stampa, Confronto, ConfrontoDati, Esporto, FileFoto, Pile, Miniatura, ParteFoto, Pannello, SezioneDati, Gruppi, TintaDati, ProfiloDati, Archivio, Selezione, ParolaDati, Storia, PassoDati, Importa, Mancante, Controllo, Opzione, PuntoCurva, TrattoCurva } from "dati.slint";
 import { Etichetta } from "valutazione.slint";
 import { AvvisoFile, DataScatto, Provino, Rinomina, Unisci, AggiungiRaccolta } from "file.slint";
 import { Libreria, StatoLibreria } from "libreria.slint";
@@ -30,7 +32,7 @@ import { VistaConfronto } from "confronto.slint";
 import { StrumentiGuide } from "guide.slint";
 import { DialogoEsporta, AvvisoEsporta } from "esporta.slint";
 
-export { Tela, SegnoTela, PuntoTela, Macchie, Maschere, MascheraDati, ParteDati, Tema, Aptica, TipoAptico, Pannello, Gruppi, TintaDati, ProfiloDati, Archivio, Selezione, Assistita, Importazione, Prova, Migliora, Miglioria, Atmosfera, Armonia, Cieli, CieloDati, Pulito, Raccolte, RaccoltaDati, Presentazione, Stile, Ritagli, Stampa, Confronto, ConfrontoDati, Esporto, FileFoto, Pile, ParolaDati, Storia, PassoDati, Importa, Mancante, PuntoCurva, TrattoCurva, SezioneDati, Controllo, Opzione, Miniatura, ParteFoto, StatoLibreria }
+export { Tela, SegnoTela, PuntoTela, Macchie, Maschere, MascheraDati, ParteDati, Tema, Aptica, TipoAptico, Pannello, Gruppi, TintaDati, ProfiloDati, Archivio, Selezione, Assistita, Importazione, Prova, Migliora, Miglioria, Atmosfera, Armonia, Scorciatoie, Combinazione, TastoDati, Novita, GruppoDati, Cieli, CieloDati, Pulito, Raccolte, RaccoltaDati, Presentazione, Stile, Ritagli, Stampa, Confronto, ConfrontoDati, Esporto, FileFoto, Pile, ParolaDati, Storia, PassoDati, Importa, Mancante, PuntoCurva, TrattoCurva, SezioneDati, Controllo, Opzione, Miniatura, ParteFoto, StatoLibreria }
 
 // Why a photo could not be opened (the detail text comes from Rust, in English).
 // A part of the photo, in fractions of it.
@@ -302,6 +304,25 @@ export component MainWindow inherits Window {
     in property <bool> hdr-attivo;
     callback impostazioni-cambiate();
 
+    // The first steps, over everything until they are done.
+    in-out property <bool> benvenuto;
+    // The theme: the one chosen, or the system's.
+    property <bool> tema-chiaro: Tema.scelta-tema == 1 || (Tema.scelta-tema == 2 && Palette.color-scheme == ColorScheme.light);
+    callback tema-cambiato(bool);
+    init => { Tema.chiaro = self.tema-chiaro; }
+    changed tema-chiaro => {
+        Tema.chiaro = self.tema-chiaro;
+        root.tema-cambiato(self.tema-chiaro);
+    }
+    // A shortcut waits for its keys: they come to the window.
+    property <string> in-ascolto: Scorciatoie.in-ascolto;
+    changed in-ascolto => {
+        if (self.in-ascolto != "") {
+            Scorciatoie.occupata = false;
+            tasti.focus();
+        }
+    }
+
     // Four layouts, by the shape of the window and not by the device:
     // - wide: the bar on top, the cards in a column on the right;
     // - wide and short (a phone on its side): the bar down the left, so the photo keeps the
@@ -448,128 +469,141 @@ export component MainWindow inherits Window {
             reject
         }
         key-pressed(event) => {
-            if ((event.text == Key.Escape || event.text == Key.Back) && Pannello.contagocce > 0) {
+            // The next keys are the ones of a shortcut being changed.
+            if (Scorciatoie.in-ascolto != "") {
+                if (event.text == Key.Escape || event.text == Key.Back) {
+                    Scorciatoie.in-ascolto = "";
+                } else {
+                    Scorciatoie.premuta(event.text, event.modifiers.control || event.modifiers.meta, event.modifiers.shift);
+                }
+                return accept;
+            }
+            if (root.benvenuto) {
+                return reject;
+            }
+            let k = Scorciatoie.traduci(event.text, event.modifiers.control || event.modifiers.meta, event.modifiers.shift);
+            if ((k.testo == Key.Escape || k.testo == Key.Back) && Pannello.contagocce > 0) {
                 Pannello.contagocce = 0;
                 return accept;
             }
             // A dialog is above everything: Escape closes it, nothing else reaches the photo.
             if (FileFoto.rinomina-aperta) {
-                if (event.text == Key.Escape || event.text == Key.Back) {
+                if (k.testo == Key.Escape || k.testo == Key.Back) {
                     FileFoto.rinomina-aperta = false;
                 }
                 return accept;
             }
             if (Pile.data-aperta) {
-                if (event.text == Key.Escape || event.text == Key.Back) {
+                if (k.testo == Key.Escape || k.testo == Key.Back) {
                     Pile.data-aperta = false;
                 }
-                if (event.text == Key.Return) {
+                if (k.testo == Key.Return) {
                     Pile.data-usa();
                 }
                 return accept;
             }
             if (Presentazione.aperta) {
-                if (event.text == Key.Escape || event.text == Key.Back || event.text == Key.F5) { Presentazione.chiudi(); }
-                if (event.text == Key.RightArrow || event.text == Key.DownArrow) { Presentazione.vai(1); }
-                if (event.text == Key.LeftArrow || event.text == Key.UpArrow) { Presentazione.vai(-1); }
-                if (event.text == " ") { Presentazione.pausa = !Presentazione.pausa; }
+                if (k.testo == Key.Escape || k.testo == Key.Back || k.testo == Key.F5) { Presentazione.chiudi(); }
+                if (k.testo == Key.RightArrow || k.testo == Key.DownArrow) { Presentazione.vai(1); }
+                if (k.testo == Key.LeftArrow || k.testo == Key.UpArrow) { Presentazione.vai(-1); }
+                if (k.testo == " ") { Presentazione.pausa = !Presentazione.pausa; }
                 return accept;
             }
             if (Stampa.aperta) {
-                if (event.text == Key.Escape || event.text == Key.Back) { Stampa.chiudi(); }
+                if (k.testo == Key.Escape || k.testo == Key.Back) { Stampa.chiudi(); }
                 return accept;
             }
-            if (event.text == "p" && event.modifiers.control) {
+            if (k.testo == "p" && k.ctrl) {
                 Stampa.apri();
                 return accept;
             }
             if (Raccolte.scegliendo) {
-                if (event.text == Key.Escape || event.text == Key.Back) { Raccolte.scegliendo = false; }
+                if (k.testo == Key.Escape || k.testo == Key.Back) { Raccolte.scegliendo = false; }
                 return accept;
             }
-            if (event.text == Key.F5 && root.in-libreria) {
+            if (k.testo == Key.F5 && root.in-libreria) {
                 Presentazione.apri();
                 return accept;
             }
             if (Importazione.aperta) {
-                if ((event.text == Key.Escape || event.text == Key.Back) && !Importazione.in-corso) { Importazione.chiudi(); }
+                if ((k.testo == Key.Escape || k.testo == Key.Back) && !Importazione.in-corso) { Importazione.chiudi(); }
                 return accept;
             }
             if (Assistita.aperta) {
-                if (event.text == Key.Escape || event.text == Key.Back) { Assistita.chiudi(); }
+                if (k.testo == Key.Escape || k.testo == Key.Back) { Assistita.chiudi(); }
                 return accept;
             }
             if (Confronto.aperto) {
-                if (event.text == Key.Escape || event.text == Key.Back || event.text == "c" || event.text == "C") {
+                if (k.testo == Key.Escape || k.testo == Key.Back || k.testo == "c" || k.testo == "C") {
                     Confronto.chiudi();
                 }
                 return accept;
             }
-            if ((event.text == "c" || event.text == "C") && !event.modifiers.control && !event.modifiers.meta && root.in-libreria && Selezione.quante > 1) {
+            if ((k.testo == "c" || k.testo == "C") && !k.ctrl && root.in-libreria && Selezione.quante > 1) {
                 Confronto.apri();
                 return accept;
             }
-            if (event.modifiers.control && (event.text == "'" || event.text == "ù")) {
+            if (k.ctrl && (k.testo == "'" || k.testo == "ù")) {
                 Pile.copia();
                 return accept;
             }
-            if (event.modifiers.control && (event.text == "g" || event.text == "G") && root.in-libreria && Selezione.quante > 0) {
-                if (event.modifiers.shift) {
+            if (k.ctrl && (k.testo == "g" || k.testo == "G") && root.in-libreria && Selezione.quante > 0) {
+                if (k.shift) {
                     Pile.separa();
                 } else if (Selezione.quante > 1) {
                     Pile.raggruppa();
                 }
                 return accept;
             }
-            if (event.text == Key.F2 && root.in-libreria && Selezione.quante > 0 && !FileFoto.in-corso) {
+            if (k.testo == Key.F2 && root.in-libreria && Selezione.quante > 0 && !FileFoto.in-corso) {
                 FileFoto.esempio-chiesto();
                 FileFoto.rinomina-aperta = true;
                 return accept;
             }
             if (root.esportazione-aperta) {
-                if (event.text == Key.Escape || event.text == Key.Back) {
+                if (k.testo == Key.Escape || k.testo == Key.Back) {
                     root.esportazione-aperta = false;
                     tasti.focus();
                 }
                 return accept;
             }
-            if ((event.text == Key.Escape || event.text == Key.Back || event.text == Key.Return) && Importa.rapporto) {
+            if ((k.testo == Key.Escape || k.testo == Key.Back || k.testo == Key.Return) && Importa.rapporto) {
                 Importa.rapporto = false;
                 return accept;
             }
-            if ((event.text == Key.Escape || event.text == Key.Back) && root.scelta-aperta) {
+            if ((k.testo == Key.Escape || k.testo == Key.Back) && root.scelta-aperta) {
                 root.scelta-aperta = false;
                 return accept;
             }
-            if ((event.text == Key.Escape || event.text == Key.Back) && root.impostazioni-aperte) {
+            if ((k.testo == Key.Escape || k.testo == Key.Back) && root.impostazioni-aperte) {
                 root.chiudi-impostazioni();
                 return accept;
             }
-            if ((event.text == Key.Escape || event.text == Key.Back) && root.sola) {
+            if ((k.testo == Key.Escape || k.testo == Key.Back) && root.sola) {
                 root.solo-foto = false;
                 return accept;
             }
-            if ((event.text == "o" || event.text == "O") && (event.modifiers.control || event.modifiers.meta) && !root.impostazioni-aperte) {
+            if ((k.testo == "o" || k.testo == "O") && k.ctrl && !root.impostazioni-aperte) {
                 root.apri();
                 return accept;
             }
-            if ((event.text == "z" || event.text == "Z") && (event.modifiers.control || event.modifiers.meta) && root.in-libreria && FileFoto.fatto != 0 && FileFoto.annullabile) {
+            if ((k.testo == "z" || k.testo == "Z") && k.ctrl && root.in-libreria && FileFoto.fatto != 0 && FileFoto.annullabile) {
                 FileFoto.annulla();
                 return accept;
             }
-            if ((event.text == "z" || event.text == "Z") && (event.modifiers.control || event.modifiers.meta) && !root.impostazioni-aperte) {
-                if (event.modifiers.shift) {
+            if ((k.testo == "z" || k.testo == "Z") && k.ctrl && !root.impostazioni-aperte) {
+                if (k.shift) {
                     root.ripristina();
                 } else {
                     root.annulla();
                 }
                 return accept;
             }
-            if ((event.text == "y" || event.text == "Y") && event.modifiers.control && !root.impostazioni-aperte) {
+            if ((k.testo == "y" || k.testo == "Y") && k.ctrl && !root.impostazioni-aperte) {
                 root.ripristina();
                 return accept;
             }
-            if (event.text == "," && (event.modifiers.control || event.modifiers.meta)) {
+            if (k.testo == "," && k.ctrl) {
                 root.apri-impostazioni();
                 return accept;
             }
@@ -577,159 +611,159 @@ export component MainWindow inherits Window {
                 return reject;
             }
             if (Tela.strumento != 0) {
-                if (event.text == Key.Escape || event.text == Key.Back) {
+                if (k.testo == Key.Escape || k.testo == Key.Back) {
                     Tela.esci();
                     return accept;
                 }
-                if (event.text == Key.Return) {
+                if (k.testo == Key.Return) {
                     Tela.apri(Tela.strumento);
                     return accept;
                 }
-                if (event.text == Key.Delete || event.text == Key.Backspace) {
+                if (k.testo == Key.Delete || k.testo == Key.Backspace) {
                     Tela.elimina();
                     return accept;
                 }
-                if (event.text == "]" || (event.text == "+" && !event.modifiers.control && !event.modifiers.meta)) {
+                if (k.testo == "]" || (k.testo == "+" && !k.ctrl)) {
                     Tela.ingrandisci(1);
                     return accept;
                 }
-                if (event.text == "[" || (event.text == "-" && !event.modifiers.control && !event.modifiers.meta)) {
+                if (k.testo == "[" || (k.testo == "-" && !k.ctrl)) {
                     Tela.ingrandisci(-1);
                     return accept;
                 }
-                if (Tela.strumento == 2 && (event.text == "o" || event.text == "O") && Maschere.scelta >= 0) {
+                if (Tela.strumento == 2 && (k.testo == "o" || k.testo == "O") && Maschere.scelta >= 0) {
                     Maschere.cambia-velo(!Maschere.velo);
                     return accept;
                 }
-                if (event.text == "h" || event.text == "H") {
+                if (k.testo == "h" || k.testo == "H") {
                     Tela.nascosti = !Tela.nascosti;
                     return accept;
                 }
-                if (event.text == " ") {
+                if (k.testo == " ") {
                     Tela.spazio = true;
                     return accept;
                 }
             }
-            if ((event.text == "q" || event.text == "Q") && !event.modifiers.control && !event.modifiers.meta && !root.in-libreria && root.titolo-foto != "") {
+            if ((k.testo == "q" || k.testo == "Q") && !k.ctrl && !root.in-libreria && root.titolo-foto != "") {
                 Tela.apri(1);
                 return accept;
             }
-            if ((event.text == "m" || event.text == "M") && !event.modifiers.control && !event.modifiers.meta && !root.in-libreria && root.titolo-foto != "") {
+            if ((k.testo == "m" || k.testo == "M") && !k.ctrl && !root.in-libreria && root.titolo-foto != "") {
                 Tela.apri(2);
                 return accept;
             }
-            if ((event.text == "g" || event.text == "G" || event.text == Key.Escape || event.text == Key.Back) && !root.in-libreria) {
+            if ((k.testo == "g" || k.testo == "G" || k.testo == Key.Escape || k.testo == Key.Back) && !root.in-libreria) {
                 root.rientra();
                 return accept;
             }
-            if (event.text == Key.RightArrow && !root.in-libreria) {
+            if (k.testo == Key.RightArrow && !root.in-libreria) {
                 root.foto-vicina(1);
                 return accept;
             }
-            if (event.text == Key.LeftArrow && !root.in-libreria) {
+            if (k.testo == Key.LeftArrow && !root.in-libreria) {
                 root.foto-vicina(-1);
                 return accept;
             }
-            if ((event.text == "f" || event.text == "F") && !event.modifiers.control && !event.modifiers.meta && !root.in-libreria && !root.con-strumento) {
+            if ((k.testo == "f" || k.testo == "F") && !k.ctrl && !root.in-libreria && !root.con-strumento) {
                 root.solo-foto = !root.solo-foto;
                 return accept;
             }
-            if ((event.text == "e" || event.text == "E") && (event.modifiers.control || event.modifiers.meta)) {
+            if ((k.testo == "e" || k.testo == "E") && k.ctrl) {
                 root.esporta-apri();
                 return accept;
             }
-            if ((event.text == "r" || event.text == "R") && !event.modifiers.control && !root.in-libreria) {
+            if ((k.testo == "r" || k.testo == "R") && !k.ctrl && !root.in-libreria) {
                 root.ritaglio-commuta(!root.ritaglio-attivo);
                 return accept;
             }
-            if ((event.text == Key.Return || event.text == Key.Escape) && root.ritaglio-attivo) {
+            if ((k.testo == Key.Return || k.testo == Key.Escape) && root.ritaglio-attivo) {
                 root.ritaglio-commuta(false);
                 return accept;
             }
-            if ((event.text == "x" || event.text == "X") && root.ritaglio-attivo) {
+            if ((k.testo == "x" || k.testo == "X") && root.ritaglio-attivo) {
                 root.ritaglio-scambia();
                 return accept;
             }
-            if ((event.text == "z" || event.text == "Z") && !event.modifiers.control && !event.modifiers.meta && !root.in-libreria) {
+            if ((k.testo == "z" || k.testo == "Z") && !k.ctrl && !root.in-libreria) {
                 root.zoom-commuta(0, 0);
                 return accept;
             }
-            if ((event.modifiers.control || event.modifiers.meta) && !root.in-libreria && (event.text == "+" || event.text == "=" || event.text == "-" || event.text == "0")) {
-                root.zoom-tasto(event.text == "0" ? 0 : event.text == "-" ? -1.5 : 1.5);
+            if (k.ctrl && !root.in-libreria && (k.testo == "+" || k.testo == "=" || k.testo == "-" || k.testo == "0")) {
+                root.zoom-tasto(k.testo == "0" ? 0 : k.testo == "-" ? -1.5 : 1.5);
                 return accept;
             }
             if (!root.impostazioni-aperte && !root.esportazione-aperta && !root.scelta-aperta) {
-                if (event.text == "0" || event.text == "1" || event.text == "2" || event.text == "3" || event.text == "4" || event.text == "5") {
-                    root.segna-stelle(event.text.to-float());
+                if (k.testo == "0" || k.testo == "1" || k.testo == "2" || k.testo == "3" || k.testo == "4" || k.testo == "5") {
+                    root.segna-stelle(k.testo.to-float());
                     return accept;
                 }
-                if (event.text == "p" || event.text == "P") && !event.modifiers.control {
+                if (k.testo == "p" || k.testo == "P") && !k.ctrl {
                     root.segna-bandiera(1);
                     return accept;
                 }
-                if (event.text == "x" || event.text == "X") && !root.ritaglio-attivo {
+                if (k.testo == "x" || k.testo == "X") && !root.ritaglio-attivo {
                     root.segna-bandiera(-1);
                     return accept;
                 }
-                if (event.text == "u" || event.text == "U") {
+                if (k.testo == "u" || k.testo == "U") {
                     root.segna-bandiera(0);
                     return accept;
                 }
-                if (event.text == "6") { root.segna-etichetta("red"); return accept; }
-                if (event.text == "7") { root.segna-etichetta("yellow"); return accept; }
-                if (event.text == "8") { root.segna-etichetta("green"); return accept; }
-                if (event.text == "9") { root.segna-etichetta("blue"); return accept; }
-                if (event.text == "c" || event.text == "C") && (event.modifiers.control || event.modifiers.meta) {
+                if (k.testo == "6") { root.segna-etichetta("red"); return accept; }
+                if (k.testo == "7") { root.segna-etichetta("yellow"); return accept; }
+                if (k.testo == "8") { root.segna-etichetta("green"); return accept; }
+                if (k.testo == "9") { root.segna-etichetta("blue"); return accept; }
+                if (k.testo == "c" || k.testo == "C") && k.ctrl {
                     root.copia-impostazioni();
                     return accept;
                 }
-                if (event.text == "v" || event.text == "V") && (event.modifiers.control || event.modifiers.meta) {
+                if (k.testo == "v" || k.testo == "V") && k.ctrl {
                     root.incolla-impostazioni();
                     return accept;
                 }
-                if event.text == "\\" && !root.in-libreria {
+                if k.testo == "\\" && !root.in-libreria {
                     root.prima-dopo = !root.prima-dopo;
                     root.prima-dopo-cambiato();
                     return accept;
                 }
-                if (event.text == Key.Delete || (event.text == Key.Backspace && (event.modifiers.control || event.modifiers.meta))) {
+                if (k.testo == Key.Delete || (k.testo == Key.Backspace && k.ctrl)) {
                     FileFoto.cestina();
                     return accept;
                 }
-                if ((event.text == "t" || event.text == "T") && root.c-e-provino && !root.in-libreria) {
+                if ((k.testo == "t" || k.testo == "T") && root.c-e-provino && !root.in-libreria) {
                     root.provino = !root.provino;
                     root.impostazioni-cambiate();
                     return accept;
                 }
                 if root.in-libreria {
-                    if (event.text == "a" || event.text == "A") && (event.modifiers.control || event.modifiers.meta) { Selezione.tutte(); return accept; }
-                    if (event.text == Key.Escape && Selezione.in-corso) {
+                    if (k.testo == "a" || k.testo == "A") && k.ctrl { Selezione.tutte(); return accept; }
+                    if (k.testo == Key.Escape && Selezione.in-corso) {
                         Selezione.attiva = false;
                         Selezione.nessuna();
                         return accept;
                     }
-                    if (event.text == Key.RightArrow) { root.muovi-selezione(1, event.modifiers.shift); return accept; }
-                    if (event.text == Key.LeftArrow) { root.muovi-selezione(-1, event.modifiers.shift); return accept; }
-                    if (event.text == Key.DownArrow) { root.muovi-selezione(libreria.colonne-griglia, event.modifiers.shift); return accept; }
-                    if (event.text == Key.UpArrow) { root.muovi-selezione(-libreria.colonne-griglia, event.modifiers.shift); return accept; }
-                    if (event.text == Key.Return) { root.decolla(root.indice-selezionato); root.apri-selezionata(); return accept; }
+                    if (k.testo == Key.RightArrow) { root.muovi-selezione(1, k.shift); return accept; }
+                    if (k.testo == Key.LeftArrow) { root.muovi-selezione(-1, k.shift); return accept; }
+                    if (k.testo == Key.DownArrow) { root.muovi-selezione(libreria.colonne-griglia, k.shift); return accept; }
+                    if (k.testo == Key.UpArrow) { root.muovi-selezione(-libreria.colonne-griglia, k.shift); return accept; }
+                    if (k.testo == Key.Return) { root.decolla(root.indice-selezionato); root.apri-selezionata(); return accept; }
                 }
             }
-            if (event.text == "j" || event.text == "J") {
+            if (k.testo == "j" || k.testo == "J") {
                 root.mostra-tagli = !root.mostra-tagli;
                 root.tagli-cambiati();
                 return accept;
             }
-            if ((event.text == "s" || event.text == "S") && !event.modifiers.control && !event.modifiers.meta && !root.in-libreria) {
+            if ((k.testo == "s" || k.testo == "S") && !k.ctrl && !root.in-libreria) {
                 Prova.attiva = !Prova.attiva;
                 Prova.cambiata();
                 return accept;
             }
-            if (event.text == "n" || event.text == "N") {
+            if (k.testo == "n" || k.testo == "N") {
                 root.neutro = !root.neutro;
                 return accept;
             }
-            if ((event.text == "p" || event.text == "P") && !root.telefono) {
+            if ((k.testo == "d" || k.testo == "D") && !k.ctrl && !root.telefono) {
                 root.panel-open = !root.panel-open;
                 return accept;
             }
@@ -1289,7 +1323,7 @@ export component MainWindow inherits Window {
         if root.telefono: Rectangle {
             y: 0;
             height: root.box-y + root.barra-h + 16px;
-            background: @linear-gradient(180deg, #0b0b0ca0 0%, #0b0b0c60 60%, transparent 100%);
+            background: @linear-gradient(180deg, Tema.fondo.with-alpha(0.63) 0%, Tema.fondo.with-alpha(0.38) 60%, Tema.fondo.with-alpha(0) 100%);
             opacity: root.interfaccia;
         }
 
@@ -1525,6 +1559,16 @@ export component MainWindow inherits Window {
             chiudi => { Importa.rapporto = false; }
         }
 
+        if Novita.esito == 2 && Novita.vista != Novita.versione && !root.benvenuto: AvvisoNovita {
+            x: root.box-x + (root.box-w - self.width) / 2;
+            y: root.box-y + root.box-h - self.height - (root.telefono && !root.in-libreria ? root.foglio-h : 0px);
+            width: min(root.box-w, 440px);
+            chiudi => {
+                Novita.vista = Novita.versione;
+                root.impostazioni-cambiate();
+            }
+        }
+
         impostazioni := Impostazioni {
             width: root.width;
             height: root.height;
@@ -1555,6 +1599,25 @@ export component MainWindow inherits Window {
             lingua-scelta(i) => { root.language-selected(i); }
             cambiate => { root.impostazioni-cambiate(); }
             chiudi => { root.chiudi-impostazioni(); }
+        }
+
+        if root.benvenuto: Benvenuto {
+            width: root.width;
+            height: root.height;
+            sicuro-alto: root.sicuro-alto;
+            sicuro-basso: root.sicuro-basso;
+            lingue: root.languages;
+            lingua <=> root.language-index;
+            lingua-scelta(i) => { root.language-selected(i); }
+            cambiate => { root.impostazioni-cambiate(); }
+            aggiungi => { root.aggiungi-cartella(); }
+            cartelle: root.cartelle.length;
+            fine => {
+                root.benvenuto = false;
+                root.impostazioni-cambiate();
+                Novita.chiedi(false);
+                tasti.focus();
+            }
         }
     }
 }

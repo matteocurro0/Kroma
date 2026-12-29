@@ -598,7 +598,12 @@ impl Grafica {
             } else {
                 [0.0; 4]
             },
-            neutro: [0.031, 0.031, 0.035, 1.0],
+            // `Tema.fondo-neutro`, in linear light.
+            neutro: if self.app.global::<crate::ui::Tema>().get_chiaro() {
+                [0.61, 0.604, 0.584, 1.0]
+            } else {
+                [0.031, 0.031, 0.035, 1.0]
+            },
         };
         self.queue
             .write_buffer(&self.uniformi, 0, bytemuck::bytes_of(&u));

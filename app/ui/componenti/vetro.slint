@@ -710,7 +710,7 @@ export component Campo {
     forward-focus: t;
     Rectangle {
         border-radius: Tema.raggio-s;
-        background: #00000040;
+        background: Tema.chiaro ? #ffffffb0 : #00000040;
         border-width: 1px;
         border-color: t.has-focus ? Tema.rosso : Tema.vetro-divisore;
         animate border-color { duration: Tema.d-rapida; }

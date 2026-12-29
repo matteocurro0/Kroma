@@ -3,7 +3,7 @@
 //   reduce:   preview (display-encoded RGBA8) -> small linear image (box average)
 //   blur_h/v: separable Gaussian on the small image          (mode "alone sfocato")
 //   dominant: 4x3 zone averages, smoothly blended             (mode "colori dominanti")
-//   finish:   brightness + saturation, back to display encoding; while another photo comes in,
+//   finish:   brightness + saturation (or a tint of white, in the light theme), back to display encoding; while another photo comes in,
 //             mixed with the halo of the one before
 //
 // The UI stretches the small result to the whole window; bilinear filtering of an
@@ -14,7 +14,8 @@ struct Params {
     saturation: f32,
     // How much of the halo before is still there, 1 to 0.
     before: f32,
-    _pad: f32,
+    // Around a light interface: how much of the photo's colour is left in the white. 0 is dark.
+    light: f32,
 }
 
 @group(0) @binding(0) var src: texture_2d<f32>;
@@ -144,7 +145,10 @@ fn finish(@builtin(global_invocation_id) id: vec3<u32>) {
     let c = textureLoad(src, vec2(id.x, id.y), 0).rgb;
     let luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
     let saturated = max(vec3(0.0), mix(vec3(luma), c, p.saturation));
-    let now = to_display(saturated * p.brightness);
+    var now = to_display(saturated * p.brightness);
+    if (p.light > 0.0) {
+        now = mix(vec3(0.94), to_display(saturated), p.light);
+    }
     let before = halo_before((vec2<f32>(id.xy) + 0.5) / vec2<f32>(size));
     textureStore(out8, vec2(id.x, id.y), vec4(mix(now, before, p.before), 1.0));
 }

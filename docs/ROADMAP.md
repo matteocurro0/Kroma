@@ -134,7 +134,7 @@ Ogni voce del catalogo condiviso, con lo stato vero del codice al 25 dicembre 20
 
 ### Interfaccia
 - ✅ Tema scuro, disposizione adattiva, gesti, scorciatoie, schermo intero, 8 lingue
-- ⬜ Tema chiaro · ⬜ scorciatoie e pannelli personalizzabili · ⬜ secondo monitor · ⬜ primo avvio guidato · ⬜ aggiornamenti automatici
+- ✅ Tema chiaro, scuro o come il sistema · ✅ scorciatoie personalizzabili · ✅ gruppi del pannello in ordine a piacere, o nascosti · ⬜ secondo monitor · ✅ primo avvio guidato · 🔶 avviso quando esce una versione nuova, con la pagina per scaricarla (non si installa da solo)
 
 ### Prestazioni
 - ✅ Regolazioni sulla GPU, fluide in 4K HDR · 🔶 funzionamento senza GPU (provato solo nell'ambiente di sviluppo)

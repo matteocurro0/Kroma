@@ -7,7 +7,7 @@ import { Vetro, IconaPulsante, Moto, Scorrimento } from "componenti/vetro.slint"
 import { Icone, Icona } from "componenti/icone.slint";
 import { Stelle, Segno, Colore } from "valutazione.slint";
 import { ListaPreset, PresetVoce } from "pannello.slint";
-import { FileFoto, Selezione } from "dati.slint";
+import { FileFoto, Selezione, Scorciatoie } from "dati.slint";
 
 // An action: its icon and its name.
 component Azione {
@@ -79,7 +79,7 @@ component Quante {
         Rectangle {
             x: 0;
             width: parent.width * Selezione.avanzamento;
-            background: #ffffff33;
+            background: Tema.velo(0.20);
             opacity: Selezione.avanzamento < 1 ? 1 : 0;
             animate opacity { duration: Tema.d-lenta; }
         }
@@ -144,7 +144,7 @@ export component BarraSelezione {
             Azione { testo: @tr("Reset"); icona: Icone.ripristina; cliccato => { Selezione.azzera(); } }
             IconaPulsante { descrizione: @tr("Undo"); icona: Icone.annulla; moto: Moto.sinistra; abilitato: Selezione.annullabile; cliccato => { Selezione.annulla(); } }
             IconaPulsante { descrizione: @tr("Select all"); icona: Icone.tutte; cliccato => { Selezione.tutte(); } }
-            IconaPulsante { descrizione: @tr("Move to the trash"); scorciatoia: @tr("Del"); icona: Icone.cestino; cliccato => { FileFoto.cestina(); } }
+            IconaPulsante { descrizione: @tr("Move to the trash"); scorciatoia: Scorciatoie.di("del"); icona: Icone.cestino; cliccato => { FileFoto.cestina(); } }
         }
         // Always in sight, however narrow the bar is.
         property <length> fine-riga: min(self.width, riga.preferred-width);
@@ -269,7 +269,7 @@ export component TargaInsieme {
         Rectangle {
             x: 0;
             width: parent.width * Selezione.avanzamento;
-            background: #ffffff33;
+            background: Tema.velo(0.20);
             opacity: Selezione.avanzamento < 1 ? 1 : 0;
             animate opacity { duration: Tema.d-lenta; }
         }

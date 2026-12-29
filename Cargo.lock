@@ -4437,6 +4437,7 @@ dependencies = [
  "lightcraft-denoise-core",
  "lightcraft-develop",
  "lightcraft-engine",
+ "lightcraft-fetch",
  "lightcraft-geom",
  "lightcraft-gpu",
  "lightcraft-merge",

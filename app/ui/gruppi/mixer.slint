@@ -49,7 +49,7 @@ export component Mixer inherits VerticalLayout {
             Rectangle {
                 border-radius: 9px;
                 border-width: 2.5px;
-                border-color: parent.scelto ? #ffffff : tc.has-hover ? #ffffff80 : #ffffff00;
+                border-color: parent.scelto ? Tema.testo : tc.has-hover ? Tema.velo(0.5) : Tema.velo(0);
                 animate border-color { duration: Tema.d-rapida; }
             }
             // Changed: a dot, so an edited colour is found again.

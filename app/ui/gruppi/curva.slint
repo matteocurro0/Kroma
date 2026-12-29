@@ -82,7 +82,7 @@ export component Curva inherits VerticalLayout {
                 Rectangle {
                     border-radius: 8px;
                     clip: true;
-                    background: #00000052;
+                    background: Tema.campo;
                     for i in 3: Rectangle { x: parent.width * (i + 1) / 4; width: 1px; background: #ffffff14; }
                     for i in 3: Rectangle { y: parent.height * (i + 1) / 4; height: 1px; background: #ffffff14; }
                 }
@@ -164,7 +164,7 @@ export component Curva inherits VerticalLayout {
                 height: Pannello.compatto ? 34px : 42px;
                 border-radius: 7px;
                 clip: true;
-                background: #0000004d;
+                background: Tema.campo;
                 // It fills from its middle, up or down.
                 Rectangle {
                     property <float> v: c.valore / max(1, c.massimo);
@@ -176,7 +176,7 @@ export component Curva inherits VerticalLayout {
                 Rectangle {
                     border-radius: 7px;
                     border-width: 1px;
-                    border-color: tz.pressed ? Tema.rosso : tz.has-hover ? #ffffff66 : #ffffff24;
+                    border-color: tz.pressed ? Tema.rosso : tz.has-hover ? Tema.velo(0.40) : Tema.velo(0.14);
                     animate border-color { duration: Tema.d-rapida; }
                 }
                 tz := Tocco {

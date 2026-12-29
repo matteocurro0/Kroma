@@ -115,7 +115,7 @@ export component Puntuale inherits VerticalLayout {
                 height: self.d;
                 border-radius: self.d / 2;
                 border-width: self.qui ? 2.5px : 1px;
-                border-color: self.qui ? white : #ffffff50;
+                border-color: self.qui ? Tema.testo : Tema.velo(0.31);
                 background: @linear-gradient(90deg, t.prima 0%, t.prima 50%, t.dopo 50%, t.dopo 100%);
                 accessible-role: tab;
                 accessible-label: @tr("Colour {}", i + 1);

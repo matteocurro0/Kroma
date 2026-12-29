@@ -17,7 +17,7 @@ struct HaloParams {
     brightness: f32,
     saturation: f32,
     prima: f32,
-    _pad: f32,
+    chiaro: f32,
 }
 
 /// Width of the halo image in pixels; the height follows the preview's aspect ratio.
@@ -307,14 +307,26 @@ impl HaloPipeline {
 
     /// Recomputes the halo. `intensity` is 0 (black) to 1 (the photo's own brightness),
     /// on the display scale; 0.5 is the design system's default. Run it after the develop
-    /// pass, once per edit.
-    pub fn run(&self, device: &wgpu::Device, queue: &wgpu::Queue, mode: HaloMode, intensity: f32) {
+    /// pass, once per edit. `chiaro`: a tint of white, for the light theme.
+    pub fn run(
+        &self,
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        mode: HaloMode,
+        intensity: f32,
+        chiaro: bool,
+    ) {
         let p = HaloParams {
             // The passes work in linear light: convert the display-scale factor.
             brightness: intensity.clamp(0.0, 1.0).powf(2.2),
             saturation: 1.25,
             prima: self.prima,
-            _pad: 0.0,
+            chiaro: if chiaro {
+                // Never quite 0, which means dark.
+                0.02 + 0.68 * intensity.clamp(0.0, 1.0)
+            } else {
+                0.0
+            },
         };
         queue.write_buffer(&self.params, 0, bytemuck::bytes_of(&p));
         let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {

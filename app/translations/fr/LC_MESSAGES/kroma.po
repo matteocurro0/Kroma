@@ -2424,3 +2424,155 @@ msgstr "D'après la photo"
 
 msgid "No colours here"
 msgstr "Pas de couleurs"
+
+msgid "All back to the defaults"
+msgstr "Tout remettre par défaut"
+
+msgid "Any control goes back to its default."
+msgstr "N'importe quel réglage revient à sa valeur par défaut."
+
+msgid "Asking…"
+msgstr "Vérification…"
+
+msgid "Back to Kroma's order"
+msgstr "Revenir à l'ordre de Kroma"
+
+msgid "Before and after"
+msgstr "Avant et après"
+
+msgid "Check now"
+msgstr "Vérifier"
+
+msgid "Click twice"
+msgstr "Double-cliquez"
+
+msgid "Clipped shadows and highlights"
+msgstr "Ombres et hautes lumières écrêtées"
+
+msgid "Dark"
+msgstr "Sombre"
+
+msgid "Dismiss"
+msgstr "Ignorer"
+
+msgid "Drag"
+msgstr "Faites glisser"
+
+msgid "Every control follows the finger; tap its number to write it."
+msgstr "Chaque réglage suit le doigt ; touchez son nombre pour l'écrire."
+
+msgid "Every control follows the mouse, finely with Shift; click its number to write it."
+msgstr "Chaque réglage suit la souris, finement avec Maj ; cliquez sur son nombre pour l'écrire."
+
+msgid "Everything answers to your hand"
+msgstr "Tout répond à votre main"
+
+msgid "Groups of the panel"
+msgstr "Groupes du panneau"
+
+msgid "Hide the marks on the photo"
+msgstr "Masquer les repères sur la photo"
+
+msgid "Kroma {} is out."
+msgstr "Kroma {} est disponible."
+
+msgid "Larger brush"
+msgstr "Pinceau plus grand"
+
+msgid "Smaller brush"
+msgstr "Pinceau plus petit"
+
+msgid "Later"
+msgstr "Plus tard"
+
+msgid "Light theme"
+msgstr "Clair"
+
+msgid "Like the system"
+msgstr "Comme le système"
+
+msgid "No answer: check the connection."
+msgstr "Pas de réponse : vérifiez la connexion."
+
+msgid "No stars"
+msgstr "Aucune étoile"
+
+msgid "Not this one"
+msgstr "Pas celle-ci"
+
+msgid "Only the photo"
+msgstr "La photo seule"
+
+msgid "Panel"
+msgstr "Panneau"
+
+msgid "Place of {}"
+msgstr "Place de {}"
+
+msgid "Press the keys"
+msgstr "Appuyez sur les touches"
+
+msgid "Reject; in the crop, turn the frame"
+msgstr "Rejeter ; dans le recadrage, tourner le cadre"
+
+msgid "Remove the flag"
+msgstr "Retirer le drapeau"
+
+msgid "Shortcuts"
+msgstr "Raccourcis"
+
+msgid "Show the mask"
+msgstr "Afficher le masque"
+
+msgid "Start"
+msgstr "Commencer"
+
+msgid "Strip of photos"
+msgstr "Bande de photos"
+
+msgid "Take out of the pile"
+msgstr "Sortir de la pile"
+
+msgid "Tap twice"
+msgstr "Touchez deux fois"
+
+msgid "Tell me about new versions"
+msgstr "M'avertir des nouvelles versions"
+
+msgid "Once a day Kroma asks GitHub which is the latest. Nothing about you or your photos is sent."
+msgstr "Une fois par jour, Kroma demande à GitHub quelle est la dernière. Rien sur vous ni sur vos photos n'est envoyé."
+
+msgid "The two halves at the top show the photo as it came out of the camera."
+msgstr "Les deux moitiés en haut montrent la photo telle qu'elle est sortie de l'appareil."
+
+msgid "Theme"
+msgstr "Thème"
+
+msgid "This is the latest version."
+msgstr "C'est la dernière version."
+
+msgid "Welcome"
+msgstr "Bienvenue"
+
+msgid "Where are your photos?"
+msgstr "Où sont vos photos ?"
+
+msgid "Kroma works on the folders you choose, without copying or moving anything. Each edit is a small file beside its photo: the photo itself is never touched."
+msgstr "Kroma travaille sur les dossiers que vous choisissez, sans rien copier ni déplacer. Chaque retouche est un petit fichier à côté de sa photo : la photo n'est jamais modifiée."
+
+msgid "You can add others later, from the library."
+msgstr "Vous pourrez en ajouter d'autres plus tard, depuis la bibliothèque."
+
+msgid "Zoom to the pixels and back"
+msgstr "Zoomer aux pixels et revenir"
+
+msgid "Drag them into your order; the eye hides the ones you do not use. What they did to a photo stays."
+msgstr "Faites-les glisser dans votre ordre ; l'œil masque ceux que vous n'utilisez pas. Leur effet sur une photo reste."
+
+msgid "Click a key, then press the ones you want instead. If they already did something, the two change places. A double click brings one back."
+msgstr "Cliquez sur une touche, puis appuyez sur celles que vous préférez. Si elles servaient déjà, les deux s'échangent. Un double-clic la rétablit."
+
+msgid "{n} folder added"
+msgid_plural "{n} folders added"
+msgstr[0] "{n} dossier ajouté"
+msgstr[1] "{n} dossiers ajoutés"

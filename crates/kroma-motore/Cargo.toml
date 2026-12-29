@@ -18,6 +18,7 @@ lightcraft-geom.workspace = true
 lightcraft-raw.workspace = true
 lightcraft-codecs.workspace = true
 lightcraft-merge.workspace = true
+lightcraft-fetch.workspace = true
 lightcraft-meta.workspace = true
 lightcraft-denoise-core.workspace = true
 miniz_oxide = "0.9"

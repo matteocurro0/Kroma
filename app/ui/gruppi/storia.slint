@@ -46,7 +46,7 @@ component Passo inherits Rectangle {
         width: 2px;
         y: root.prima ? parent.height / 2 : 0px;
         height: parent.height - self.y - (root.ultima ? parent.height / 2 : 0px);
-        background: root.dopo ? #ffffff20 : #ffffff48;
+        background: root.dopo ? Tema.velo(0.13) : Tema.velo(0.28);
     }
     Rectangle {
         x: 14px - self.width / 2;

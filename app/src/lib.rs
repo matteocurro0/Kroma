@@ -17,6 +17,7 @@ mod cancella;
 mod cielo;
 mod confronto;
 mod curva;
+mod disposizione;
 mod esportazione;
 mod gestione;
 mod gruppi;
@@ -30,6 +31,7 @@ mod macchie;
 mod maschere;
 mod migliora;
 mod modifiche;
+mod novita;
 mod occhi;
 mod pannello;
 mod pile;
@@ -41,6 +43,7 @@ mod pulito;
 mod raccolte;
 mod ritaglio;
 mod scelta_cartella;
+mod scorciatoie;
 mod selezione;
 mod settings;
 mod sorveglia;
@@ -72,6 +75,18 @@ fn finestra_pronta() {
         kroma_android::fluidita(a.activity_as_ptr(), finestra.ptr().as_ptr().cast())
     });
     avviso!("kroma: screen rate asked for: {hz:?} Hz");
+}
+
+/// Android: the clock and the battery dark on the light theme, light on the dark one.
+#[cfg(target_os = "android")]
+fn barre(chiaro: bool) {
+    ATTIVITA.with_borrow(|a| {
+        if let Some(a) = a
+            && let Err(e) = kroma_android::barre(a.activity_as_ptr(), chiaro)
+        {
+            avviso!("system bars: {e}");
+        }
+    });
 }
 
 /// Android entry point, called by `NativeActivity`.

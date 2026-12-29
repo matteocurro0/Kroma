@@ -7,7 +7,7 @@ import { Icone } from "componenti/icone.slint";
 import { Cursore } from "componenti/cursore.slint";
 import { IconaPulsante } from "componenti/vetro.slint";
 import { Chip } from "pannello.slint";
-import { Ritagli } from "dati.slint";
+import { Ritagli, Scorciatoie } from "dati.slint";
 
 // The box over the photo; coordinates are fractions of the photo.
 export component RiquadroRitaglio {
@@ -172,7 +172,7 @@ export component StrumentiRitaglio {
             Chip { testo: "16:9"; scelta: root.aspetto-scelto == 5; cliccato => { root.aspetto(5); } doppio => { root.aspetto(1); } }
             IconaPulsante {
                 descrizione: @tr("Swap landscape and portrait");
-                scorciatoia: Tema.android ? "" : "X";
+                scorciatoia: Scorciatoie.di("x");
                 icona: Icone.scambia;
                 cliccato => { root.scambia(); }
             }

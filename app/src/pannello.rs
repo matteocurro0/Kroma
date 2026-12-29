@@ -461,6 +461,7 @@ pub fn ricostruisci(app: &MainWindow) {
             .collect()
     });
     app.set_sezioni(ModelRc::from(Rc::new(VecModel::from(sezioni))));
+    crate::disposizione::mostra(app);
     // What the groups show beside their controls.
     if STATO.with_borrow(|s| s.foto.is_some()) {
         aggiorna(app);
@@ -485,11 +486,15 @@ pub fn aggiorna(app: &MainWindow) {
             && v.row_count() > 0
         {
             let quante = quante(&st.impostazioni);
+            let cambiano = v.row_count() != quante;
             while v.row_count() > quante {
                 v.remove(v.row_count() - 1);
             }
             while v.row_count() < quante {
                 v.push(sezione(foto, st, v.row_count(), &sep));
+            }
+            if cambiano {
+                crate::disposizione::mostra(app);
             }
         }
         for (i, (nome, controlli, opzioni)) in SEZIONI.iter().enumerate() {

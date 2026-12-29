@@ -21,7 +21,7 @@ export component CampoValore inherits Rectangle {
     property <bool> appena: true;
 
     border-radius: 5px;
-    background: #00000066;
+    background: Tema.chiaro ? #ffffffd0 : #00000066;
     border-width: 1px;
     border-color: Tema.rosso;
 
@@ -283,7 +283,7 @@ export component Cursore {
             width: root.corsa * abs(root.vista - root.origine);
             height: 3px;
             border-radius: 1.5px;
-            background: root.attivo ? Tema.rosso : #ffffffa6;
+            background: root.attivo ? Tema.rosso : Tema.velo(0.65);
             animate background { duration: Tema.d-rapida; }
         }
         // Where the default is.

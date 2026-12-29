@@ -138,7 +138,7 @@ mod tests {
         let (w, h) = halo.size();
         assert_eq!((w, h), (HALO_WIDTH, HALO_WIDTH * 2 / 3));
         for mode in [HaloMode::Blurred, HaloMode::Dominant] {
-            halo.run(&device, &queue, mode, 0.5);
+            halo.run(&device, &queue, mode, 0.5, false);
             let px = read_texture_rgba8(&device, &queue, halo.output()).expect("readback");
             let at = |x: u32| {
                 let i = ((h / 2 * w + x) * 4) as usize;
@@ -195,7 +195,7 @@ mod tests {
         };
         let mut halo = HaloPipeline::new(&device, &split(&device, &queue));
         let leggi = |halo: &HaloPipeline| {
-            halo.run(&device, &queue, HaloMode::Blurred, 0.5);
+            halo.run(&device, &queue, HaloMode::Blurred, 0.5, false);
             read_texture_rgba8(&device, &queue, halo.output()).expect("readback")
         };
         let prima = leggi(&halo);
