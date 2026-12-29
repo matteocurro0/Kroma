@@ -73,7 +73,7 @@ const RESA: u32 = 2;
 pub fn chiave(percorso: &Path, s: Option<&DevelopSettings>) -> u64 {
     let mut h = std::collections::hash_map::DefaultHasher::new();
     percorso.hash(&mut h);
-    if let Ok(m) = std::fs::metadata(percorso) {
+    if let Ok(m) = std::fs::metadata(crate::copie::vero(percorso)) {
         m.len().hash(&mut h);
         if let Ok(t) = m.modified()
             && let Ok(d) = t.duration_since(std::time::UNIX_EPOCH)

@@ -2331,3 +2331,63 @@ msgstr "Le ciel de la photo"
 
 msgid "Your sky"
 msgstr "Votre ciel"
+
+msgid "Capture time of {n} photo"
+msgid_plural "Capture time of {n} photos"
+msgstr[0] "Heure de prise de vue de {n} photo"
+msgstr[1] "Heure de prise de vue de {n} photos"
+
+msgid "Capture time…"
+msgstr "Heure de prise de vue…"
+
+msgid "Close the pile"
+msgstr "Fermer la pile"
+
+msgid "Open the pile"
+msgstr "Ouvrir la pile"
+
+msgid "Days"
+msgstr "Jours"
+
+msgid "Hours"
+msgstr "Heures"
+
+msgid "Minutes"
+msgstr "Minutes"
+
+msgid "No bursts in this folder"
+msgstr "Aucune rafale dans ce dossier"
+
+msgid "On top of the pile"
+msgstr "Au-dessus de la pile"
+
+msgid "Pile up the bursts"
+msgstr "Empiler les rafales"
+
+msgid "Put in a pile"
+msgstr "Mettre en pile"
+
+msgid "Take the pile apart"
+msgstr "Défaire la pile"
+
+msgid "The camera did not write it"
+msgstr "L’appareil ne l’a pas notée"
+
+msgid "Use"
+msgstr "Appliquer"
+
+msgid "Virtual copy"
+msgstr "Copie virtuelle"
+
+msgid "Every photo selected moves by the same time. The photo's file is not touched."
+msgstr "Toutes les photos sélectionnées sont décalées d’autant. Le fichier de la photo n’est pas modifié."
+
+msgid "{n} pile made"
+msgid_plural "{n} piles made"
+msgstr[0] "{n} pile créée"
+msgstr[1] "{n} piles créées"
+
+msgid "{n} virtual copy made"
+msgid_plural "{n} virtual copies made"
+msgstr[0] "{n} copie virtuelle créée"
+msgstr[1] "{n} copies virtuelles créées"

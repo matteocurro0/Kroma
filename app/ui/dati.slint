@@ -289,6 +289,12 @@ export struct Miniatura {
     modificata: bool,
     // Among the selected ones.
     scelta: bool,
+    // In a pile of this many: open, and this one on top of it.
+    pila: int,
+    pila-aperta: bool,
+    pila-cima: bool,
+    // A virtual copy.
+    copia: bool,
     // The kind of the camera's file shown with it ("JPG").
     gemella: string,
 }
@@ -544,7 +550,7 @@ export global FileFoto {
     in property <int> lavoro;
     in property <float> quota;
     // What was done last: 1 trashed, 2 moved, 3 copied, 4 could not be taken back, 5 merged into
-    // `dove`, 7 renamed; 0 nothing to say.
+    // `dove`, 7 renamed, 8 bursts piled, 9 virtual copies made; 0 nothing to say.
     in-out property <int> fatto;
     in property <int> quante;
     in property <int> fallite;
@@ -567,6 +573,32 @@ export global FileFoto {
     in property <string> esempio;
     callback esempio-chiesto();
     callback rinomina();
+}
+
+// Piles, virtual copies and the capture time put right.
+export global Pile {
+    // Opens or closes the pile at this row of the grid.
+    callback apri(int);
+    callback raggruppa();
+    callback separa();
+    callback in-cima();
+    // A pile for every burst of the folder.
+    callback da-sole();
+    callback copia();
+    // The window of the capture time: it is moved by `sposta` seconds, the same for all the
+    // photos selected; before and after are the active one's.
+    in-out property <bool> data-aperta;
+    in property <int> sposta;
+    in property <int> sposta-segno;
+    in property <int> sposta-giorni;
+    in property <int> sposta-ore;
+    in property <int> sposta-minuti;
+    in property <string> data-prima;
+    in property <string> data-dopo;
+    callback data-apri();
+    // By this many seconds more; 0 back to the camera's time.
+    callback data-cambia(int);
+    callback data-usa();
 }
 
 // The export dialog's choices.

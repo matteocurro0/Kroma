@@ -2301,3 +2301,60 @@ msgstr "照片原有的天空"
 
 msgid "Your sky"
 msgstr "您的天空"
+
+msgid "Capture time of {n} photo"
+msgid_plural "Capture time of {n} photos"
+msgstr[0] "{n} 张照片的拍摄时间"
+
+msgid "Capture time…"
+msgstr "拍摄时间…"
+
+msgid "Close the pile"
+msgstr "收起堆叠"
+
+msgid "Open the pile"
+msgstr "展开堆叠"
+
+msgid "Days"
+msgstr "天"
+
+msgid "Hours"
+msgstr "小时"
+
+msgid "Minutes"
+msgstr "分钟"
+
+msgid "No bursts in this folder"
+msgstr "此文件夹中没有连拍"
+
+msgid "On top of the pile"
+msgstr "置于堆叠顶部"
+
+msgid "Pile up the bursts"
+msgstr "堆叠连拍照片"
+
+msgid "Put in a pile"
+msgstr "放入堆叠"
+
+msgid "Take the pile apart"
+msgstr "拆分堆叠"
+
+msgid "The camera did not write it"
+msgstr "相机未记录时间"
+
+msgid "Use"
+msgstr "应用"
+
+msgid "Virtual copy"
+msgstr "虚拟副本"
+
+msgid "Every photo selected moves by the same time. The photo's file is not touched."
+msgstr "所有选中的照片都移动相同的时间，不会改动照片文件。"
+
+msgid "{n} pile made"
+msgid_plural "{n} piles made"
+msgstr[0] "已创建 {n} 个堆叠"
+
+msgid "{n} virtual copy made"
+msgid_plural "{n} virtual copies made"
+msgstr[0] "已创建 {n} 个虚拟副本"

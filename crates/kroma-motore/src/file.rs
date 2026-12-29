@@ -2,7 +2,7 @@
 //! what belongs to it: its `.kroma`, its `.xmp`, and the camera's JPEG when the two are shown as
 //! one. Nothing is ever overwritten: a name already taken gets a number.
 
-use crate::{segni, sidecar};
+use crate::{copie, segni, sidecar};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
@@ -24,6 +24,11 @@ impl Gruppo {
             v.push(f.clone());
             v.extend(Some(sidecar::percorso(f)).filter(|p| p.is_file()));
             v.extend(segni::xmp_di(f));
+        }
+        // Its virtual copies are nothing without it.
+        for c in copie::di(&self.foto) {
+            v.push(c.clone());
+            v.extend(Some(sidecar::percorso(&c)).filter(|p| p.is_file()));
         }
         let mut viste = Vec::new();
         v.retain(|p| {
@@ -128,6 +133,14 @@ fn destinazioni(g: &Gruppo, cartella: &Path) -> Vec<Mossa> {
     }
 }
 
+/// A virtual copy stays beside its photo, under the name that says which one it is.
+fn non_copia(g: &Gruppo) -> std::io::Result<()> {
+    if copie::e_copia(&g.foto) {
+        return Err(std::io::Error::other("a virtual copy stays with its photo"));
+    }
+    Ok(())
+}
+
 fn occupato(p: &Path) -> bool {
     // A photo of another format with the same name would share its `.xmp`: only the exact file
     // counts, the `.xmp` being one of those checked.
@@ -163,6 +176,7 @@ fn copia_file(da: &Path, a: &Path) -> std::io::Result<()> {
 
 /// Copies the files of `g` into `cartella`. All of them or none.
 pub fn copia(g: &Gruppo, cartella: &Path) -> std::io::Result<Vec<Mossa>> {
+    non_copia(g)?;
     std::fs::create_dir_all(cartella)?;
     let mosse = destinazioni(g, cartella);
     for (i, m) in mosse.iter().enumerate() {
@@ -178,6 +192,7 @@ pub fn copia(g: &Gruppo, cartella: &Path) -> std::io::Result<Vec<Mossa>> {
 
 /// Moves the files of `g` into `cartella`, on another drive too. All of them or none.
 pub fn sposta(g: &Gruppo, cartella: &Path) -> std::io::Result<Vec<Mossa>> {
+    non_copia(g)?;
     let stessa = |a: &Path, b: &Path| match (a.canonicalize(), b.canonicalize()) {
         (Ok(a), Ok(b)) => a == b,
         _ => a == b,
@@ -194,6 +209,7 @@ pub fn sposta(g: &Gruppo, cartella: &Path) -> std::io::Result<Vec<Mossa>> {
 /// Gives the files of `g` the name `nome`, each with its own ending; a name already taken gets a
 /// number. All of them or none.
 pub fn rinomina(g: &Gruppo, nome: &str) -> std::io::Result<Vec<Mossa>> {
+    non_copia(g)?;
     let base = radice(&g.foto).to_string_lossy().into_owned();
     if nome.is_empty() || nome == base {
         return Ok(Vec::new());

@@ -2,7 +2,7 @@
 //! keywords…), so searching never opens the photos. Only a cache: everything in it comes from
 //! the files, and a missing or damaged index is simply made again.
 
-use crate::{segni, sidecar};
+use crate::{orologio, segni, sidecar};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -11,7 +11,7 @@ use std::time::UNIX_EPOCH;
 use unicode_normalization::UnicodeNormalization;
 
 /// The index's format: another one is thrown away and made again.
-const VERSIONE: u32 = 1;
+const VERSIONE: u32 = 2;
 
 /// How much of a file is read first: the metadata of nearly every format is in it.
 const TESTA: u64 = 1 << 20;
@@ -28,6 +28,10 @@ pub struct Scheda {
     pub obiettivo: String,
     /// When it was taken, as `2024-07-13 18:20`.
     pub quando: String,
+    /// The same in seconds ([`crate::orologio::secondi`]), as the camera wrote it.
+    pub secondi: Option<i64>,
+    /// Seconds the user moved it by.
+    pub spostata: i64,
     /// ISO.
     pub iso: u32,
     /// Focal length in millimetres.
@@ -76,9 +80,10 @@ fn data(p: &Path) -> u64 {
 }
 
 fn impronta(foto: &Path) -> [u64; 4] {
+    let vero = crate::copie::vero(foto);
     [
-        std::fs::metadata(foto).map_or(0, |m| m.len()),
-        data(foto),
+        std::fs::metadata(&vero).map_or(0, |m| m.len()),
+        data(&vero),
         data(&sidecar::percorso(foto)),
         segni::xmp_di(foto).map_or(0, |x| data(&x)),
     ]
@@ -92,7 +97,7 @@ fn leggi(foto: &Path, impronta: [u64; 4]) -> Scheda {
     // Some raws keep their metadata far inside.
     if m.model.is_none()
         && impronta[0] > TESTA
-        && let Ok(b) = std::fs::read(foto)
+        && let Ok(b) = crate::copie::byte(foto)
     {
         m = lightcraft_meta::extract(&b);
     }
@@ -112,17 +117,16 @@ fn leggi(foto: &Path, impronta: [u64; 4]) -> Scheda {
     .cloned()
     .collect::<Vec<_>>()
     .join(" ");
+    let secondi = m.capture_time.map(|t| orologio::secondi(&t));
+    let spostata = salvati.as_ref().map_or(0, |s| s.sposta_data);
     Scheda {
         impronta,
         // Photos made of several say who made them, not with what.
         fotocamera: m.model.filter(|m| m != "LightCraft").unwrap_or_default(),
         obiettivo: m.lens_model.unwrap_or_default(),
-        quando: m.capture_time.map_or_else(String::new, |t| {
-            format!(
-                "{:04}-{:02}-{:02} {:02}:{:02}",
-                t.year, t.month, t.day, t.hour, t.minute
-            )
-        }),
+        quando: orologio::scritta(secondi.map(|s| s + spostata)),
+        secondi,
+        spostata,
         iso: m.iso.unwrap_or(0),
         focale: m.focal_length.unwrap_or(0.0),
         diaframma: m.f_number.unwrap_or(0.0),
@@ -377,6 +381,14 @@ impl Archivio {
     pub fn scrivi_testo(&mut self, foto: &Path, testo: &str) {
         if let Some(s) = self.schede.get_mut(foto) {
             testo.clone_into(&mut s.testo);
+        }
+    }
+
+    /// Moves the capture time of `foto` by `di` seconds without waiting for the next update.
+    pub fn sposta_data(&mut self, foto: &Path, di: i64) {
+        if let Some(s) = self.schede.get_mut(foto) {
+            s.spostata = di;
+            s.quando = orologio::scritta(s.secondi.map(|t| t + di));
         }
     }
 

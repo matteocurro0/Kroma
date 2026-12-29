@@ -431,6 +431,9 @@ pub(crate) fn prepara(
     crate::profili::carica(config_dir.as_deref());
     crate::selezione::avvia(app);
     crate::gestione::avvia(app);
+    crate::pile::avvia(app);
+    crate::pannello::ricostruisci(app);
+    crate::sorveglia::avvia(app);
     crate::confronto::avvia(app);
     crate::presentazione::avvia(app);
     crate::stile::avvia(app);

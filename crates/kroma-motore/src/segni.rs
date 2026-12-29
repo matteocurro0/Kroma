@@ -35,6 +35,10 @@ pub(crate) fn e_sviluppata(foto: &Path) -> bool {
 /// The `.xmp` that describes `foto`, if there is one.
 #[must_use]
 pub fn xmp_di(foto: &Path) -> Option<PathBuf> {
+    // The `.xmp` is the photo's: other editors know nothing of its virtual copies.
+    if crate::copie::e_copia(foto) {
+        return None;
+    }
     let nome = foto.to_string_lossy();
     if e_sviluppata(foto) {
         let p = sidecar_path(&nome, SidecarNaming::Full);
@@ -222,7 +226,7 @@ pub fn leggi(foto: &Path) -> Result<Option<Sidecar>, ErroreSidecar> {
 /// The first `n` bytes of a file.
 pub(crate) fn testa(p: &Path, n: u64) -> Option<Vec<u8>> {
     let mut b = Vec::new();
-    std::fs::File::open(p)
+    std::fs::File::open(crate::copie::vero(p))
         .ok()?
         .take(n)
         .read_to_end(&mut b)
@@ -234,6 +238,9 @@ pub(crate) fn testa(p: &Path, n: u64) -> Option<Vec<u8>> {
 /// them in `s`. Nothing is written when it already says the same, or when there is none and
 /// there are no marks. `true` when the file changed.
 pub fn scrivi_xmp(foto: &Path, s: &mut Sidecar) -> Result<bool, String> {
+    if crate::copie::e_copia(foto) {
+        return Ok(false);
+    }
     let esistente = xmp_di(foto);
     let prima = match &esistente {
         Some(p) => Some(std::fs::read_to_string(p).map_err(|e| e.to_string())?),

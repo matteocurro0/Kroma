@@ -187,7 +187,7 @@ impl Verso {
 
     /// Of the file at `percorso`, developed with `s`. Reads the file.
     pub fn di_file(percorso: &std::path::Path, s: &DevelopSettings) -> std::io::Result<Self> {
-        let byte = std::fs::read(percorso)?;
+        let byte = crate::copie::byte(percorso)?;
         Ok(Self {
             macchina: lightcraft_meta::exif_orientation(&byte).unwrap_or_default(),
             utente: s.orientation,

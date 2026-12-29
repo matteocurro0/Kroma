@@ -69,19 +69,19 @@ Ogni voce del catalogo condiviso, con lo stato vero del codice al 25 dicembre 20
 - ✅ RAW e JPEG della stessa foto come una foto sola
 - ✅ Importa da una cartella, con cartelle per data, copia di sicurezza e verifica byte per byte · 🔶 riconoscimento della scheda appena inserita (mai provato con una scheda vera, né su Android)
 - ✅ Rinomina in blocco con modello del nome (F2)
-- ⬜ Cartelle sorvegliate · 🔶 copie identiche, dentro la scelta assistita (test passati)
+- ✅ Cartelle sorvegliate: le foto nuove entrano da sole nella griglia · 🔶 copie identiche, dentro la scelta assistita (test passati)
 
 ### Navigazione e scelta
 - ✅ Griglia, zoom ai pixel veri, prima/dopo, stelle, bandierine, etichette, filtri, ricerca
 - 🔶 Striscia delle foto sotto lo sviluppo, ordinamento, passaggio automatico alla foto dopo (da provare nell'app)
-- ✅ Confronto affiancato · ✅ raccolte · ⬜ pile
+- ✅ Confronto affiancato · ✅ raccolte · ✅ pile, anche da sole dalle raffiche (l'impilamento automatico è provato solo dai test)
 - 🔶 Scelta assistita: serie, occhi chiusi, foto mosse (tarata su quattro RAW veri e su foto mosse e occhi chiusi ad arte; nell'app visto solo l'avvio)
 - ✅ Griglia che disegna solo ciò che si vede (provata con 3000 foto)
 
 ### Metadati
 - ✅ Scheda della foto, parole chiave, XMP nei due sensi con Lightroom
 - 🔶 Titolo e didascalia · autore e diritti all'esportazione (da provare nell'app)
-- ✅ Suggerimenti di parole chiave, dalle foto vicine nel tempo e nella cartella · ⬜ mappa e GPS · ⬜ correzione di data e ora · ⬜ volti
+- ✅ Suggerimenti di parole chiave, dalle foto vicine nel tempo e nella cartella · ⬜ mappa e GPS · ✅ correzione di data e ora · ⬜ volti
 
 ### Colore
 - ✅ 22 profili, avviso di luci e ombre tagliate, istogramma
@@ -122,7 +122,7 @@ Ogni voce del catalogo condiviso, con lo stato vero del codice al 25 dicembre 20
 ### Flusso di lavoro
 - ✅ Annulla, cronologia salvata con la foto, copia e incolla, preset (anche di Lightroom), salvataggio continuo
 - 🔶 Modifica di più foto insieme (test passati; nell'app provata la selezione, non ogni azione)
-- 🔶 Istantanee (da provare nell'app) · ⬜ copie virtuali · ✅ preset che si adattano alla foto (sei pronti, e i tuoi: cielo, soggetto e viso si ritrovano su ogni foto)
+- 🔶 Istantanee (da provare nell'app) · ✅ copie virtuali · ✅ preset che si adattano alla foto (sei pronti, e i tuoi: cielo, soggetto e viso si ritrovano su ogni foto)
 
 ### Esportazione
 - ✅ JPEG, PNG, TIFF 16 bit, ridimensionamento, coda, preset

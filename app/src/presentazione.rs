@@ -162,7 +162,7 @@ fn mostra(app: &MainWindow, i: usize, img: Pronta) {
 }
 
 fn fai(p: &Path) -> Option<Pronta> {
-    let bytes = std::fs::read(p).ok()?;
+    let bytes = kroma_motore::copie::byte(p).ok()?;
     let s = kroma_motore::segni::leggi(p)
         .ok()
         .flatten()

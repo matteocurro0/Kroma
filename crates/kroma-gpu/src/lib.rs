@@ -186,6 +186,51 @@ mod tests {
         assert!(!halo.cambia_sorgente(&device, &quadrata));
     }
 
+    /// Another photo's halo starts as the one before and ends as its own.
+    #[test]
+    fn halo_goes_from_one_photo_to_the_next() {
+        let Ok((_, device, queue)) = headless_device() else {
+            eprintln!("no wgpu adapter available, skipping GPU test");
+            return;
+        };
+        let mut halo = HaloPipeline::new(&device, &split(&device, &queue));
+        let leggi = |halo: &HaloPipeline| {
+            halo.run(&device, &queue, HaloMode::Blurred, 0.5);
+            read_texture_rgba8(&device, &queue, halo.output()).expect("readback")
+        };
+        let prima = leggi(&halo);
+        let nera = device.create_texture(&wgpu::TextureDescriptor {
+            label: None,
+            size: wgpu::Extent3d {
+                width: 60,
+                height: 40,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba8Unorm,
+            usage: wgpu::TextureUsages::TEXTURE_BINDING,
+            view_formats: &[],
+        });
+        let mut altra = halo.per(&device, &nera);
+        assert!(halo.cambia_sorgente(&device, &nera));
+        halo.da_ora(&device, &queue);
+        altra.sfuma(1.0);
+        for h in [&mut altra, &mut halo] {
+            assert!(leggi(h).iter().zip(&prima).all(|(a, b)| a.abs_diff(*b) < 2));
+            h.sfuma(0.5);
+            assert!(
+                leggi(h)
+                    .chunks(4)
+                    .zip(prima.chunks(4))
+                    .all(|(a, b)| a[0].abs_diff(b[0] / 2) < 3)
+            );
+            h.sfuma(0.0);
+            assert!(leggi(h).chunks(4).all(|p| p[..3] == [0, 0, 0]));
+        }
+    }
+
     /// Clipped highlights turn red, clipped shadows blue, the rest stays transparent.
     #[test]
     fn clipping_marks_only_the_clipped_pixels() {

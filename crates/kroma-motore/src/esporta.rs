@@ -164,9 +164,7 @@ pub const SEGNAPOSTI: &[&str] = &[
 /// disk does not accept in a name becomes `_`.
 #[must_use]
 pub fn nome_da(modello: &str, foto: &Path, meta: &lightcraft_meta::Metadata, n: usize) -> String {
-    let suo = foto
-        .file_stem()
-        .map_or_else(|| "foto".into(), |s| s.to_string_lossy().into_owned());
+    let suo = crate::copie::radice(foto);
     if modello.trim().is_empty() {
         return suo;
     }
@@ -271,12 +269,17 @@ impl Opzioni {
     }
 }
 
-/// What `foto` says of itself (camera, lens, date), without opening the picture.
+/// What `foto` says of itself (camera, lens, date), without opening the picture; the date is the
+/// one put right by the user.
 #[must_use]
 pub fn meta_di(foto: &Path) -> lightcraft_meta::Metadata {
-    crate::segni::testa(foto, 1 << 20)
+    let mut m = crate::segni::testa(foto, 1 << 20)
         .map(|b| lightcraft_meta::extract(&b))
-        .unwrap_or_default()
+        .unwrap_or_default();
+    if let Ok(Some(s)) = crate::sidecar::leggi(&crate::sidecar::percorso(foto)) {
+        crate::orologio::correggi(&mut m, s.sposta_data);
+    }
+    m
 }
 
 /// A free name for `nome` in `cartella`: with the export's extension, then "-2", "-3"… so
@@ -315,6 +318,7 @@ pub fn esporta(
             m.country = None;
         }
         if let Some(c) = segni {
+            crate::orologio::correggi(&mut m, c.sposta_data);
             let testo = |t: &str| Some(t.trim().to_owned()).filter(|t| !t.is_empty());
             m.title = testo(&c.titolo).or(m.title);
             m.caption = testo(&c.didascalia).or(m.caption);
@@ -382,7 +386,7 @@ fn dng(
     meta: Option<&lightcraft_meta::Metadata>,
     o: &Opzioni,
 ) -> Result<(Vec<u8>, (u32, u32)), String> {
-    let bytes = std::fs::read(&foto.percorso).map_err(|e| e.to_string())?;
+    let bytes = crate::copie::byte(&foto.percorso).map_err(|e| e.to_string())?;
     if lightcraft_raw::probe(&bytes).is_none() {
         return Err("DNG export needs a RAW photo".into());
     }

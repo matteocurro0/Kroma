@@ -2331,3 +2331,63 @@ msgstr "ছবির নিজস্ব আকাশ"
 
 msgid "Your sky"
 msgstr "আপনার আকাশ"
+
+msgid "Capture time of {n} photo"
+msgid_plural "Capture time of {n} photos"
+msgstr[0] "{n}টি ছবির তোলার সময়"
+msgstr[1] "{n}টি ছবির তোলার সময়"
+
+msgid "Capture time…"
+msgstr "তোলার সময়…"
+
+msgid "Close the pile"
+msgstr "স্তূপ বন্ধ করুন"
+
+msgid "Open the pile"
+msgstr "স্তূপ খুলুন"
+
+msgid "Days"
+msgstr "দিন"
+
+msgid "Hours"
+msgstr "ঘণ্টা"
+
+msgid "Minutes"
+msgstr "মিনিট"
+
+msgid "No bursts in this folder"
+msgstr "এই ফোল্ডারে কোনো বার্স্ট নেই"
+
+msgid "On top of the pile"
+msgstr "স্তূপের উপরে"
+
+msgid "Pile up the bursts"
+msgstr "বার্স্টগুলো স্তূপ করুন"
+
+msgid "Put in a pile"
+msgstr "স্তূপে রাখুন"
+
+msgid "Take the pile apart"
+msgstr "স্তূপ ভাঙুন"
+
+msgid "The camera did not write it"
+msgstr "ক্যামেরা এটি লেখেনি"
+
+msgid "Use"
+msgstr "প্রয়োগ করুন"
+
+msgid "Virtual copy"
+msgstr "ভার্চুয়াল কপি"
+
+msgid "Every photo selected moves by the same time. The photo's file is not touched."
+msgstr "নির্বাচিত সব ছবির সময় সমানভাবে সরে। ছবির ফাইল বদলায় না।"
+
+msgid "{n} pile made"
+msgid_plural "{n} piles made"
+msgstr[0] "{n}টি স্তূপ তৈরি হয়েছে"
+msgstr[1] "{n}টি স্তূপ তৈরি হয়েছে"
+
+msgid "{n} virtual copy made"
+msgid_plural "{n} virtual copies made"
+msgstr[0] "{n}টি ভার্চুয়াল কপি তৈরি হয়েছে"
+msgstr[1] "{n}টি ভার্চুয়াল কপি তৈরি হয়েছে"

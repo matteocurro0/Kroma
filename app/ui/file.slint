@@ -3,12 +3,13 @@
 // strip of photos under the one open.
 
 import { Tema, Aptica, TipoAptico } from "tema.slint";
+import { Tocco } from "componenti/tocco.slint";
 import { Vetro, IconaPulsante, Campo, Pulsante, Scorrimento } from "componenti/vetro.slint";
 import { Chip } from "componenti/riga.slint";
 import { Icone, Icona } from "componenti/icone.slint";
 import { Simbolo } from "componenti/simbolo.slint";
 import { Etichetta } from "valutazione.slint";
-import { Cieli, Confronto, FileFoto, Miniatura, Presentazione, Raccolte, Selezione, Stampa, Stile } from "dati.slint";
+import { Cieli, Confronto, FileFoto, Miniatura, Pile, Presentazione, Raccolte, Selezione, Stampa, Stile } from "dati.slint";
 
 // One line of a menu.
 component VoceMenu {
@@ -122,6 +123,9 @@ component Foglietto {
 export component MenuFoto {
     in property <bool> in-su;
     in property <bool> in-raccolta;
+    // The photo is in a pile, and on top of it.
+    in property <bool> in-pila;
+    in property <bool> pila-cima;
     in property <length> alto-max: 4000px;
     callback apri();
     callback chiudi();
@@ -151,6 +155,11 @@ export component MenuFoto {
             VoceMenu { testo: @tr("Copy to a folder…"); icona: Icone.duplica; cliccato => { root.chiudi(); FileFoto.verso(false, @tr("Copy to a folder…")); } }
             VoceMenu { testo: @tr("Rename…"); icona: Icone.etichetta; scorciatoia: "F2"; cliccato => { root.chiudi(); FileFoto.esempio-chiesto(); FileFoto.rinomina-aperta = true; } }
             VoceMenu { testo: @tr("Add to a collection…"); icona: Icone.raccolta; cliccato => { root.chiudi(); Raccolte.scegliendo = true; } }
+            VoceMenu { testo: @tr("Virtual copy"); icona: Icone.copia-virtuale; scorciatoia: "Ctrl+'"; cliccato => { root.chiudi(); Pile.copia(); } }
+            if Selezione.quante > 1: VoceMenu { testo: @tr("Put in a pile"); icona: Icone.pila; scorciatoia: "Ctrl+G"; cliccato => { root.chiudi(); Pile.raggruppa(); } }
+            if root.in-pila && !root.pila-cima: VoceMenu { testo: @tr("On top of the pile"); icona: Icone.su; cliccato => { root.chiudi(); Pile.in-cima(); } }
+            if root.in-pila: VoceMenu { testo: @tr("Take the pile apart"); icona: Icone.separa; cliccato => { root.chiudi(); Pile.separa(); } }
+            VoceMenu { testo: @tr("Capture time…"); icona: Icone.ora; cliccato => { root.chiudi(); Pile.data-apri(); } }
             if root.in-raccolta: VoceMenu { testo: @tr("Remove from the collection"); icona: Icone.chiudi; cliccato => { root.chiudi(); Raccolte.togli-foto(); } }
             VoceMenu { testo: @tr("Print…"); icona: Icone.stampa; scorciatoia: "Ctrl+P"; cliccato => { root.chiudi(); Stampa.apri(); } }
             VoceMenu { testo: @tr("Slideshow"); icona: Icone.vai; scorciatoia: "F5"; cliccato => { root.chiudi(); Presentazione.apri(); } }
@@ -191,6 +200,8 @@ export component SceltaOrdine {
                 icona: root.ordine != i ? "" : root.inverso ? Icone.giu : Icone.su;
                 cliccato => { root.scelto(i); }
             }
+            Riga { }
+            VoceMenu { testo: @tr("Pile up the bursts"); icona: Icone.pila; cliccato => { root.chiudi(); Pile.da-sole(); } }
         }
     }
 }
@@ -261,6 +272,8 @@ export component AvvisoFile {
                     : FileFoto.fallite > 0 && FileFoto.quante == 0 ? @tr("Nothing was changed: {}", FileFoto.dettaglio)
                     : FileFoto.fatto == 5 ? @tr("Made {}", FileFoto.dove)
                     : FileFoto.fatto == 7 ? @tr("{n} photo renamed" | "{n} photos renamed" % FileFoto.quante)
+                    : FileFoto.fatto == 8 ? (FileFoto.quante == 0 ? @tr("No bursts in this folder") : @tr("{n} pile made" | "{n} piles made" % FileFoto.quante))
+                    : FileFoto.fatto == 9 ? @tr("{n} virtual copy made" | "{n} virtual copies made" % FileFoto.quante)
                     : FileFoto.quante == 0 ? @tr("They are in this folder already")
                     : (FileFoto.fatto == 1 ? @tr("{n} photo in the trash" | "{n} photos in the trash" % FileFoto.quante)
                         : FileFoto.fatto == 2 ? @tr("{n} photo moved to {}" | "{n} photos moved to {}" % FileFoto.quante, FileFoto.dove)
@@ -358,6 +371,133 @@ export component AggiungiRaccolta {
 }
 
 // The names of the photos selected, made of pieces of their own.
+// Days, hours or minutes of the capture time: less, how many, more.
+component Scarto {
+    in property <string> nome;
+    in property <int> valore;
+    in property <int> passo;
+    horizontal-stretch: 1;
+    // All as wide as each other, whatever they show.
+    preferred-width: 140px;
+    min-width: 0px;
+    accessible-role: spinbox;
+    accessible-label: root.nome;
+    accessible-value: root.valore;
+    accessible-action-increment => { Pile.data-cambia(root.passo); }
+    accessible-action-decrement => { Pile.data-cambia(-root.passo); }
+    VerticalLayout {
+        spacing: 4px;
+        Rectangle {
+            height: 48px;
+            border-radius: Tema.raggio-m;
+            background: ta.has-hover ? Tema.vetro-divisore : Tema.vetro-tasto;
+            animate background { duration: Tema.d-rapida; }
+            ta := Tocco {
+                doppio => { Pile.data-cambia(-root.valore * root.passo * Pile.sposta-segno); }
+                scroll-event(e) => {
+                    Pile.data-cambia(e.delta-y > 0 ? root.passo : -root.passo);
+                    accept
+                }
+            }
+            HorizontalLayout {
+                alignment: space-between;
+                padding: 4px;
+                cross-axis-alignment: center;
+                IconaPulsante { descrizione: root.nome + " −"; icona: Icone.meno; cliccato => { Pile.data-cambia(-root.passo); } }
+                Text {
+                    text: root.valore == 0 ? "0" : (Pile.sposta-segno < 0 ? "−" : "+") + root.valore;
+                    font-family: Tema.font-mono;
+                    font-size: 17px;
+                    color: root.valore == 0 ? Tema.testo-secondario : Tema.testo;
+                    vertical-alignment: center;
+                }
+                IconaPulsante { descrizione: root.nome + " +"; icona: Icone.piu; cliccato => { Pile.data-cambia(root.passo); } }
+            }
+        }
+        Text {
+            text: root.nome;
+            font-family: Tema.font-ui;
+            font-size: 12px;
+            color: Tema.testo-secondario;
+            horizontal-alignment: center;
+        }
+    }
+}
+
+// The capture time put right, for the photos selected.
+export component DataScatto {
+    callback chiudi();
+    property <float> entrata: 0;
+    init => { self.entrata = 1; }
+    animate entrata { duration: Tema.d-media; easing: ease-out; }
+    opacity: root.entrata;
+    Rectangle {
+        background: #000000a0;
+        TouchArea { clicked => { root.chiudi(); } }
+    }
+    Vetro {
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2 + (1 - root.entrata) * 10px;
+        width: min(root.width - 24px, 480px);
+        height: corpo.preferred-height;
+        border-radius: Tema.raggio-l;
+        background: Tema.superficie-alta;
+        TouchArea { }
+        corpo := VerticalLayout {
+            padding: 16px;
+            spacing: 14px;
+            Text {
+                text: @tr("Capture time of {n} photo" | "Capture time of {n} photos" % Selezione.quante);
+                font-family: Tema.font-ui;
+                font-size: 17px;
+                font-weight: 700;
+                color: Tema.testo;
+            }
+            HorizontalLayout {
+                spacing: 10px;
+                alignment: center;
+                cross-axis-alignment: center;
+                Text {
+                    text: Pile.data-prima == "" ? @tr("The camera did not write it") : Pile.data-prima;
+                    font-family: Pile.data-prima == "" ? Tema.font-ui : Tema.font-mono;
+                    font-size: 14px;
+                    color: Tema.testo-secondario;
+                    vertical-alignment: center;
+                }
+                if Pile.sposta != 0 && Pile.data-prima != "": Icona { lato: 14px; commands: Icone.avanti; colore: Tema.testo-secondario; }
+                if Pile.sposta != 0 && Pile.data-prima != "": Text {
+                    text: Pile.data-dopo;
+                    font-family: Tema.font-mono;
+                    font-size: 14px;
+                    font-weight: 600;
+                    color: Tema.testo;
+                    vertical-alignment: center;
+                }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                Scarto { nome: @tr("Days"); valore: Pile.sposta-giorni; passo: 86400; }
+                Scarto { nome: @tr("Hours"); valore: Pile.sposta-ore; passo: 3600; }
+                Scarto { nome: @tr("Minutes"); valore: Pile.sposta-minuti; passo: 60; }
+            }
+            Text {
+                text: @tr("Every photo selected moves by the same time. The photo's file is not touched.");
+                font-family: Tema.font-ui;
+                font-size: 12px;
+                color: Tema.testo-secondario;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: end;
+                Pulsante { testo: @tr("Reset"); abilitato: Pile.sposta != 0; cliccato => { Pile.data-cambia(0); } }
+                Pulsante { testo: @tr("Cancel"); cliccato => { root.chiudi(); } }
+                Pulsante { testo: @tr("Use"); tipo: "primario"; cliccato => { root.chiudi(); Pile.data-usa(); } }
+            }
+        }
+    }
+}
+
 export component Rinomina {
     callback chiudi();
     property <float> entrata: 0;

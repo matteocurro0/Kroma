@@ -103,6 +103,9 @@ pub struct Stato {
     parte_ultima: Option<Parte>,
     pub lente: crate::lente::Lente,
     halo: Option<HaloPipeline>,
+    /// The photo the halo is of, and since when it takes the place of the one before.
+    halo_di: u64,
+    halo_da: Option<Instant>,
     /// The HDR window's photo: the last preview as a texture, and whether it is 8-bit sRGB
     /// (else linear float).
     pub foto_hdr: Option<wgpu::Texture>,
@@ -565,11 +568,28 @@ fn scelta_halo(app: &MainWindow) -> (HaloMode, f32) {
     (mode, app.get_intensita_alone())
 }
 
+/// Seconds the halo of a photo takes to become the next one's.
+const SFUMA: f32 = 0.45;
+
 /// Re-runs the halo when the user changed its mode or intensity.
 pub fn aggiorna_halo(app: &MainWindow) {
     let scelta = scelta_halo(app);
     STATO.with_borrow_mut(|s| {
-        if s.scelta_halo == Some(scelta) {
+        // Another photo's halo comes in over the one before.
+        let prima = s.halo_da.map(|da| {
+            let t = (da.elapsed().as_secs_f32() / SFUMA).min(1.0);
+            // Slows down towards the end.
+            (1.0 - t).powi(3)
+        });
+        if let Some(p) = prima {
+            if let Some(h) = &mut s.halo {
+                h.sfuma(p);
+            }
+            if p <= 0.0 {
+                s.halo_da = None;
+            }
+            app.window().request_redraw();
+        } else if s.scelta_halo == Some(scelta) {
             return;
         }
         s.scelta_halo = Some(scelta);
@@ -674,12 +694,23 @@ fn consegna(app: &MainWindow, arrivo: Arrivo) {
             mostra_polvere(app, s);
             return;
         }
+        let altra = s.halo_di != s.generazione;
+        s.halo_di = s.generazione;
+        if altra {
+            s.halo_da = Some(Instant::now());
+        }
         let riusata = s
             .halo
             .as_mut()
             .is_some_and(|h| h.cambia_sorgente(&device, &texture));
+        if riusata
+            && altra
+            && let Some(h) = &mut s.halo
+        {
+            h.da_ora(&device, &queue);
+        }
         if !riusata {
-            let halo = match &s.halo {
+            let mut halo = match &s.halo {
                 Some(h) => h.per(&device, &texture),
                 None => HaloPipeline::new(&device, &texture),
             };
@@ -689,6 +720,9 @@ fn consegna(app: &MainWindow, arrivo: Arrivo) {
                     app.set_alone_immagine(img);
                 }
                 Err(e) => avviso!("halo import failed: {e:?}"),
+            }
+            if s.halo_da.is_some() {
+                halo.sfuma(1.0);
             }
             s.halo = Some(halo);
         }

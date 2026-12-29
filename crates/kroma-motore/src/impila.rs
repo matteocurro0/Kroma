@@ -86,7 +86,7 @@ pub fn impila(
 }
 
 fn leggi(p: &Path) -> Result<Frame, String> {
-    let bytes = std::fs::read(p).map_err(|e| format!("{}: {e}", p.display()))?;
+    let bytes = crate::copie::byte(p).map_err(|e| format!("{}: {e}", p.display()))?;
     load_frame(&bytes, LATO_MAX, true).map_err(|e| format!("{}: {e}", p.display()))
 }
 
@@ -113,7 +113,7 @@ fn colore(foto: &[PathBuf]) -> Option<FrameColor> {
             })
             .collect(),
         preview: Some(256),
-        read: std::sync::Arc::new(|p| std::fs::read(p).map_err(|e| e.to_string())),
+        read: std::sync::Arc::new(|p| crate::copie::byte(p.as_ref()).map_err(|e| e.to_string())),
     };
     let fatto = lavoro.run(&|_, _| true).ok()?;
     let raw = lightcraft_raw::decode(&fatto.dng).ok()?;

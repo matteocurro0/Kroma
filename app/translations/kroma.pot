@@ -2349,3 +2349,63 @@ msgstr ""
 
 msgid "Your sky"
 msgstr ""
+
+msgid "Capture time of {n} photo"
+msgid_plural "Capture time of {n} photos"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Capture time…"
+msgstr ""
+
+msgid "Close the pile"
+msgstr ""
+
+msgid "Open the pile"
+msgstr ""
+
+msgid "Days"
+msgstr ""
+
+msgid "Hours"
+msgstr ""
+
+msgid "Minutes"
+msgstr ""
+
+msgid "No bursts in this folder"
+msgstr ""
+
+msgid "On top of the pile"
+msgstr ""
+
+msgid "Pile up the bursts"
+msgstr ""
+
+msgid "Put in a pile"
+msgstr ""
+
+msgid "Take the pile apart"
+msgstr ""
+
+msgid "The camera did not write it"
+msgstr ""
+
+msgid "Use"
+msgstr ""
+
+msgid "Virtual copy"
+msgstr ""
+
+msgid "Every photo selected moves by the same time. The photo's file is not touched."
+msgstr ""
+
+msgid "{n} pile made"
+msgid_plural "{n} piles made"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "{n} virtual copy made"
+msgid_plural "{n} virtual copies made"
+msgstr[0] ""
+msgstr[1] ""

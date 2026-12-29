@@ -180,7 +180,7 @@ fn apri(app: &MainWindow) {
             if ferma.load(Ordering::Relaxed) {
                 return;
             }
-            let Ok(bytes) = std::fs::read(&p) else {
+            let Ok(bytes) = kroma_motore::copie::byte(&p) else {
                 continue;
             };
             let s = modificata(&p);
@@ -198,7 +198,7 @@ fn apri(app: &MainWindow) {
             if ferma.load(Ordering::Relaxed) {
                 return;
             }
-            let img = std::fs::read(&p)
+            let img = kroma_motore::copie::byte(&p)
                 .map_err(|e| e.to_string())
                 .and_then(|b| sviluppata(b, &s, LATO));
             match img {

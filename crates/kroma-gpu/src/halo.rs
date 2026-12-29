@@ -16,7 +16,8 @@ pub enum HaloMode {
 struct HaloParams {
     brightness: f32,
     saturation: f32,
-    _pad: [f32; 2],
+    prima: f32,
+    _pad: f32,
 }
 
 /// Width of the halo image in pixels; the height follows the preview's aspect ratio.
@@ -28,6 +29,62 @@ const WG: u32 = 8;
 fn altezza(preview: &wgpu::Texture) -> u32 {
     (u64::from(HALO_WIDTH) * u64::from(preview.height()) / u64::from(preview.width().max(1)))
         .clamp(1, 4 * u64::from(HALO_WIDTH)) as u32
+}
+
+/// A halo to show: RGBA8 with TEXTURE_BINDING + RENDER_ATTACHMENT, so Slint can import it.
+fn halo8(device: &wgpu::Device, width: u32, height: u32) -> wgpu::Texture {
+    device.create_texture(&wgpu::TextureDescriptor {
+        label: Some("kroma.halo"),
+        size: wgpu::Extent3d {
+            width,
+            height,
+            depth_or_array_layers: 1,
+        },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: wgpu::TextureDimension::D2,
+        format: wgpu::TextureFormat::Rgba8Unorm,
+        usage: wgpu::TextureUsages::STORAGE_BINDING
+            | wgpu::TextureUsages::TEXTURE_BINDING
+            | wgpu::TextureUsages::RENDER_ATTACHMENT
+            | wgpu::TextureUsages::COPY_SRC
+            | wgpu::TextureUsages::COPY_DST,
+        view_formats: &[],
+    })
+}
+
+/// The last pass's groups, from each of the two working images.
+fn finali(
+    device: &wgpu::Device,
+    finish: &wgpu::ComputePipeline,
+    da: [&wgpu::Texture; 2],
+    params: &wgpu::Buffer,
+    output: &wgpu::Texture,
+    prima: &wgpu::Texture,
+) -> (wgpu::BindGroup, wgpu::BindGroup) {
+    let view = |t: &wgpu::Texture| t.create_view(&wgpu::TextureViewDescriptor::default());
+    let (ov, pv) = (view(output), view(prima));
+    let gruppo = |t: &wgpu::Texture| {
+        let tv = view(t);
+        let tex = |binding, v| wgpu::BindGroupEntry {
+            binding,
+            resource: wgpu::BindingResource::TextureView(v),
+        };
+        device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: None,
+            layout: &finish.get_bind_group_layout(0),
+            entries: &[
+                tex(0, &tv),
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: params.as_entire_binding(),
+                },
+                tex(3, &ov),
+                tex(4, &pv),
+            ],
+        })
+    };
+    (gruppo(da[0]), gruppo(da[1]))
 }
 
 /// The passes themselves, the same for every preview.
@@ -78,6 +135,9 @@ pub struct HaloPipeline {
     bg_finish_b: wgpu::BindGroup,
     params: wgpu::Buffer,
     a: wgpu::Texture,
+    b: wgpu::Texture,
+    /// How much of the halo before is still seen.
+    prima: f32,
     output: wgpu::Texture,
     width: u32,
     height: u32,
@@ -87,17 +147,51 @@ impl HaloPipeline {
     /// Builds the halo passes reading from `preview` (the develop output).
     #[must_use]
     pub fn new(device: &wgpu::Device, preview: &wgpu::Texture) -> Self {
-        Self::con(Passate::nuove(device), device, preview)
+        let vuota = halo8(device, 1, 1);
+        Self::con(Passate::nuove(device), device, preview, &vuota)
     }
 
     /// The halo of a preview of another shape. The passes are kept: compiling them takes long
     /// enough to be seen, and the preview's size changes at every drag and zoom.
     #[must_use]
     pub fn per(&self, device: &wgpu::Device, preview: &wgpu::Texture) -> Self {
-        Self::con(self.passate.clone(), device, preview)
+        // What is on the screen now, to come from when it is another photo's.
+        Self::con(self.passate.clone(), device, preview, &self.output)
     }
 
-    fn con(passate: Passate, device: &wgpu::Device, preview: &wgpu::Texture) -> Self {
+    /// Another photo comes in: from here the halo starts as the one shown now, and
+    /// [`Self::sfuma`] takes it to the new one.
+    pub fn da_ora(&mut self, device: &wgpu::Device, queue: &wgpu::Queue) {
+        let prima = halo8(device, self.width, self.height);
+        let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+        enc.copy_texture_to_texture(
+            self.output.as_image_copy(),
+            prima.as_image_copy(),
+            self.output.size(),
+        );
+        queue.submit(Some(enc.finish()));
+        (self.bg_finish_a, self.bg_finish_b) = finali(
+            device,
+            &self.passate.finish,
+            [&self.a, &self.b],
+            &self.params,
+            &self.output,
+            &prima,
+        );
+        self.prima = 1.0;
+    }
+
+    /// `prima` of the halo before, 1 to 0, is left at the next [`Self::run`].
+    pub fn sfuma(&mut self, prima: f32) {
+        self.prima = prima.clamp(0.0, 1.0);
+    }
+
+    fn con(
+        passate: Passate,
+        device: &wgpu::Device,
+        preview: &wgpu::Texture,
+        prima: &wgpu::Texture,
+    ) -> Self {
         let width = HALO_WIDTH;
         let height = altezza(preview);
         let size = wgpu::Extent3d {
@@ -119,20 +213,7 @@ impl HaloPipeline {
         };
         let a = work("kroma.halo_a");
         let b = work("kroma.halo_b");
-        // RGBA8 with TEXTURE_BINDING + RENDER_ATTACHMENT, so Slint can import it.
-        let output = device.create_texture(&wgpu::TextureDescriptor {
-            label: Some("kroma.halo"),
-            size,
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: wgpu::TextureDimension::D2,
-            format: wgpu::TextureFormat::Rgba8Unorm,
-            usage: wgpu::TextureUsages::STORAGE_BINDING
-                | wgpu::TextureUsages::TEXTURE_BINDING
-                | wgpu::TextureUsages::RENDER_ATTACHMENT
-                | wgpu::TextureUsages::COPY_SRC,
-            view_formats: &[],
-        });
+        let output = halo8(device, width, height);
         let params = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("kroma.halo_params"),
             size: std::mem::size_of::<HaloParams>() as u64,
@@ -148,7 +229,7 @@ impl HaloPipeline {
             finish,
         } = &passate;
         let view = |t: &wgpu::Texture| t.create_view(&wgpu::TextureViewDescriptor::default());
-        let (pv, av, bv, ov) = (view(preview), view(&a), view(&b), view(&output));
+        let (pv, av, bv) = (view(preview), view(&a), view(&b));
         let tex = |binding, v| wgpu::BindGroupEntry {
             binding,
             resource: wgpu::BindingResource::TextureView(v),
@@ -160,16 +241,11 @@ impl HaloPipeline {
                 entries,
             })
         };
-        let uniform = wgpu::BindGroupEntry {
-            binding: 2,
-            resource: params.as_entire_binding(),
-        };
         let bg_reduce = group(reduce, &[tex(0, &pv), tex(1, &av)]);
         let bg_blur_h = group(blur_h, &[tex(0, &av), tex(1, &bv)]);
         let bg_blur_v = group(blur_v, &[tex(0, &bv), tex(1, &av)]);
         let bg_dominant = group(dominant, &[tex(0, &av), tex(1, &bv)]);
-        let bg_finish_a = group(finish, &[tex(0, &av), uniform.clone(), tex(3, &ov)]);
-        let bg_finish_b = group(finish, &[tex(0, &bv), uniform, tex(3, &ov)]);
+        let (bg_finish_a, bg_finish_b) = finali(device, finish, [&a, &b], &params, &output, prima);
 
         Self {
             passate,
@@ -181,6 +257,8 @@ impl HaloPipeline {
             bg_finish_b,
             params,
             a,
+            b,
+            prima: 0.0,
             output,
             width,
             height,
@@ -235,7 +313,8 @@ impl HaloPipeline {
             // The passes work in linear light: convert the display-scale factor.
             brightness: intensity.clamp(0.0, 1.0).powf(2.2),
             saturation: 1.25,
-            _pad: [0.0; 2],
+            prima: self.prima,
+            _pad: 0.0,
         };
         queue.write_buffer(&self.params, 0, bytemuck::bytes_of(&p));
         let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {

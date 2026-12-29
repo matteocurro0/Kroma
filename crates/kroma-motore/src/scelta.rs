@@ -64,27 +64,14 @@ impl Verdetto {
 /// Looks at one photo. Slow: call it on a worker.
 #[must_use]
 pub fn esamina(foto: &Path) -> Option<Esame> {
-    let quando = crate::esporta::meta_di(foto).capture_time.map(|t| {
-        giorni(i64::from(t.year), i64::from(t.month), i64::from(t.day)) * 86400
-            + i64::from(t.hour) * 3600
-            + i64::from(t.minute) * 60
-            + i64::from(t.second)
-    });
-    let bytes = std::fs::read(foto).ok()?;
+    let quando = crate::esporta::meta_di(foto)
+        .capture_time
+        .map(|t| crate::orologio::secondi(&t));
+    let bytes = crate::copie::byte(foto).ok()?;
     let impronta = impronta(&bytes);
     let img = miniature::rapida(&bytes, LATO)
         .or_else(|| miniature::sviluppata(bytes, &DevelopSettings::default(), LATO).ok())?;
     Some(guarda(&img, impronta, quando))
-}
-
-/// Days since the first of March of the year 0.
-fn giorni(anno: i64, mese: i64, giorno: i64) -> i64 {
-    let (a, m) = if mese > 2 {
-        (anno, mese - 3)
-    } else {
-        (anno - 1, mese + 9)
-    };
-    a * 365 + a / 4 - a / 100 + a / 400 + (153 * m + 2) / 5 + giorno - 1
 }
 
 fn guarda(img: &Rgba8, impronta: (u64, u64), quando: Option<i64>) -> Esame {

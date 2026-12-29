@@ -7,10 +7,10 @@ import { Tema, Aptica, TipoAptico } from "tema.slint";
 import { Vetro, IconaPulsante } from "componenti/vetro.slint";
 import { Cursore } from "componenti/cursore.slint";
 import { Chip } from "componenti/riga.slint";
-import { Icone } from "componenti/icone.slint";
+import { Icone, Icona } from "componenti/icone.slint";
 import { Etichetta } from "valutazione.slint";
 import { CampoRicerca, SchedaFoto } from "archivio.slint";
-import { Assistita, Importazione, Raccolte, Archivio, Selezione, Miniatura, ParteFoto } from "dati.slint";
+import { Assistita, Importazione, Raccolte, Archivio, Selezione, Miniatura, ParteFoto, Pile } from "dati.slint";
 import { MenuFoto, SceltaOrdine, TastoOrdine } from "file.slint";
 import { PresetVoce } from "pannello.slint";
 import { BarraSelezione, SceltaPreset } from "selezione.slint";
@@ -25,6 +25,8 @@ component Cella {
     callback apri();
     // 0 this one alone, 1 this one too, 2 up to this one.
     callback seleziona(int);
+    // The pile is opened or closed.
+    callback pila();
     // The right button, at this place of the cell.
     callback menu(length, length);
     out property <bool> premuta: ta.pressed;
@@ -100,6 +102,10 @@ component Cella {
                 vertical-alignment: center;
                 horizontal-stretch: 1;
             }
+            if root.m.copia: Rectangle {
+                width: 13px;
+                Icona { lato: 12px; commands: Icone.copia-virtuale; colore: Tema.testo-secondario; }
+            }
             if root.m.gemella != "": Text {
                 text: "+" + root.m.gemella;
                 font-family: Tema.font-mono;
@@ -136,6 +142,15 @@ component Cella {
                 border-radius: 3px;
                 background: Tema.testo-secondario;
             }
+        }
+
+        // The photos of an open pile stand on one strip.
+        if root.m.pila > 0 && root.m.pila-aperta: Rectangle {
+            x: root.m.pila-cima ? 6px : -8px;
+            y: parent.height - 27px;
+            width: parent.width + (root.m.pila-cima ? 2px : 8px);
+            height: 2px;
+            background: Tema.testo-terziario;
         }
 
         // The tick of the selected ones, when there are several.
@@ -182,6 +197,49 @@ component Cella {
                 if (!Tema.android && !root.maiuscolo && !root.controllo) {
                     root.apri();
                 }
+            }
+        }
+
+        // How many are in the pile: a press opens it in the grid, or closes it.
+        if root.m.pila > 0 && root.m.pila-cima: Rectangle {
+            x: 2px;
+            y: 2px;
+            width: segno.preferred-width + 20px;
+            height: 38px;
+            accessible-role: button;
+            accessible-label: root.m.pila-aperta ? @tr("Close the pile") : @tr("Open the pile");
+            accessible-value: root.m.pila;
+            accessible-action-default => { root.pila(); }
+            Rectangle {
+                x: 6px;
+                y: 6px;
+                width: segno.preferred-width + 8px;
+                height: 24px;
+                border-radius: 12px;
+                background: root.m.pila-aperta ? Tema.testo : tp.has-hover ? #000000d0 : #000000a0;
+                animate background { duration: Tema.d-rapida; }
+                transform-scale-x: tp.pressed ? 90% : 100%;
+                transform-scale-y: self.transform-scale-x;
+                animate transform-scale-x { duration: Tema.d-rapida; easing: ease-out; }
+                segno := HorizontalLayout {
+                    padding-left: 4px;
+                    padding-right: 4px;
+                    spacing: 4px;
+                    cross-axis-alignment: center;
+                    alignment: center;
+                    Icona { lato: 14px; commands: Icone.pila; colore: root.m.pila-aperta ? #17151c : white; }
+                    Text {
+                        text: root.m.pila;
+                        font-family: Tema.font-mono;
+                        font-size: 12px;
+                        color: root.m.pila-aperta ? #17151c : white;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+            tp := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.pila(); }
             }
         }
     }
@@ -653,6 +711,7 @@ export component Libreria {
             selezionata: self.i == root.selezionata;
             apri => { root.apri(self.i); }
             seleziona(modo) => { root.seleziona(self.i, modo); }
+            pila => { Pile.apri(self.i); }
             menu(mx, my) => {
                 if (!self.m0.scelta) {
                     root.seleziona(self.i, 0);
@@ -727,6 +786,8 @@ export component Libreria {
         y: !root.wide ? max(0px, root.menu-y - self.height) : clamp(root.menu-y, 0px, max(0px, root.height - self.height - 4px));
         in-su: !root.wide;
         in-raccolta: root.raccolta >= 0;
+        in-pila: root.selezionata >= 0 && root.selezionata < root.miniature.length && root.miniature[root.selezionata].pila > 0;
+        pila-cima: root.selezionata >= 0 && root.selezionata < root.miniature.length && root.miniature[root.selezionata].pila-cima;
         alto-max: !root.wide ? max(200px, root.menu-y) : root.height - 8px;
         apri => { root.apri(root.selezionata); }
         esporta => { Selezione.esporta(); }

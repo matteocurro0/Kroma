@@ -4,6 +4,7 @@
 
 use crate::libreria;
 use crate::ui::{FileFoto, MainWindow, TipoAptico};
+use kroma_motore::copie;
 use kroma_motore::file::{self, Gruppo, Mossa};
 use kroma_motore::impila::Pila;
 use kroma_motore::unioni::{self, Unione};
@@ -231,7 +232,10 @@ pub fn verso(app: &MainWindow, sposta: bool, cartella: PathBuf) {
 /// Does `azione` to the photos chosen (the open one in the develop view).
 fn fai(app: &MainWindow, azione: Azione) {
     let g = app.global::<FileFoto>();
-    let gruppi = libreria::da_trattare(app);
+    let mut gruppi = libreria::da_trattare(app);
+    // Copies go with their photo when that goes too.
+    let foto: std::collections::HashSet<PathBuf> = gruppi.iter().map(|g| g.foto.clone()).collect();
+    gruppi.retain(|g| !copie::e_copia(&g.foto) || !foto.contains(&*copie::vero(&g.foto)));
     if gruppi.is_empty() || g.get_in_corso() {
         return;
     }
@@ -250,9 +254,11 @@ fn fai(app: &MainWindow, azione: Azione) {
         let mut andate = Vec::new();
         let mut errori = Vec::new();
         for (n, r) in gruppi.into_iter().enumerate() {
+            let con_lei = copie::di(&r.foto);
             match esegui(&azione, &r, n + 1) {
                 Ok(m) => {
                     if !m.is_empty() {
+                        andate.extend(con_lei);
                         andate.push(r.foto);
                     }
                     mosse.extend(m);

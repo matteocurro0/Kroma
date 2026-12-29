@@ -200,6 +200,19 @@ pub fn segna(app: &MainWindow, file: &[(PathBuf, kroma_motore::sidecar::Sidecar)
     mostra(app);
 }
 
+/// The capture time of `foto` was moved by `di` seconds.
+pub fn date_spostate(app: &MainWindow, foto: &[PathBuf], di: i64) {
+    INDICE.with_borrow_mut(|i| {
+        if let Some(i) = i {
+            let i = Arc::make_mut(i);
+            for f in foto {
+                i.sposta_data(f, di);
+            }
+        }
+    });
+    libreria::indice_cambiato(app);
+}
+
 /// Shows the title and caption saved in `file`.
 pub fn mostra_testi(app: &MainWindow, file: Option<&kroma_motore::sidecar::Sidecar>) {
     let g = app.global::<Vista>();

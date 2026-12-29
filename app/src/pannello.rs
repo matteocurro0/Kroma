@@ -426,8 +426,21 @@ pub fn ricostruisci(app: &MainWindow) {
     }
     let sep = separatore(app);
     let sezioni: Vec<SezioneDati> = STATO.with_borrow(|st| {
-        let Some(foto) = st.foto.as_ref() else {
-            return Vec::new();
+        // Before the first photo, the controls as they are for a picture with nothing special:
+        // the panel is ready when the photo comes.
+        let nessuna;
+        let foto = match &st.foto {
+            Some(f) => f.as_ref(),
+            None => {
+                let icona = include_bytes!("../icons/kroma-256.png");
+                match kroma_motore::carica_byte(std::path::Path::new(""), icona, 16) {
+                    Ok(f) => {
+                        nessuna = f;
+                        &nessuna
+                    }
+                    Err(_) => return Vec::new(),
+                }
+            }
         };
         (0..quante(&st.impostazioni))
             .map(|i| sezione(foto, st, i, &sep))
@@ -435,7 +448,9 @@ pub fn ricostruisci(app: &MainWindow) {
     });
     app.set_sezioni(ModelRc::from(Rc::new(VecModel::from(sezioni))));
     // What the groups show beside their controls.
-    aggiorna(app);
+    if STATO.with_borrow(|s| s.foto.is_some()) {
+        aggiorna(app);
+    }
 }
 
 /// Brings every control's shown value up to date, touching only the rows that changed.

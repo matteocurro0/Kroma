@@ -3,7 +3,8 @@
 //   reduce:   preview (display-encoded RGBA8) -> small linear image (box average)
 //   blur_h/v: separable Gaussian on the small image          (mode "alone sfocato")
 //   dominant: 4x3 zone averages, smoothly blended             (mode "colori dominanti")
-//   finish:   brightness + saturation, back to display encoding
+//   finish:   brightness + saturation, back to display encoding; while another photo comes in,
+//             mixed with the halo of the one before
 //
 // The UI stretches the small result to the whole window; bilinear filtering of an
 // already blurred image keeps it smooth.
@@ -11,13 +12,15 @@
 struct Params {
     brightness: f32,
     saturation: f32,
-    _pad0: f32,
-    _pad1: f32,
+    // How much of the halo before is still there, 1 to 0.
+    before: f32,
+    _pad: f32,
 }
 
 @group(0) @binding(0) var src: texture_2d<f32>;
 @group(0) @binding(1) var dst: texture_storage_2d<rgba16float, write>;
 @group(0) @binding(2) var<uniform> p: Params;
+@group(0) @binding(4) var previous: texture_2d<f32>;
 @group(0) @binding(3) var out8: texture_storage_2d<rgba8unorm, write>;
 
 fn to_linear(c: vec3<f32>) -> vec3<f32> {
@@ -120,6 +123,18 @@ fn dominant(@builtin(global_invocation_id) id: vec3<u32>) {
     textureStore(dst, vec2(id.x, id.y), vec4(c, 1.0));
 }
 
+/// The halo before at `uv`, whatever its size.
+fn halo_before(uv: vec2<f32>) -> vec3<f32> {
+    let last = vec2<i32>(textureDimensions(previous)) - 1;
+    let pos = uv * vec2<f32>(last + 1) - 0.5;
+    let a = clamp(vec2<i32>(floor(pos)), vec2(0), last);
+    let b = min(a + 1, last);
+    let f = clamp(pos - vec2<f32>(a), vec2(0.0), vec2(1.0));
+    let top = mix(textureLoad(previous, a, 0).rgb, textureLoad(previous, vec2(b.x, a.y), 0).rgb, f.x);
+    let low = mix(textureLoad(previous, vec2(a.x, b.y), 0).rgb, textureLoad(previous, b, 0).rgb, f.x);
+    return mix(top, low, f.y);
+}
+
 @compute @workgroup_size(8, 8)
 fn finish(@builtin(global_invocation_id) id: vec3<u32>) {
     let size = textureDimensions(out8);
@@ -129,5 +144,7 @@ fn finish(@builtin(global_invocation_id) id: vec3<u32>) {
     let c = textureLoad(src, vec2(id.x, id.y), 0).rgb;
     let luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
     let saturated = max(vec3(0.0), mix(vec3(luma), c, p.saturation));
-    textureStore(out8, vec2(id.x, id.y), vec4(to_display(saturated * p.brightness), 1.0));
+    let now = to_display(saturated * p.brightness);
+    let before = halo_before((vec2<f32>(id.xy) + 0.5) / vec2<f32>(size));
+    textureStore(out8, vec2(id.x, id.y), vec4(mix(now, before, p.before), 1.0));
 }

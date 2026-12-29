@@ -119,7 +119,7 @@ pub fn unisci(
             .map(|(p, i)| (PhotoId(i), p.to_string_lossy().into_owned()))
             .collect(),
         preview: None,
-        read: Arc::new(|p| std::fs::read(p).map_err(|e| e.to_string())),
+        read: Arc::new(|p| crate::copie::byte(p.as_ref()).map_err(|e| e.to_string())),
     };
     let fatto = lavoro.run(&|quota, _| avanza(quota))?;
 

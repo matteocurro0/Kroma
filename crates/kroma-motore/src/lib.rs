@@ -10,6 +10,7 @@ pub mod atmosfera;
 pub mod automatico;
 pub mod cancella;
 pub mod cielo;
+pub mod copie;
 pub mod cronologia;
 pub mod curva;
 pub mod esporta;
@@ -24,6 +25,7 @@ pub mod miei_profili;
 pub mod migliora;
 pub mod miniature;
 pub mod obiettivi;
+pub mod orologio;
 pub mod prelievo;
 pub mod preset;
 pub mod profili;
@@ -147,13 +149,13 @@ pub fn e_foto(bytes: &[u8]) -> bool {
 /// Opens the photo at `path`, developed to a source whose long edge is at most `lato_max`
 /// (`usize::MAX` for full resolution). Slow (up to a second or two): call it off the UI thread.
 pub fn carica(path: &Path, lato_max: usize) -> Result<Foto, ErroreCarica> {
-    let bytes = std::fs::read(path).map_err(ErroreCarica::Lettura)?;
+    let bytes = copie::byte(path).map_err(ErroreCarica::Lettura)?;
     carica_byte(path, &bytes, lato_max)
 }
 
 /// [`carica`] for a photo with settings `s`: a camera profile of the user's is part of decoding.
 pub fn carica_per(path: &Path, lato_max: usize, s: &DevelopSettings) -> Result<Foto, ErroreCarica> {
-    let bytes = std::fs::read(path).map_err(ErroreCarica::Lettura)?;
+    let bytes = copie::byte(path).map_err(ErroreCarica::Lettura)?;
     let pulita = (pulito::quanto(s) > 0.0)
         .then(|| pulito::dove(path))
         .flatten()
@@ -215,10 +217,7 @@ fn carica_byte_con(
             info.native_long = Some(w.max(h));
         }
     }
-    let nome = path.file_name().map_or_else(
-        || path.display().to_string(),
-        |n| n.to_string_lossy().into_owned(),
-    );
+    let nome = copie::mostrato(path);
     Ok(Foto {
         percorso: path.to_path_buf(),
         nome,

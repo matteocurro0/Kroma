@@ -2331,3 +2331,63 @@ msgstr "फ़ोटो का अपना आसमान"
 
 msgid "Your sky"
 msgstr "आपका आसमान"
+
+msgid "Capture time of {n} photo"
+msgid_plural "Capture time of {n} photos"
+msgstr[0] "{n} फ़ोटो का समय"
+msgstr[1] "{n} फ़ोटो का समय"
+
+msgid "Capture time…"
+msgstr "खींचने का समय…"
+
+msgid "Close the pile"
+msgstr "ढेर बंद करें"
+
+msgid "Open the pile"
+msgstr "ढेर खोलें"
+
+msgid "Days"
+msgstr "दिन"
+
+msgid "Hours"
+msgstr "घंटे"
+
+msgid "Minutes"
+msgstr "मिनट"
+
+msgid "No bursts in this folder"
+msgstr "इस फ़ोल्डर में कोई बर्स्ट नहीं"
+
+msgid "On top of the pile"
+msgstr "ढेर के ऊपर"
+
+msgid "Pile up the bursts"
+msgstr "बर्स्ट के ढेर बनाएँ"
+
+msgid "Put in a pile"
+msgstr "ढेर में रखें"
+
+msgid "Take the pile apart"
+msgstr "ढेर अलग करें"
+
+msgid "The camera did not write it"
+msgstr "कैमरे ने इसे नहीं लिखा"
+
+msgid "Use"
+msgstr "लागू करें"
+
+msgid "Virtual copy"
+msgstr "वर्चुअल कॉपी"
+
+msgid "Every photo selected moves by the same time. The photo's file is not touched."
+msgstr "चुनी गई हर फ़ोटो का समय उतना ही बदलता है। फ़ोटो की फ़ाइल नहीं बदलती।"
+
+msgid "{n} pile made"
+msgid_plural "{n} piles made"
+msgstr[0] "{n} ढेर बना"
+msgstr[1] "{n} ढेर बने"
+
+msgid "{n} virtual copy made"
+msgid_plural "{n} virtual copies made"
+msgstr[0] "{n} वर्चुअल कॉपी बनी"
+msgstr[1] "{n} वर्चुअल कॉपी बनीं"

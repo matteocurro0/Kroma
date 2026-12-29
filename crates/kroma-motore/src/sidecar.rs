@@ -51,6 +51,12 @@ pub struct Sidecar {
     /// Caption.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub didascalia: String,
+    /// Seconds the camera's clock was behind: the capture time is moved by them.
+    #[serde(default, skip_serializing_if = "zero")]
+    pub sposta_data: i64,
+    /// The pile the photo is in: the name of the photo on top of it, in the same folder.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub pila: String,
     /// The steps of the edit, so undo works after the photo is closed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cronologia: Option<Salvata>,
@@ -64,6 +70,10 @@ pub struct Sidecar {
     /// Fields this version does not know, kept as they were.
     #[serde(flatten)]
     pub altro: serde_json::Map<String, serde_json::Value>,
+}
+
+fn zero(n: &i64) -> bool {
+    *n == 0
 }
 
 /// An edit of the photo set aside under a name.
@@ -88,6 +98,8 @@ impl Sidecar {
             parole: Vec::new(),
             titolo: String::new(),
             didascalia: String::new(),
+            sposta_data: 0,
+            pila: String::new(),
             cronologia: None,
             versioni: Vec::new(),
             xmp: None,

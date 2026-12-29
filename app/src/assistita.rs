@@ -96,6 +96,11 @@ fn apri(app: &MainWindow) {
     } else {
         libreria::percorsi(false)
     };
+    // Virtual copies are the same shot on purpose, not one too many.
+    let foto: Vec<_> = foto
+        .into_iter()
+        .filter(|p| !kroma_motore::copie::e_copia(p))
+        .collect();
     if foto.is_empty() || !app.get_in_libreria() {
         return;
     }

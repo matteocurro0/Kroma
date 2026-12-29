@@ -11,9 +11,9 @@ import { Vetro } from "componenti/vetro.slint";
 import { Barra } from "barra.slint";
 import { Impostazioni } from "impostazioni.slint";
 import { Strumenti, PresetVoce, StrumentiTelefono } from "pannello.slint";
-import { Assistita, Importazione, Prova, Migliora, Miglioria, Atmosfera, Cieli, CieloDati, Pulito, Raccolte, RaccoltaDati, Presentazione, Stile, Ritagli, Stampa, Confronto, ConfrontoDati, Esporto, FileFoto, Miniatura, ParteFoto, Pannello, SezioneDati, Gruppi, TintaDati, ProfiloDati, Archivio, Selezione, ParolaDati, Storia, PassoDati, Importa, Mancante, Controllo, Opzione, PuntoCurva, TrattoCurva } from "dati.slint";
+import { Assistita, Importazione, Prova, Migliora, Miglioria, Atmosfera, Cieli, CieloDati, Pulito, Raccolte, RaccoltaDati, Presentazione, Stile, Ritagli, Stampa, Confronto, ConfrontoDati, Esporto, FileFoto, Pile, Miniatura, ParteFoto, Pannello, SezioneDati, Gruppi, TintaDati, ProfiloDati, Archivio, Selezione, ParolaDati, Storia, PassoDati, Importa, Mancante, Controllo, Opzione, PuntoCurva, TrattoCurva } from "dati.slint";
 import { Etichetta } from "valutazione.slint";
-import { AvvisoFile, Provino, Rinomina, Unisci, AggiungiRaccolta } from "file.slint";
+import { AvvisoFile, DataScatto, Provino, Rinomina, Unisci, AggiungiRaccolta } from "file.slint";
 import { Libreria, StatoLibreria } from "libreria.slint";
 import { TargaInsieme } from "selezione.slint";
 import { SceltaCartella } from "scelta.slint";
@@ -30,7 +30,7 @@ import { VistaConfronto } from "confronto.slint";
 import { StrumentiGuide } from "guide.slint";
 import { DialogoEsporta, AvvisoEsporta } from "esporta.slint";
 
-export { Tela, SegnoTela, PuntoTela, Macchie, Maschere, MascheraDati, ParteDati, Tema, Aptica, TipoAptico, Pannello, Gruppi, TintaDati, ProfiloDati, Archivio, Selezione, Assistita, Importazione, Prova, Migliora, Miglioria, Atmosfera, Cieli, CieloDati, Pulito, Raccolte, RaccoltaDati, Presentazione, Stile, Ritagli, Stampa, Confronto, ConfrontoDati, Esporto, FileFoto, ParolaDati, Storia, PassoDati, Importa, Mancante, PuntoCurva, TrattoCurva, SezioneDati, Controllo, Opzione, Miniatura, ParteFoto, StatoLibreria }
+export { Tela, SegnoTela, PuntoTela, Macchie, Maschere, MascheraDati, ParteDati, Tema, Aptica, TipoAptico, Pannello, Gruppi, TintaDati, ProfiloDati, Archivio, Selezione, Assistita, Importazione, Prova, Migliora, Miglioria, Atmosfera, Cieli, CieloDati, Pulito, Raccolte, RaccoltaDati, Presentazione, Stile, Ritagli, Stampa, Confronto, ConfrontoDati, Esporto, FileFoto, Pile, ParolaDati, Storia, PassoDati, Importa, Mancante, PuntoCurva, TrattoCurva, SezioneDati, Controllo, Opzione, Miniatura, ParteFoto, StatoLibreria }
 
 // Why a photo could not be opened (the detail text comes from Rust, in English).
 // A part of the photo, in fractions of it.
@@ -459,6 +459,15 @@ export component MainWindow inherits Window {
                 }
                 return accept;
             }
+            if (Pile.data-aperta) {
+                if (event.text == Key.Escape || event.text == Key.Back) {
+                    Pile.data-aperta = false;
+                }
+                if (event.text == Key.Return) {
+                    Pile.data-usa();
+                }
+                return accept;
+            }
             if (Presentazione.aperta) {
                 if (event.text == Key.Escape || event.text == Key.Back || event.text == Key.F5) { Presentazione.chiudi(); }
                 if (event.text == Key.RightArrow || event.text == Key.DownArrow) { Presentazione.vai(1); }
@@ -498,6 +507,18 @@ export component MainWindow inherits Window {
             }
             if ((event.text == "c" || event.text == "C") && !event.modifiers.control && !event.modifiers.meta && root.in-libreria && Selezione.quante > 1) {
                 Confronto.apri();
+                return accept;
+            }
+            if (event.modifiers.control && (event.text == "'" || event.text == "ù")) {
+                Pile.copia();
+                return accept;
+            }
+            if (event.modifiers.control && (event.text == "g" || event.text == "G") && root.in-libreria && Selezione.quante > 0) {
+                if (event.modifiers.shift) {
+                    Pile.separa();
+                } else if (Selezione.quante > 1) {
+                    Pile.raggruppa();
+                }
                 return accept;
             }
             if (event.text == Key.F2 && root.in-libreria && Selezione.quante > 0 && !FileFoto.in-corso) {
@@ -1469,6 +1490,15 @@ export component MainWindow inherits Window {
             height: root.height;
             chiudi => {
                 FileFoto.rinomina-aperta = false;
+                tasti.focus();
+            }
+        }
+
+        if Pile.data-aperta: DataScatto {
+            width: root.width;
+            height: root.height;
+            chiudi => {
+                Pile.data-aperta = false;
                 tasti.focus();
             }
         }

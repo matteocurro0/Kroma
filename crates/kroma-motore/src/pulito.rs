@@ -104,6 +104,8 @@ pub fn quanto(s: &DevelopSettings) -> f32 {
 /// of the filter, makes another.
 pub(crate) fn dove(foto: &Path) -> Option<DenoiseSpec> {
     let dir = CARTELLA.get()?;
+    // A virtual copy has the same pixels, cleaned once.
+    let foto = &*crate::copie::vero(foto);
     let m = std::fs::metadata(foto).ok()?;
     let mut h = std::hash::DefaultHasher::new();
     (foto, m.len(), m.modified().ok()).hash(&mut h);
@@ -134,7 +136,7 @@ pub fn fai(foto: &Path, a: &Avanzamento) -> Result<(), Errore> {
         return Ok(());
     }
     let mosaico = {
-        let bytes = std::fs::read(foto).map_err(|e| altro(&e))?;
+        let bytes = crate::copie::byte(foto).map_err(|e| altro(&e))?;
         if lightcraft_raw::probe(&bytes).is_none() {
             return Err(Errore::NonAdatta);
         }

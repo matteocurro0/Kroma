@@ -142,6 +142,9 @@ struct Coda {
     segnale: Condvar,
 }
 
+/// A pile: its folder, and the name of the photo on top of it.
+type Pila = (PathBuf, String);
+
 struct Stato {
     config: Option<PathBuf>,
     cartelle: Cartelle,
@@ -165,6 +168,11 @@ struct Stato {
     righe: Vec<usize>,
     /// For each of `voci`, its row in the grid, if shown.
     riga_di: Vec<Option<usize>>,
+    /// The piles open in the grid.
+    aperte: HashSet<Pila>,
+    /// The photos of a pile the grid shows: how many are in it, whether it is open, whether the
+    /// photo is on top.
+    pile: HashMap<usize, (usize, bool, bool)>,
     /// The only photo the mark being given goes to.
     sola: Option<usize>,
 }
@@ -205,6 +213,7 @@ impl Stato {
             .filter(|&i| self.filtro.passa(&self.voci[i]))
             .collect();
         self.ordina();
+        self.impila();
         self.riga_di = vec![None; self.voci.len()];
         for (r, &i) in self.righe.iter().enumerate() {
             self.riga_di[i] = Some(r);
@@ -280,6 +289,59 @@ impl Stato {
         }
     }
 
+    /// The pile of photo `i`.
+    fn pila(&self, i: usize) -> Option<Pila> {
+        let v = self.voci.get(i)?;
+        let nome = &v.file.as_ref()?.pila;
+        (!nome.is_empty()).then(|| {
+            (
+                v.percorso.parent().unwrap_or(Path::new("")).to_path_buf(),
+                nome.clone(),
+            )
+        })
+    }
+
+    /// Brings the photos of each pile together, where its first one is, under the one on top:
+    /// that one alone when the pile is closed.
+    fn impila(&mut self) {
+        self.pile.clear();
+        let mut pile: HashMap<Pila, Vec<usize>> = HashMap::new();
+        for &i in &self.righe {
+            if let Some(p) = self.pila(i) {
+                pile.entry(p).or_default().push(i);
+            }
+        }
+        pile.retain(|_, v| v.len() > 1);
+        if pile.is_empty() {
+            return;
+        }
+        let righe = std::mem::take(&mut self.righe);
+        let mut viste = HashSet::new();
+        for i in righe {
+            let Some((p, tutte)) = self.pila(i).and_then(|p| pile.get_key_value(&p)) else {
+                self.righe.push(i);
+                continue;
+            };
+            if !viste.insert(p) {
+                continue;
+            }
+            let cima = tutte
+                .iter()
+                .copied()
+                .find(|&i| nome_file(&self.voci[i].percorso) == p.1)
+                .unwrap_or(tutte[0]);
+            let aperta = self.aperte.contains(p);
+            self.pile.insert(cima, (tutte.len(), aperta, true));
+            self.righe.push(cima);
+            if aperta {
+                for i in tutte.iter().copied().filter(|&i| i != cima) {
+                    self.pile.insert(i, (tutte.len(), true, false));
+                    self.righe.push(i);
+                }
+            }
+        }
+    }
+
     /// Updates the row of photo `i` after its `.kroma` changed (its thumbnail is made again).
     fn rinfresca(&mut self, i: usize) {
         if let Some(Some(r)) = self.riga_di.get(i).copied() {
@@ -292,6 +354,9 @@ impl Stato {
     fn miniatura(&self, i: usize) -> Miniatura {
         Miniatura {
             scelta: self.scelte.contains(&i),
+            pila: self.pile.get(&i).map_or(0, |p| p.0 as i32),
+            pila_aperta: self.pile.get(&i).is_some_and(|p| p.1),
+            pila_cima: self.pile.get(&i).is_some_and(|p| p.2),
             ..miniatura_vuota(&self.voci[i])
         }
     }
@@ -351,6 +416,10 @@ pub fn e_foto(path: &Path) -> bool {
     {
         return false;
     }
+    // A virtual copy is one as long as its photo is there.
+    if kroma_motore::copie::e_copia(path) {
+        return kroma_motore::copie::vero(path).is_file();
+    }
     let Some(ext) = path.extension().and_then(|e| e.to_str()) else {
         return false;
     };
@@ -395,6 +464,8 @@ pub fn avvia(app: &MainWindow, config: Option<PathBuf>) {
             filtro: Filtro::default(),
             righe: Vec::new(),
             riga_di: Vec::new(),
+            aperte: HashSet::new(),
+            pile: HashMap::new(),
             sola: None,
         });
     });
@@ -515,6 +586,7 @@ pub fn mostra_trovate(app: &MainWindow, foto: Vec<PathBuf>) {
                 true
             });
             if ok == Some(true) {
+                crate::sorveglia::guarda(None, false, Vec::new());
                 app.set_cartella_scelta(-1);
                 app.set_indice_selezionato(-1);
                 app.set_indice_aperto(con(|s| s.riga(s.aperta)).unwrap_or(-1));
@@ -555,13 +627,272 @@ fn voce(g: Gruppo) -> Voce {
     Voce {
         gemella: g.gemella,
         quando: salvata(&p),
-        nome: p
-            .file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_default(),
+        nome: kroma_motore::copie::mostrato(&p),
         file: segni::leggi(&p).ok().flatten(),
         percorso: p,
     }
+}
+
+/// The photos in `cartella`, in the order of their paths; with those in the folders inside it
+/// when `sotto`.
+pub fn elenca(cartella: &Path, sotto: bool) -> Vec<PathBuf> {
+    let mut foto: Vec<PathBuf> = if sotto {
+        kroma_motore::scheda::dentro(cartella, e_foto)
+    } else {
+        std::fs::read_dir(cartella)
+            .map(|d| {
+                d.filter_map(Result::ok)
+                    .map(|e| e.path())
+                    .filter(|p| e_foto(p) && p.is_file())
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    foto.sort();
+    foto
+}
+
+/// The name of a photo's file.
+pub fn nome_file(p: &Path) -> String {
+    p.file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default()
+}
+
+/// The photos of `cartella`, the folder shown, are now `foto`: the grid takes in the new ones and
+/// lets the others go; what is open, selected and shown stays.
+pub fn aggiorna(app: &MainWindow, cartella: &Path, foto: Vec<PathBuf>) {
+    let qui = con(|s| s.cartelle.cartelle.get(s.cartelle.scelta).cloned()).flatten();
+    if app.get_cartella_scelta() < 0 || qui.as_deref() != Some(cartella) {
+        return;
+    }
+    let sotto = con(|s| s.cartelle.sotto) == Some(true);
+    crate::sorveglia::guarda(Some(cartella.to_path_buf()), sotto, foto.clone());
+    let gruppi = if ABBINA.load(Ordering::Relaxed) {
+        file::accoppia(foto)
+    } else {
+        foto.into_iter()
+            .map(|foto| Gruppo {
+                foto,
+                gemella: None,
+            })
+            .collect()
+    };
+    con(|s| {
+        let dove: HashMap<PathBuf, usize> = s
+            .voci
+            .iter()
+            .enumerate()
+            .map(|(i, v)| (v.percorso.clone(), i))
+            .collect();
+        let mut pronte = s.pronte();
+        let mut nuovo = vec![None; s.voci.len()];
+        let mut voci = Vec::with_capacity(gruppi.len());
+        for g in gruppi {
+            let n = voci.len();
+            match dove.get(&g.foto) {
+                Some(&i) => {
+                    nuovo[i] = Some(n);
+                    voci.push(Voce {
+                        gemella: g.gemella,
+                        ..s.voci[i].clone()
+                    });
+                }
+                None => voci.push(voce(g)),
+            }
+        }
+        // Thumbnails on their way carry the old places.
+        s.generazione += 1;
+        let di = |i: Option<usize>| i.and_then(|i| nuovo.get(i).copied().flatten());
+        pronte = pronte
+            .into_iter()
+            .filter_map(|(i, m)| Some((nuovo[i]?, m)))
+            .collect();
+        s.aperta = di(s.aperta);
+        s.selezionata = di(s.selezionata);
+        s.scelte = s.scelte.iter().filter_map(|&i| nuovo[i]).collect();
+        s.ancora = di(s.ancora);
+        s.voci = voci;
+        s.ricostruisci(pronte);
+    });
+    app.set_stato_libreria(if con(|s| s.voci.is_empty()) == Some(true) {
+        StatoLibreria::Vuota
+    } else {
+        StatoLibreria::Pronta
+    });
+    app.set_indice_aperto(con(|s| s.riga(s.aperta)).unwrap_or(-1));
+    selezione_cambiata(app);
+    app.invoke_richiedi_visibili();
+    crate::archivio::aggiorna(app);
+}
+
+/// `nuove` were just made in the folder shown: they come in at once, the first one selected.
+pub fn entrano(app: &MainWindow, nuove: &[PathBuf]) {
+    let Some(cartella) = (app.get_cartella_scelta() >= 0)
+        .then(|| con(|s| s.cartelle.cartelle.get(s.cartelle.scelta).cloned()).flatten())
+        .flatten()
+    else {
+        rileggi(app, nuove.first().cloned());
+        return;
+    };
+    let sotto = con(|s| s.cartelle.sotto) == Some(true);
+    aggiorna(app, &cartella, elenca(&cartella, sotto));
+    if app.get_in_libreria() {
+        con(|s| {
+            let v: BTreeSet<usize> = (0..s.voci.len())
+                .filter(|&i| nuove.contains(&s.voci[i].percorso))
+                .collect();
+            let prima = v.first().copied();
+            s.scegli(v, prima);
+        });
+        selezione_cambiata(app);
+    }
+}
+
+/// What is saved about a photo of the grid; of the open one, what is being edited.
+pub fn file_di(foto: &Path) -> Option<Sidecar> {
+    let p = sidecar::percorso(foto);
+    let aperta = crate::sviluppo::STATO.with_borrow(|st| {
+        let m = st.modifiche.as_ref()?;
+        (m.percorso == p).then(|| m.file.clone())
+    });
+    aperta.or_else(|| con(|s| s.voci.iter().find(|v| v.percorso == foto)?.file.clone()).flatten())
+}
+
+/// Changes what is saved about some photos of the grid, each in its way; the open one keeps the
+/// change at its next save.
+pub fn cambia_file<F: Fn(&mut Sidecar)>(
+    app: &MainWindow,
+    cambi: impl IntoIterator<Item = (PathBuf, F)>,
+) {
+    let mut da_scrivere = Vec::new();
+    for (foto, f) in cambi {
+        let mut s = file_di(&foto)
+            .unwrap_or_else(|| Sidecar::nuovo(kroma_motore::DevelopSettings::default()));
+        f(&mut s);
+        let p = sidecar::percorso(&foto);
+        let bloccata = crate::sviluppo::STATO.with_borrow_mut(|st| match &mut st.modifiche {
+            Some(m) if m.percorso == p => {
+                m.file = s.clone();
+                m.sola_lettura
+            }
+            _ => false,
+        });
+        con(|st| {
+            if let Some(i) = st.voci.iter().position(|v| v.percorso == foto) {
+                st.voci[i].file = Some(s.clone());
+                st.rinfresca_segni(i);
+            }
+        });
+        if !bloccata {
+            da_scrivere.push((p, s));
+        }
+    }
+    crate::modifiche::scrivi_molti(da_scrivere);
+    let _ = app;
+}
+
+/// Opens or closes the pile of the photo at row `riga`.
+pub fn apri_pila(app: &MainWindow, riga: i32) {
+    con(|s| {
+        let i = usize::try_from(riga)
+            .ok()
+            .and_then(|r| s.righe.get(r).copied())?;
+        let p = s.pila(i)?;
+        if !s.aperte.remove(&p) {
+            s.aperte.insert(p);
+        }
+        // What is no longer seen is not selected.
+        let cima = s
+            .pile
+            .iter()
+            .find(|(k, v)| v.2 && s.pila(**k) == s.pila(i))
+            .map(|(k, _)| *k);
+        if s.selezionata.is_some_and(|x| s.pila(x) == s.pila(i)) {
+            s.scegli(cima.into_iter().collect(), cima);
+        }
+        Some(())
+    });
+    filtra(app, |_| ());
+    selezione_cambiata(app);
+}
+
+/// The photos selected, with all those of their piles.
+fn con_le_pile() -> Vec<PathBuf> {
+    con(|s| {
+        let pile: HashSet<Pila> = s.scelte.iter().filter_map(|&i| s.pila(i)).collect();
+        (0..s.voci.len())
+            .filter(|&i| s.scelte.contains(&i) || s.pila(i).is_some_and(|p| pile.contains(&p)))
+            .map(|i| s.voci[i].percorso.clone())
+            .collect()
+    })
+    .unwrap_or_default()
+}
+
+/// Puts the photos selected in one pile, under the active one, or takes their piles apart.
+pub fn in_pila(app: &MainWindow, si: bool) {
+    let tutte = con_le_pile();
+    let cima = if si {
+        attiva().map(|p| nome_file(&p)).unwrap_or_default()
+    } else {
+        String::new()
+    };
+    cambia_file(
+        app,
+        tutte.into_iter().map(|p| {
+            let cima = cima.clone();
+            (p, move |f: &mut Sidecar| f.pila.clone_from(&cima))
+        }),
+    );
+    if si {
+        let (prima, scelta) = con(|s| (s.selezionata, s.scelte.clone())).unwrap_or_default();
+        filtra(app, |_| ());
+        // The closed pile is one photo: the one on top.
+        if scelta.len() > 1 {
+            con(|s| s.scegli(prima.into_iter().collect(), prima));
+        }
+    } else {
+        filtra(app, |_| ());
+    }
+    selezione_cambiata(app);
+}
+
+/// Puts the active photo on top of its pile.
+pub fn in_cima(app: &MainWindow) {
+    let Some(foto) = attiva() else { return };
+    let cima = nome_file(&foto);
+    let aperta = con(|s| {
+        let i = s.selezionata?;
+        let p = s.pila(i)?;
+        s.aperte.remove(&p).then_some(p.0)
+    })
+    .flatten();
+    con(|s| s.scelte = s.selezionata.into_iter().collect());
+    let tutte = con_le_pile();
+    let c = cima.clone();
+    cambia_file(
+        app,
+        tutte.into_iter().map(|p| {
+            let cima = c.clone();
+            (p, move |f: &mut Sidecar| f.pila.clone_from(&cima))
+        }),
+    );
+    if let Some(dir) = aperta {
+        con(|s| s.aperte.insert((dir, cima)));
+    }
+    filtra(app, |_| ());
+    selezione_cambiata(app);
+}
+
+/// The photos of the folder in no pile.
+pub fn fuori_dalle_pile() -> Vec<PathBuf> {
+    con(|s| {
+        (0..s.voci.len())
+            .filter(|&i| s.pila(i).is_none())
+            .map(|i| s.voci[i].percorso.clone())
+            .collect()
+    })
+    .unwrap_or_default()
 }
 
 /// Shows folder `i`: its photos are listed (and their `.kroma` files read) on a worker.
@@ -602,19 +933,8 @@ fn scegli_con(app: &MainWindow, i: usize, foto: Option<PathBuf>) {
     let di_nuovo = foto;
     let sotto = con(|s| s.cartelle.sotto) == Some(true);
     std::thread::spawn(move || {
-        let mut foto: Vec<PathBuf> = if sotto {
-            kroma_motore::scheda::dentro(&cartella, e_foto)
-        } else {
-            std::fs::read_dir(&cartella)
-                .map(|d| {
-                    d.filter_map(Result::ok)
-                        .map(|e| e.path())
-                        .filter(|p| e_foto(p) && p.is_file())
-                        .collect()
-                })
-                .unwrap_or_default()
-        };
-        foto.sort();
+        let foto = elenca(&cartella, sotto);
+        let note = foto.clone();
         let voci = voci_di(foto);
         let illeggibile = std::fs::read_dir(&cartella).is_err();
         let _ = slint::invoke_from_event_loop(move || {
@@ -633,6 +953,7 @@ fn scegli_con(app: &MainWindow, i: usize, foto: Option<PathBuf>) {
                 true
             });
             if righe == Some(true) {
+                crate::sorveglia::guarda(Some(cartella), sotto, note);
                 selezione_cambiata(&app);
                 app.set_stato_libreria(if illeggibile {
                     StatoLibreria::Illeggibile
@@ -673,6 +994,10 @@ fn miniatura_vuota(v: &Voce) -> Miniatura {
         bandiera,
         etichetta,
         modificata,
+        pila: 0,
+        pila_aperta: false,
+        pila_cima: false,
+        copia: kroma_motore::copie::e_copia(&v.percorso),
         scelta: false,
         gemella: v
             .gemella
@@ -806,7 +1131,7 @@ fn miniatura(r: &Richiesta, cache: Option<&Path>) -> Option<kroma_motore::Rgba8>
     {
         return Some(img);
     }
-    let bytes = std::fs::read(&r.percorso).ok()?;
+    let bytes = kroma_motore::copie::byte(&r.percorso).ok()?;
     let img = match modificata {
         None => kroma_motore::miniature::rapida(&bytes, LATO).map_or_else(
             || kroma_motore::miniature::sviluppata(bytes, &Default::default(), LATO).ok(),

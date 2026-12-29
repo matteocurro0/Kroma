@@ -118,7 +118,7 @@ fn pagina(app: &MainWindow) -> Pagina {
 
 /// `p` as it is edited, its long side at most `lato`.
 fn sviluppa(p: &Path, lato: u32) -> Option<kroma_motore::Rgba8> {
-    let bytes = std::fs::read(p).ok()?;
+    let bytes = kroma_motore::copie::byte(p).ok()?;
     let s = kroma_motore::segni::leggi(p)
         .ok()
         .flatten()
