@@ -60,6 +60,8 @@ codegen-units = 1
 lightcraft-gpu = { path = "vendor/lightcraft-gpu" }
 # The settings, with light in the air (vendor/lightcraft-develop/KROMA.md).
 lightcraft-develop = { path = "vendor/lightcraft-develop" }
+# The CPU pipeline, where Exposure reaches white (vendor/lightcraft-pipeline/KROMA.md).
+lightcraft-pipeline = { path = "vendor/lightcraft-pipeline" }
 
 # Without optimisation the models would take minutes in tests.
 [profile.dev.package]

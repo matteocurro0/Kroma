@@ -55,3 +55,8 @@ Models for the masks that find things by themselves (crates/kroma-motore/modelli
 vendor/lightcraft-develop
   A copy of LightCraft's settings crate (MIT OR Apache-2.0, same revision as the dependency), with
   Kroma's own settings added. They are listed in vendor/lightcraft-develop/KROMA.md.
+
+vendor/lightcraft-pipeline
+  A copy of LightCraft's CPU develop pipeline (MIT OR Apache-2.0, same revision as the dependency),
+  changed so Exposure reaches white. Its changes are listed in
+  vendor/lightcraft-pipeline/KROMA.md.

@@ -1,0 +1,27 @@
+# LightCraft's CPU develop pipeline (MIT OR Apache-2.0, https://github.com/storytold/lightcraft, rev
+# c14ac339), copied from `crates/pipeline` with Kroma's changes: see KROMA.md. Used in place of the
+# original through `[patch]` in the root manifest. Update it together with that revision.
+[package]
+name = "lightcraft-pipeline"
+version = "0.23.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+description = "LightCraft develop pipeline (Kroma's copy)"
+publish = false
+
+[dependencies]
+craft-cms-profile = { package = "craft-cms", git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39" }
+craft-color = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39" }
+craft-color-transform = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39" }
+craft-develop = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39" }
+craft-develop-model = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39" }
+craft-geom = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39" }
+lightcraft-geom = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
+lightcraft-color = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
+lightcraft-raster = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
+lightcraft-develop = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
+lightcraft-film = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
+lightcraft-raw = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
+lightcraft-inpaint = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
+rayon = "1"
+serde = { version = "1", features = ["derive", "rc"] }

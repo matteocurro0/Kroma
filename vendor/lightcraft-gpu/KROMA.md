@@ -20,3 +20,5 @@ Source: https://github.com/storytold/lightcraft, `crates/gpu`, rev
    `wgsl/aria.wgsl`.) The CPU renderer leaves it out.
 6. **The kernels are built from a pipeline cache** the app keeps on disk (`ctx.rs`:
    `set_window_cache`): on Android nobody else keeps them, and they were compiled at every start.
+7. **Exposure reaches white in SDR** (`wgsl/finish.wgsl`: `WHITE_STOPS`), as in Kroma's
+   `lightcraft-pipeline`: the two must stay in step.

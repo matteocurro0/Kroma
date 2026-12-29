@@ -64,6 +64,10 @@ fn adatta(img: Rgba8, lato: u32) -> Rgba8 {
     }
 }
 
+/// Goes up when the same settings start giving a different picture, so that old thumbnails of
+/// edited photos are made again (2: Exposure reaches white).
+const RESA: u32 = 2;
+
 /// A key that changes when the file or its settings change: names a cached thumbnail.
 #[must_use]
 pub fn chiave(percorso: &Path, s: Option<&DevelopSettings>) -> u64 {
@@ -78,6 +82,7 @@ pub fn chiave(percorso: &Path, s: Option<&DevelopSettings>) -> u64 {
         }
     }
     if let Some(s) = s {
+        RESA.hash(&mut h);
         serde_json::to_string(s).unwrap_or_default().hash(&mut h);
     }
     h.finish()

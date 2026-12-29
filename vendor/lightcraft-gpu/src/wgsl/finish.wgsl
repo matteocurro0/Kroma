@@ -857,6 +857,9 @@ fn exposure_scale(c: vec3<f32>, gain: f32, knee: f32) -> f32 {
     return f / y;
 }
 
+// Stops past white at which a pixel brightened by Exposure has become white (`finish::WHITE_STOPS`).
+const WHITE_STOPS: f32 = 2.0;
+
 @compute @workgroup_size(16, 16)
 fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     let w = pu(F_W);
@@ -883,7 +886,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
         c = c * gain;
     }
     // (the shoulder's factor is read here, off the plain gain's pixel, and applied after Dehaze)
-    let shoulder = exposure_scale(c, gain, pf(F_EXPO_KNEE));
+    var shoulder = exposure_scale(c, gain, pf(F_EXPO_KNEE));
     let l_pre = log_l[i];
     let l0 = l_pre + ev;
 
@@ -959,7 +962,9 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
         // a brush or mask's brightening takes the same shoulder as the global Exposure
         let lg = exp2(l_exp);
         c = c * lg;
-        c = c * exposure_scale(c, lg, pf(F_EXPO_KNEE));
+        let local_shoulder = exposure_scale(c, lg, pf(F_EXPO_KNEE));
+        c = c * local_shoulder;
+        shoulder = shoulder * local_shoulder;
     }
     if (l_temp != 0.0 || l_tint != 0.0) {
         let y0 = lum2020(c);
@@ -1064,6 +1069,13 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
             let t = clamp((mx - peak) / max(mx - o, 1e-6), 0.0, 1.0);
             d = d + (o - d) * t;
         }
+    }
+
+    // --- Kroma: what Exposure pushed past white becomes white (`finish::overexposed`)
+    let added = ev + l_exp;
+    let past = max(c.x, max(c.y, c.z)) / max(shoulder, 1e-6);
+    if (!hdr && added > 0.0 && past > 1.0) {
+        d = d + (vec3<f32>(1.0) - d) * sstep(0.0, WHITE_STOPS, min(log2(past), added));
     }
 
     // --- process V4: calibrated Contrast, Blacks

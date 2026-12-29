@@ -4834,7 +4834,6 @@ dependencies = [
 [[package]]
 name = "lightcraft-pipeline"
 version = "0.23.0"
-source = "git+https://github.com/storytold/lightcraft?rev=c14ac339475058fb1df3d1afd7d523d8379b42a8#c14ac339475058fb1df3d1afd7d523d8379b42a8"
 dependencies = [
  "craft-cms",
  "craft-color",
