@@ -2391,3 +2391,36 @@ msgid "{n} virtual copy made"
 msgid_plural "{n} virtual copies made"
 msgstr[0] "{n} cópia virtual criada"
 msgstr[1] "{n} cópias virtuais criadas"
+
+msgid "Dynamic range"
+msgstr "Faixa dinâmica"
+
+msgid "Colour harmony"
+msgstr "Harmonia de cores"
+
+msgid "Strength"
+msgstr "Intensidade"
+
+msgid "No halos"
+msgstr "Sem halos"
+
+msgid "Complementary"
+msgstr "Complementares"
+
+msgid "Analogous"
+msgstr "Análogas"
+
+msgid "Split"
+msgstr "Divididas"
+
+msgid "Triad"
+msgstr "Tríade"
+
+msgid "Square"
+msgstr "Quadrado"
+
+msgid "From the photo"
+msgstr "Da foto"
+
+msgid "No colours here"
+msgstr "Sem cores"

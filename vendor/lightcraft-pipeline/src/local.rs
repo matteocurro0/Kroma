@@ -297,11 +297,12 @@ pub fn plane_sigmas(s: &DevelopSettings, px_per_long: f64, native_long: f64, q: 
         base,
         base_gaussian: lr_tone,
         base_detail: if lr_tone { 0 } else { inner.base_detail },
-        clarity: inner.clarity,
+        // (Kroma: the three zones read the light around each pixel there)
+        clarity: inner.clarity.or_else(|| (!s.zones.is_default()).then(|| (0.012 * px_per_long as f32).max(1.0))),
         texture: inner.texture,
         sharpen: inner.sharpen,
         dark: inner.dark,
-        chroma: inner.chroma,
+        chroma: inner.chroma.or_else(|| (s.refine.moire > 0.0).then(|| (CHROMA_SIGMA * px_per_long as f32).max(1.0))),
     }
 }
 

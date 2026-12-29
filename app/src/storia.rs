@@ -178,7 +178,11 @@ fn descrivi(
             .iter()
             .any(|id| kroma_motore::opzione(a, id) != kroma_motore::opzione(b, id));
         // A colour's hue, on its own, has no name of its own.
-        let con_nome = |id: &str| !id.starts_with("grading.") && !id.starts_with("calibration.");
+        let con_nome = |id: &str| {
+            !id.starts_with("grading.")
+                && !id.starts_with("harmony.")
+                && !id.starts_with("calibration.")
+        };
         match mossi[..] {
             [] if !intero => {}
             [id] if con_nome(id)

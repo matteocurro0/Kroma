@@ -99,6 +99,11 @@ const FIELDS: &[(&str, usize)] = &[
     ("CALIB", 1),
     ("CALIB_M", 9),
     ("SHADOW_TINT", 1),
+    ("K_MOIRE", 1),
+    ("K_GUARD", 1),
+    ("K_ZONES", 3),
+    ("K_AXES", 4),
+    ("K_HARMONY", 1),
     ("OUT_M", 9),
     ("OUT_Y", 3),
     ("OUT_TRC", 1),
@@ -476,6 +481,11 @@ pub fn finish_block(fp: &FinishParams, masks: &[[f32; MASK_TERMS]], present: &Pr
         p.fs("CALIB_M", m.as_flattened());
     }
     p.f("SHADOW_TINT", fp.shadow_tint);
+    p.f("K_MOIRE", fp.refine.moire);
+    p.f("K_GUARD", fp.refine.halo_guard);
+    p.fs("K_ZONES", &fp.refine.zones);
+    p.fs("K_AXES", &fp.refine.axes);
+    p.f("K_HARMONY", fp.refine.harmony);
     p.fs("OUT_M", fp.to_out.as_flattened());
     p.fs("OUT_Y", &fp.out_luma);
     let (trc, gamma) = fp.out_trc.code();

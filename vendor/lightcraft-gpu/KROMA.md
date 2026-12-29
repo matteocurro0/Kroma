@@ -22,3 +22,5 @@ Source: https://github.com/storytold/lightcraft, `crates/gpu`, rev
    `set_window_cache`): on Android nobody else keeps them, and they were compiled at every start.
 7. **Exposure reaches white in SDR** (`wgsl/finish.wgsl`: `WHITE_STOPS`), as in Kroma's
    `lightcraft-pipeline`: the two must stay in step.
+8. **Finer controls** (`wgsl/finish.wgsl`: `guard_halo`, `zones_delta`, `harmonize`, the photo-wide
+   moiré), as `refine.rs` of Kroma's `lightcraft-pipeline`: the two must stay in step.

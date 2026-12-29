@@ -1,0 +1,122 @@
+// The dynamic range in three zones. Each is a bellows of its own tones: pulled up it opens and its
+// tones move apart, pushed down it closes on them.
+// Controls: 0 shadows, 1 midtones, 2 highlights.
+
+import { Tocco } from "../componenti/tocco.slint";
+import { Tema, Aptica, TipoAptico } from "../tema.slint";
+import { Controllo, Etichette, Pannello, SezioneDati } from "../dati.slint";
+import { Valore } from "../componenti/valore.slint";
+import { Nome } from "comune.slint";
+
+component Mantice inherits Rectangle {
+    in property <Controllo> c;
+    // The zone's tones, from its darkest to its lightest.
+    in property <color> basso;
+    in property <color> alto;
+    out property <bool> presa: ta.pressed;
+    property <float> f: root.c.valore / 100;
+    animate f { duration: ta.pressed ? 0ms : Tema.d-lenta; easing: ease-out; }
+    // How far the outer folds are from the middle.
+    property <length> mezzo: (root.height / 2 - 12px) * (0.54 + 0.46 * root.f);
+    border-radius: Tema.raggio-m;
+    background: #0a0a0b;
+    border-width: 1px;
+    border-color: ta.pressed ? Tema.rosso : ta.has-hover ? #ffffff50 : #ffffff1c;
+    animate border-color { duration: Tema.d-rapida; }
+    clip: true;
+    accessible-role: slider;
+    accessible-label: Etichette.controllo(root.c.id);
+    accessible-value: root.c.valore;
+    accessible-value-minimum: -100;
+    accessible-value-maximum: 100;
+    accessible-value-step: 1;
+    accessible-action-increment => { Pannello.cambia(root.c.id, min(100, root.c.valore + 5)); }
+    accessible-action-decrement => { Pannello.cambia(root.c.id, max(-100, root.c.valore - 5)); }
+
+    // Where the folds rest at 0.
+    for su in [-1, 1]: Rectangle {
+        x: 0;
+        y: parent.height / 2 + su * (parent.height / 2 - 12px) * 0.54 - 0.5px;
+        width: 5px;
+        height: 1px;
+        background: #ffffff60;
+    }
+    for i in 9: Rectangle {
+        property <float> k: (i - 4) / 4;
+        // The tones part as the folds do.
+        property <float> t: 0.5 - self.k * (0.24 + 0.26 * (root.f + 1) / 2);
+        x: 10px + abs(self.k) * 2px;
+        width: parent.width - 2 * self.x;
+        height: max(3px, root.mezzo / 4 - 3px);
+        y: parent.height / 2 + self.k * root.mezzo - self.height / 2;
+        border-radius: min(4px, self.height / 2);
+        background: root.basso.mix(root.alto, 1 - self.t);
+    }
+    // The edge in hand.
+    Rectangle {
+        y: parent.height / 2 - root.mezzo - self.height / 2;
+        width: ta.pressed ? 34px : ta.has-hover ? 28px : 22px;
+        height: 7px;
+        border-radius: 3.5px;
+        border-width: 1px;
+        border-color: #000000b0;
+        background: ta.pressed ? Tema.rosso : #ffffff;
+        drop-shadow-blur: 5px;
+        drop-shadow-color: #000000c0;
+        animate width, background { duration: Tema.d-rapida; easing: ease-out; }
+    }
+    ta := Tocco {
+        property <float> da;
+        property <float> fine;
+        mouse-cursor: ns-resize;
+        pointer-event(e) => {
+            Tema.presa = e.kind == PointerEventKind.down || (e.kind == PointerEventKind.move && Tema.presa);
+            if (e.kind == PointerEventKind.down) {
+                self.da = root.c.valore;
+                self.fine = e.modifiers.shift ? 0.2 : 1;
+            }
+        }
+        moved => {
+            if (self.pressed) {
+                Pannello.muovi(root.c, self.da - (self.mouse-y - self.pressed-y) / self.height * 200 * self.fine, self.fine == 1 ? 3 : 0);
+            }
+        }
+        doppio => {
+            Aptica.vibra(TipoAptico.conferma);
+            Pannello.azzera(root.c.id);
+        }
+    }
+}
+
+export component Zone inherits VerticalLayout {
+    in property <SezioneDati> s;
+    in property <length> spazio: 226px;
+    property <int> viva: -1;
+    spacing: 6px;
+    HorizontalLayout {
+        height: Pannello.compatto ? clamp(root.spazio - 52px, 90px, 260px) : 150px;
+        spacing: 8px;
+        for t[i] in [{ a: #050506, b: #55555a }, { a: #3c3c40, b: #b9b8b4 }, { a: #86857f, b: #ffffff }]: Mantice {
+            horizontal-stretch: 1;
+            c: root.s.controlli[i];
+            basso: t.a;
+            alto: t.b;
+            changed presa => { root.viva = self.presa ? i : -1; }
+        }
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        for i in 3: VerticalLayout {
+            horizontal-stretch: 1;
+            preferred-width: 10px;
+            min-width: 0px;
+            Nome {
+                text: Etichette.controllo(root.s.controlli[i].id);
+                vivo: root.viva == i;
+                horizontal-alignment: center;
+                overflow: elide;
+            }
+            Valore { c: root.s.controlli[i]; nome: Etichette.controllo(root.s.controlli[i].id); corpo: 13px; attivo: root.viva == i; }
+        }
+    }
+}

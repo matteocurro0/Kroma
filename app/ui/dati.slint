@@ -51,6 +51,8 @@ export global Etichette {
         if (id == "presenza") { return @tr("Presence"); }
         if (id == "curva") { return @tr("Tone curve"); }
         if (id == "profilo") { return @tr("Colour profile"); }
+        if (id == "zone") { return @tr("Dynamic range"); }
+        if (id == "armonia") { return @tr("Colour harmony"); }
         if (id == "hsl") { return Pannello.in-grigi ? @tr("Black & white mix") : @tr("Colour mixer"); }
         if (id == "puntuale") { return @tr("Point colour"); }
         if (id == "prospettiva") { return @tr("Perspective"); }
@@ -80,6 +82,12 @@ export global Etichette {
         if (id == "mixer.blue.hue" || id == "mixer.blue.sat" || id == "mixer.blue.lum") { return @tr("Blue"); }
         if (id == "mixer.purple.hue" || id == "mixer.purple.sat" || id == "mixer.purple.lum") { return @tr("Purple"); }
         if (id == "mixer.magenta.hue" || id == "mixer.magenta.sat" || id == "mixer.magenta.lum") { return @tr("Magenta"); }
+        if (id == "zones.shadows") { return @tr("Shadows"); }
+        if (id == "zones.midtones") { return @tr("Midtones"); }
+        if (id == "zones.highlights") { return @tr("Highlights"); }
+        if (id == "harmony.amount") { return @tr("Strength"); }
+        if (id == "refine.haloGuard") { return @tr("No halos"); }
+        if (id == "refine.moire") { return @tr("Moiré"); }
         if (id == "enhance.denoise") { return @tr("Noise in the RAW"); }
         if (id == "atmosphere.glow") { return @tr("Glow"); }
         if (id == "atmosphere.glowSize") { return @tr("Glow spread"); }
@@ -445,6 +453,15 @@ export global Cieli {
     callback da-libreria();
 }
 
+// The colours that go together.
+export global Armonia {
+    // The wheel of hues the harmony goes by.
+    in property <image> ruota;
+    // The photo has none to start from.
+    in property <bool> senza-colori;
+    callback dalla-foto();
+}
+
 export global Atmosfera {
     in property <float> sole-x: 0.5;
     in property <float> sole-y: 0.15;
@@ -779,7 +796,7 @@ export global Pannello {
     in-out property <int> colore;
 
     // Which groups are open on the desktop, in the panel's order.
-    in-out property <[bool]> aperti: [false, true, true, true, true, false, false, false, false, false, false, false, false, false, false, false, false, false];
+    in-out property <[bool]> aperti: [false, true, true, true, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false];
 
     // The phone's sheet: the groups draw themselves shorter, to fit it without scrolling.
     in-out property <bool> compatto;

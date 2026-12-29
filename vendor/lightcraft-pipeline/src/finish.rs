@@ -326,6 +326,8 @@ pub struct FinishParams {
     pub sharpen_limit: f32,
     /// Response compensation for a sharpening radius below one output pixel.
     pub sharpen_gain: f32,
+    /// Kroma's finer controls.
+    pub refine: crate::refine::RefineParams,
     /// Airlight after and before exposure, exposure gain and EV (see [`crate::Prepared`]).
     pub air: f32,
     pub air_pre: f32,
@@ -432,6 +434,7 @@ impl FinishParams {
                 px_per_long,
                 info.native_long.unwrap_or(0).max(frame.ow.max(frame.oh) as usize).max(1) as f64,
             )),
+            refine: crate::refine::RefineParams::new(s),
             air: air_pre * gain,
             air_pre,
             gain,
@@ -826,6 +829,11 @@ pub(crate) fn finish_with<T: Copy + Default + Send>(
                 d = lightcraft_color::perceptual::oklab_to_2020([lab[0], lab[1] + dir[0] * 0.08 * amt, lab[2] + dir[1] * 0.08 * amt]);
             }
 
+            // --- Kroma: colours that go together
+            if fp.refine.harmony > 0.0 {
+                d = crate::refine::harmonize(d, &fp.refine.axes, fp.refine.harmony);
+            }
+
             // --- vignette (display linear, post-crop)
             if let (Some(v), Some(f)) = (vig, &vig_fall) {
                 let t = f.falloff(vig_cols.get(x).copied().unwrap_or(0.0) + vig_row);
@@ -982,10 +990,11 @@ fn adjust_scene_pixel(p: &Prepared, fp: &FinishParams, index: usize, raw: [f32; 
     let mut shoulder = exposure_scale(color, fp.gain, fp.expo_knee);
 
     let moire = (l_moire + 0.5 * l_noise.max(0.0)).clamp(-1.0, 1.0);
-    if moire != 0.0
+    if (moire != 0.0 || fp.refine.moire > 0.0)
         && let Some(blur) = &p.chroma_blur
     {
         let (luminance, original, blurred) = (luminance_2020(color), crate::masks::chromaticity(raw), blur.data[index]);
+        let moire = (moire + fp.refine.moire * crate::refine::moire_weight(original, blurred)).clamp(-1.0, 1.0);
         color = std::array::from_fn(|channel| ((original[channel] + (blurred[channel] - original[channel]) * moire) * luminance).max(0.0));
     }
     let defringe = l_defringe.clamp(0.0, 1.0);
@@ -1127,6 +1136,12 @@ fn local_tone_delta(
         let midtone = (-(base / 3.2).powi(2)).exp();
         delta += clarity * 0.85 * detail * (0.35 + 0.65 * midtone);
     }
+    if fp.refine.zones != [0.0; 3]
+        && let Some(blur) = &p.clarity_blur
+    {
+        let here = p.log_l.data[index];
+        delta += crate::refine::zones_delta(fp.refine.zones, l1 + blur.data[index] - here, here - blur.data[index]);
+    }
     let texture = fp.tex + l_tex;
     if texture != 0.0
         && let Some(blur) = &p.texture_blur
@@ -1140,7 +1155,11 @@ fn local_tone_delta(
         if sharpen != 0.0
             && let Some(blur) = &p.sharpen_blur
         {
-            delta += sharpen * fp.sharpen_gain * sharpen_term(p.log_l.data[index] - blur.data[index], fp.sharpen_limit, fp.sharpen_mask);
+            let mut change = sharpen * fp.sharpen_gain * sharpen_term(p.log_l.data[index] - blur.data[index], fp.sharpen_limit, fp.sharpen_mask);
+            if fp.refine.halo_guard > 0.0 {
+                change = crate::refine::guard_halo(&p.log_l, index % fp.w, index / fp.w, change, fp.refine.halo_guard);
+            }
+            delta += change;
         }
     } else if sharpen != 0.0
         && let Some(blur) = &p.texture_blur

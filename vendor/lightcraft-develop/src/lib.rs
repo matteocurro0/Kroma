@@ -8,6 +8,7 @@
 
 pub mod atmosphere;
 pub mod erase;
+pub mod refine;
 pub mod sky;
 pub mod controls;
 pub mod presets;
@@ -16,6 +17,7 @@ pub mod settings;
 
 pub use atmosphere::Atmosphere;
 pub use erase::{Erase, EraseStroke};
+pub use refine::{Harmony, Refine, Zones};
 pub use sky::Sky;
 pub use controls::{CONTROLS, ControlSpec, KelvinScale, Section, Track};
 pub use presets::{Preset, SettingsGroup, apply_partial, extract_groups, preset_settings};
@@ -84,6 +86,9 @@ impl DevelopSettings {
         // (Kroma: left out at rest, a paste from a photo without it takes it off)
         if let (Some(o), Ok(a)) = (v.as_object_mut(), serde_json::to_value(self.atmosphere)) {
             o.entry("atmosphere").or_insert(a);
+            o.entry("refine").or_insert(serde_json::json!(self.refine));
+            o.entry("zones").or_insert(serde_json::json!(self.zones));
+            o.entry("harmony").or_insert(serde_json::json!(self.harmony));
             o.entry("sky").or_insert(serde_json::json!(self.sky));
             o.entry("erase").or_insert(serde_json::json!(self.erase));
         }

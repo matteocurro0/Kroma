@@ -1928,7 +1928,8 @@ fn masks(cx: &mut Cx<'_>, lin: &Buf, prep: &Prep, plan: &Plan<'_>, host: &mut Ho
     use lightcraft_develop::{MaskOp, MaskShape};
     let s = &*plan.settings;
     let list: Vec<_> = lightcraft_pipeline::masks::evaluated(&s.masks, &plan.frame, plan.w, plan.h).collect();
-    if list.is_empty() {
+    // (Kroma: the photo-wide Moiré needs the blurred chromaticity with no mask at all)
+    if list.is_empty() && prep.chroma.is_none() {
         return (None, Vec::new());
     }
     let (w, h) = (plan.w, plan.h);

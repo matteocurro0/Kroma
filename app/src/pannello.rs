@@ -49,6 +49,11 @@ pub const SEZIONI: &[(&str, &[&str], &[&str])] = &[
         &[],
     ),
     (
+        "zone",
+        &["zones.shadows", "zones.midtones", "zones.highlights"],
+        &[],
+    ),
+    (
         "hsl",
         &[
             "mixer.red.hue",
@@ -110,6 +115,11 @@ pub const SEZIONI: &[(&str, &[&str], &[&str])] = &[
         &[],
     ),
     (
+        "armonia",
+        &["harmony.amount", "harmony.scheme", "harmony.hue"],
+        &[],
+    ),
+    (
         "dettaglio",
         &[
             "detail.sharpenAmount",
@@ -124,6 +134,8 @@ pub const SEZIONI: &[(&str, &[&str], &[&str])] = &[
             "detail.nrColorSmoothness",
             // Noise taken out of the RAW itself.
             "enhance.denoise",
+            "refine.haloGuard",
+            "refine.moire",
         ],
         &[],
     ),
@@ -237,9 +249,10 @@ fn kelvin(foto: &Foto, id: &str) -> bool {
 /// Whether a control has nothing to act on: the amount it refines is at zero.
 fn inerte(s: &DevelopSettings, id: &str) -> bool {
     let da = match id {
-        "detail.sharpenRadius" | "detail.sharpenDetail" | "detail.sharpenMasking" => {
-            "detail.sharpenAmount"
-        }
+        "refine.haloGuard"
+        | "detail.sharpenRadius"
+        | "detail.sharpenDetail"
+        | "detail.sharpenMasking" => "detail.sharpenAmount",
         "detail.nrDetail" | "detail.nrContrast" => "detail.nrLuminance",
         "detail.nrColorDetail" | "detail.nrColorSmoothness" => "detail.nrColor",
         "optics.vignettingMidpoint" => "optics.vignetting",
@@ -393,6 +406,7 @@ pub fn avvia(app: &MainWindow) {
     crate::gruppi::avvia(app);
     crate::migliora::avvia(app);
     crate::atmosfera::avvia(app);
+    crate::armonia::avvia(app);
     crate::cielo::avvia(app);
 }
 

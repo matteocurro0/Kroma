@@ -860,6 +860,55 @@ fn exposure_scale(c: vec3<f32>, gain: f32, knee: f32) -> f32 {
 // Stops past white at which a pixel brightened by Exposure has become white (`finish::WHITE_STOPS`).
 const WHITE_STOPS: f32 = 2.0;
 
+// `refine::guard_halo`: sharpening's change kept within what the neighbours reach.
+fn guard_halo(x: u32, y: u32, w: u32, h: u32, here: f32, delta: f32) -> f32 {
+    var lo = here;
+    var hi = here;
+    for (var v = max(y, 1u) - 1u; v <= min(y + 1u, h - 1u); v++) {
+        for (var u = max(x, 1u) - 1u; u <= min(x + 1u, w - 1u); u++) {
+            let n = log_l[v * w + u];
+            lo = min(lo, n);
+            hi = max(hi, n);
+        }
+    }
+    let kept = clamp(here + delta, lo, hi) - here;
+    return delta + (kept - delta) * pf(F_K_GUARD);
+}
+
+// `refine::zones_delta`: the dynamic range in three zones.
+fn zones_delta(zones: vec3<f32>, around: f32, detail_: f32) -> f32 {
+    let low = 1.0 - sstep(-5.0, -0.5, around);
+    let high = sstep(-0.5, 3.5, around);
+    let mid = 1.0 - low - high;
+    let detail = 0.7 * clamp(detail_, -2.5, 2.5);
+    return zones.x * low * (0.9 + detail) + zones.y * mid * (0.25 * (around + 0.5) + detail) + zones.z * high * (detail - 0.9);
+}
+
+// `refine::harmonize`: hues drawn to the nearest of the harmony's.
+fn harmonize(d: vec3<f32>, amount: f32) -> vec3<f32> {
+    let lab = oklab(d);
+    let c = length(lab.yz);
+    if (c < 1e-5) {
+        return d;
+    }
+    let h = atan2(lab.z, lab.y);
+    var sum = 0.0;
+    var turn = 0.0;
+    var near = 0.0;
+    for (var k = 0u; k < 4u; k++) {
+        var far = pf(F_K_AXES + k) - h;
+        far = far - 6.2831853 * floor(far / 6.2831853 + 0.5);
+        let close = 0.5 + 0.5 * cos(far);
+        let w = exp(12.0 * (close - 1.0));
+        sum += w;
+        turn += w * close * far;
+        near += w * close;
+    }
+    let h2 = h + 0.85 * amount * turn / sum;
+    let c2 = c * (1.0 - 0.5 * amount * (1.0 - near / sum));
+    return oklab_inv(vec3<f32>(lab.x, c2 * cos(h2), c2 * sin(h2)));
+}
+
 @compute @workgroup_size(16, 16)
 fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     let w = pu(F_W);
@@ -917,13 +966,16 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     let l_noise = lt[14];
 
     // --- local Moiré (and the colour part of Noise): chromaticity towards its blur
-    let mt = clamp(lt[15] + 0.5 * max(l_noise, 0.0), -1.0, 1.0);
-    if (mt != 0.0 && pu(F_HAS_CHROMA) != 0u) {
+    var mt = clamp(lt[15] + 0.5 * max(l_noise, 0.0), -1.0, 1.0);
+    if ((mt != 0.0 || pf(F_K_MOIRE) > 0.0) && pu(F_HAS_CHROMA) != 0u) {
         let raw = vec3<f32>(img[3u * i], img[3u * i + 1u], img[3u * i + 2u]);
         let y = lum2020(c);
         let ch0 = raw / max(lum2020(raw), 1e-6);
         let o = nm * n + 3u * i;
         let cb = vec3<f32>(masks[o], masks[o + 1u], masks[o + 2u]);
+        // (Kroma: of the whole photo, `refine::moire_weight`)
+        let cd = abs(ch0 - cb);
+        mt = clamp(mt + pf(F_K_MOIRE) * (1.0 - sstep(0.15, 0.45, max(cd.x, max(cd.y, cd.z)))), -1.0, 1.0);
         c = max((ch0 + (cb - ch0) * mt) * y, vec3<f32>(0.0));
     }
     // --- local Defringe: desaturate purple / green fringes along edges
@@ -1009,6 +1061,10 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
         let mid = exp(-(q * q));
         delta += cl * 0.85 * det * (0.35 + 0.65 * mid);
     }
+    let zones = vec3<f32>(pf(F_K_ZONES), pf(F_K_ZONES + 1u), pf(F_K_ZONES + 2u));
+    if (any(zones != vec3<f32>(0.0)) && pu(F_HAS_CLAR) != 0u) {
+        delta += zones_delta(zones, l1 + clar[i] - l_pre, l_pre - clar[i]);
+    }
     let tx = pf(F_TEX) + lt[8];
     if (tx != 0.0 && pu(F_HAS_TEX) != 0u) {
         let det = l_pre - tex[i];
@@ -1023,7 +1079,11 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
         if (sm > 0.0) {
             mk = sstep(sm * 0.1, sm * 0.1 + 0.06, abs(det));
         }
-        delta += sp * pf(F_SHARPEN_GAIN) * 7.0 * mk * det / (1.0 + abs(det) / pf(F_SHARPEN_LIMIT));
+        var change = sp * pf(F_SHARPEN_GAIN) * 7.0 * mk * det / (1.0 + abs(det) / pf(F_SHARPEN_LIMIT));
+        if (pf(F_K_GUARD) > 0.0) {
+            change = guard_halo(x, y, w, h, l_pre, change);
+        }
+        delta += change;
     } else if (pu(F_SHARPEN_V3) == 0u && sp != 0.0 && pu(F_HAS_TEX) != 0u) {
         let det = l_pre - tex[i];
         let sm = pf(F_SHARPEN_MASK);
@@ -1096,6 +1156,11 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
     if (tint_on) {
         let lab = oklab(d);
         d = oklab_inv(vec3<f32>(lab.x, lab.y + tint_dir.x * 0.08 * tint_amt, lab.z + tint_dir.y * 0.08 * tint_amt));
+    }
+
+    // --- Kroma: colours that go together
+    if (pf(F_K_HARMONY) > 0.0) {
+        d = harmonize(d, pf(F_K_HARMONY));
     }
 
     // --- vignette (display linear, post-crop)

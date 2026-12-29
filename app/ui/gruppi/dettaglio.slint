@@ -1,7 +1,8 @@
 // Detail: a loupe on the photo's real pixels with two rings to turn, like focusing a lens:
 // sharpening outside, noise reduction inside. Dragging the glass looks elsewhere.
 // Controls: 0–3 sharpening (amount, radius, detail, masking), 4–6 noise (luminance, detail,
-// contrast), 7–9 colour noise (amount, detail, smoothness), 10 noise taken out of the RAW.
+// contrast), 7–9 colour noise (amount, detail, smoothness), 10 noise taken out of the RAW,
+// 11 sharpening without halos, 12 moiré.
 
 import { Tocco } from "../componenti/tocco.slint";
 import { Tema, Aptica, TipoAptico } from "../tema.slint";
@@ -282,7 +283,7 @@ export component Dettaglio inherits VerticalLayout {
         // The loupe is developed only while it shows.
         changed pagina => { Pannello.lente-aperta = self.pagina == 0; }
         if pag.pagina == 0: Ghiere { s: root.s; massimo: pag.area-h; preso <=> root.preso; }
-        for i in pag.pagina == 0 ? [] : pag.pagina == 1 ? [0, 1, 2, 3] : pag.pagina == 2 ? [4, 5, 6] : [7, 8, 9]: Regolazione {
+        for i in pag.pagina == 0 ? [] : pag.pagina == 1 ? [0, 1, 2, 3, 11] : pag.pagina == 2 ? [4, 5, 6] : [7, 8, 9, 12]: Regolazione {
             c: root.s.controlli[i];
         }
         if pag.pagina == 2 && Pulito.adatta: Pulizia { c: root.s.controlli[10]; }
@@ -302,6 +303,6 @@ export component Dettaglio inherits VerticalLayout {
     if !Pannello.compatto && Pulito.adatta: Pulizia { c: root.s.controlli[10]; }
     if !Pannello.compatto: Fini {
         controlli: root.s.controlli;
-        quali: [1, 2, 3, 5, 6, 7, 8, 9];
+        quali: [1, 2, 3, 11, 5, 6, 7, 8, 9, 12];
     }
 }

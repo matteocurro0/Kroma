@@ -6,6 +6,7 @@
 //! on the CPU otherwise. This crate is the narrow surface the app uses.
 
 pub mod archivio;
+pub mod armonia;
 pub mod atmosfera;
 pub mod automatico;
 pub mod cancella;

@@ -8,3 +8,6 @@ Source: https://github.com/storytold/lightcraft, `crates/pipeline`, rev
    Exposure (or a mask's) pushes past white now goes to white over two stops. Nothing changes at
    Exposure 0 or below, nor in HDR, and Highlights still brings the pixel back. The same operator
    is in `vendor/lightcraft-gpu/src/wgsl/finish.wgsl`.
+2. **Finer controls** (`refine.rs`): moiré of the whole photo, sharpening kept from drawing halos,
+   dynamic range in three zones, colour harmony. Called from `finish.rs`; `local.rs` asks for the
+   planes they read. The same operators are in `finish.wgsl`.

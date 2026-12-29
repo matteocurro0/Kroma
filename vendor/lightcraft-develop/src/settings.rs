@@ -244,6 +244,15 @@ pub struct DevelopSettings {
     pub sky: crate::Sky,
     #[serde(skip_serializing_if = "crate::Atmosphere::is_default")]
     pub atmosphere: crate::Atmosphere,
+    /// (Kroma) Moiré of the whole photo, sharpening without halos.
+    #[serde(skip_serializing_if = "crate::Refine::is_default")]
+    pub refine: crate::Refine,
+    /// (Kroma) The dynamic range in three zones.
+    #[serde(skip_serializing_if = "crate::Zones::is_default")]
+    pub zones: crate::Zones,
+    /// (Kroma) Colours that go together.
+    #[serde(skip_serializing_if = "crate::Harmony::is_default")]
+    pub harmony: crate::Harmony,
     pub enhance: Enhance,
     /// Camera calibration: shadows tint and primary hue/saturation (applied before tone mapping).
     pub calibration: Calibration,
@@ -287,6 +296,9 @@ impl Default for DevelopSettings {
             erase: Vec::new(),
             sky: crate::Sky::default(),
             atmosphere: crate::Atmosphere::default(),
+            refine: crate::Refine::default(),
+            zones: crate::Zones::default(),
+            harmony: crate::Harmony::default(),
             enhance: Enhance::default(),
             calibration: Calibration::default(),
             channel_mixer: ChannelMixer::default(),

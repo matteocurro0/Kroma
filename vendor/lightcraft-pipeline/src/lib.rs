@@ -66,6 +66,7 @@ pub mod output;
 pub mod profiles;
 pub mod proraw;
 pub mod redeye;
+pub mod refine;
 pub mod spots;
 pub mod straighten;
 pub mod tone;

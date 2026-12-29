@@ -2391,3 +2391,36 @@ msgid "{n} virtual copy made"
 msgid_plural "{n} virtual copies made"
 msgstr[0] "{n} वर्चुअल कॉपी बनी"
 msgstr[1] "{n} वर्चुअल कॉपी बनीं"
+
+msgid "Dynamic range"
+msgstr "डायनामिक रेंज"
+
+msgid "Colour harmony"
+msgstr "रंग सामंजस्य"
+
+msgid "Strength"
+msgstr "तीव्रता"
+
+msgid "No halos"
+msgstr "बिना प्रभामंडल"
+
+msgid "Complementary"
+msgstr "पूरक"
+
+msgid "Analogous"
+msgstr "सदृश"
+
+msgid "Split"
+msgstr "विभाजित"
+
+msgid "Triad"
+msgstr "त्रिक"
+
+msgid "Square"
+msgstr "चौकोर"
+
+msgid "From the photo"
+msgstr "फ़ोटो से"
+
+msgid "No colours here"
+msgstr "यहाँ रंग नहीं"

@@ -1,0 +1,233 @@
+// Colour harmony: the colours that go together stand on a wheel, tied to each other. Turning them
+// chooses which; the further from the middle, the more the photo's colours are drawn to them.
+// Controls: 0 amount, 1 scheme, 2 hue.
+
+import { Tocco } from "../componenti/tocco.slint";
+import { Tema, Aptica, TipoAptico } from "../tema.slint";
+import { Armonia, Controllo, Etichette, Pannello, SezioneDati } from "../dati.slint";
+import { Valore } from "../componenti/valore.slint";
+import { Nome } from "comune.slint";
+
+global Schemi {
+    // Degrees of colour `k` of a scheme from the main one, and how many there are.
+    public pure function passo(s: int, k: int) -> float {
+        return k == 0 ? 0 : s == 0 ? 180 : s == 1 ? (k == 1 ? -30 : 30) : s == 2 ? (k == 1 ? 150 : 210) : s == 3 ? k * 120 : k * 90;
+    }
+    public pure function quanti(s: int) -> int { return s == 0 ? 2 : s == 4 ? 4 : 3; }
+    public pure function nome(s: int) -> string {
+        return s == 0 ? @tr("Complementary") : s == 1 ? @tr("Analogous") : s == 2 ? @tr("Split") : s == 3 ? @tr("Triad") : @tr("Square");
+    }
+}
+
+component Giostra inherits Rectangle {
+    in property <Controllo> forza;
+    in property <Controllo> tinta;
+    in property <int> schema;
+    out property <bool> presa: ta.pressed;
+    property <length> raggio: self.width / 2;
+    property <float> f: root.forza.valore / 100;
+    // Turns the short way round.
+    property <float> g: root.tinta.valore;
+    animate f { duration: ta.pressed ? 0ms : Tema.d-media; easing: ease-out; }
+    height: self.width;
+    accessible-role: slider;
+    accessible-label: Etichette.controllo("harmony.amount");
+    accessible-value: root.forza.valore;
+    accessible-value-minimum: 0;
+    accessible-value-maximum: 100;
+    accessible-action-increment => { Pannello.cambia(root.forza.id, min(100, root.forza.valore + 5)); }
+    accessible-action-decrement => { Pannello.cambia(root.forza.id, max(0, root.forza.valore - 5)); }
+
+    Image {
+        width: 100%;
+        height: 100%;
+        source: Armonia.ruota;
+        opacity: ta.pressed || root.forza.valore > 0 ? 1 : ta.has-hover ? 0.92 : 0.8;
+        animate opacity { duration: Tema.d-rapida; }
+    }
+    for k in Schemi.quanti(root.schema): voce := Rectangle {
+        property <angle> a: (root.g + Schemi.passo(root.schema, k)) * 1deg;
+        // At rest the colours wait on the ring's inner edge, faint.
+        property <float> r: root.forza.valore > 0 || ta.pressed ? max(0.1, root.f * 0.8) : 0.8;
+        animate r { duration: ta.pressed ? 0ms : Tema.d-media; easing: ease-out; }
+        width: 100%;
+        height: 100%;
+        Path {
+            width: 100%;
+            height: 100%;
+            viewbox-width: 2000;
+            viewbox-height: 2000;
+            stroke: root.forza.valore > 0 ? #ffffffb0 : #ffffff48;
+            stroke-width: k == 0 ? 2px : 1.4px;
+            commands: "M1000 1000L" + Tema.dec((100 + 100 * voce.r * cos(voce.a)) * 1px) + " " + Tema.dec((100 - 100 * voce.r * sin(voce.a)) * 1px);
+        }
+        Rectangle {
+            property <length> d: (k == 0 ? 18px : 13px) + (ta.pressed ? 4px : 0px);
+            animate d { duration: Tema.d-rapida; easing: ease-out; }
+            x: root.raggio + root.raggio * voce.r * cos(voce.a) - self.width / 2;
+            y: root.raggio - root.raggio * voce.r * sin(voce.a) - self.height / 2;
+            width: self.d;
+            height: self.d;
+            border-radius: self.d / 2;
+            border-width: k == 0 ? 3px : 2px;
+            border-color: white;
+            background: oklch(0.7, 0.13, voce.a);
+            opacity: root.forza.valore > 0 || ta.pressed ? 1 : 0.6;
+            animate opacity { duration: Tema.d-rapida; }
+            drop-shadow-blur: 5px;
+            drop-shadow-color: #000000a0;
+        }
+    }
+    ta := Tocco {
+        // What of the harmony is in hand: the angle and the distance it was taken at.
+        property <float> g0;
+        property <float> f0;
+        property <angle> prima;
+        property <length> d0;
+        property <float> giro;
+        property <float> fine;
+        pure function dove() -> angle { return atan2((self.height / 2 - self.mouse-y) / 1px, (self.mouse-x - self.width / 2) / 1px); }
+        pure function lontano() -> length { return sqrt(pow((self.mouse-x - self.width / 2) / 1px, 2) + pow((self.mouse-y - self.height / 2) / 1px, 2)) * 1px; }
+        mouse-cursor: self.pressed ? grabbing : grab;
+        pointer-event(e) => {
+            Tema.presa = e.kind == PointerEventKind.down || (e.kind == PointerEventKind.move && Tema.presa);
+            if (e.kind == PointerEventKind.down) {
+                self.g0 = root.tinta.valore;
+                self.f0 = root.forza.valore;
+                self.prima = self.dove();
+                self.d0 = self.lontano();
+                self.giro = 0;
+                self.fine = e.modifiers.shift ? 0.2 : 1;
+                Aptica.vibra(TipoAptico.tocco);
+            }
+        }
+        moved => {
+            if (self.pressed) {
+                Pannello.muovi(root.forza, self.f0 + (self.lontano() - self.d0) / (root.raggio * 0.8) * 100 * self.fine, 0);
+                // Near the middle a hair would turn it all the way.
+                if (self.lontano() > 14px) {
+                    let ora = self.dove();
+                    self.giro += (mod((ora - self.prima) / 1deg + 540, 360) - 180) * self.fine;
+                    self.prima = ora;
+                    let t = round(mod(self.g0 + self.giro + 720, 360));
+                    if (t != root.tinta.valore) {
+                        if (floor(t / 15) != floor(root.tinta.valore / 15)) {
+                            Aptica.vibra(TipoAptico.tacca);
+                        }
+                        Pannello.cambia(root.tinta.id, t);
+                    }
+                }
+            }
+        }
+        doppio => {
+            Aptica.vibra(TipoAptico.conferma);
+            Pannello.azzera(root.forza.id);
+            Pannello.azzera(root.tinta.id);
+        }
+    }
+}
+
+export component Accordo inherits VerticalLayout {
+    in property <SezioneDati> s;
+    in property <length> spazio: 226px;
+    in property <length> larga: 380px;
+    property <int> schema: round(root.s.controlli[1].valore);
+    property <length> lato: Pannello.compatto ? clamp(min(root.spazio - 34px, root.larga - 150px), 120px, 250px) : 156px;
+    spacing: 8px;
+    HorizontalLayout {
+        height: root.lato;
+        spacing: 12px;
+        gi := Giostra {
+            width: root.lato;
+            forza: root.s.controlli[0];
+            tinta: root.s.controlli[2];
+            schema: root.schema;
+        }
+        // The harmonies, each drawn small as the wheel shows it.
+        VerticalLayout {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            spacing: 4px;
+            for i in 5: Rectangle {
+                property <bool> scelta: root.schema == i;
+                vertical-stretch: 1;
+                border-radius: 9px;
+                background: self.scelta ? Tema.testo : tv.has-hover ? Tema.vetro-divisore : Tema.vetro-tasto;
+                animate background { duration: Tema.d-rapida; }
+                clip: true;
+                accessible-role: tab;
+                accessible-label: Schemi.nome(i);
+                accessible-item-selected: self.scelta;
+                accessible-action-default => { Pannello.cambia("harmony.scheme", i); }
+                Rectangle {
+                    x: 7px;
+                    width: 20px;
+                    height: 20px;
+                    border-radius: 10px;
+                    border-width: 1px;
+                    border-color: scelta ? #00000040 : #ffffff38;
+                    for k in Schemi.quanti(i): Rectangle {
+                        property <angle> a: (90 + Schemi.passo(i, k)) * 1deg;
+                        x: 10px + 7px * cos(self.a) - self.width / 2;
+                        y: 10px - 7px * sin(self.a) - self.height / 2;
+                        width: k == 0 ? 6px : 5px;
+                        height: self.width;
+                        border-radius: self.width / 2;
+                        background: scelta ? Tema.rosso-pieno : Tema.testo-secondario;
+                    }
+                }
+                Nome {
+                    x: 33px;
+                    width: parent.width - 37px;
+                    height: parent.height;
+                    text: Schemi.nome(i);
+                    color: scelta ? Tema.fondo : Tema.testo-secondario;
+                    font-size: 11.5px;
+                    overflow: elide;
+                }
+                tv := Tocco {
+                    mouse-cursor: pointer;
+                    tocco => {
+                        Aptica.vibra(TipoAptico.tocco);
+                        Pannello.cambia("harmony.scheme", i);
+                    }
+                    doppio => {
+                        Aptica.vibra(TipoAptico.conferma);
+                        Pannello.azzera("harmony.scheme");
+                    }
+                }
+            }
+        }
+    }
+    HorizontalLayout {
+        spacing: 4px;
+        height: 26px;
+        Nome { text: Etichette.controllo("harmony.amount"); vivo: gi.presa; }
+        VerticalLayout { alignment: center; Valore { c: root.s.controlli[0]; nome: Etichette.controllo("harmony.amount"); min-width: 34px; attivo: gi.presa; } }
+        Nome { text: @tr("Hue"); vivo: gi.presa; }
+        VerticalLayout { alignment: center; Valore { c: root.s.controlli[2]; nome: @tr("Hue"); min-width: 34px; attivo: gi.presa; } }
+        Rectangle { horizontal-stretch: 1; }
+        Rectangle {
+            width: tf.preferred-width + 22px;
+            border-radius: self.height / 2;
+            background: da.pressed ? Tema.vetro-divisore : da.has-hover ? Tema.vetro-divisore : Tema.vetro-tasto;
+            animate background { duration: Tema.d-rapida; }
+            accessible-role: button;
+            accessible-label: tf.text;
+            accessible-action-default => { Armonia.dalla-foto(); }
+            tf := Nome { text: Armonia.senza-colori ? @tr("No colours here") : @tr("From the photo"); color: Tema.testo; font-size: 11.5px; }
+            da := Tocco {
+                mouse-cursor: pointer;
+                tocco => {
+                    Aptica.vibra(TipoAptico.tocco);
+                    Armonia.dalla-foto();
+                }
+                doppio => {
+                    Aptica.vibra(TipoAptico.conferma);
+                    Pannello.azzera("harmony.amount");
+                    Pannello.azzera("harmony.hue");
+                }
+            }
+        }
+    }
+}

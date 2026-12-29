@@ -12,3 +12,7 @@ Source: https://github.com/storytold/lightcraft, `crates/develop`, rev
 3. **`DevelopSettings::sky`** (`sky.rs`): another sky, put in the photo by Kroma's engine before
    anything is rendered (`crates/kroma-motore/src/cielo.rs`). Left out of the JSON while it is the
    photo's own, and part of the `Effects` settings group.
+4. **`DevelopSettings::refine`, `zones`, `harmony`** (`refine.rs`): moiré of the whole photo and
+   sharpening without halos (`Detail` group), the dynamic range in three zones (`Light`), colour
+   harmony (`ColorGrading`). Rendered by Kroma's `lightcraft-pipeline` and `lightcraft-gpu`; left out
+   of the JSON at rest.

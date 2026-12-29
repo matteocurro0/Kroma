@@ -10,6 +10,7 @@ mod ui {
 mod registro;
 mod aptica;
 mod archivio;
+mod armonia;
 mod assistita;
 mod atmosfera;
 mod cancella;

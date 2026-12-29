@@ -2358,3 +2358,36 @@ msgstr[0] "已创建 {n} 个堆叠"
 msgid "{n} virtual copy made"
 msgid_plural "{n} virtual copies made"
 msgstr[0] "已创建 {n} 个虚拟副本"
+
+msgid "Dynamic range"
+msgstr "动态范围"
+
+msgid "Colour harmony"
+msgstr "色彩和谐"
+
+msgid "Strength"
+msgstr "强度"
+
+msgid "No halos"
+msgstr "抑制光晕"
+
+msgid "Complementary"
+msgstr "互补"
+
+msgid "Analogous"
+msgstr "类似"
+
+msgid "Split"
+msgstr "分裂互补"
+
+msgid "Triad"
+msgstr "三角"
+
+msgid "Square"
+msgstr "四方"
+
+msgid "From the photo"
+msgstr "取自照片"
+
+msgid "No colours here"
+msgstr "照片没有颜色"

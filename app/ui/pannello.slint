@@ -25,6 +25,8 @@ import { Migliorie } from "gruppi/migliora.slint";
 import { Dettaglio } from "gruppi/dettaglio.slint";
 import { Ottica } from "gruppi/ottica.slint";
 import { Effetti } from "gruppi/effetti.slint";
+import { Zone } from "gruppi/zone.slint";
+import { Accordo } from "gruppi/armonia.slint";
 import { Aere } from "gruppi/atmosfera.slint";
 import { Volta } from "gruppi/cielo.slint";
 import { Puntuale } from "gruppi/puntuale.slint";
@@ -167,6 +169,8 @@ component Gruppo inherits VerticalLayout {
     if root.s.id == "bianco": Bianco { s: root.s; spazio: root.spazio; scatto => { root.azzera(); } }
     if root.s.id == "presenza": Presenza { s: root.s; spazio: root.spazio; }
     if root.s.id == "curva": Curva { s: root.s; spazio: root.spazio; }
+    if root.s.id == "zone": Zone { s: root.s; spazio: root.spazio; }
+    if root.s.id == "armonia": Accordo { s: root.s; spazio: root.spazio; larga: root.larga; }
     if root.s.id == "profilo": Profilo { s: root.s; spazio: root.spazio; }
     if root.s.id == "hsl" && root.s.controlli.length >= 32 && !Pannello.in-grigi: Mixer { s: root.s; spazio: root.spazio; }
     if root.s.id == "hsl" && root.s.controlli.length >= 32 && Pannello.in-grigi: Grigi { s: root.s; spazio: root.spazio; }
@@ -524,7 +528,7 @@ export component Strumenti {
     property <bool> info-aperta;
     init => {
         Pannello.compatto = false;
-        Pannello.lente-aperta = Pannello.aperti[9];
+        Pannello.lente-aperta = Pannello.aperti[11];
         Pannello.profili-in-vista = Pannello.aperti[0];
     }
 

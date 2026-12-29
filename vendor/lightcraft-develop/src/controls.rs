@@ -343,6 +343,14 @@ controls! {
     "geometry.scale" => geometry.scale, "Scale", Geometry, 50, 150, 100, 1, 0, Plain;
     "geometry.offsetX" => geometry.offset_x, "Offset X", Geometry, -100, 100, 0, 0.1, 1, Centered;
     "geometry.offsetY" => geometry.offset_y, "Offset Y", Geometry, -100, 100, 0, 0.1, 1, Centered;
+    "refine.moire" => refine.moire, "Moiré", Detail, 0, 100, 0, 1, 0, Plain;
+    "refine.haloGuard" => refine.halo_guard, "Halo Protection", Detail, 0, 100, 0, 1, 0, Plain;
+    "zones.shadows" => zones.shadows, "Shadow Range", Light, -100, 100, 0, 1, 0, Centered;
+    "zones.midtones" => zones.midtones, "Midtone Range", Light, -100, 100, 0, 1, 0, Centered;
+    "zones.highlights" => zones.highlights, "Highlight Range", Light, -100, 100, 0, 1, 0, Centered;
+    "harmony.amount" => harmony.amount, "Colour Harmony", Grading, 0, 100, 0, 1, 0, Plain;
+    "harmony.scheme" => harmony.scheme, "Harmony Scheme", Grading, 0, 4, 0, 1, 0, Plain;
+    "harmony.hue" => harmony.hue, "Harmony Hue", Grading, 0, 360, 50, 1, 0, Plain;
     "atmosphere.glow" => atmosphere.glow, "Glow", Effects, 0, 100, 0, 1, 0, Plain;
     "atmosphere.glowSize" => atmosphere.glow_size, "Glow Size", Effects, 0, 100, 50, 1, 0, Plain;
     "atmosphere.golden" => atmosphere.golden, "Golden Hour", Effects, 0, 100, 0, 1, 0, Plain;

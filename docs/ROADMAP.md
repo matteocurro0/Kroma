@@ -1,6 +1,6 @@
 # Kroma: roadmap
 
-Stato al 25 dicembre 2026. Le feature e le loro versioni vengono da `docs/FEATURES.md` e dal
+Stato al 29 dicembre 2026. Le feature e le loro versioni vengono da `docs/FEATURES.md` e dal
 catalogo condiviso ("Kroma – catalogo feature"); qui sono messe in ordine di lavoro, con lo
 stato vero del codice. Una voce è **fatta** solo se funziona nell'app ed è stata provata.
 
@@ -95,7 +95,7 @@ Ogni voce del catalogo condiviso, con lo stato vero del codice al 25 dicembre 20
 ### Dettaglio
 - ✅ Nitidezza, riduzione rumore classica
 - 🔶 Frange viola e verdi su tutta la foto
-- 🔶 **Riduzione rumore sul RAW** (BM3D sui dati del sensore, sulla GPU; solo sensori Bayer, non i Fujifilm X-Trans) · ⬜ riduzione rumore con una rete · ⬜ super risoluzione · ⬜ dettagli RAW migliorati · ⬜ moiré su tutta la foto (nelle maschere c'è)
+- 🔶 **Riduzione rumore sul RAW** (BM3D sui dati del sensore, sulla GPU; solo sensori Bayer, non i Fujifilm X-Trans) · ⬜ riduzione rumore con una rete · ⬜ super risoluzione · ⬜ dettagli RAW migliorati · ✅ moiré su tutta la foto
 
 ### Geometria
 - ✅ Ritaglio, profili obiettivo, distorsione e vignettatura a mano
@@ -142,10 +142,10 @@ Ogni voce del catalogo condiviso, con lo stato vero del codice al 25 dicembre 20
 ### Idee tue
 - ✅ Migliora, con un cursore ciascuno: cielo, soggetto, sfondo, pelle, occhi, labbra, denti, capelli · ✅ sostituisci cielo: sei cieli pronti o i tuoi, con la luce della scena che si adatta · ✅ nebbia che cresce con la distanza · ⬜ sfocatura di tratto (significato da chiarire)
 - ✅ Stile da una foto di riferimento, come curve e saturazione modificabili · ⬜ impara il mio stile · ✅ assistente di ritaglio, intorno al soggetto o al viso
-- ⬜ Nitidezza avanzata senza aloni · ⬜ gamma dinamica in 3 zone · ⬜ laboratorio degli esperimenti
+- ✅ Nitidezza senza aloni · ✅ gamma dinamica in 3 zone · ⬜ laboratorio degli esperimenti
 
 ### Ispirate a Luminar
-- 🔶 Rilluminazione per profondità (luce vicina e lontana) · ✅ ritocco di viso e pelle (in Migliora) · ✅ raggi di sole · 🔶 ora d'oro · ⬜ armonia dei colori · ⬜ livelli e fusione
+- 🔶 Rilluminazione per profondità (luce vicina e lontana) · ✅ ritocco di viso e pelle (in Migliora) · ✅ raggi di sole · 🔶 ora d'oro · ✅ armonia dei colori (cinque schemi, o quello più vicino alla foto) · ⬜ livelli e fusione
 - 🔶 Sfocatura dello sfondo (vedi Effetti)
 
 ### Dopo la 1.0
