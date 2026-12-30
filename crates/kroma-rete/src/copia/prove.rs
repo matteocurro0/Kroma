@@ -149,6 +149,7 @@ impl Prova {
 /// A photo's file, long enough to travel in pieces; an old one, so it is not still being copied.
 fn metti(p: &Path, seme: u8, n: usize) {
     let b: Vec<u8> = (0..n).map(|i| (i / 251) as u8 ^ (i as u8) ^ seme).collect();
+    std::fs::create_dir_all(p.parent().expect("folder")).expect("folder");
     std::fs::write(p, b).expect("photo");
     let f = std::fs::File::options().write(true).open(p).expect("open");
     let t = UNIX_EPOCH + std::time::Duration::from_secs(1_700_000_000 + u64::from(seme));

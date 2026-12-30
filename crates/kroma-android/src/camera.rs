@@ -142,7 +142,7 @@ mod ndk {
     use super::{Fotogramma, Piano, componi};
     use ndk_sys as s;
     use std::ffi::c_void;
-    use std::ptr::{null, null_mut};
+    use std::ptr::null_mut;
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::time::{Duration, Instant};
 
@@ -367,13 +367,14 @@ mod ndk {
                 ),
             )?;
             let _s = Poi(|| s::ACameraCaptureSession_close(sessione));
+            let mut ripetute = [richiesta];
             cam(
                 "start",
                 s::ACameraCaptureSession_setRepeatingRequest(
                     sessione,
                     null_mut(),
                     1,
-                    &raw mut richiesta,
+                    ripetute.as_mut_ptr(),
                     null_mut(),
                 ),
             )?;
@@ -431,7 +432,7 @@ mod ndk {
                     s::AImage_getPlaneData(img, i, &raw mut p, &raw mut n),
                 )
                 .ok()?;
-                if p.cast_const() == null() || n <= 0 {
+                if p.is_null() || n <= 0 {
                     return None;
                 }
                 Some(Piano {
