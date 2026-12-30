@@ -95,7 +95,7 @@ Ogni voce del catalogo condiviso, con lo stato vero del codice al 25 dicembre 20
 ### Dettaglio
 - ✅ Nitidezza, riduzione rumore classica
 - 🔶 Frange viola e verdi su tutta la foto
-- 🔶 **Riduzione rumore sul RAW** (BM3D sui dati del sensore, sulla GPU; solo sensori Bayer, non i Fujifilm X-Trans) · 🔶 riduzione rumore con una rete, a scelta (DRUNet, 131 MB da scaricare una volta: nei test lascia un terzo di rumore in meno del filtro; lenta, mai provata su una scheda grafica vera né su una foto RAW intera) · 🔶 super risoluzione 2× all'esportazione (DPSR; provata su una foto piccola, mai su una scheda grafica vera; non scrive in HDR) · ⬜ dettagli RAW migliorati · ✅ moiré su tutta la foto
+- 🔶 **Riduzione rumore sul RAW** (BM3D sui dati del sensore, sulla GPU; solo sensori Bayer, non i Fujifilm X-Trans) · 🔶 riduzione rumore con una rete, a scelta (DRUNet, 131 MB da scaricare una volta: nei test lascia un terzo di rumore in meno del filtro; lenta, mai provata su una scheda grafica vera né su una foto RAW intera) · 🔶 super risoluzione 2× all'esportazione (DPSR; provata su una foto piccola, mai su una scheda grafica vera; non scrive in HDR) · 🔶 dettagli RAW migliorati («Dettaglio massimo»: la stessa rete ricostruisce i colori mancanti; in quattro ritagli di prova smontati e rimontati, da pari a 7 dB meglio del metodo migliore fra quelli classici; su un RAW vero toglie quadratini e colori falsi, non aggiunge nitidezza. Molto lenta: mai fatta su una foto intera né su una scheda grafica vera) · ✅ moiré su tutta la foto
 
 ### Geometria
 - ✅ Ritaglio, profili obiettivo, distorsione e vignettatura a mano

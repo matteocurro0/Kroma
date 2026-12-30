@@ -231,10 +231,15 @@ component Pulizia inherits VerticalLayout {
     if root.c.valore > 0: HorizontalLayout {
         spacing: 6px;
         alignment: start;
-        Chip { testo: @tr("Fast"); scelta: !Pulito.rete; cliccato => { Pulito.scegli(false); } doppio => { Pulito.scegli(false); } }
-        Chip { testo: @tr("Neural network"); scelta: Pulito.rete; cliccato => { Pulito.scegli(true); } doppio => { Pulito.scegli(false); } }
+        Chip { testo: @tr("Fast"); scelta: Pulito.modo == 0; cliccato => { Pulito.scegli(0); } doppio => { Pulito.scegli(0); } }
+        Chip { testo: @tr("Neural network"); scelta: Pulito.modo == 1; cliccato => { Pulito.scegli(1); } doppio => { Pulito.scegli(0); } }
     }
-    if root.c.valore > 0 && Pulito.rete && !Pulito.rete-pronta: HorizontalLayout {
+    // (three do not fit beside each other)
+    if root.c.valore > 0: HorizontalLayout {
+        alignment: start;
+        Chip { testo: @tr("Finest detail"); scelta: Pulito.modo == 2; cliccato => { Pulito.scegli(2); } doppio => { Pulito.scegli(0); } }
+    }
+    if root.c.valore > 0 && Pulito.modo > 0 && !Pulito.rete-pronta: HorizontalLayout {
         spacing: 8px;
         Nome {
             text: Pulito.scarico-fallito ? @tr("Download failed: check the connection and try again (details in the error log).")
@@ -252,6 +257,11 @@ component Pulizia inherits VerticalLayout {
                 cliccato => { Pulito.scarica(); }
             }
         }
+    }
+    if root.c.valore > 0 && Pulito.modo == 2 && Pulito.rete-pronta: Nome {
+        text: @tr("The network works out every colour again: cleaner textures, fewer false colours. Very slow, once per photo.");
+        font-size: 11.5px;
+        wrap: word-wrap;
     }
     if Pulito.lavora: Rectangle {
         height: 34px;
@@ -306,16 +316,19 @@ export component Dettaglio inherits VerticalLayout {
 
     if Pannello.compatto: pag := Pagine {
         spazio: root.spazio;
-        nomi: [@tr("Loupe"), Etichette.controllo("detail.sharpenAmount"), Etichette.controllo("detail.nrLuminance"), Etichette.controllo("detail.nrColor")];
-        valori: ["", root.s.controlli[0].testo, root.s.controlli[4].testo, root.s.controlli[7].testo];
+        nomi: Pulito.adatta ? [@tr("Loupe"), Etichette.controllo("detail.sharpenAmount"), Etichette.controllo("detail.nrLuminance"), Etichette.controllo("detail.nrColor"), "RAW"]
+            : [@tr("Loupe"), Etichette.controllo("detail.sharpenAmount"), Etichette.controllo("detail.nrLuminance"), Etichette.controllo("detail.nrColor")];
+        valori: ["", root.s.controlli[0].testo, root.s.controlli[4].testo, root.s.controlli[7].testo, root.s.controlli[10].testo];
         vivo: root.preso > 0 ? root.preso : -1;
+        property <bool> raw: Pulito.adatta;
+        changed raw => { if (!self.raw && self.pagina == 4) { self.pagina = 0; } }
         // The loupe is developed only while it shows.
         changed pagina => { Pannello.lente-aperta = self.pagina == 0; }
         if pag.pagina == 0: Ghiere { s: root.s; massimo: pag.area-h; preso <=> root.preso; }
-        for i in pag.pagina == 0 ? [] : pag.pagina == 1 ? [0, 1, 2, 3, 11] : pag.pagina == 2 ? [4, 5, 6] : [7, 8, 9, 12]: Regolazione {
+        for i in pag.pagina == 0 ? [] : pag.pagina == 1 ? [0, 1, 2, 3, 11] : pag.pagina == 2 ? [4, 5, 6] : pag.pagina == 3 ? [7, 8, 9, 12] : []: Regolazione {
             c: root.s.controlli[i];
         }
-        if pag.pagina == 2 && Pulito.adatta: Pulizia { c: root.s.controlli[10]; }
+        if pag.pagina == 4 && Pulito.adatta: Pulizia { c: root.s.controlli[10]; }
     }
     if !Pannello.compatto: Ghiere { s: root.s; preso <=> root.preso; }
     if !Pannello.compatto: HorizontalLayout {

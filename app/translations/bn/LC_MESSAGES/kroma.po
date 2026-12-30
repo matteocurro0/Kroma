@@ -2809,3 +2809,9 @@ msgstr "পথচারী সরান"
 
 msgid "Nobody passing by"
 msgstr "কোনো পথচারী নেই"
+
+msgid "Finest detail"
+msgstr "সূক্ষ্মতম খুঁটিনাটি"
+
+msgid "The network works out every colour again: cleaner textures, fewer false colours. Very slow, once per photo."
+msgstr "নেটওয়ার্ক প্রতিটি রঙ আবার গণনা করে: আরও পরিচ্ছন্ন টেক্সচার, কম ভুল রঙ। খুব ধীর, প্রতি ছবিতে একবার।"

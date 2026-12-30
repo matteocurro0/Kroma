@@ -11,6 +11,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+/// The ways to clean, as the interface counts them.
+const MODI: [Metodo; 3] = [Metodo::Filtro, Metodo::Rete, Metodo::Dettagli];
+
 #[derive(Default)]
 struct Lavoro {
     /// The photo being cleaned, by what, and how it is going.
@@ -45,13 +48,14 @@ pub fn avvia(app: &MainWindow, config: Option<&std::path::Path>) {
         }
     });
     let weak = app.as_weak();
-    app.global::<Pulito>().on_scegli(move |rete| {
+    app.global::<Pulito>().on_scegli(move |modo| {
         let Some(app) = weak.upgrade() else { return };
-        if STATO.with_borrow(|s| pulito::vuole_rete(&s.impostazioni)) == rete {
+        let modo = MODI[modo.clamp(0, 2) as usize];
+        if STATO.with_borrow(|s| pulito::voluto(&s.impostazioni)) == modo {
             return;
         }
         crate::aptica::vibra(crate::ui::TipoAptico::Tocco);
-        STATO.with_borrow_mut(|s| pulito::scegli(&mut s.impostazioni, rete));
+        STATO.with_borrow_mut(|s| pulito::scegli(&mut s.impostazioni, modo));
         crate::pannello::cambiate(&app);
     });
     let weak = app.as_weak();
@@ -112,13 +116,13 @@ fn scarica(app: &MainWindow) {
 /// Starts what the open photo needs, and shows how it is going.
 pub fn aggiorna(app: &MainWindow) {
     let g = app.global::<Pulito>();
-    let Some((foto, raw, voluta, rete, metodo, fatta)) = STATO.with_borrow(|s| {
+    let Some((foto, raw, voluta, modo, metodo, fatta)) = STATO.with_borrow(|s| {
         let f = s.foto.as_ref()?;
         Some((
             f.percorso.clone(),
             f.info.raw,
             pulito::quanto(&s.impostazioni) > 0.0,
-            pulito::vuole_rete(&s.impostazioni),
+            pulito::voluto(&s.impostazioni),
             pulito::metodo(&s.impostazioni),
             f.pulita.as_ref().map(|p| p.metodo),
         ))
@@ -141,7 +145,7 @@ pub fn aggiorna(app: &MainWindow) {
         }
     });
     g.set_adatta(raw);
-    g.set_rete(rete);
+    g.set_modo(MODI.iter().position(|m| *m == modo).unwrap_or(0) as i32);
     let serve = raw && voluta && !fatta && !pulito::pronta(&foto, metodo);
     let guasto = LAVORO.with_borrow(|l| match l.guasta.as_ref().map(|(_, _, e)| e) {
         None => 0,

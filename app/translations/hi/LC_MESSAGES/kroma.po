@@ -2809,3 +2809,9 @@ msgstr "राहगीर हटाएँ"
 
 msgid "Nobody passing by"
 msgstr "कोई राहगीर नहीं"
+
+msgid "Finest detail"
+msgstr "सबसे बारीक विवरण"
+
+msgid "The network works out every colour again: cleaner textures, fewer false colours. Very slow, once per photo."
+msgstr "नेटवर्क हर रंग को दोबारा निकालता है: साफ़ बनावट, कम झूठे रंग। बहुत धीमा, हर फ़ोटो के लिए एक बार।"

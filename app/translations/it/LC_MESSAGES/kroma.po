@@ -2809,3 +2809,9 @@ msgstr "Togli i passanti"
 
 msgid "Nobody passing by"
 msgstr "Nessun passante"
+
+msgid "Finest detail"
+msgstr "Dettaglio massimo"
+
+msgid "The network works out every colour again: cleaner textures, fewer false colours. Very slow, once per photo."
+msgstr "La rete ricalcola ogni colore: trame più pulite, meno colori falsi. Molto lento, una volta per foto."

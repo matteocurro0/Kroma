@@ -5,6 +5,9 @@
 //! from the `KAIR` repository). It is large, so it is downloaded when the user asks for it, and
 //! needs a graphics card.
 //!
+//! [`Dettagli`] works out the colours of a RAW with the same network ("plug and play", from the same
+//! paper): what the sensor saw stays, and the network fills in the rest, a little finer each time.
+//!
 //! [`raddoppia`] makes a picture twice as large with its detail kept, and nothing invented: `DPSR`
 //! by the same author (MIT, same repository), taught to undo a reduction faithfully. It is inside
 //! the app.
@@ -27,6 +30,8 @@ pub fn cartella(dir: PathBuf) {
 
 /// How the settings name the network that cleans RAWs.
 pub const RUMORE: &str = "drunet-color";
+/// How the settings name the same network working out the colours too.
+pub const DETTAGLI: &str = "drunet-demosaic";
 /// Its version, for the same.
 pub const RUMORE_VERSIONE: &str = "1.0";
 
@@ -225,29 +230,42 @@ pub(crate) const COMUNE: usize = 24;
 /// The network that cleans RAWs, ready on the graphics card.
 pub(crate) struct Rumore {
     esecutore: Esecutore,
+    /// Side of its tiles, in cells.
+    lato: usize,
     /// The noise of the photo, and what is around the network: the scale where the noise is the
     /// same everywhere, and the colours worked out at the end.
     filtro: Builtin,
 }
 
+/// The network that cleans RAWs, ready for pictures of side `lato`.
+fn drunet(lato: usize) -> Result<Esecutore, String> {
+    let b =
+        std::fs::read(file().ok_or("no folder for the networks")?).map_err(|e| e.to_string())?;
+    let mut pesi = b
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|x| f16::from_le_bytes(*x).to_f32());
+    let mut strati = forma();
+    for s in &mut strati {
+        let n = s.lato * s.lato * s.entrano * s.escono;
+        s.pesi.extend(pesi.by_ref().take(n));
+    }
+    let rete = Rete { canali: 4, strati };
+    Esecutore::nuovo(&rete, lato, lato)
+}
+
 impl Rumore {
     pub(crate) fn nuova(filtro: Builtin) -> Result<Self, String> {
-        let b = std::fs::read(file().ok_or("no folder for the networks")?)
-            .map_err(|e| e.to_string())?;
-        let mut pesi = b
-            .as_chunks::<2>()
-            .0
-            .iter()
-            .map(|x| f16::from_le_bytes(*x).to_f32());
-        let mut strati = forma();
-        for s in &mut strati {
-            let n = s.lato * s.lato * s.entrano * s.escono;
-            s.pesi.extend(pesi.by_ref().take(n));
-        }
-        let rete = Rete { canali: 4, strati };
+        Self::da(filtro, TASSELLO)
+    }
+
+    /// The same for tiles of `lato` cells.
+    fn da(filtro: Builtin, lato: usize) -> Result<Self, String> {
         Ok(Self {
-            esecutore: Esecutore::nuovo(&rete, TASSELLO, TASSELLO)?,
+            esecutore: drunet(lato)?,
             filtro,
+            lato,
         })
     }
 
@@ -261,7 +279,7 @@ impl Rumore {
         // From 0 to 1, as the network wants; not stretched so much that the noise is more than
         // it was taught.
         let scala = 1.0 / (max - min).max(255.0 / 50.0);
-        let n = TASSELLO * TASSELLO;
+        let n = self.lato * self.lato;
         let gira = |verde: usize| {
             let mut v = Vec::with_capacity(4 * n);
             for p in [0, verde, 3] {
@@ -288,6 +306,97 @@ impl TileRunner for Rumore {
     fn run(&self, input: &[f32]) -> Result<Vec<f32>, Error> {
         self.filtro
             .run_with(input, &|piani, _, _| self.pulisci(piani))
+    }
+}
+
+/// The same for [`Dettagli`], whose network looks at every pixel.
+pub(crate) const TASSELLO_DETTAGLI: usize = 128;
+pub(crate) const COMUNE_DETTAGLI: usize = 24;
+/// How rough what is filled in is thought to be, pass after pass, out of 255. Chosen
+/// on photos taken apart and put together again: fewer passes did worse.
+const PASSATE: [f32; 6] = [9.0, 7.0, 5.0, 3.0, 2.0, 1.0];
+
+/// Cleans a RAW and works out its colours with the network, both.
+pub(crate) struct Dettagli {
+    rumore: Rumore,
+    esecutore: Esecutore,
+    /// What brings red, green and blue to the same light, and the photo to that of the pictures
+    /// the network learnt on.
+    scala: [f32; 3],
+}
+
+impl Dettagli {
+    /// For the photo with this `mosaico`, whose colours are laid out as `colore` says.
+    pub(crate) fn nuova(
+        filtro: Builtin,
+        mosaico: &[f32],
+        colore: &dyn Fn(usize) -> usize,
+    ) -> Result<Self, String> {
+        let mut somma = [(0f64, 0usize); 3];
+        for i in (0..mosaico.len()).step_by(7) {
+            // What is burnt has no colour.
+            if mosaico[i] < 0.9 {
+                let s = &mut somma[colore(i)];
+                *s = (s.0 + f64::from(mosaico[i].max(0.0)), s.1 + 1);
+            }
+        }
+        let media = somma.map(|(s, n)| (s / n.max(1) as f64).max(1e-4) as f32);
+        let pari = media.map(|m| (media[1] / m).clamp(0.25, 6.0));
+        let mut luci: Vec<f32> = (0..mosaico.len())
+            .step_by(61)
+            .map(|i| mosaico[i] * pari[colore(i)])
+            .collect();
+        let cima = if luci.is_empty() {
+            1.0
+        } else {
+            let i = (luci.len() - 1) * 99 / 100;
+            *luci.select_nth_unstable_by(i, f32::total_cmp).1
+        };
+        Ok(Self {
+            rumore: Rumore::da(filtro, TASSELLO_DETTAGLI)?,
+            esecutore: drunet(2 * TASSELLO_DETTAGLI)?,
+            scala: pari.map(|p| p * 0.85 / cima.clamp(0.02, 2.0)),
+        })
+    }
+
+    /// Fills in better what `rgb`, three planes, had worked out from its neighbours.
+    fn affina(&self, rgb: &mut [f32]) -> Result<(), Error> {
+        let lato = 2 * TASSELLO_DETTAGLI;
+        let n = lato * lato;
+        // As the eye sees light, where the network learnt.
+        let mut v: Vec<f32> = (0..3 * n)
+            .map(|i| (rgb[i] * self.scala[i / n]).max(0.0).powf(1.0 / 2.2))
+            .collect();
+        let vero = |c: usize, i: usize| {
+            let (x, y) = (i % lato % 2, i / lato % 2);
+            c == x + y
+        };
+        let visto = v.clone();
+        v.resize(4 * n, 0.0);
+        for s in PASSATE {
+            v[3 * n..].fill(s / 255.0);
+            let o = self.esecutore.esegui(&v).map_err(Error::Runtime)?;
+            for c in 0..3 {
+                for i in 0..n {
+                    let k = c * n + i;
+                    v[k] = if vero(c, i) { visto[k] } else { o[k] };
+                }
+            }
+        }
+        for (i, r) in rgb.iter_mut().enumerate().take(3 * n) {
+            if !vero(i / n, i % n) {
+                *r = v[i].max(0.0).powf(2.2) / self.scala[i / n];
+            }
+        }
+        Ok(())
+    }
+}
+
+impl TileRunner for Dettagli {
+    fn run(&self, input: &[f32]) -> Result<Vec<f32>, Error> {
+        let mut rgb = self.rumore.run(input)?;
+        self.affina(&mut rgb)?;
+        Ok(rgb)
     }
 }
 
@@ -555,5 +664,150 @@ mod tests {
         let f = errore(&filtro.run(&sporco).expect("runs"));
         eprintln!("MIS network {r:e}, filter {f:e}");
         assert!(r < f * 0.85, "{r:e} against {f:e}");
+    }
+
+    /// The colours the network works out are nearer to the true ones than those of the usual way.
+    #[test]
+    fn the_network_works_out_finer_detail() {
+        let Some(d) = std::env::var_os("KROMA_RETI") else {
+            return;
+        };
+        cartella(PathBuf::from(d));
+        let img =
+            image_di(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/foto/astronauta.jpg"));
+        let t = TASSELLO_DETTAGLI;
+        let l = 2 * t;
+        // Reduced to half, so that it has detail in every pixel; red and blue darker, as sensors
+        // see them.
+        let luce = [0.5f32, 1.0, 0.7];
+        let vera = |c: usize, x: usize, y: usize| {
+            let s: f32 = [(0, 0), (1, 0), (0, 1), (1, 1)]
+                .iter()
+                .map(|(a, b)| {
+                    let (x, y) = (2 * x + a, 2 * y + b);
+                    let p = img.data[y.min(img.height - 1) * img.width + x.min(img.width - 1)];
+                    (f32::from(p[c]) / 255.0).powf(2.2)
+                })
+                .sum();
+            s / 4.0 * 0.6 * luce[c]
+        };
+        let mosaico: Vec<f32> = (0..l * l)
+            .map(|i| vera(i % l % 2 + i / l % 2, i % l, i / l))
+            .collect();
+        let mut piani = Vec::new();
+        for (dx, dy) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
+            piani.extend((0..t * t).map(|i| mosaico[(i / t * 2 + dy) * l + i % t * 2 + dx]));
+        }
+        let filtro = Builtin::with_noise((1e-6, 1e-8));
+        let r = match Dettagli::nuova(filtro, &mosaico, &|i| i % l % 2 + i / l % 2) {
+            Ok(r) => r,
+            Err(e) => {
+                eprintln!("skipped: {e}");
+                return;
+            }
+        };
+        let errore = |rgb: &[f32]| -> f32 {
+            let mut e = 0.0;
+            for c in 0..3 {
+                for y in 8..l - 8 {
+                    for x in 8..l - 8 {
+                        let v = rgb[c * l * l + y * l + x].max(0.0) / luce[c];
+                        e += (v.sqrt() - (vera(c, x, y) / luce[c]).sqrt()).powi(2);
+                    }
+                }
+            }
+            e
+        };
+        let ora = std::time::Instant::now();
+        let fine = errore(&r.run(&piani).expect("runs"));
+        eprintln!("MIS detail tile in {:.1} s", ora.elapsed().as_secs_f32());
+        let solito = errore(&filtro.run(&piani).expect("runs"));
+        eprintln!("MIS detail {fine}, usual {solito}");
+        assert!(fine < solito * 0.6, "{fine} against {solito}");
+    }
+
+    /// A piece of a real RAW, seen by both (`KROMA_RAW_SAMPLES`, `KROMA_RETI`): the same light and
+    /// colour, whatever the detail. The pictures go to `KROMA_VEDI`.
+    #[test]
+    fn finer_detail_keeps_the_colours_of_a_raw() {
+        let v = |n: &str| std::env::var_os(n).map(PathBuf::from);
+        let (Some(reti), Some(campioni)) = (v("KROMA_RETI"), v("KROMA_RAW_SAMPLES")) else {
+            return;
+        };
+        cartella(reti);
+        let b = std::fs::read(campioni.join("IMG_1813.CR2")).expect("reads");
+        let m = lightcraft_raw::decode(&b).expect("decodes");
+        let m = m.normalized().expect("normalised");
+        let cfa = m.cfa.clone().expect("a mosaic");
+        let colore = |i: usize| usize::from(cfa.color_at(i % m.width, i / m.width));
+        let misura = lightcraft_denoise_core::builtin::measure_noise(&m.data, m.width, m.height);
+        let filtro = misura.map_or_else(Builtin::default, Builtin::with_noise);
+        let r = match Dettagli::nuova(filtro, &m.data, &colore) {
+            Ok(r) => r,
+            Err(e) => {
+                eprintln!("skipped: {e}");
+                return;
+            }
+        };
+        eprintln!("MIS noise {misura:?}, scale {:?}", r.scala);
+        let t = TASSELLO_DETTAGLI;
+        let l = 2 * t;
+        // The piece with the most fine detail, starting where red is.
+        let ricco = |x0: usize, y0: usize| -> f32 {
+            let mut s = 0.0;
+            for y in (y0..y0 + l).step_by(4) {
+                for x in (x0..x0 + l).step_by(3) {
+                    let i = y * m.width + x;
+                    s += (m.data[i] - m.data[i + 2]).abs() / (m.data[i] + m.data[i + 2] + 0.01);
+                }
+            }
+            s
+        };
+        let (mut x0, mut y0) = (1..m.height / l - 1)
+            .flat_map(|j| (1..m.width / l - 1).map(move |i| (i * l, j * l)))
+            .max_by(|a, b| ricco(a.0, a.1).total_cmp(&ricco(b.0, b.1)))
+            .expect("large enough");
+        while cfa.color_at(x0, y0) != 0 {
+            if cfa.color_at(x0 + 1, y0) == 0 {
+                x0 += 1;
+            } else {
+                y0 += 1;
+            }
+        }
+        let mut piani = Vec::new();
+        for (dx, dy) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
+            piani.extend(
+                (0..t * t).map(|i| m.data[(y0 + i / t * 2 + dy) * m.width + x0 + i % t * 2 + dx]),
+            );
+        }
+        let a = filtro.run(&piani).expect("runs");
+        let pulita = r.rumore.run(&piani).expect("runs");
+        let mut b = pulita.clone();
+        r.affina(&mut b).expect("runs");
+        for c in 0..3 {
+            let media = |v: &[f32]| v[c * l * l..(c + 1) * l * l].iter().sum::<f32>();
+            let q = media(&b) / media(&a);
+            assert!((q - 1.0).abs() < 0.03, "colour {c} changed by {q}");
+        }
+        if let Some(d) = v("KROMA_VEDI") {
+            for (nome, v) in [
+                ("solito.png", &a),
+                ("pulita.png", &pulita),
+                ("fine.png", &b),
+            ] {
+                let o = std::fs::File::create(d.join(nome)).expect("file");
+                let mut e = png::Encoder::new(o, l as u32, l as u32);
+                e.set_color(png::ColorType::Rgb);
+                let px: Vec<u8> = (0..3 * l * l)
+                    .map(|i| {
+                        let c = i % 3;
+                        let v = v[c * l * l + i / 3] * r.scala[c];
+                        (v.clamp(0.0, 1.0).powf(1.0 / 2.2) * 255.0) as u8
+                    })
+                    .collect();
+                let mut w = e.write_header().expect("header");
+                w.write_image_data(&px).expect("pixels");
+            }
+        }
     }
 }

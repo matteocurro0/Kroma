@@ -110,21 +110,35 @@ pub enum Metodo {
     Filtro,
     /// The neural network ([`crate::reti`]).
     Rete,
+    /// The same network, which works out the colours and the finest detail too.
+    Dettagli,
 }
 
-/// Whether `s` asks for the neural network.
+impl Metodo {
+    /// How the settings name it: the built-in filter has no name.
+    fn nome(self) -> Option<&'static str> {
+        match self {
+            Self::Filtro => None,
+            Self::Rete => Some(crate::reti::RUMORE),
+            Self::Dettagli => Some(crate::reti::DETTAGLI),
+        }
+    }
+}
+
+/// What `s` asks to be cleaned by, even if it was not downloaded.
 #[must_use]
-pub fn vuole_rete(s: &DevelopSettings) -> bool {
-    s.enhance
-        .denoise_model
-        .as_ref()
-        .is_some_and(|m| m.id == crate::reti::RUMORE)
+pub fn voluto(s: &DevelopSettings) -> Metodo {
+    let id = s.enhance.denoise_model.as_ref().map(|m| m.id.as_str());
+    [Metodo::Rete, Metodo::Dettagli]
+        .into_iter()
+        .find(|m| m.nome() == id)
+        .unwrap_or(Metodo::Filtro)
 }
 
-/// Asks for the neural network in `s`, or for the built-in filter.
-pub fn scegli(s: &mut DevelopSettings, rete: bool) {
-    s.enhance.denoise_model = rete.then(|| lightcraft_develop::DenoiseModelPin {
-        id: crate::reti::RUMORE.into(),
+/// Asks for `metodo` in `s`.
+pub fn scegli(s: &mut DevelopSettings, metodo: Metodo) {
+    s.enhance.denoise_model = metodo.nome().map(|id| lightcraft_develop::DenoiseModelPin {
+        id: id.into(),
         version: crate::reti::RUMORE_VERSIONE.into(),
         sha256: None,
     });
@@ -133,8 +147,8 @@ pub fn scegli(s: &mut DevelopSettings, rete: bool) {
 /// What cleans a photo with `s`: the network only once it was downloaded.
 #[must_use]
 pub fn metodo(s: &DevelopSettings) -> Metodo {
-    if vuole_rete(s) && crate::reti::rumore_pronta() {
-        Metodo::Rete
+    if crate::reti::rumore_pronta() {
+        voluto(s)
     } else {
         Metodo::Filtro
     }
@@ -150,8 +164,8 @@ pub(crate) fn dove(foto: &Path, metodo: Metodo) -> Option<DenoiseSpec> {
     let mut h = std::hash::DefaultHasher::new();
     (foto, m.len(), m.modified().ok()).hash(&mut h);
     (builtin::VERSION, product::ALGORITHM).hash(&mut h);
-    if metodo == Metodo::Rete {
-        (crate::reti::RUMORE, crate::reti::RUMORE_VERSIONE).hash(&mut h);
+    if let Some(nome) = metodo.nome() {
+        (nome, crate::reti::RUMORE_VERSIONE).hash(&mut h);
     }
     let key = format!("{:016x}", h.finish());
     Some(DenoiseSpec {
@@ -229,6 +243,17 @@ pub fn fai(foto: &Path, metodo: Metodo, a: &Avanzamento) -> Result<(), Errore> {
             p.tile = crate::reti::TASSELLO;
             p.overlap = crate::reti::COMUNE;
             Box::new(crate::reti::Rumore::nuova(filtro).map_err(|e| {
+                eprintln!("the network does not run here: {e}");
+                Errore::SenzaScheda
+            })?)
+        }
+        Metodo::Dettagli => {
+            p.tile = crate::reti::TASSELLO_DETTAGLI;
+            p.overlap = crate::reti::COMUNE_DETTAGLI;
+            let (cfa, w) = (mosaico.cfa.as_ref(), mosaico.width);
+            let colore = |i: usize| cfa.map_or(1, |c| usize::from(c.color_at(i % w, i / w)).min(2));
+            let r = crate::reti::Dettagli::nuova(filtro, &mosaico.data, &colore);
+            Box::new(r.map_err(|e| {
                 eprintln!("the network does not run here: {e}");
                 Errore::SenzaScheda
             })?)

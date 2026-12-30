@@ -539,13 +539,14 @@ export global Pulito {
     // 0 nothing, 1 not a sensor it knows, 2 it failed, 3 the network needs a graphics card.
     in property <int> guasto;
     callback ferma();
-    // Cleaned by the neural network, which is downloaded once.
-    in property <bool> rete;
+    // What cleans it: 0 the filter, 1 the neural network, which is downloaded once, 2 the network
+    // working out the colours too.
+    in property <int> modo;
     in property <bool> rete-pronta;
     // Its download: 0 to 1, or -1.
     in property <float> scarico: -1;
     in property <bool> scarico-fallito;
-    callback scegli(bool);
+    callback scegli(int);
     callback scarica();
 }
 

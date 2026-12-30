@@ -2774,3 +2774,9 @@ msgstr "移除路人"
 
 msgid "Nobody passing by"
 msgstr "没有路人"
+
+msgid "Finest detail"
+msgstr "最精细细节"
+
+msgid "The network works out every colour again: cleaner textures, fewer false colours. Very slow, once per photo."
+msgstr "网络会重新计算每一种颜色：纹理更干净，伪色更少。非常慢，每张照片只需一次。"

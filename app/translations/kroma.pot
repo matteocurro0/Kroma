@@ -2827,3 +2827,9 @@ msgstr ""
 
 msgid "Nobody passing by"
 msgstr ""
+
+msgid "Finest detail"
+msgstr ""
+
+msgid "The network works out every colour again: cleaner textures, fewer false colours. Very slow, once per photo."
+msgstr ""
