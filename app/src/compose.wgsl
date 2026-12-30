@@ -106,7 +106,11 @@ fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
         }
     }
     // The UI over everything.
-    let ui_px = textureLoad(ui, vec2<i32>(pos.xy), 0);
+    // (the second window has none)
+    var ui_px = vec4<f32>(0.0);
+    if (all(vec2<u32>(pos.xy) < textureDimensions(ui))) {
+        ui_px = textureLoad(ui, vec2<i32>(pos.xy), 0);
+    }
     if (ui_px.a > 0.0) {
         let straight = ui_px.rgb / max(ui_px.a, 1e-4);
         c = srgb_decode(clamp(straight, vec3<f32>(0.0), vec3<f32>(1.0))) * ui_px.a + c * (1.0 - ui_px.a);

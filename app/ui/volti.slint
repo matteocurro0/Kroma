@@ -1,0 +1,196 @@
+// The people in the photos: who was found, to give a name to; a press shows their photos.
+
+import { Tema, Aptica, TipoAptico } from "tema.slint";
+import { Pulsante, IconaPulsante, Campo, Scorrimento } from "componenti/vetro.slint";
+import { Chip } from "componenti/riga.slint";
+import { Icone, Icona } from "componenti/icone.slint";
+import { Volti, PersonaDati } from "dati.slint";
+
+component Viso {
+    in property <PersonaDati> p;
+    VerticalLayout {
+        alignment: start;
+        spacing: 6px;
+        padding: 8px;
+        Rectangle {
+            height: self.width;
+            property <length> tondo: min(self.width, 132px);
+            Rectangle {
+                width: parent.tondo;
+                height: parent.tondo;
+                border-radius: self.width / 2;
+                clip: true;
+                background: Tema.vetro-tasto;
+                Image {
+                    width: 100%;
+                    height: 100%;
+                    source: root.p.immagine;
+                    image-fit: cover;
+                    opacity: root.p.pronta ? 1 : 0;
+                    animate opacity { duration: Tema.d-rapida; }
+                }
+            }
+            Rectangle {
+                width: parent.tondo + 6px;
+                height: self.width;
+                border-radius: self.width / 2;
+                border-width: 2px;
+                border-color: ta.has-hover ? Tema.rosso : transparent;
+                animate border-color { duration: Tema.d-rapida; }
+            }
+            ta := TouchArea {
+                mouse-cursor: pointer;
+                accessible-role: button;
+                accessible-label: root.p.nome == "" ? @tr("{n} photo" | "{n} photos" % root.p.quante) : root.p.nome;
+                accessible-action-default => { self.clicked(); }
+                clicked => { Aptica.vibra(TipoAptico.tocco); Volti.apri(root.p.chi); }
+            }
+            Rectangle {
+                x: parent.width / 2 + parent.tondo * 0.35 - self.width / 2;
+                y: parent.height / 2 + parent.tondo * 0.35 - 11px;
+                width: max(24px, conto.preferred-width + 12px);
+                height: 22px;
+                border-radius: 11px;
+                background: Tema.superficie-alta;
+                conto := Text {
+                    text: root.p.quante;
+                    font-family: Tema.font-mono;
+                    font-size: 11px;
+                    color: Tema.testo;
+                }
+            }
+            IconaPulsante {
+                x: parent.width / 2 + parent.tondo * 0.35 - self.width / 2;
+                y: parent.height / 2 - parent.tondo * 0.35 - self.height / 2;
+                visible: Tema.android || ta.has-hover || self.sopra;
+                property <bool> sopra: false;
+                descrizione: Volti.nascoste ? @tr("Show again") : @tr("Do not show");
+                icona: Volti.nascoste ? Icone.occhio : Icone.occhio-chiuso;
+                cliccato => { Volti.nascondi(root.p.chi); }
+            }
+        }
+        campo := Campo {
+            text: root.p.nome;
+            suggerimento: @tr("Who is it?");
+            accettato => { Volti.nomina(root.p.chi, self.text); }
+            lasciato => {
+                if (self.text != root.p.nome) { Volti.nomina(root.p.chi, self.text); }
+            }
+        }
+    }
+}
+
+export component PersoneFoto {
+    property <float> entrata: 0;
+    init => { self.entrata = 1; }
+    animate entrata { duration: Tema.d-media; easing: ease-out; }
+    opacity: root.entrata;
+    property <bool> nessuno: Volti.persone.length == 0;
+    property <int> colonne: max(2, floor(root.width / 150px));
+    property <length> cella: root.width / root.colonne;
+    property <length> cella-h: root.cella + (Tema.android ? 58px : 50px);
+    property <string> a-che-punto: Volti.scarico >= 0 ? @tr("Downloading… {}%", round(Volti.scarico * 100))
+        : Volti.cerca ? @tr("{} of {} photos looked at", Volti.lette, Volti.tutte) : "";
+
+    // Nobody yet: what it does, and where.
+    if root.nessuno: VerticalLayout {
+        width: min(root.width - 32px, 460px);
+        height: self.preferred-height;
+        x: (root.width - self.width) / 2;
+        y: max(24px, (root.height - self.height) / 2 - 40px);
+        spacing: 12px;
+        alignment: start;
+        HorizontalLayout {
+            alignment: center;
+            Icona { lato: 40px; commands: Icone.persone; colore: Tema.testo-secondario; }
+        }
+        Text {
+            text: @tr("The people in your photos");
+            font-family: Tema.font-ui;
+            font-size: 18px;
+            font-weight: 700;
+            color: Tema.testo;
+            horizontal-alignment: center;
+        }
+        Text {
+            text: Volti.nascoste ? @tr("Nobody was put aside.") : @tr("Kroma can look for faces and gather the photos of each person. It happens on this device: no photo and no face is sent anywhere.");
+            font-family: Tema.font-ui;
+            font-size: 14px;
+            color: Tema.testo-secondario;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+        if !Volti.pronti: Text {
+            text: @tr("The first time it downloads what it needs, 39 MB, from the OpenCV project.");
+            font-family: Tema.font-ui;
+            font-size: 13px;
+            color: Tema.testo-secondario;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+        if root.a-che-punto != "": Text {
+            text: root.a-che-punto;
+            font-family: Tema.font-mono;
+            font-size: 13px;
+            color: Tema.testo;
+            horizontal-alignment: center;
+        }
+        HorizontalLayout {
+            alignment: center;
+            spacing: 8px;
+            Pulsante {
+                testo: root.a-che-punto != "" ? @tr("Stop") : @tr("Look for faces");
+                tipo: root.a-che-punto != "" ? "secondario" : "primario";
+                cliccato => { Volti.avvia(); }
+            }
+            if Volti.nascoste: Pulsante { testo: @tr("Back"); cliccato => { Volti.nascoste = false; Volti.cambiata-scelta(); } }
+        }
+        if Volti.fallito: Text {
+            text: @tr("Download failed: check the connection and try again (details in the error log).");
+            font-family: Tema.font-ui;
+            font-size: 12px;
+            color: Tema.ambra-testo;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+    }
+
+    if !root.nessuno: Flickable {
+        y: 0;
+        width: 100%;
+        height: 44px;
+        content-width: riga.preferred-width;
+        interactive: self.content-width > self.width;
+        riga := HorizontalLayout {
+            height: 44px;
+            spacing: 8px;
+            alignment: start;
+            cross-axis-alignment: center;
+            Chip { testo: @tr("Seen once too"); scelta: Volti.anche-soli; cliccato => { Volti.anche-soli = !Volti.anche-soli; Volti.cambiata-scelta(); } doppio => { Volti.anche-soli = false; Volti.cambiata-scelta(); } }
+            Chip { testo: @tr("Put aside"); scelta: Volti.nascoste; cliccato => { Volti.nascoste = !Volti.nascoste; Volti.cambiata-scelta(); } doppio => { Volti.nascoste = false; Volti.cambiata-scelta(); } }
+            Chip { testo: root.a-che-punto != "" ? @tr("Stop") : @tr("Look again"); cliccato => { Volti.avvia(); } }
+            Chip { testo: @tr("Forget all faces"); cliccato => { Volti.dimentica(); } }
+            Text {
+                text: root.a-che-punto;
+                font-family: Tema.font-mono;
+                font-size: 12px;
+                color: Tema.testo-secondario;
+                vertical-alignment: center;
+            }
+        }
+    }
+    if !root.nessuno: fl := Flickable {
+        y: 48px;
+        width: 100%;
+        height: root.height - 48px;
+        content-height: ceil(Volti.persone.length / root.colonne) * root.cella-h + 12px;
+        interactive: self.content-height > self.height;
+        for p[i] in Volti.persone: Viso {
+            x: mod(i, root.colonne) * root.cella;
+            y: floor(i / root.colonne) * root.cella-h;
+            width: root.cella;
+            height: root.cella-h;
+            p: p;
+        }
+    }
+}

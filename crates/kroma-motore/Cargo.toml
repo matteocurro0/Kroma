@@ -18,9 +18,11 @@ lightcraft-geom.workspace = true
 lightcraft-raw.workspace = true
 lightcraft-codecs.workspace = true
 lightcraft-merge.workspace = true
+lightcraft-faces.workspace = true
 lightcraft-fetch.workspace = true
 lightcraft-meta.workspace = true
 lightcraft-denoise-core.workspace = true
+bytemuck.workspace = true
 miniz_oxide = "0.9"
 rayon = "1"
 serde.workspace = true
@@ -37,6 +39,7 @@ trash = "5"
 workspace = true
 
 [dev-dependencies]
+craft-cms = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39" }
 pollster.workspace = true
 half = "2"
 png = "0.18"

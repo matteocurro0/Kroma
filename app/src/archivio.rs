@@ -138,6 +138,7 @@ fn usa(app: &MainWindow, indice: Arc<Archivio>) {
     libreria::mostra_valutazione(app);
     libreria::indice_cambiato(app);
     crate::mappa::cambiata();
+    crate::volti::guarda_nuove(app);
 }
 
 /// Every photo of the archive, the newest first.
@@ -184,7 +185,14 @@ fn cerca(app: &MainWindow, testo: &str) {
         return;
     }
     let trovate = INDICE.with_borrow(|i| i.as_ref().map(|i| i.cerca(testo)));
-    libreria::mostra_trovate(app, trovate.unwrap_or_default());
+    let mut trovate = trovate.unwrap_or_default();
+    // By who is in them, too.
+    for p in crate::volti::cerca(testo) {
+        if !trovate.contains(&p) {
+            trovate.push(p);
+        }
+    }
+    libreria::mostra_trovate(app, trovate);
 }
 
 /// The photos of these `.kroma` files have new keywords.

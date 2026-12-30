@@ -2647,3 +2647,69 @@ msgid "Put {n} photo here"
 msgid_plural "Put {n} photos here"
 msgstr[0] "{n}টি ছবি এখানে রাখুন"
 msgstr[1] "{n}টি ছবি এখানে রাখুন"
+
+msgid "Do not show"
+msgstr "দেখাবেন না"
+
+msgid "Show again"
+msgstr "আবার দেখান"
+
+msgid "Forget all faces"
+msgstr "সব মুখ ভুলে যান"
+
+msgid "Kroma can look for faces and gather the photos of each person. It happens on this device: no photo and no face is sent anywhere."
+msgstr "Kroma মুখ খুঁজে প্রত্যেক ব্যক্তির ছবি একসাথে করতে পারে। সবই এই ডিভাইসে হয়: কোনো ছবি বা মুখ কোথাও পাঠানো হয় না।"
+
+msgid "Look again"
+msgstr "আবার খুঁজুন"
+
+msgid "Look for faces"
+msgstr "মুখ খুঁজুন"
+
+msgid "Nobody was put aside."
+msgstr "কাউকে সরিয়ে রাখা হয়নি।"
+
+msgid "Not this person"
+msgstr "এই ব্যক্তি নয়"
+
+msgid "Put aside"
+msgstr "সরিয়ে রাখা"
+
+msgid "Seen once too"
+msgstr "একবার দেখা যাওয়াও"
+
+msgid "The first time it downloads what it needs, 39 MB, from the OpenCV project."
+msgstr "প্রথমবার এটি OpenCV প্রকল্প থেকে প্রয়োজনীয় ৩৯ MB ডাউনলোড করে।"
+
+msgid "The people in your photos"
+msgstr "আপনার ছবির মানুষ"
+
+msgid "Who is it?"
+msgstr "ইনি কে?"
+
+msgid "{} of {} photos looked at"
+msgstr "{1}টির মধ্যে {0}টি ছবি দেখা হয়েছে"
+
+msgid "A file…"
+msgstr "একটি ফাইল…"
+
+msgid "From the system"
+msgstr "সিস্টেম থেকে"
+
+msgid "In use: {}"
+msgstr "ব্যবহৃত: {}"
+
+msgid "Monitor colour profile"
+msgstr "মনিটরের রঙের প্রোফাইল"
+
+msgid "None"
+msgstr "কোনোটি নয়"
+
+msgid "On the HDR display the system converts the colours by itself."
+msgstr "HDR ডিসপ্লেতে সিস্টেম নিজেই রঙ রূপান্তর করে।"
+
+msgid "Photos are shown in sRGB."
+msgstr "ছবি sRGB-তে দেখানো হয়।"
+
+msgid "Second window"
+msgstr "দ্বিতীয় উইন্ডো"

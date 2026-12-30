@@ -2612,3 +2612,69 @@ msgstr "地图上 {} 张，{} 张无位置"
 msgid "Put {n} photo here"
 msgid_plural "Put {n} photos here"
 msgstr[0] "将 {n} 张照片放在这里"
+
+msgid "Do not show"
+msgstr "不显示"
+
+msgid "Show again"
+msgstr "重新显示"
+
+msgid "Forget all faces"
+msgstr "忘记所有面孔"
+
+msgid "Kroma can look for faces and gather the photos of each person. It happens on this device: no photo and no face is sent anywhere."
+msgstr "Kroma 可以查找面孔，并把每个人的照片归到一起。一切都在此设备上完成：不会发送任何照片或面孔。"
+
+msgid "Look again"
+msgstr "重新查找"
+
+msgid "Look for faces"
+msgstr "查找面孔"
+
+msgid "Nobody was put aside."
+msgstr "没有被搁置的人。"
+
+msgid "Not this person"
+msgstr "不是此人"
+
+msgid "Put aside"
+msgstr "已搁置"
+
+msgid "Seen once too"
+msgstr "也含仅出现一次"
+
+msgid "The first time it downloads what it needs, 39 MB, from the OpenCV project."
+msgstr "首次使用时会从 OpenCV 项目下载所需内容（39 MB）。"
+
+msgid "The people in your photos"
+msgstr "照片中的人物"
+
+msgid "Who is it?"
+msgstr "这是谁？"
+
+msgid "{} of {} photos looked at"
+msgstr "已查看 {} / {} 张照片"
+
+msgid "A file…"
+msgstr "文件…"
+
+msgid "From the system"
+msgstr "来自系统"
+
+msgid "In use: {}"
+msgstr "使用中：{}"
+
+msgid "Monitor colour profile"
+msgstr "显示器颜色配置文件"
+
+msgid "None"
+msgstr "无"
+
+msgid "On the HDR display the system converts the colours by itself."
+msgstr "在 HDR 显示下，系统会自行转换颜色。"
+
+msgid "Photos are shown in sRGB."
+msgstr "照片以 sRGB 显示。"
+
+msgid "Second window"
+msgstr "第二窗口"

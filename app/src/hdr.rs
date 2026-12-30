@@ -211,7 +211,7 @@ fn texture_ui(device: &wgpu::Device, w: u32, h: u32) -> wgpu::Texture {
 }
 
 /// A 1×1 texture, while there is no photo or halo yet.
-fn texture_vuota(device: &wgpu::Device, queue: &wgpu::Queue) -> wgpu::Texture {
+fn texture_vuota(device: &wgpu::Device, queue: &wgpu::Queue, colore: [u8; 4]) -> wgpu::Texture {
     let t = device.create_texture(&wgpu::TextureDescriptor {
         label: Some("kroma.vuota"),
         size: wgpu::Extent3d {
@@ -228,7 +228,7 @@ fn texture_vuota(device: &wgpu::Device, queue: &wgpu::Queue) -> wgpu::Texture {
     });
     queue.write_texture(
         t.as_image_copy(),
-        &[20, 20, 23, 255],
+        &colore,
         wgpu::TexelCopyBufferLayout {
             offset: 0,
             bytes_per_row: Some(4),
@@ -415,7 +415,7 @@ impl Grafica {
         });
         let pipeline = Self::pipeline(&device, &layout, config.format);
         let ui_tex = texture_ui(&device, size.width, size.height);
-        let vuota = texture_vuota(&device, &queue);
+        let vuota = texture_vuota(&device, &queue, [20, 20, 23, 255]);
         let mut g = Self {
             window,
             instance,
@@ -802,8 +802,238 @@ fn testo_tasto(event: &KeyEvent) -> Option<SharedString> {
     }
 }
 
+/// The second window: the photo alone, as large as it fits.
+#[cfg(not(target_os = "android"))]
+struct Secondo {
+    window: Arc<WinitWindow>,
+    surface: wgpu::Surface<'static>,
+    config: wgpu::SurfaceConfiguration,
+    modo: Modo,
+    pipeline: wgpu::RenderPipeline,
+    uniformi: wgpu::Buffer,
+    niente: wgpu::Texture,
+    ref_nits: f32,
+    headroom: f32,
+    /// The picture drawn last.
+    mostrata: Option<wgpu::Texture>,
+    premuto: Option<Instant>,
+}
+
+#[cfg(not(target_os = "android"))]
+impl Secondo {
+    fn new(g: &Grafica, event_loop: &ActiveEventLoop) -> Result<Self, String> {
+        let attrs = WinitWindow::default_attributes()
+            .with_title("Kroma")
+            .with_inner_size(winit::dpi::LogicalSize::new(960.0, 640.0));
+        let window = Arc::new(event_loop.create_window(attrs).map_err(|e| e.to_string())?);
+        crate::secondo::altrove(&window, g.window.current_monitor().as_ref());
+        let surface = g
+            .instance
+            .create_surface(window.clone())
+            .map_err(|e| e.to_string())?;
+        let modo = *modi(&surface.get_capabilities(&g.adapter))
+            .first()
+            .ok_or("no usable surface format")?;
+        let size = window.inner_size();
+        let mut config = surface
+            .get_default_config(&g.adapter, size.width.max(1), size.height.max(1))
+            .ok_or("surface not supported by the adapter")?;
+        config.format = modo.format;
+        config.color_space = modo.color_space;
+        config.view_formats = vec![];
+        // The main window keeps the pace: this one must not make it wait for another monitor.
+        config.present_mode = wgpu::PresentMode::AutoNoVsync;
+        let mut s = Self {
+            pipeline: Grafica::pipeline(&g.device, &g.layout, modo.format),
+            uniformi: g.device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("kroma.secondo.uniformi"),
+                size: std::mem::size_of::<Uniformi>() as u64,
+                usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            }),
+            niente: texture_vuota(&g.device, &g.queue, [0; 4]),
+            window,
+            surface,
+            config,
+            modo,
+            ref_nits: 203.0,
+            headroom: 1.0,
+            mostrata: None,
+            premuto: None,
+        };
+        s.configura(g);
+        Ok(s)
+    }
+
+    fn configura(&mut self, g: &Grafica) {
+        let size = self.window.inner_size();
+        self.config.width = size.width.max(1);
+        self.config.height = size.height.max(1);
+        self.surface.configure(&g.device, &self.config);
+        let hdr = self.surface.display_hdr_info(&g.adapter);
+        self.ref_nits = hdr
+            .luminance
+            .as_ref()
+            .and_then(|l| l.sdr_white_nits)
+            .unwrap_or(203.0);
+        self.headroom = if self.modo.color_space.is_hdr() {
+            hdr.tone_map_headroom().unwrap_or(4.0).max(1.0)
+        } else {
+            1.0
+        };
+        crate::secondo::misura(self.config.width, self.config.height);
+        self.window.request_redraw();
+        g.window.request_redraw();
+    }
+
+    /// The main window drew: this one too, if the photo is another.
+    fn segui(&mut self, g: &Grafica) {
+        let foto = crate::secondo::da_mostrare(&g.app).map(|(t, _)| t);
+        if foto != self.mostrata {
+            self.window.request_redraw();
+        }
+    }
+
+    fn evento(&mut self, g: &Grafica, e: &winit::event::WindowEvent) {
+        use winit::event::WindowEvent as W;
+        match e {
+            W::CloseRequested => crate::secondo::apri(&g.app, false),
+            W::Resized(_) => self.configura(g),
+            W::RedrawRequested => self.disegna(g),
+            W::KeyboardInput { event, .. } if event.state == ElementState::Pressed => {
+                match &event.logical_key {
+                    Key::Named(NamedKey::Escape | NamedKey::F11) => {
+                        crate::secondo::apri(&g.app, false);
+                    }
+                    Key::Character(c) if c.eq_ignore_ascii_case("f") => self.piena(),
+                    _ => {}
+                }
+            }
+            W::MouseInput {
+                state: ElementState::Pressed,
+                button: MouseButton::Left,
+                ..
+            } => {
+                let doppio = self
+                    .premuto
+                    .replace(Instant::now())
+                    .is_some_and(|p| p.elapsed().as_millis() < 400);
+                if doppio {
+                    self.premuto = None;
+                    self.piena();
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn piena(&self) {
+        self.window.set_fullscreen(match self.window.fullscreen() {
+            Some(_) => None,
+            None => Some(winit::window::Fullscreen::Borderless(None)),
+        });
+    }
+
+    fn disegna(&mut self, g: &Grafica) {
+        let frame = match self.surface.get_current_texture() {
+            wgpu::CurrentSurfaceTexture::Success(f)
+            | wgpu::CurrentSurfaceTexture::Suboptimal(f) => f,
+            wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
+                self.configura(g);
+                return;
+            }
+            wgpu::CurrentSurfaceTexture::Timeout => {
+                self.window.request_redraw();
+                return;
+            }
+            _ => return,
+        };
+        let foto = crate::secondo::da_mostrare(&g.app);
+        let (w, h) = (self.config.width as f32, self.config.height as f32);
+        let intera = foto.as_ref().map_or([0.0; 4], |(t, _)| {
+            let (tw, th) = (t.width() as f32, t.height() as f32);
+            let k = (w / tw).min(h / th);
+            [(w - tw * k) / 2.0, (h - th * k) / 2.0, tw * k, th * k]
+        });
+        let u = Uniformi {
+            modo: self.modo.shader,
+            ref_nits: self.ref_nits,
+            headroom: self.headroom,
+            photo_srgb: u32::from(foto.as_ref().is_some_and(|f| f.1)),
+            width: w,
+            height: h,
+            rx: intera[0],
+            ry: intera[1],
+            rw: intera[2],
+            rh: intera[3],
+            sfondo: 1,
+            nitida_srgb: 0,
+            intera,
+            nitida: [0.0; 4],
+            neutro: [0.005, 0.005, 0.006, 1.0],
+        };
+        g.queue
+            .write_buffer(&self.uniformi, 0, bytemuck::bytes_of(&u));
+        let vista = |t: &wgpu::Texture| t.create_view(&wgpu::TextureViewDescriptor::default());
+        let (fv, vuota) = (
+            vista(foto.as_ref().map_or(&self.niente, |f| &f.0)),
+            vista(&self.niente),
+        );
+        let texture = |binding, t| wgpu::BindGroupEntry {
+            binding,
+            resource: wgpu::BindingResource::TextureView(t),
+        };
+        let gruppo = g.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("kroma.secondo"),
+            layout: &g.layout,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: self.uniformi.as_entire_binding(),
+                },
+                texture(1, &fv),
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: wgpu::BindingResource::Sampler(&g.sampler),
+                },
+                texture(3, &vuota),
+                texture(4, &vuota),
+                texture(5, &vuota),
+            ],
+        });
+        let view = vista(&frame.texture);
+        let mut enc = g
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+        {
+            let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("kroma.secondo"),
+                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                    view: &view,
+                    depth_slice: None,
+                    resolve_target: None,
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+                        store: wgpu::StoreOp::Store,
+                    },
+                })],
+                ..Default::default()
+            });
+            pass.set_pipeline(&self.pipeline);
+            pass.set_bind_group(0, &gruppo, &[]);
+            pass.draw(0..3, 0..1);
+        }
+        g.queue.submit(Some(enc.finish()));
+        g.queue.present(frame);
+        self.mostrata = foto.map(|(t, _)| t);
+    }
+}
+
 struct Applicazione {
     grafica: Option<Grafica>,
+    /// The photo alone, on another monitor (`secondo.rs`).
+    #[cfg(not(target_os = "android"))]
+    secondo: Option<Secondo>,
     config: Option<PathBuf>,
     errore: Option<String>,
     proxy: winit::event_loop::EventLoopProxy<Evento>,
@@ -882,10 +1112,19 @@ impl ApplicationHandler<Evento> for Applicazione {
     fn window_event(
         &mut self,
         event_loop: &ActiveEventLoop,
-        _id: WindowId,
+        id: WindowId,
         event: winit::event::WindowEvent,
     ) {
         use winit::event::WindowEvent as W;
+        #[cfg(not(target_os = "android"))]
+        if let (Some(s), Some(g)) = (self.secondo.as_mut(), self.grafica.as_ref())
+            && s.window.id() == id
+        {
+            s.evento(g, &event);
+            return;
+        }
+        #[cfg(target_os = "android")]
+        let _ = id;
         let Some(g) = self.grafica.as_mut() else {
             return;
         };
@@ -907,7 +1146,13 @@ impl ApplicationHandler<Evento> for Applicazione {
                     scale_factor: scale_factor as f32,
                 });
             }
-            W::RedrawRequested => g.disegna(),
+            W::RedrawRequested => {
+                g.disegna();
+                #[cfg(not(target_os = "android"))]
+                if let Some(s) = self.secondo.as_mut() {
+                    s.segui(g);
+                }
+            }
             W::Focused(f) => g.invia(WindowEvent::WindowActiveChanged(f)),
             W::ModifiersChanged(m) => g.modificatori = m.state(),
             W::CursorMoved { position, .. } => {
@@ -976,6 +1221,19 @@ impl ApplicationHandler<Evento> for Applicazione {
         let Some(g) = self.grafica.as_mut() else {
             return;
         };
+        #[cfg(not(target_os = "android"))]
+        if crate::secondo::aperta() != self.secondo.is_some() {
+            self.secondo = if self.secondo.is_none() {
+                Secondo::new(g, event_loop)
+                    .inspect_err(|e| {
+                        avviso!("cannot open the second window: {e}");
+                        crate::secondo::apri(&g.app, false);
+                    })
+                    .ok()
+            } else {
+                None
+            };
+        }
         g.aggiorna_tastiera();
         if cfg!(target_os = "android") && g.margini_letti.elapsed().as_millis() > 500 {
             g.aggiorna_margini();
@@ -1053,6 +1311,8 @@ fn esegui_con(
     dita_di_prova(proxy.clone());
     let mut app = Applicazione {
         grafica: None,
+        #[cfg(not(target_os = "android"))]
+        secondo: None,
         config,
         errore: None,
         proxy,

@@ -2665,3 +2665,69 @@ msgid "Put {n} photo here"
 msgid_plural "Put {n} photos here"
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "Do not show"
+msgstr ""
+
+msgid "Show again"
+msgstr ""
+
+msgid "Forget all faces"
+msgstr ""
+
+msgid "Kroma can look for faces and gather the photos of each person. It happens on this device: no photo and no face is sent anywhere."
+msgstr ""
+
+msgid "Look again"
+msgstr ""
+
+msgid "Look for faces"
+msgstr ""
+
+msgid "Nobody was put aside."
+msgstr ""
+
+msgid "Not this person"
+msgstr ""
+
+msgid "Put aside"
+msgstr ""
+
+msgid "Seen once too"
+msgstr ""
+
+msgid "The first time it downloads what it needs, 39 MB, from the OpenCV project."
+msgstr ""
+
+msgid "The people in your photos"
+msgstr ""
+
+msgid "Who is it?"
+msgstr ""
+
+msgid "{} of {} photos looked at"
+msgstr ""
+
+msgid "A file…"
+msgstr ""
+
+msgid "From the system"
+msgstr ""
+
+msgid "In use: {}"
+msgstr ""
+
+msgid "Monitor colour profile"
+msgstr ""
+
+msgid "None"
+msgstr ""
+
+msgid "On the HDR display the system converts the colours by itself."
+msgstr ""
+
+msgid "Photos are shown in sRGB."
+msgstr ""
+
+msgid "Second window"
+msgstr ""

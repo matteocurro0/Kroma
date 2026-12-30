@@ -560,6 +560,7 @@ pub fn config() -> Option<PathBuf> {
 
 /// Shows `foto`, found by a search, in place of a folder's.
 pub fn mostra_trovate(app: &MainWindow, foto: Vec<PathBuf>) {
+    crate::volti::altro(app);
     let Some(generazione) = con(|s| {
         s.generazione += 1;
         s.generazione
@@ -926,6 +927,7 @@ fn scegli_con(app: &MainWindow, i: usize, foto: Option<PathBuf>) {
         app.set_stato_libreria(StatoLibreria::NessunaCartella);
         return;
     };
+    crate::volti::altro(app);
     app.set_cartella_scelta(i as i32);
     app.global::<crate::ui::Archivio>().set_ricerca("".into());
     selezione_cambiata(app);
@@ -1089,9 +1091,10 @@ fn lavora(coda: &Coda, weak: &slint::Weak<MainWindow>, cache: Option<&Path>) {
                 };
             }
         };
-        let Some(img) = miniatura(&r, cache) else {
+        let Some(mut img) = miniatura(&r, cache) else {
             continue;
         };
+        kroma_motore::schermo::adatta(&mut img);
         let buf = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
             img.data.as_flattened(),
             img.width as u32,

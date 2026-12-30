@@ -45,7 +45,10 @@ mod pulito;
 mod raccolte;
 mod ritaglio;
 mod scelta_cartella;
+mod schermo;
 mod scorciatoie;
+#[cfg(not(target_os = "android"))]
+mod secondo;
 mod selezione;
 mod settings;
 mod sorveglia;
@@ -55,6 +58,7 @@ mod storia;
 mod sviluppo;
 mod tela;
 mod trattenute;
+mod volti;
 mod window;
 mod zoom;
 

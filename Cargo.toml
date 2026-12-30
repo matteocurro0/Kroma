@@ -30,6 +30,8 @@ lightcraft-raw = { git = "https://github.com/storytold/lightcraft", rev = "c14ac
 lightcraft-codecs = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
 lightcraft-merge = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
 lightcraft-fetch = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
+lightcraft-faces = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
+lightcraft-wincolor = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
 lightcraft-meta = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
 lightcraft-denoise-core = { git = "https://github.com/storytold/lightcraft", rev = "c14ac339475058fb1df3d1afd7d523d8379b42a8" }
 
@@ -75,4 +77,6 @@ lightcraft-raw.opt-level = 2
 lightcraft-denoise-core.opt-level = 3
 lightcraft-color.opt-level = 2
 lightcraft-merge.opt-level = 2
+lightcraft-faces.opt-level = 3
+matrixmultiply.opt-level = 3
 kroma-motore.opt-level = 1

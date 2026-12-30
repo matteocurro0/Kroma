@@ -188,6 +188,7 @@ fn masks_are_the_same_on_the_gpu() {
         kroma_motore::Sopra {
             velo: Some(velo),
             prova: None,
+            ..Default::default()
         },
         &cache,
     ) else {
@@ -212,6 +213,7 @@ fn masks_are_the_same_on_the_gpu() {
                 colore: [220, 40, 30],
             }),
             prova: None,
+            ..Default::default()
         },
         &cache,
     );

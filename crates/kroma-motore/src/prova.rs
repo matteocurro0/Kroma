@@ -97,7 +97,10 @@ mod tests {
         let mut s = crate::DevelopSettings::default();
         s.color.saturation = 100.0;
         let rossi = |prova: Option<Prova>| {
-            let sopra = Sopra { velo: None, prova };
+            let sopra = Sopra {
+                prova,
+                ..Sopra::default()
+            };
             let c = StageCache::default();
             match sviluppa_con_velo(&foto, &s, (400, 400), None, sopra, &c) {
                 Risultato::Pixel { immagine, .. } => immagine

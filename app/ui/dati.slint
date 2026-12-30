@@ -79,6 +79,7 @@ export global Scorciatoie {
         if (id == "ctrl+e") { return @tr("Export"); }
         if (id == "ctrl+p") { return @tr("Print…"); }
         if (id == "f5") { return @tr("Slideshow"); }
+        if (id == "f11") { return @tr("Second window"); }
         if (id == "ctrl+,") { return @tr("Settings"); }
         if (id == "ctrl+z") { return @tr("Undo"); }
         if (id == "ctrl+shift+z") { return @tr("Redo"); }
@@ -804,6 +805,64 @@ export global Mappa {
     callback scegli-traccia(string);
     callback cambia-fuso(int);
     callback usa-traccia();
+}
+
+// Someone in the photos.
+export struct PersonaDati {
+    chi: int,
+    nome: string,
+    quante: int,
+    immagine: image,
+    pronta: bool,
+}
+
+// The people of the archive, found on the device.
+export global Volti {
+    in-out property <bool> aperta;
+    // The models are there.
+    in property <bool> pronti;
+    // Downloading them, from 0 to 1; −1 not.
+    in property <float> scarico: -1;
+    in property <bool> fallito;
+    // Photos looked at of those to look at; `cerca` while it goes on.
+    in property <bool> cerca;
+    in property <int> lette;
+    in property <int> tutte;
+    in property <[PersonaDati]> persone;
+    // Also who is in one photo only; those put aside.
+    in-out property <bool> anche-soli;
+    in-out property <bool> nascoste;
+    // Whose photos the grid shows, −1 nobody's.
+    in property <int> mostrata: -1;
+    // Downloads what is missing, then looks at the photos; again, it stops.
+    callback avvia();
+    callback cambiata-scelta();
+    callback nomina(int, string);
+    callback nascondi(int);
+    callback apri(int);
+    // The photos selected are not of the one shown.
+    callback non-e();
+    // Everything known of faces is thrown away, with the models.
+    callback dimentica();
+}
+
+// The colours of the monitor.
+export global Schermo {
+    // 0 what the system says, 1 none, 2 a file.
+    in-out property <int> scelta;
+    // The profile photos go through now.
+    in property <string> nome;
+    in property <string> errore;
+    // The HDR window: the system converts.
+    in property <bool> hdr;
+    callback cambiata();
+    callback scegli(string);
+}
+
+// The photo alone in a second window.
+export global Secondo {
+    in property <bool> aperto;
+    callback commuta();
 }
 
 // The export dialog's choices.

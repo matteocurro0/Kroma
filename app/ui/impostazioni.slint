@@ -10,7 +10,7 @@ import { Tema, Aptica, TipoAptico } from "tema.slint";
 import { Cursore } from "componenti/cursore.slint";
 import { Marchio } from "componenti/marchio.slint";
 import { Chip } from "componenti/riga.slint";
-import { Archivio, Etichette, GruppoDati, Novita, Pannello, Scorciatoie, TastoDati } from "dati.slint";
+import { Archivio, Etichette, GruppoDati, Novita, Pannello, Schermo, Scorciatoie, TastoDati } from "dati.slint";
 import { Tondo } from "gruppi/comune.slint";
 import { Vetro, Interruttore, IconaPulsante, Scorrimento, Pulsante } from "componenti/vetro.slint";
 
@@ -782,6 +782,32 @@ export component Impostazioni {
                                 dettaglio: @tr("Photos edited in HDR show their highlights brighter than white on an HDR screen. Applied when Kroma starts again.");
                                 acceso <=> root.schermo-hdr;
                                 cambiato => { root.cambiate(); }
+                            }
+                            // The monitor's own colours.
+                            if !Tema.android: VerticalLayout {
+                                spacing: 10px;
+                                Text {
+                                    text: @tr("Monitor colour profile");
+                                    font-size: 15px;
+                                    font-weight: 600;
+                                    color: Tema.testo;
+                                }
+                                HorizontalLayout {
+                                    spacing: 8px;
+                                    alignment: start;
+                                    Chip { testo: @tr("From the system"); scelta: Schermo.scelta == 0; cliccato => { Schermo.scelta = 0; Schermo.cambiata(); } doppio => { Schermo.scelta = 0; Schermo.cambiata(); } }
+                                    Chip { testo: @tr("None"); scelta: Schermo.scelta == 1; cliccato => { Schermo.scelta = 1; Schermo.cambiata(); } doppio => { Schermo.scelta = 0; Schermo.cambiata(); } }
+                                    Chip { testo: @tr("A file…"); scelta: Schermo.scelta == 2; cliccato => { Schermo.scegli(@tr("Monitor colour profile")); } }
+                                }
+                                Text {
+                                    text: Schermo.errore != "" ? Schermo.errore
+                                        : Schermo.hdr ? @tr("On the HDR display the system converts the colours by itself.")
+                                        : Schermo.nome != "" ? @tr("In use: {}", Schermo.nome)
+                                        : @tr("Photos are shown in sRGB.");
+                                    font-size: 13px;
+                                    color: Schermo.errore != "" ? Tema.ambra-testo : Tema.testo-secondario;
+                                    wrap: word-wrap;
+                                }
                             }
                         }
 

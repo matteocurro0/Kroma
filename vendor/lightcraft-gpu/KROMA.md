@@ -24,3 +24,4 @@ Source: https://github.com/storytold/lightcraft, `crates/gpu`, rev
    `lightcraft-pipeline`: the two must stay in step.
 8. **Finer controls** (`wgsl/finish.wgsl`: `guard_halo`, `zones_delta`, `harmonize`, the photo-wide
    moiré), as `refine.rs` of Kroma's `lightcraft-pipeline`: the two must stay in step.
+9. **`window_device()`** gives the device renders run on to Kroma's own passes. (`lib.rs`)

@@ -14,6 +14,7 @@ const VOCI: &[&str] = &[
     "ctrl+e",
     "ctrl+p",
     "f5",
+    "f11",
     "ctrl+,",
     "",
     "ctrl+z",

@@ -11,7 +11,8 @@ import { Icone, Icona } from "componenti/icone.slint";
 import { Etichetta } from "valutazione.slint";
 import { CampoRicerca, SchedaFoto } from "archivio.slint";
 import { MappaFoto } from "mappa.slint";
-import { Assistita, Importazione, Mappa, Raccolte, Archivio, Selezione, Miniatura, ParteFoto, Pile } from "dati.slint";
+import { PersoneFoto } from "volti.slint";
+import { Assistita, Importazione, Mappa, Volti, Raccolte, Archivio, Selezione, Miniatura, ParteFoto, Pile } from "dati.slint";
 import { MenuFoto, SceltaOrdine, TastoOrdine } from "file.slint";
 import { PresetVoce } from "pannello.slint";
 import { BarraSelezione, SceltaPreset } from "selezione.slint";
@@ -607,7 +608,14 @@ export component Libreria {
                 icona: Icone.mappa;
                 height: 36px;
                 premuto: Mappa.aperta;
-                cliccato => { Mappa.mettendo = false; Mappa.lascia(); Mappa.aperta = !Mappa.aperta; }
+                cliccato => { Mappa.mettendo = false; Mappa.lascia(); Volti.aperta = false; Mappa.aperta = !Mappa.aperta; }
+            }
+            IconaPulsante {
+                descrizione: @tr("People");
+                icona: Icone.persone;
+                height: 36px;
+                premuto: Volti.aperta;
+                cliccato => { Mappa.aperta = false; Volti.aperta = !Volti.aperta; }
             }
             // Five stars in one control: at least this many; the same star again clears it.
             Rectangle {
@@ -694,7 +702,7 @@ export component Libreria {
         width: root.griglia-w;
         height: root.height - root.testa-h - (!root.wide && Selezione.in-corso ? root.barra-sel-h + 8px : 0px);
         content-height: ceil(root.miniature.length / root.colonne) * root.cella-h;
-        visible: !Mappa.aperta;
+        visible: !Mappa.aperta && !Volti.aperta;
         changed content-y => { root.aggiorna(); }
         changed height => { root.aggiorna(); }
         changed width => { root.aggiorna(); }
@@ -756,6 +764,13 @@ export component Libreria {
         width: fl.width;
         height: fl.height;
         largo: root.wide;
+    }
+
+    if Volti.aperta && root.visible: PersoneFoto {
+        x: fl.x;
+        y: fl.y;
+        width: fl.width;
+        height: fl.height;
     }
 
     // What is done to the photos selected.

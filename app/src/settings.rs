@@ -46,6 +46,8 @@ pub struct Settings {
     pub updates_asked: u64,
     /// The newer version the user already knows of.
     pub update_seen: String,
+    /// The monitor's colour profile: empty the system's, "-" none, else a file kept beside this.
+    pub monitor_profile: String,
     /// The first steps were shown.
     pub welcomed: bool,
 }
@@ -73,6 +75,7 @@ impl Default for Settings {
             check_updates: false,
             updates_asked: 0,
             update_seen: String::new(),
+            monitor_profile: String::new(),
             welcomed: true,
         }
     }

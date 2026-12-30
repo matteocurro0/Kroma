@@ -64,3 +64,9 @@ vendor/lightcraft-pipeline
 The map (crates/kroma-motore/dati/mondo.bin)
   Made from Natural Earth's data (https://www.naturalearthdata.com), which is in the public
   domain, by tools/mappa.py.
+
+Finding and recognising faces (crates/kroma-motore/src/volti.rs)
+  The code is LightCraft's lightcraft-faces (MIT OR Apache-2.0). The two networks are not part of
+  Kroma: they are downloaded from OpenCV's model zoo when the user asks to look for faces.
+  YuNet, (c) 2020 Shiqi Yu, is under the MIT License; SFace is given by OpenCV under the Apache
+  License 2.0.

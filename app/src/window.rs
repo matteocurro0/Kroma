@@ -413,6 +413,7 @@ pub(crate) fn prepara(
             check_updates: app.global::<crate::ui::Novita>().get_cerca(),
             updates_asked: crate::novita::chiesto(),
             update_seen: app.global::<crate::ui::Novita>().get_vista().into(),
+            monitor_profile: crate::schermo::salvato(),
             welcomed: !app.get_benvenuto(),
         };
         crate::modifiche::XMP.store(s.write_xmp, std::sync::atomic::Ordering::Relaxed);
@@ -465,6 +466,9 @@ pub(crate) fn prepara(
     crate::stile::avvia(app);
     crate::mio_stile::avvia(app, config_dir.clone());
     crate::stampa::avvia(app);
+    crate::schermo::avvia(app, config_dir.as_deref(), &saved.monitor_profile);
+    #[cfg(not(target_os = "android"))]
+    crate::secondo::avvia(app);
     crate::ritaglio::avvia(app);
     crate::raccolte::avvia(app, config_dir.as_deref());
     crate::assistita::avvia(app);
@@ -476,6 +480,7 @@ pub(crate) fn prepara(
     crate::storia::avvia(app);
     crate::archivio::avvia(app);
     crate::mappa::avvia(app);
+    crate::volti::avvia(app, config_dir.clone());
     curva!(on_applica_preset, |app, i| crate::preset_sviluppo::applica(
         &app, i
     ));
@@ -901,6 +906,8 @@ pub(crate) fn prepara(
 /// and keeps the halo up to date. Both window paths (Slint's, and the HDR one) call it.
 pub(crate) fn prima_del_disegno(app: &MainWindow, avvio: Instant) {
     crate::zoom::passo(app);
+    #[cfg(not(target_os = "android"))]
+    crate::secondo::segui(app);
     // Ask for a preview whenever the dials or the photo's zone changed.
     let richiesta = STATO.with_borrow(|s| {
         s.foto.as_ref().map(|_| {
@@ -931,6 +938,8 @@ pub(crate) fn prima_del_disegno(app: &MainWindow, avvio: Instant) {
         let scala = app.window().scale_factor();
         let w = (app.get_zona_larghezza() * scala).round() as u32;
         let h = (app.get_zona_altezza() * scala).round() as u32;
+        #[cfg(not(target_os = "android"))]
+        let (w, h) = crate::secondo::almeno((w, h));
         sviluppo::ridecodifica(app, &impostazioni);
         if let Some(fra) = sviluppo::richiedi(&impostazioni, w, h) {
             let weak = app.as_weak();

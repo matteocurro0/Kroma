@@ -1025,7 +1025,7 @@ fn per_slint(device: &wgpu::Device, queue: &wgpu::Queue, t: wgpu::Texture) -> wg
 }
 
 /// An `Rgba8Unorm` texture holding `px`, readable by shaders.
-fn carica_texture(
+pub fn carica_texture(
     device: &wgpu::Device,
     queue: &wgpu::Queue,
     px: &[u8],

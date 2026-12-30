@@ -665,6 +665,12 @@ pub fn render_display(src: &Arc<Rgb32f>, info: &SourceInfo, s: &DevelopSettings,
     run(src, info, s, req, stages, true).ok()
 }
 
+/// The window's device, when renders run on it (Kroma: its own passes over them do too).
+#[cfg(not(target_arch = "wasm32"))]
+pub fn window_device() -> Option<(wgpu::Device, wgpu::Queue)> {
+    existing_device().filter(|g| g.window).map(|g| (g.device.clone(), g.queue.clone()))
+}
+
 /// Whether renders run on the window's device (and so can be handed over as textures).
 pub fn on_window_device() -> bool {
     #[cfg(not(target_arch = "wasm32"))]

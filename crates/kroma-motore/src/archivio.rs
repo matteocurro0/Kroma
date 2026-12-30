@@ -78,7 +78,7 @@ impl Default for Archivio {
 }
 
 /// `t` for comparing: lower case, without accents.
-fn piano(t: &str) -> String {
+pub(crate) fn piano(t: &str) -> String {
     t.nfd()
         .filter(|c| !('\u{300}'..='\u{36f}').contains(c))
         .collect::<String>()

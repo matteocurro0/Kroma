@@ -161,19 +161,21 @@ fn mostra(app: &MainWindow, i: usize, img: Pronta) {
     }
 }
 
-fn fai(p: &Path) -> Option<Pronta> {
+/// `p` as it was left, its long side at most `lato`, ready for the screen.
+pub fn fai(p: &Path, lato: u32) -> Option<Pronta> {
     let bytes = kroma_motore::copie::byte(p).ok()?;
     let s = kroma_motore::segni::leggi(p)
         .ok()
         .flatten()
         .map(|f| f.impostazioni)
         .filter(|s| *s != kroma_motore::DevelopSettings::default());
-    let img = match s {
+    let mut img = match s {
         None => {
-            rapida(&bytes, LATO).or_else(|| sviluppata(bytes, &Default::default(), LATO).ok())?
+            rapida(&bytes, lato).or_else(|| sviluppata(bytes, &Default::default(), lato).ok())?
         }
-        Some(s) => sviluppata(bytes, &s, LATO).ok()?,
+        Some(s) => sviluppata(bytes, &s, lato).ok()?,
     };
+    kroma_motore::schermo::adatta(&mut img);
     Some(SharedPixelBuffer::clone_from_slice(
         img.data.as_flattened(),
         img.width as u32,
@@ -193,7 +195,7 @@ fn prepara(app: &MainWindow, i: usize) {
     };
     let weak = app.as_weak();
     std::thread::spawn(move || {
-        let img = fai(&p);
+        let img = fai(&p, LATO);
         let _ = weak.upgrade_in_event_loop(move |app| {
             let attesa = STATO.with_borrow_mut(|s| {
                 if s.giro != giro {

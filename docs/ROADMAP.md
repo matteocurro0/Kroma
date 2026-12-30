@@ -81,12 +81,12 @@ Ogni voce del catalogo condiviso, con lo stato vero del codice al 25 dicembre 20
 ### Metadati
 - ✅ Scheda della foto, parole chiave, XMP nei due sensi con Lightroom
 - 🔶 Titolo e didascalia · autore e diritti all'esportazione (da provare nell'app)
-- ✅ Suggerimenti di parole chiave, dalle foto vicine nel tempo e nella cartella · ✅ mappa senza internet (coste, strade e 7300 città nelle otto lingue), foto messe a mano o con una traccia GPS, ricerca per città · ⬜ luogo scritto nel file `.xmp` · ✅ correzione di data e ora · ⬜ volti
+- ✅ Suggerimenti di parole chiave, dalle foto vicine nel tempo e nella cartella · ✅ mappa senza internet (coste, strade e 7300 città nelle otto lingue), foto messe a mano o con una traccia GPS, ricerca per città · ⬜ luogo scritto nel file `.xmp` · ✅ correzione di data e ora · ✅ volti: la libreria riunisce le foto della stessa persona e le dai un nome (tutto sul dispositivo; il riconoscimento, 39 MB, si scarica quando lo chiedi; provato su poche foto)
 
 ### Colore
 - ✅ 22 profili, avviso di luci e ombre tagliate, istogramma
 - 🔶 Import di profili `.dcp` e LUT `.cube` (test passati, finestra di importazione da provare)
-- ⬜ Profilo del monitor · ✅ prova colore su sRGB, Display P3 e Adobe RGB, con avviso dei colori che non ci stanno · 🔶 su carta, col profilo della stampante (mai provata con un profilo vero)
+- ✅ Profilo del monitor: quello del sistema o un file · 🔶 su Windows e con due monitor (mai provato) · ✅ prova colore su sRGB, Display P3 e Adobe RGB, con avviso dei colori che non ci stanno · 🔶 su carta, col profilo della stampante (mai provata con un profilo vero)
 
 ### Regolazioni, curve e colore
 - ✅ Tutte quelle di base, curva parametrica e a punti, HSL, color grading, mix del bianco e nero, calibrazione, bianco automatico
@@ -134,7 +134,7 @@ Ogni voce del catalogo condiviso, con lo stato vero del codice al 25 dicembre 20
 
 ### Interfaccia
 - ✅ Tema scuro, disposizione adattiva, gesti, scorciatoie, schermo intero, 8 lingue
-- ✅ Tema chiaro, scuro o come il sistema · ✅ scorciatoie personalizzabili · ✅ gruppi del pannello in ordine a piacere, o nascosti · ⬜ secondo monitor · ✅ primo avvio guidato · 🔶 avviso quando esce una versione nuova, con la pagina per scaricarla (non si installa da solo)
+- ✅ Tema chiaro, scuro o come il sistema · ✅ scorciatoie personalizzabili · ✅ gruppi del pannello in ordine a piacere, o nascosti · ✅ seconda finestra con la sola foto (F11) · 🔶 a schermo intero sul secondo monitor (mai provato con due) · ✅ primo avvio guidato · 🔶 avviso quando esce una versione nuova, con la pagina per scaricarla (non si installa da solo)
 
 ### Prestazioni
 - ✅ Regolazioni sulla GPU, fluide in 4K HDR · 🔶 funzionamento senza GPU (provato solo nell'ambiente di sviluppo)

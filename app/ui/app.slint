@@ -13,7 +13,7 @@ import { Impostazioni } from "impostazioni.slint";
 import { Benvenuto, AvvisoNovita } from "benvenuto.slint";
 import { Palette } from "std-widgets.slint";
 import { Strumenti, PresetVoce, StrumentiTelefono } from "pannello.slint";
-import { Assistita, Importazione, Prova, Migliora, Miglioria, Atmosfera, Armonia, Scorciatoie, Combinazione, TastoDati, Novita, GruppoDati, Cieli, CieloDati, Pulito, Raccolte, RaccoltaDati, Presentazione, Stile, Ritagli, Stampa, Confronto, ConfrontoDati, Esporto, FileFoto, Pile, Mappa, NomeLuogo, MucchioFoto, FotoDelMucchio, Miniatura, ParteFoto, Pannello, SezioneDati, Gruppi, TintaDati, ProfiloDati, Archivio, Selezione, ParolaDati, Storia, PassoDati, Importa, Mancante, Controllo, Opzione, PuntoCurva, TrattoCurva } from "dati.slint";
+import { Assistita, Importazione, Prova, Migliora, Miglioria, Atmosfera, Armonia, Scorciatoie, Combinazione, TastoDati, Novita, GruppoDati, Cieli, CieloDati, Pulito, Raccolte, RaccoltaDati, Presentazione, Stile, Ritagli, Stampa, Confronto, ConfrontoDati, Esporto, FileFoto, Pile, Mappa, Volti, Schermo, Secondo, PersonaDati, NomeLuogo, MucchioFoto, FotoDelMucchio, Miniatura, ParteFoto, Pannello, SezioneDati, Gruppi, TintaDati, ProfiloDati, Archivio, Selezione, ParolaDati, Storia, PassoDati, Importa, Mancante, Controllo, Opzione, PuntoCurva, TrattoCurva } from "dati.slint";
 import { Etichetta } from "valutazione.slint";
 import { AvvisoFile, DataScatto, Provino, Rinomina, Unisci, AggiungiRaccolta } from "file.slint";
 import { FinestraTraccia } from "mappa.slint";
@@ -33,12 +33,40 @@ import { VistaConfronto } from "confronto.slint";
 import { StrumentiGuide } from "guide.slint";
 import { DialogoEsporta, AvvisoEsporta } from "esporta.slint";
 
-export { Tela, SegnoTela, PuntoTela, Macchie, Maschere, MascheraDati, ParteDati, Tema, Aptica, TipoAptico, Pannello, Gruppi, TintaDati, ProfiloDati, Archivio, Selezione, Assistita, Importazione, Prova, Migliora, Miglioria, Atmosfera, Armonia, Scorciatoie, Combinazione, TastoDati, Novita, GruppoDati, Cieli, CieloDati, Pulito, Raccolte, RaccoltaDati, Presentazione, Stile, Ritagli, Stampa, Confronto, ConfrontoDati, Esporto, FileFoto, Pile, Mappa, NomeLuogo, MucchioFoto, FotoDelMucchio, ParolaDati, Storia, PassoDati, Importa, Mancante, PuntoCurva, TrattoCurva, SezioneDati, Controllo, Opzione, Miniatura, ParteFoto, StatoLibreria }
+export { Tela, SegnoTela, PuntoTela, Macchie, Maschere, MascheraDati, ParteDati, Tema, Aptica, TipoAptico, Pannello, Gruppi, TintaDati, ProfiloDati, Archivio, Selezione, Assistita, Importazione, Prova, Migliora, Miglioria, Atmosfera, Armonia, Scorciatoie, Combinazione, TastoDati, Novita, GruppoDati, Cieli, CieloDati, Pulito, Raccolte, RaccoltaDati, Presentazione, Stile, Ritagli, Stampa, Confronto, ConfrontoDati, Esporto, FileFoto, Pile, Mappa, Volti, Schermo, Secondo, PersonaDati, NomeLuogo, MucchioFoto, FotoDelMucchio, ParolaDati, Storia, PassoDati, Importa, Mancante, PuntoCurva, TrattoCurva, SezioneDati, Controllo, Opzione, Miniatura, ParteFoto, StatoLibreria }
 
 // Why a photo could not be opened (the detail text comes from Rust, in English).
 // A part of the photo, in fractions of it.
 
 export enum ErroreApertura { nessuno, non-raw, formato, danneggiato, lettura, gpu, salvataggio }
+
+// The photo alone, for a second monitor.
+export component SecondoSchermo inherits Window {
+    in property <image> foto;
+    callback chiudi();
+    callback piena();
+    title: "Kroma";
+    in property <image> icona-finestra;
+    icon: root.icona-finestra;
+    background: #101012;
+    preferred-width: 960px;
+    preferred-height: 640px;
+    forward-focus: tasti;
+    tasti := FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.Escape || e.text == Key.F11) { root.chiudi(); return accept; }
+            if (e.text == "f") { root.piena(); return accept; }
+            reject
+        }
+        Image {
+            width: 100%;
+            height: 100%;
+            source: root.foto;
+            image-fit: contain;
+        }
+        TouchArea { double-clicked => { root.piena(); } }
+    }
+}
 
 export component MainWindow inherits Window {
     title: "Kroma";
@@ -526,6 +554,10 @@ export component MainWindow inherits Window {
             }
             if (Raccolte.scegliendo) {
                 if (k.testo == Key.Escape || k.testo == Key.Back) { Raccolte.scegliendo = false; }
+                return accept;
+            }
+            if (k.testo == Key.F11 && !Tema.android) {
+                Secondo.commuta();
                 return accept;
             }
             if (k.testo == Key.F5 && root.in-libreria) {

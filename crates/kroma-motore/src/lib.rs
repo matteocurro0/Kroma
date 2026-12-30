@@ -38,11 +38,13 @@ pub mod pulito;
 pub mod ritaglio;
 pub mod scelta;
 pub mod scheda;
+pub mod schermo;
 pub mod segni;
 pub mod sidecar;
 pub mod stampa;
 pub mod stile;
 pub mod unioni;
+pub mod volti;
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -280,6 +282,8 @@ pub struct Sopra {
     pub velo: Option<Velo>,
     /// Another place whose colours are simulated.
     pub prova: Option<prova::Prova>,
+    /// Goes up when the screen's profile changes ([`schermo::usa`]): what was made is made again.
+    pub schermo: u32,
 }
 
 /// A window of the photo: the whole photo's size, then the window's x, y, width and height.
@@ -407,7 +411,7 @@ pub fn sviluppa_con_velo(
         None => RenderRequest::fit(max_w as usize, max_h as usize),
     };
     Velo::in_richiesta(sopra, &mut req);
-    rendi(foto, s, &req, cache)
+    schermo::rendi(foto, s, req, cache)
 }
 
 /// Width and height of `foto` developed with `s` at full resolution (after the crop): 100 %
@@ -433,7 +437,7 @@ pub fn sviluppa_finestra(
     finestra: (u32, u32, u32, u32),
     cache: &StageCache,
 ) -> Risultato {
-    rendi(foto, s, &richiesta_finestra(intero, finestra), cache)
+    schermo::rendi(foto, s, richiesta_finestra(intero, finestra), cache)
 }
 
 fn richiesta_finestra(intero: (u32, u32), f: (u32, u32, u32, u32)) -> RenderRequest {

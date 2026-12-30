@@ -2647,3 +2647,69 @@ msgid "Put {n} photo here"
 msgid_plural "Put {n} photos here"
 msgstr[0] "Colocar {n} foto aqui"
 msgstr[1] "Colocar {n} fotos aqui"
+
+msgid "Do not show"
+msgstr "Não mostrar"
+
+msgid "Show again"
+msgstr "Mostrar de novo"
+
+msgid "Forget all faces"
+msgstr "Esquecer todos os rostos"
+
+msgid "Kroma can look for faces and gather the photos of each person. It happens on this device: no photo and no face is sent anywhere."
+msgstr "O Kroma pode procurar rostos e reunir as fotos de cada pessoa. Tudo acontece neste dispositivo: nenhuma foto e nenhum rosto é enviado."
+
+msgid "Look again"
+msgstr "Procurar de novo"
+
+msgid "Look for faces"
+msgstr "Procurar rostos"
+
+msgid "Nobody was put aside."
+msgstr "Ninguém foi posto de lado."
+
+msgid "Not this person"
+msgstr "Não é esta pessoa"
+
+msgid "Put aside"
+msgstr "Postos de lado"
+
+msgid "Seen once too"
+msgstr "Também quem aparece uma vez"
+
+msgid "The first time it downloads what it needs, 39 MB, from the OpenCV project."
+msgstr "Na primeira vez baixa o necessário, 39 MB, do projeto OpenCV."
+
+msgid "The people in your photos"
+msgstr "As pessoas das suas fotos"
+
+msgid "Who is it?"
+msgstr "Quem é?"
+
+msgid "{} of {} photos looked at"
+msgstr "{} de {} fotos vistas"
+
+msgid "A file…"
+msgstr "Um arquivo…"
+
+msgid "From the system"
+msgstr "Do sistema"
+
+msgid "In use: {}"
+msgstr "Em uso: {}"
+
+msgid "Monitor colour profile"
+msgstr "Perfil de cor do monitor"
+
+msgid "None"
+msgstr "Nenhum"
+
+msgid "On the HDR display the system converts the colours by itself."
+msgstr "Na tela HDR o sistema converte as cores sozinho."
+
+msgid "Photos are shown in sRGB."
+msgstr "As fotos são mostradas em sRGB."
+
+msgid "Second window"
+msgstr "Segunda janela"

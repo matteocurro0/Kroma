@@ -151,7 +151,8 @@ fn apri(app: &MainWindow) {
                 .map(|f| f.impostazioni)
                 .filter(|s| *s != DevelopSettings::default())
         };
-        let consegna = |p: &Path, img: kroma_motore::Rgba8, nitida: bool| {
+        let consegna = |p: &Path, mut img: kroma_motore::Rgba8, nitida: bool| {
+            kroma_motore::schermo::adatta(&mut img);
             let buf = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
                 img.data.as_flattened(),
                 img.width as u32,

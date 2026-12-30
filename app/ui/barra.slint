@@ -1,7 +1,7 @@
 // The bar with the commands of the photo or of the library: along the top, or down the left side
 // when the window is wide and short (a phone on its side), so the photo keeps the height.
 
-import { Scorciatoie } from "dati.slint";
+import { Scorciatoie, Secondo } from "dati.slint";
 import { Tema } from "tema.slint";
 import { IconaPulsante, Moto, Vetro } from "componenti/vetro.slint";
 import { Icone } from "componenti/icone.slint";
@@ -216,6 +216,13 @@ export component Barra {
             icona-piena: Icone.neutro-piena;
             premuto: root.neutro;
             cliccato => { root.commuta-neutro(); }
+        }
+        if !root.telefono && !Tema.android: IconaPulsante {
+            descrizione: @tr("Second window");
+            scorciatoia: Scorciatoie.di("f11");
+            icona: Icone.schermo;
+            premuto: Secondo.aperto;
+            cliccato => { Secondo.commuta(); }
         }
         if !root.in-libreria && root.c-e-provino: IconaPulsante {
             descrizione: root.provino ? @tr("Hide the photo strip") : @tr("Show the photo strip");

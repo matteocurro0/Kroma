@@ -9,7 +9,7 @@ import { Chip } from "componenti/riga.slint";
 import { Icone, Icona } from "componenti/icone.slint";
 import { Simbolo } from "componenti/simbolo.slint";
 import { Etichetta } from "valutazione.slint";
-import { Cieli, Confronto, FileFoto, Miniatura, Pile, Presentazione, Raccolte, Selezione, Stampa, Stile, Scorciatoie } from "dati.slint";
+import { Cieli, Confronto, FileFoto, Miniatura, Pile, Presentazione, Raccolte, Selezione, Stampa, Stile, Scorciatoie, Volti } from "dati.slint";
 
 // One line of a menu.
 component VoceMenu {
@@ -159,6 +159,7 @@ export component MenuFoto {
             if Selezione.quante > 1: VoceMenu { testo: @tr("Put in a pile"); icona: Icone.pila; scorciatoia: Scorciatoie.di("ctrl+g"); cliccato => { root.chiudi(); Pile.raggruppa(); } }
             if root.in-pila && !root.pila-cima: VoceMenu { testo: @tr("On top of the pile"); icona: Icone.su; cliccato => { root.chiudi(); Pile.in-cima(); } }
             if root.in-pila: VoceMenu { testo: @tr("Take the pile apart"); icona: Icone.separa; cliccato => { root.chiudi(); Pile.separa(); } }
+            if Volti.mostrata >= 0: VoceMenu { testo: @tr("Not this person"); icona: Icone.persona; cliccato => { root.chiudi(); Volti.non-e(); } }
             VoceMenu { testo: @tr("Capture time…"); icona: Icone.ora; cliccato => { root.chiudi(); Pile.data-apri(); } }
             if root.in-raccolta: VoceMenu { testo: @tr("Remove from the collection"); icona: Icone.chiudi; cliccato => { root.chiudi(); Raccolte.togli-foto(); } }
             VoceMenu { testo: @tr("Print…"); icona: Icone.stampa; scorciatoia: Scorciatoie.di("ctrl+p"); cliccato => { root.chiudi(); Stampa.apri(); } }
