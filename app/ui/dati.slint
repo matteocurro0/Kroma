@@ -367,6 +367,7 @@ export global Archivio {
     in property <string> obiettivo;
     in property <string> scatto;
     in property <string> quando;
+    in property <string> luogo;
     in property <[string]> parole;
     // Whether every photo selected has the keyword.
     in property <[bool]> parole-di-tutte;
@@ -441,6 +442,16 @@ export global Stile {
     // Asks for a file, with the title of the dialog, and gives its look to the open photo.
     callback scegli(string);
     callback applica();
+
+    // The user's own style: from how many photos it was learnt, 0 not yet.
+    in property <int> mio;
+    // How much of the learning is done, 0 to 1; −1 when it is not learning.
+    in property <float> impara-a: -1;
+    // Too few developed photos were found: how many; −1 when all is well.
+    in property <int> poche: -1;
+    // Learns from the developed photos, or stops doing it.
+    callback impara();
+    callback applica-mio();
 }
 
 // Crops worth trying, one at each press.
@@ -717,6 +728,82 @@ export global Pile {
     // By this many seconds more; 0 back to the camera's time.
     callback data-cambia(int);
     callback data-usa();
+}
+
+// A town's name on the map, from its dot.
+export struct NomeLuogo {
+    nome: string,
+    x: float,
+    y: float,
+    grande: bool,
+}
+
+// Photos taken close to each other.
+export struct MucchioFoto {
+    x: float,
+    y: float,
+    quante: int,
+    immagine: image,
+    pronta: bool,
+    scelto: bool,
+}
+
+export struct FotoDelMucchio {
+    immagine: image,
+    pronta: bool,
+}
+
+// The map of the photos in the grid. Rust moves it; places are pixels from its corner.
+export global Mappa {
+    in-out property <bool> aperta;
+    in property <image> immagine;
+    in property <float> ix;
+    in property <float> iy;
+    in property <float> iw;
+    in property <float> ih;
+    in property <[NomeLuogo]> luoghi;
+    in property <[MucchioFoto]> mucchi;
+    // Photos of the grid with a place, and without.
+    in property <int> con;
+    in property <int> senza;
+    // The photos touched: how many (0 none), the town, the first ones.
+    in property <int> quante;
+    in property <string> dove;
+    in property <[FotoDelMucchio]> foto;
+    // Some of them were put there by the user.
+    in property <bool> date;
+    // The next touch puts the photos selected there.
+    in-out property <bool> mettendo;
+    callback misura(float, float);
+    callback prendi();
+    callback trascina(float, float);
+    callback rilascia();
+    callback tocca(float, float);
+    // All the photos in sight again.
+    callback tutte();
+    // Nearer (more than 1) or farther, around a point; `piano` gently.
+    callback zoom(float, float, float, bool);
+    callback pizzico-inizio();
+    callback pizzico(float, float, float);
+    callback tema-cambiato();
+    callback apri(int);
+    callback in-griglia();
+    callback scegli();
+    callback togli-posto();
+    callback lascia();
+
+    // The track of a GPS: its file, the camera's hour, the photos that fall on it.
+    in-out property <bool> traccia-aperta;
+    in property <string> traccia;
+    // No file with a track was found.
+    in property <bool> traccia-vuota;
+    in property <int> fuso;
+    in property <int> fuso-base;
+    in property <int> trovate;
+    in property <int> tutte-loro;
+    callback scegli-traccia(string);
+    callback cambia-fuso(int);
+    callback usa-traccia();
 }
 
 // The export dialog's choices.

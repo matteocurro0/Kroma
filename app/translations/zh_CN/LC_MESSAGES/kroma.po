@@ -2542,3 +2542,73 @@ msgstr "点击一个按键，然后按下想要的新按键。如果新按键已
 msgid "{n} folder added"
 msgid_plural "{n} folders added"
 msgstr[0] "已添加 {n} 个文件夹"
+
+msgid "All the photos"
+msgstr "所有照片"
+
+msgid "Back to the camera's place"
+msgstr "恢复相机记录的位置"
+
+msgid "Farther"
+msgstr "缩小"
+
+msgid "Nearer"
+msgstr "放大"
+
+msgid "GPS track"
+msgstr "GPS 轨迹"
+
+msgid "GPS track…"
+msgstr "GPS 轨迹…"
+
+msgid "Learn again"
+msgstr "重新学习"
+
+msgid "Learn my style"
+msgstr "学习我的风格"
+
+msgid "Learning… {}%"
+msgstr "学习中… {}%"
+
+msgid "My style"
+msgstr "我的风格"
+
+msgid "Map"
+msgstr "地图"
+
+msgid "No .gpx file in your folders. Put the track beside the photos."
+msgstr "您的文件夹中没有 .gpx 文件。请将轨迹放在照片旁边。"
+
+msgid "Not enough yet: 8 developed photos are needed, there are {}."
+msgstr "还不够：需要 8 张已调整的照片，目前有 {} 张。"
+
+msgid "Put them on the map"
+msgstr "放到地图上"
+
+msgid "Select"
+msgstr "选择"
+
+msgid "Show in the grid"
+msgstr "在网格中显示"
+
+msgid "The camera's hour"
+msgstr "相机时区"
+
+msgid "There is no track with times in this file."
+msgstr "此文件中没有带时间的轨迹。"
+
+msgid "Touch an object in the photo, or draw a line around it."
+msgstr "点按照片中的物体，或沿其周围画线。"
+
+msgid "Touch where they were taken."
+msgstr "点按拍摄地点。"
+
+msgid "{} of {} photos were on the track."
+msgstr "{1} 张照片中有 {0} 张在轨迹上。"
+
+msgid "{} on the map, {} without a place"
+msgstr "地图上 {} 张，{} 张无位置"
+
+msgid "Put {n} photo here"
+msgid_plural "Put {n} photos here"
+msgstr[0] "将 {n} 张照片放在这里"

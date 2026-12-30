@@ -81,7 +81,7 @@ Ogni voce del catalogo condiviso, con lo stato vero del codice al 25 dicembre 20
 ### Metadati
 - ✅ Scheda della foto, parole chiave, XMP nei due sensi con Lightroom
 - 🔶 Titolo e didascalia · autore e diritti all'esportazione (da provare nell'app)
-- ✅ Suggerimenti di parole chiave, dalle foto vicine nel tempo e nella cartella · ⬜ mappa e GPS · ✅ correzione di data e ora · ⬜ volti
+- ✅ Suggerimenti di parole chiave, dalle foto vicine nel tempo e nella cartella · ✅ mappa senza internet (coste, strade e 7300 città nelle otto lingue), foto messe a mano o con una traccia GPS, ricerca per città · ⬜ luogo scritto nel file `.xmp` · ✅ correzione di data e ora · ⬜ volti
 
 ### Colore
 - ✅ 22 profili, avviso di luci e ombre tagliate, istogramma
@@ -109,7 +109,7 @@ Ogni voce del catalogo condiviso, con lo stato vero del codice al 25 dicembre 20
 - ✅ Pennello, lineare, radiale, luminanza, colore, combinazioni
 - ✅ **Intelligenti, sul dispositivo:** soggetto, cielo, sfondo, oggetti al tocco, persone e loro parti (viso, pelle, capelli, vestiti, occhi, labbra, denti, sopracciglia)
 - 🔶 Ricalcolate su ogni foto quando si copiano
-- 🔶 Per profondità (vicino, lontano) · ⬜ contornando l'oggetto
+- 🔶 Per profondità (vicino, lontano) · ✅ contornando l'oggetto
 
 ### HDR e unioni
 - ✅ Sviluppo HDR · 🔶 esportazione HDR (JPEG con gain map, AVIF, JPEG XL, PNG: file creati e controllati dai test, non guardati su uno schermo HDR)
@@ -141,7 +141,7 @@ Ogni voce del catalogo condiviso, con lo stato vero del codice al 25 dicembre 20
 
 ### Idee tue
 - ✅ Migliora, con un cursore ciascuno: cielo, soggetto, sfondo, pelle, occhi, labbra, denti, capelli · ✅ sostituisci cielo: sei cieli pronti o i tuoi, con la luce della scena che si adatta · ✅ nebbia che cresce con la distanza · ⬜ sfocatura di tratto (significato da chiarire)
-- ✅ Stile da una foto di riferimento, come curve e saturazione modificabili · ⬜ impara il mio stile · ✅ assistente di ritaglio, intorno al soggetto o al viso
+- ✅ Stile da una foto di riferimento, come curve e saturazione modificabili · ✅ impara il mio stile, dalle foto già sviluppate (provato su foto di prova; servono le tue) · ✅ assistente di ritaglio, intorno al soggetto o al viso
 - ✅ Nitidezza senza aloni · ✅ gamma dinamica in 3 zone · ⬜ laboratorio degli esperimenti
 
 ### Ispirate a Luminar

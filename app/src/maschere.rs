@@ -25,6 +25,8 @@ enum Dove {
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Presa {
     Dipinge,
+    /// A line around an object, or a touch if it goes nowhere.
+    Contorna,
     /// A gradient being drawn from this point.
     Disegna(Point),
     /// A linear gradient's ends.
@@ -78,6 +80,8 @@ type Occhio = (Arc<Foto>, u8, Arc<Vista>);
 thread_local! {
     /// The search under way, by number: an older one that ends late counts for nothing.
     static CERCA: Cell<u32> = const { Cell::new(0) };
+    /// The line being drawn around an object, and the press it began with.
+    static LINEA: RefCell<(Vec<Point>, Option<Colpo>)> = const { RefCell::new((Vec::new(), None)) };
     /// The touches being looked at, shown before the answer.
     static PUNTI: RefCell<(Vec<Point>, Vec<Point>)> =
         const { RefCell::new((Vec::new(), Vec::new())) };
@@ -724,7 +728,10 @@ pub fn premi(app: &MainWindow, c: &Colpo) {
             }
         }
         Some(t @ (Tipo::Colore | Tipo::Luminanza)) => campiona(app, t, c.x, c.y),
-        Some(Tipo::Oggetto) => tocca(app, &q, c),
+        Some(Tipo::Oggetto) => {
+            LAVORO.with_borrow_mut(|l| l.presa = Some(Presa::Contorna));
+            LINEA.set((vec![p], Some(*c)));
+        }
         Some(Tipo::Trovata(_)) | None => {}
     }
     crate::aptica::vibra(TipoAptico::Tocco);
@@ -732,7 +739,7 @@ pub fn premi(app: &MainWindow, c: &Colpo) {
 
 /// A touch on an object: the first finds it, the next add to it or, with the eraser, take away
 /// what they touch. A touch on an earlier one takes that back.
-fn tocca(app: &MainWindow, q: &Inquadratura, c: &Colpo) {
+fn tocca(app: &MainWindow, q: &Inquadratura, c: &Colpo, tirata: bool) {
     let p = q.a_maschere(c.x, c.y);
     let vicino = |u: &Point| {
         let (x, y) = q.da_maschere(*u);
@@ -742,13 +749,22 @@ fn tocca(app: &MainWindow, q: &Inquadratura, c: &Colpo) {
         let f = STATO.with_borrow(|s| forma_scelta(&s.impostazioni, l));
         (f, l.cancella || c.alt)
     });
+    // With the pencil a line gone around something is a new object.
+    let linea = LINEA
+        .with_borrow(|l| intelligenti::contorno(&l.0))
+        .filter(|_| tirata);
     let (mut si, mut no) = match &era {
         Some(MaskShape::Object { hint, exclude, .. }) => (hint.clone(), exclude.clone()),
         _ => (Vec::new(), Vec::new()),
     };
-    if let Some(i) = no.iter().position(vicino) {
+    let tocchi = si.len() - intelligenti::dividi(&si).1.len();
+    if let Some(linea) = linea {
+        si = linea;
+        no.clear();
+    } else if let Some(i) = no.iter().position(vicino) {
         no.remove(i);
-    } else if let Some(i) = si.iter().position(vicino) {
+    } else if let Some(i) = si.iter().skip(tocchi).position(vicino) {
+        let i = i + tocchi;
         if si.len() == 1 {
             return;
         }
@@ -834,6 +850,16 @@ pub fn muovi(app: &MainWindow, c: &Colpo) {
         return;
     };
     let p = q.a_maschere(c.x, c.y);
+    if presa == Presa::Contorna {
+        LINEA.with_borrow_mut(|l| {
+            let u = l.0[l.0.len() - 1];
+            if (p.x - u.x).hypot(p.y - u.y) > 0.002 {
+                l.0.push(p);
+            }
+        });
+        tela::ridisegna(app);
+        return;
+    }
     if presa == Presa::Dipinge {
         // Short moves add nothing: no new develop for them.
         let serve = LAVORO.with_borrow(|l| {
@@ -910,6 +936,19 @@ pub fn rilascia(app: &MainWindow) {
     let Some(q) = tela::inquadratura() else {
         return;
     };
+    if presa == Some(Presa::Contorna) {
+        let (inizio, lontano) = LINEA.with_borrow(|l| {
+            let lontano = l.0.iter().any(|p| {
+                let (x, y) = q.da_maschere(*p);
+                l.1.is_some_and(|c| (x - c.x).hypot((y - c.y) / q.aspetto()) > c.presa)
+            });
+            (l.1, lontano)
+        });
+        if let Some(c) = inizio {
+            tocca(app, &q, &c, lontano);
+        }
+        LINEA.set((Vec::new(), None));
+    }
     // A tap instead of a drag: a gradient of a useful size there.
     if let Some(Presa::Disegna(p)) = presa {
         alla_forma(app, |f| match f {
@@ -933,6 +972,7 @@ pub fn rilascia(app: &MainWindow) {
 
 /// The gesture became something else (two fingers): the masks are as before it.
 pub fn lascia(app: &MainWindow) {
+    LINEA.set((Vec::new(), None));
     if LAVORO.with_borrow_mut(|l| l.presa.take()).is_some() {
         modifica(app, |s, l| s.masks = std::mem::take(&mut l.prima));
     }
@@ -1171,7 +1211,17 @@ pub fn disegna(d: &mut Disegno, q: &Inquadratura, vicino: f64) {
                 }
                 return;
             }
+            let linea = LINEA.with_borrow(|l| l.0.clone());
+            if linea.len() > 1 {
+                d.linea(Tratto::Scelto, linea.iter().map(|p| q.da_maschere(*p)));
+                return;
+            }
             let segna = |d: &mut Disegno, si: &[Point], no: &[Point]| {
+                let (linea, si) = intelligenti::dividi(si);
+                if let Some(primo) = linea.first() {
+                    let giro = linea.iter().chain([primo]);
+                    d.linea(Tratto::Filo, giro.map(|p| q.da_maschere(*p)));
+                }
                 for p in si {
                     d.punto(q.da_maschere(*p), false);
                 }

@@ -463,6 +463,7 @@ pub(crate) fn prepara(
     crate::confronto::avvia(app);
     crate::presentazione::avvia(app);
     crate::stile::avvia(app);
+    crate::mio_stile::avvia(app, config_dir.clone());
     crate::stampa::avvia(app);
     crate::ritaglio::avvia(app);
     crate::raccolte::avvia(app, config_dir.as_deref());
@@ -474,6 +475,7 @@ pub(crate) fn prepara(
     crate::preset_sviluppo::avvia(app, config_dir.clone());
     crate::storia::avvia(app);
     crate::archivio::avvia(app);
+    crate::mappa::avvia(app);
     curva!(on_applica_preset, |app, i| crate::preset_sviluppo::applica(
         &app, i
     ));

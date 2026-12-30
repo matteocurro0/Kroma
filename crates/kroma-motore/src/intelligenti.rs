@@ -449,11 +449,108 @@ fn oggetto(v: &Vista, z: Zona, punti: &[Point]) -> Option<Griglia> {
     })
 }
 
-/// The object under the touches `si`, without what is under `no`. `None` when nothing stands out.
+/// The points of a line drawn around something, as an object's touches: this many are the line,
+/// and the ones after it are touches. Nobody touches an object that many times.
+pub const CONTORNO: usize = 40;
+
+/// The touches of an object: the line around it, if it was drawn, and the single touches.
+#[must_use]
+pub fn dividi(hint: &[Point]) -> (&[Point], &[Point]) {
+    if hint.len() >= CONTORNO {
+        hint.split_at(CONTORNO)
+    } else {
+        (&[], hint)
+    }
+}
+
+/// A line drawn by hand as [`CONTORNO`] points at the same distance, closed. `None` when it goes
+/// around nothing.
+#[must_use]
+pub fn contorno(linea: &[Point]) -> Option<Vec<Point>> {
+    let n = linea.len();
+    let passo = |i: usize| {
+        let (a, b) = (linea[i], linea[(i + 1) % n]);
+        (b.x - a.x).hypot(b.y - a.y)
+    };
+    let lungo: f64 = (0..n).map(passo).sum();
+    let area: f64 = (0..n)
+        .map(|i| {
+            let (a, b) = (linea[i], linea[(i + 1) % n]);
+            a.x.mul_add(b.y, -(b.x * a.y)) / 2.0
+        })
+        .sum();
+    if n < 3 || area.abs() < 4e-5 {
+        return None;
+    }
+    let mut v = Vec::with_capacity(CONTORNO);
+    let (mut i, mut fatto) = (0, 0.0);
+    for k in 0..CONTORNO {
+        let meta = lungo * k as f64 / CONTORNO as f64;
+        while i + 1 < n && fatto + passo(i) < meta {
+            fatto += passo(i);
+            i += 1;
+        }
+        let (a, b) = (linea[i], linea[(i + 1) % n]);
+        let t = ((meta - fatto) / passo(i).max(1e-9)).clamp(0.0, 1.0);
+        v.push(Point::new(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t));
+    }
+    Some(v)
+}
+
+/// How far `p` is inside a closed line, on a photo `asp` wide for 1 high; negative outside.
+fn nella_linea(linea: &[Point], p: Point, asp: f64) -> f64 {
+    let mut pari = false;
+    let mut vicino = f64::MAX;
+    for (i, a) in linea.iter().enumerate() {
+        let b = linea[(i + 1) % linea.len()];
+        if (a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x {
+            pari = !pari;
+        }
+        let (ax, ay, bx, by) = (a.x * asp, a.y, b.x * asp, b.y);
+        let (dx, dy) = (bx - ax, by - ay);
+        let t = (((p.x * asp - ax) * dx + (p.y - ay) * dy) / dx.mul_add(dx, dy * dy).max(1e-12))
+            .clamp(0.0, 1.0);
+        vicino = vicino.min((p.x * asp - ax - dx * t).hypot(p.y - ay - dy * t));
+    }
+    if pari { vicino } else { -vicino }
+}
+
+/// What to touch for the model to find what a line goes around: the points deepest inside it.
+fn cuore(linea: &[Point], asp: f64) -> Vec<Point> {
+    let limiti = linea.iter().fold([1f64, 1.0, 0.0, 0.0], |z, p| {
+        [z[0].min(p.x), z[1].min(p.y), z[2].max(p.x), z[3].max(p.y)]
+    });
+    let mut v: Vec<(f64, Point)> = (0..169)
+        .map(|i| {
+            let k = |n: usize| (n as f64 + 0.5) / 13.0;
+            let p = Point::new(
+                limiti[0] + (limiti[2] - limiti[0]) * k(i % 13),
+                limiti[1] + (limiti[3] - limiti[1]) * k(i / 13),
+            );
+            (nella_linea(linea, p, asp), p)
+        })
+        .collect();
+    v.sort_by(|a, b| b.0.total_cmp(&a.0));
+    let fondo = v[0].0;
+    v.retain(|(d, _)| *d > fondo * 0.6);
+    v.into_iter().map(|(_, p)| p).collect()
+}
+
+/// The object under the touches `si`, without what is under `no`; if they begin with a line drawn
+/// around it ([`contorno`]), what is inside. `None` when nothing stands out.
 #[must_use]
 pub fn tocca(v: &Vista, si: &[Point], no: &[Point]) -> Option<MaskShape> {
+    let (linea, tocchi) = dividi(si);
+    let asp = v.w as f64 / v.h.max(1) as f64;
+    let mut punti = tocchi.to_vec();
+    if !linea.is_empty() {
+        punti.extend(cuore(linea, asp));
+    }
     let guarda = |z: Zona| {
-        let mut g = oggetto(v, z, si)?;
+        let mut g = oggetto(v, z, &punti)?;
+        if !linea.is_empty() {
+            chiudi(&mut g, linea, tocchi, asp);
+        }
         if let Some(via) = (!no.is_empty()).then(|| oggetto(v, z, no)).flatten() {
             for (a, b) in g.l.iter_mut().zip(&via.l) {
                 *a = a.min(-b);
@@ -469,6 +566,42 @@ pub fn tocca(v: &Vista, si: &[Point], no: &[Point]) -> Option<MaskShape> {
         detail: vicino.iter().map(Griglia::maschera).collect(),
         edge: 0.0,
     })
+}
+
+/// Keeps in `g` only what the line goes around. When the model sees next to nothing in there, or
+/// everything (a patch of wall, a shadow), what is inside the line is taken as it was drawn.
+fn chiudi(g: &mut Griglia, linea: &[Point], tocchi: &[Point], asp: f64) {
+    // How loosely a hand goes around something, in heights of the photo.
+    const AGIO: f64 = 0.006;
+    let n = g.lato;
+    let (w, h) = (g.zona[2] - g.zona[0], g.zona[3] - g.zona[1]);
+    let campo: Vec<f64> = (0..n * n)
+        .map(|i| {
+            let p = Point::new(
+                g.zona[0] + w * ((i % n) as f64 + 0.5) / n as f64,
+                g.zona[1] + h * ((i / n) as f64 + 0.5) / n as f64,
+            );
+            nella_linea(linea, p, asp)
+        })
+        .collect();
+    let (mut tutti, mut presi) = (0usize, 0usize);
+    for (d, l) in campo.iter().zip(&g.l) {
+        if *d > 0.0 {
+            tutti += 1;
+            presi += usize::from(*l > 0.0);
+        }
+    }
+    let a_mano = tutti > 0 && (presi as f64) < tutti as f64 * 0.12;
+    // Something touched outside the line is wanted too.
+    let fuori = tocchi.iter().any(|p| nella_linea(linea, *p, asp) < 0.0);
+    for (l, d) in g.l.iter_mut().zip(&campo) {
+        let bordo = (((d + AGIO) / AGIO * 6.0) as f32).clamp(-SICURO, SICURO);
+        if a_mano {
+            *l = l.max(((d / AGIO * 6.0) as f32).clamp(-SICURO, SICURO));
+        } else if !fuori {
+            *l = l.min(bordo);
+        }
+    }
 }
 
 /// The classes of the people model.

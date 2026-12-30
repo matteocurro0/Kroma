@@ -2576,3 +2576,74 @@ msgid "{n} folder added"
 msgid_plural "{n} folders added"
 msgstr[0] "{n} फ़ोल्डर जोड़ा गया"
 msgstr[1] "{n} फ़ोल्डर जोड़े गए"
+
+msgid "All the photos"
+msgstr "सभी फ़ोटो"
+
+msgid "Back to the camera's place"
+msgstr "कैमरे की जगह पर वापस"
+
+msgid "Farther"
+msgstr "दूर"
+
+msgid "Nearer"
+msgstr "पास"
+
+msgid "GPS track"
+msgstr "GPS ट्रैक"
+
+msgid "GPS track…"
+msgstr "GPS ट्रैक…"
+
+msgid "Learn again"
+msgstr "फिर से सीखो"
+
+msgid "Learn my style"
+msgstr "मेरी शैली सीखो"
+
+msgid "Learning… {}%"
+msgstr "सीख रहा है… {}%"
+
+msgid "My style"
+msgstr "मेरी शैली"
+
+msgid "Map"
+msgstr "नक्शा"
+
+msgid "No .gpx file in your folders. Put the track beside the photos."
+msgstr "आपके फ़ोल्डरों में कोई .gpx फ़ाइल नहीं है। ट्रैक को फ़ोटो के पास रखें।"
+
+msgid "Not enough yet: 8 developed photos are needed, there are {}."
+msgstr "अभी पर्याप्त नहीं: 8 संपादित फ़ोटो चाहिए, अभी {} हैं।"
+
+msgid "Put them on the map"
+msgstr "नक्शे पर रखें"
+
+msgid "Select"
+msgstr "चुनें"
+
+msgid "Show in the grid"
+msgstr "ग्रिड में दिखाएँ"
+
+msgid "The camera's hour"
+msgstr "कैमरे का समय"
+
+msgid "There is no track with times in this file."
+msgstr "इस फ़ाइल में समय वाला कोई ट्रैक नहीं है।"
+
+msgid "Touch an object in the photo, or draw a line around it."
+msgstr "फ़ोटो में किसी वस्तु को छुएँ, या उसके चारों ओर रेखा खींचें।"
+
+msgid "Touch where they were taken."
+msgstr "जहाँ वे ली गईं वहाँ छुएँ।"
+
+msgid "{} of {} photos were on the track."
+msgstr "{1} में से {0} फ़ोटो ट्रैक पर थीं।"
+
+msgid "{} on the map, {} without a place"
+msgstr "{} नक्शे पर, {} बिना जगह"
+
+msgid "Put {n} photo here"
+msgid_plural "Put {n} photos here"
+msgstr[0] "{n} फ़ोटो यहाँ रखें"
+msgstr[1] "{n} फ़ोटो यहाँ रखें"

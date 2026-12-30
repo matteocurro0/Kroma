@@ -1,0 +1,428 @@
+// The map: the photos of the grid where they were taken, on a world kept inside Kroma.
+
+import { Tema, Aptica, TipoAptico } from "tema.slint";
+import { Vetro, Pulsante, IconaPulsante } from "componenti/vetro.slint";
+import { Tocco } from "componenti/tocco.slint";
+import { Chip } from "componenti/riga.slint";
+import { Icone, Icona } from "componenti/icone.slint";
+import { Mappa, Selezione } from "dati.slint";
+
+export component MappaFoto {
+    in property <bool> largo;
+    callback fatto();
+
+    changed width => { Mappa.misura(self.width / 1px, self.height / 1px); }
+    changed height => { Mappa.misura(self.width / 1px, self.height / 1px); }
+    init => { Mappa.misura(self.width / 1px, self.height / 1px); self.entrata = 1; }
+    property <bool> chiaro: Tema.chiaro;
+    changed chiaro => { Mappa.tema-cambiato(); }
+    property <float> entrata: 0;
+    animate entrata { duration: Tema.d-media; easing: ease-out; }
+    opacity: root.entrata;
+
+    Rectangle {
+        border-radius: Tema.raggio-l;
+        clip: true;
+        // The sea, where nothing is drawn yet.
+        background: Tema.chiaro ? #c6d4dc : #0e1116;
+
+        Image {
+            x: Mappa.ix * 1px;
+            y: Mappa.iy * 1px;
+            width: Mappa.iw * 1px;
+            height: Mappa.ih * 1px;
+            source: Mappa.immagine;
+            image-fit: fill;
+        }
+
+        for l in Mappa.luoghi: Rectangle {
+            x: l.x * 1px;
+            y: l.y * 1px;
+            width: 0px;
+            height: 0px;
+            Rectangle {
+                x: -2px;
+                y: -2px;
+                width: 4px;
+                height: 4px;
+                border-radius: 2px;
+                background: Tema.testo-secondario;
+            }
+            Text {
+                x: 7px;
+                y: -self.height / 2;
+                text: l.nome;
+                font-family: Tema.font-ui;
+                font-size: l.grande ? 13px : 11px;
+                font-weight: l.grande ? 600 : 500;
+                color: l.grande ? Tema.testo : Tema.testo-secondario;
+            }
+        }
+
+        ScaleRotateGestureHandler {
+            width: 100%;
+            height: 100%;
+            started => { Mappa.pizzico-inizio(); }
+            updated => { Mappa.pizzico(self.scale, self.center.x / 1px, self.center.y / 1px); }
+            ended => { Mappa.rilascia(); }
+            cancelled => { Mappa.rilascia(); }
+
+            ta := TouchArea {
+                property <bool> tira;
+                property <length> da-x;
+                property <length> da-y;
+                mouse-cursor: Mappa.mettendo ? crosshair : self.tira ? grabbing : grab;
+                pointer-event(e) => {
+                    if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) {
+                        self.tira = false;
+                        self.da-x = self.mouse-x;
+                        self.da-y = self.mouse-y;
+                        Mappa.prendi();
+                    } else if (e.kind == PointerEventKind.up && e.button == PointerEventButton.left) {
+                        if (self.tira) {
+                            Mappa.rilascia();
+                        } else {
+                            Mappa.tocca(self.mouse-x / 1px, self.mouse-y / 1px);
+                        }
+                        self.tira = false;
+                    } else if (e.kind == PointerEventKind.cancel) {
+                        self.tira = false;
+                    }
+                }
+                moved => {
+                    if (!self.tira && (abs(self.mouse-x - self.da-x) > 5px || abs(self.mouse-y - self.da-y) > 5px)) {
+                        self.tira = true;
+                    }
+                    if (self.tira) {
+                        Mappa.trascina(self.mouse-x / 1px, self.mouse-y / 1px);
+                    }
+                }
+                // Twice on the map: nearer there.
+                double-clicked => {
+                    if (Mappa.quante == 0) {
+                        Mappa.zoom(2.5, self.mouse-x / 1px, self.mouse-y / 1px, true);
+                    }
+                }
+                scroll-event(e) => {
+                    Mappa.zoom(e.delta-y > 0 ? 1.35 : 1 / 1.35, self.mouse-x / 1px, self.mouse-y / 1px, true);
+                    accept
+                }
+            }
+        }
+
+        for m in Mappa.mucchi: Rectangle {
+            x: m.x * 1px;
+            y: m.y * 1px;
+            width: 0px;
+            height: 0px;
+            // The point that says where.
+            Rectangle {
+                x: -5px;
+                y: -8px;
+                width: 10px;
+                height: 10px;
+                border-radius: 5px;
+                background: m.scelto ? Tema.rosso : #ffffff;
+                drop-shadow-blur: 4px;
+                drop-shadow-color: #00000080;
+            }
+            Rectangle {
+                x: -self.width / 2;
+                y: -11px - self.height;
+                width: m.scelto ? 56px : 48px;
+                height: self.width;
+                border-radius: 10px;
+                background: m.scelto ? Tema.rosso : #ffffff;
+                drop-shadow-blur: 8px;
+                drop-shadow-offset-y: 2px;
+                drop-shadow-color: #00000070;
+                animate width { duration: Tema.d-rapida; easing: ease-out; }
+                Rectangle {
+                    x: 2px;
+                    y: 2px;
+                    width: parent.width - 4px;
+                    height: parent.height - 4px;
+                    border-radius: 8px;
+                    clip: true;
+                    background: Tema.superficie-alta;
+                    Image {
+                        width: 100%;
+                        height: 100%;
+                        source: m.immagine;
+                        image-fit: cover;
+                        opacity: m.pronta ? 1 : 0;
+                        animate opacity { duration: Tema.d-rapida; }
+                    }
+                }
+                if m.quante > 1: Rectangle {
+                    x: parent.width - self.width / 2 - 4px;
+                    y: -8px;
+                    width: max(20px, conto.preferred-width + 10px);
+                    height: 20px;
+                    border-radius: 10px;
+                    background: Tema.rosso;
+                    conto := Text {
+                        text: m.quante;
+                        font-family: Tema.font-mono;
+                        font-size: 11px;
+                        font-weight: 600;
+                        color: #ffffff;
+                    }
+                }
+            }
+        }
+
+        // How to move it, for those without a wheel or two fingers.
+        if root.largo: Vetro {
+            x: parent.width - self.width - 12px;
+            y: 12px;
+            width: 40px;
+            height: 120px;
+            border-radius: Tema.raggio-m;
+            VerticalLayout {
+                alignment: center;
+                IconaPulsante { descrizione: @tr("Nearer"); icona: Icone.piu; cliccato => { Mappa.zoom(2, root.width / 2px, root.height / 2px, true); } }
+                IconaPulsante { descrizione: @tr("Farther"); icona: Icone.meno; cliccato => { Mappa.zoom(0.5, root.width / 2px, root.height / 2px, true); } }
+                IconaPulsante { descrizione: @tr("All the photos"); icona: Icone.puntina; cliccato => { Mappa.tutte(); } }
+            }
+        }
+
+        // What is not on the map, and how to put it there.
+        Vetro {
+            x: 12px;
+            y: 12px;
+            width: min(parent.width - (root.largo ? 76px : 24px), riga.preferred-width);
+            height: 44px;
+            border-radius: Tema.raggio-m;
+            Flickable {
+                content-width: riga.preferred-width;
+                interactive: self.content-width > self.width;
+                riga := HorizontalLayout {
+                    height: 44px;
+                    padding-left: 12px;
+                    padding-right: 8px;
+                    spacing: 8px;
+                    alignment: start;
+                    cross-axis-alignment: center;
+                    Text {
+                        text: Mappa.mettendo ? @tr("Touch where they were taken.")
+                            : Mappa.senza == 0 ? @tr("{n} photo" | "{n} photos" % Mappa.con)
+                            : @tr("{} on the map, {} without a place", Mappa.con, Mappa.senza);
+                        font-family: Tema.font-ui;
+                        font-size: 13px;
+                        color: Tema.testo;
+                        vertical-alignment: center;
+                    }
+                    if Selezione.quante > 0 || Mappa.mettendo: Chip {
+                        testo: Mappa.mettendo ? @tr("Cancel") : @tr("Put {n} photo here" | "Put {n} photos here" % Selezione.quante);
+                        scelta: Mappa.mettendo;
+                        cliccato => { Aptica.vibra(TipoAptico.tocco); Mappa.mettendo = !Mappa.mettendo; }
+                    }
+                    if !Mappa.mettendo: Chip {
+                        testo: @tr("GPS track…");
+                        cliccato => { Aptica.vibra(TipoAptico.tocco); Mappa.scegli-traccia(@tr("GPS track…")); }
+                    }
+                    if !root.largo: IconaPulsante { descrizione: @tr("All the photos"); icona: Icone.puntina; cliccato => { Mappa.tutte(); } }
+                }
+            }
+        }
+
+        // The photos touched.
+        Vetro {
+            property <float> su: Mappa.quante > 0 ? 1 : 0;
+            animate su { duration: Tema.d-media; easing: ease-out; }
+            visible: self.su > 0.01;
+            opacity: self.su;
+            x: (parent.width - self.width) / 2;
+            y: parent.height - (self.height + 12px) * self.su;
+            width: min(parent.width - 24px, 640px);
+            height: scheda.preferred-height;
+            border-radius: Tema.raggio-l;
+            background: Tema.superficie-alta;
+            TouchArea { }
+            scheda := VerticalLayout {
+                padding: 12px;
+                spacing: 10px;
+                HorizontalLayout {
+                    spacing: 8px;
+                    cross-axis-alignment: center;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 2px;
+                        Text {
+                            text: Mappa.dove;
+                            font-family: Tema.font-ui;
+                            font-size: 15px;
+                            font-weight: 600;
+                            color: Tema.testo;
+                            overflow: elide;
+                        }
+                        Text {
+                            text: @tr("{n} photo" | "{n} photos" % Mappa.quante);
+                            font-family: Tema.font-ui;
+                            font-size: 12px;
+                            color: Tema.testo-secondario;
+                        }
+                    }
+                    IconaPulsante { descrizione: @tr("Close"); icona: Icone.chiudi; cliccato => { Mappa.lascia(); } }
+                }
+                Flickable {
+                    height: 76px;
+                    content-width: fila.preferred-width;
+                    interactive: self.content-width > self.width;
+                    fila := HorizontalLayout {
+                        height: 76px;
+                        spacing: 6px;
+                        alignment: start;
+                        for f[i] in Mappa.foto: Rectangle {
+                            width: 76px * max(0.7, min(1.6, f.pronta && f.immagine.height > 0 ? f.immagine.width / f.immagine.height : 1));
+                            border-radius: 8px;
+                            clip: true;
+                            background: Tema.vetro-tasto;
+                            Image {
+                                width: 100%;
+                                height: 100%;
+                                source: f.immagine;
+                                image-fit: cover;
+                                opacity: f.pronta ? 1 : 0;
+                                animate opacity { duration: Tema.d-rapida; }
+                            }
+                            Rectangle {
+                                border-width: tf.has-hover ? 2px : 0px;
+                                border-color: Tema.testo;
+                                border-radius: 8px;
+                            }
+                            tf := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { Aptica.vibra(TipoAptico.tocco); Mappa.apri(i); }
+                            }
+                        }
+                    }
+                }
+                Flickable {
+                    height: 36px;
+                    content-width: azioni.preferred-width;
+                    interactive: self.content-width > self.width;
+                    azioni := HorizontalLayout {
+                        spacing: 8px;
+                        alignment: start;
+                        Chip { testo: @tr("Show in the grid"); cliccato => { Aptica.vibra(TipoAptico.tocco); Mappa.in-griglia(); } }
+                        Chip { testo: @tr("Select"); cliccato => { Mappa.scegli(); } }
+                        if Mappa.date: Chip { testo: @tr("Back to the camera's place"); cliccato => { Aptica.vibra(TipoAptico.tocco); Mappa.togli-posto(); } }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// A track found: at what hour the camera was, and how many photos fall on it.
+export component FinestraTraccia {
+    callback chiudi();
+    property <float> entrata: 0;
+    init => { self.entrata = 1; }
+    animate entrata { duration: Tema.d-media; easing: ease-out; }
+    opacity: root.entrata;
+    pure function ora(m: int) -> string {
+        let t = abs(m);
+        return "UTC" + (m < 0 ? "−" : "+") + floor(t / 60) + (mod(t, 60) != 0 ? ":" + mod(t, 60) : "");
+    }
+    Rectangle {
+        background: #000000a0;
+        TouchArea { clicked => { root.chiudi(); } }
+    }
+    Vetro {
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2 + (1 - root.entrata) * 10px;
+        width: min(root.width - 24px, 440px);
+        height: corpo.preferred-height;
+        border-radius: Tema.raggio-l;
+        background: Tema.superficie-alta;
+        TouchArea { }
+        corpo := VerticalLayout {
+            padding: 16px;
+            spacing: 14px;
+            Text {
+                text: @tr("GPS track");
+                font-family: Tema.font-ui;
+                font-size: 17px;
+                font-weight: 700;
+                color: Tema.testo;
+            }
+            if Mappa.traccia-vuota: Text {
+                text: Mappa.traccia == "" ? @tr("No .gpx file in your folders. Put the track beside the photos.") : @tr("There is no track with times in this file.");
+                font-family: Tema.font-ui;
+                font-size: 13px;
+                color: Tema.testo-secondario;
+                wrap: word-wrap;
+            }
+            if !Mappa.traccia-vuota: Text {
+                text: Mappa.traccia;
+                font-family: Tema.font-mono;
+                font-size: 13px;
+                color: Tema.testo-secondario;
+                overflow: elide;
+            }
+            if !Mappa.traccia-vuota: HorizontalLayout {
+                spacing: 8px;
+                cross-axis-alignment: center;
+                Text {
+                    text: @tr("The camera's hour");
+                    font-family: Tema.font-ui;
+                    font-size: 14px;
+                    color: Tema.testo;
+                    horizontal-stretch: 1;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                Rectangle {
+                    width: 180px;
+                    height: 48px;
+                    border-radius: Tema.raggio-m;
+                    background: tf.has-hover ? Tema.vetro-divisore : Tema.vetro-tasto;
+                    animate background { duration: Tema.d-rapida; }
+                    accessible-role: spinbox;
+                    accessible-label: @tr("The camera's hour");
+                    accessible-value: root.ora(Mappa.fuso);
+                    accessible-action-increment => { Mappa.cambia-fuso(Mappa.fuso + 30); }
+                    accessible-action-decrement => { Mappa.cambia-fuso(Mappa.fuso - 30); }
+                    tf := Tocco {
+                        doppio => { Mappa.cambia-fuso(Mappa.fuso-base); }
+                        scroll-event(e) => {
+                            Mappa.cambia-fuso(Mappa.fuso + (e.delta-y > 0 ? 30 : -30));
+                            accept
+                        }
+                    }
+                    HorizontalLayout {
+                        alignment: space-between;
+                        padding: 4px;
+                        cross-axis-alignment: center;
+                        IconaPulsante { descrizione: @tr("The camera's hour") + " −"; icona: Icone.meno; cliccato => { Mappa.cambia-fuso(Mappa.fuso - 30); } }
+                        Text {
+                            text: root.ora(Mappa.fuso);
+                            font-family: Tema.font-mono;
+                            font-size: 15px;
+                            color: Tema.testo;
+                            vertical-alignment: center;
+                        }
+                        IconaPulsante { descrizione: @tr("The camera's hour") + " +"; icona: Icone.piu; cliccato => { Mappa.cambia-fuso(Mappa.fuso + 30); } }
+                    }
+                }
+            }
+            if !Mappa.traccia-vuota: Text {
+                text: @tr("{} of {} photos were on the track.", Mappa.trovate, Mappa.tutte-loro);
+                font-family: Tema.font-ui;
+                font-size: 14px;
+                font-weight: 600;
+                color: Mappa.trovate > 0 ? Tema.testo : Tema.ambra-testo;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: end;
+                Pulsante { testo: @tr("Cancel"); cliccato => { root.chiudi(); } }
+                if !Mappa.traccia-vuota: Pulsante { testo: @tr("Put them on the map"); tipo: "primario"; abilitato: Mappa.trovate > 0; cliccato => { Mappa.usa-traccia(); root.chiudi(); } }
+            }
+        }
+    }
+}

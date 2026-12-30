@@ -282,6 +282,14 @@ pub fn meta_di(foto: &Path) -> lightcraft_meta::Metadata {
     m
 }
 
+fn gps([latitude, longitude]: [f64; 2]) -> lightcraft_meta::Gps {
+    lightcraft_meta::Gps {
+        latitude,
+        longitude,
+        altitude: None,
+    }
+}
+
 /// A free name for `nome` in `cartella`: with the export's extension, then "-2", "-3"… so
 /// nothing is overwritten.
 #[must_use]
@@ -318,6 +326,9 @@ pub fn esporta(
             m.country = None;
         }
         if let Some(c) = segni {
+            if let Some(q) = c.luogo.filter(|_| o.luogo) {
+                m.gps = Some(gps(q));
+            }
             crate::orologio::correggi(&mut m, c.sposta_data);
             let testo = |t: &str| Some(t.trim().to_owned()).filter(|t| !t.is_empty());
             m.title = testo(&c.titolo).or(m.title);
@@ -394,6 +405,8 @@ fn dng(
     drop(bytes);
     if !o.luogo {
         raw.metadata.gps = None;
+    } else if let Some(g) = meta.and_then(|m| m.gps) {
+        raw.metadata.gps = Some(g);
     }
     let (bytes, (w, h)) = lightcraft_raw::write_dng_with_size(
         &raw,
@@ -430,6 +443,32 @@ mod prove {
         assert_eq!(nome_da("{date}", p, &m, 1), "IMG_0001");
         m.model = Some("A/B".into());
         assert_eq!(nome_da("{camera}", p, &m, 1), "A_B");
+    }
+
+    /// Where the user said it was goes in the file, unless places are left out.
+    #[test]
+    fn the_place_given_by_hand_is_exported() {
+        let p = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/foto/astronauta.jpg");
+        let foto = crate::carica(&p, 400).unwrap();
+        let s = foto.impostazioni_iniziali();
+        let mut c = crate::sidecar::Sidecar::nuovo(s.clone());
+        c.luogo = Some([41.9, -12.5]);
+        for luogo in [true, false] {
+            let o = Opzioni {
+                lato: Some(64),
+                metadati: true,
+                luogo,
+                ..Default::default()
+            };
+            let d = std::env::temp_dir().join(format!("kroma-luogo-{}.jpg", std::process::id()));
+            esporta(&foto, &s, Some(&c), &o, &d).unwrap();
+            let g = lightcraft_meta::extract(&std::fs::read(&d).unwrap()).gps;
+            std::fs::remove_file(&d).unwrap();
+            assert_eq!(g.is_some(), luogo);
+            if let Some(g) = g {
+                assert!((g.latitude - 41.9).abs() < 1e-4 && (g.longitude + 12.5).abs() < 1e-4);
+            }
+        }
     }
 
     #[test]

@@ -2594,3 +2594,74 @@ msgid "{n} folder added"
 msgid_plural "{n} folders added"
 msgstr[0] ""
 msgstr[1] ""
+
+msgid "All the photos"
+msgstr ""
+
+msgid "Back to the camera's place"
+msgstr ""
+
+msgid "Farther"
+msgstr ""
+
+msgid "Nearer"
+msgstr ""
+
+msgid "GPS track"
+msgstr ""
+
+msgid "GPS track…"
+msgstr ""
+
+msgid "Learn again"
+msgstr ""
+
+msgid "Learn my style"
+msgstr ""
+
+msgid "Learning… {}%"
+msgstr ""
+
+msgid "My style"
+msgstr ""
+
+msgid "Map"
+msgstr ""
+
+msgid "No .gpx file in your folders. Put the track beside the photos."
+msgstr ""
+
+msgid "Not enough yet: 8 developed photos are needed, there are {}."
+msgstr ""
+
+msgid "Put them on the map"
+msgstr ""
+
+msgid "Select"
+msgstr ""
+
+msgid "Show in the grid"
+msgstr ""
+
+msgid "The camera's hour"
+msgstr ""
+
+msgid "There is no track with times in this file."
+msgstr ""
+
+msgid "Touch an object in the photo, or draw a line around it."
+msgstr ""
+
+msgid "Touch where they were taken."
+msgstr ""
+
+msgid "{} of {} photos were on the track."
+msgstr ""
+
+msgid "{} on the map, {} without a place"
+msgstr ""
+
+msgid "Put {n} photo here"
+msgid_plural "Put {n} photos here"
+msgstr[0] ""
+msgstr[1] ""

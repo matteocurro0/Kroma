@@ -2576,3 +2576,74 @@ msgid "{n} folder added"
 msgid_plural "{n} folders added"
 msgstr[0] "{n} cartella aggiunta"
 msgstr[1] "{n} cartelle aggiunte"
+
+msgid "All the photos"
+msgstr "Tutte le foto"
+
+msgid "Back to the camera's place"
+msgstr "Torna al luogo della fotocamera"
+
+msgid "Farther"
+msgstr "Più lontano"
+
+msgid "Nearer"
+msgstr "Più vicino"
+
+msgid "GPS track"
+msgstr "Traccia GPS"
+
+msgid "GPS track…"
+msgstr "Traccia GPS…"
+
+msgid "Learn again"
+msgstr "Impara di nuovo"
+
+msgid "Learn my style"
+msgstr "Impara il mio stile"
+
+msgid "Learning… {}%"
+msgstr "Sto imparando… {}%"
+
+msgid "My style"
+msgstr "Il mio stile"
+
+msgid "Map"
+msgstr "Mappa"
+
+msgid "No .gpx file in your folders. Put the track beside the photos."
+msgstr "Non c'è nessun file .gpx nelle tue cartelle. Metti la traccia accanto alle foto."
+
+msgid "Not enough yet: 8 developed photos are needed, there are {}."
+msgstr "Non bastano ancora: servono 8 foto sviluppate, ce ne sono {}."
+
+msgid "Put them on the map"
+msgstr "Mettile sulla mappa"
+
+msgid "Select"
+msgstr "Seleziona"
+
+msgid "Show in the grid"
+msgstr "Mostra nella griglia"
+
+msgid "The camera's hour"
+msgstr "Ora della fotocamera"
+
+msgid "There is no track with times in this file."
+msgstr "In questo file non c'è una traccia con gli orari."
+
+msgid "Touch an object in the photo, or draw a line around it."
+msgstr "Tocca un oggetto nella foto, o disegnaci una linea intorno."
+
+msgid "Touch where they were taken."
+msgstr "Tocca dove sono state scattate."
+
+msgid "{} of {} photos were on the track."
+msgstr "{} foto su {} erano sulla traccia."
+
+msgid "{} on the map, {} without a place"
+msgstr "{} sulla mappa, {} senza luogo"
+
+msgid "Put {n} photo here"
+msgid_plural "Put {n} photos here"
+msgstr[0] "Metti qui {n} foto"
+msgstr[1] "Metti qui {n} foto"

@@ -192,11 +192,11 @@ export component SchedaFoto inherits VerticalLayout {
     alignment: start;
     spacing: 3px;
     padding-bottom: 6px;
-    for r[i] in [Archivio.fotocamera, Archivio.obiettivo, Archivio.scatto, Archivio.quando]: VerticalLayout {
+    for r[i] in [Archivio.fotocamera, Archivio.obiettivo, Archivio.scatto, Archivio.quando, Archivio.luogo]: VerticalLayout {
         if r != "": Text {
             text: r;
-            font-family: i < 2 ? Tema.font-ui : Tema.font-mono;
-            font-size: i == 0 ? 13px : i == 1 ? 12px : 11px;
+            font-family: i < 2 || i == 4 ? Tema.font-ui : Tema.font-mono;
+            font-size: i == 0 ? 13px : i == 1 || i == 4 ? 12px : 11px;
             font-weight: i == 0 ? 600 : 400;
             color: i == 0 ? Tema.testo : Tema.testo-secondario;
             overflow: elide;

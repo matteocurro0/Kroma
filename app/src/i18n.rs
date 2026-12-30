@@ -62,8 +62,20 @@ pub fn initial_language() -> usize {
         .unwrap_or(0)
 }
 
+/// The language the UI is in now.
+static ORA: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// The code of the language the UI is in.
+#[must_use]
+pub fn codice() -> &'static str {
+    LANGUAGES
+        .get(ORA.load(std::sync::atomic::Ordering::Relaxed))
+        .map_or("en", |(c, _)| c)
+}
+
 /// Switches the UI to `LANGUAGES[index]`. Must be called after the first component exists.
 pub fn select(index: usize) {
+    ORA.store(index, std::sync::atomic::Ordering::Relaxed);
     let code = LANGUAGES.get(index).map_or("en", |(code, _)| code);
     if let Err(e) = slint::select_bundled_translation(code) {
         avviso!("cannot select language {code}: {e:?}");

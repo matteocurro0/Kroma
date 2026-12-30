@@ -2,7 +2,7 @@
 //! also written there as a picture, and with `KROMA_FOTO=<folder>` the photos of that folder are
 //! looked at too.
 
-use kroma_motore::intelligenti::{Cosa, tocca, trova, vista};
+use kroma_motore::intelligenti::{self, Cosa, tocca, trova, vista};
 use kroma_motore::maschere::{self, MaskShape, Point};
 use kroma_motore::{DevelopSettings, Foto, RenderRequest};
 use std::path::Path;
@@ -143,6 +143,43 @@ fn a_touch_takes_the_thing_under_it() {
     let r = Presa(w, h, q);
     assert!(r.a(0.503, 0.5) > 0.9 && r.a(0.3, 0.2) < 0.1);
     assert!(r.quota() < 0.12, "{}", r.quota());
+}
+
+/// A line drawn loosely around something takes the thing, not what is around it.
+#[test]
+fn a_line_around_a_thing_takes_it() {
+    let foto = apri("razzo.jpg");
+    let v = vista(&foto, &DevelopSettings::default());
+    // Around the top half of the rocket, by hand.
+    let linea: Vec<Point> = (0..60)
+        .map(|i| {
+            let a = f64::from(i) * std::f64::consts::TAU / 60.0;
+            Point::new(
+                0.503 + 0.05 * a.cos() + 0.004 * (a * 7.0).sin(),
+                0.47 + 0.2 * a.sin(),
+            )
+        })
+        .collect();
+    let c = intelligenti::contorno(&linea).expect("a line");
+    assert_eq!(c.len(), intelligenti::CONTORNO);
+    let f = tocca(&v, &c, &[]).expect("the rocket");
+    let (w, h, q) = quanto(&foto, f, "razzo-contorno");
+    let r = Presa(w, h, q);
+    assert!(r.a(0.503, 0.5) > 0.9, "the rocket");
+    assert!(r.a(0.465, 0.47) < 0.2, "the sky inside the line");
+    assert!(r.a(0.503, 0.8) < 0.1, "the rocket below the line");
+    // Around a patch of plain sky: what is inside, as drawn.
+    let cielo: Vec<Point> = linea
+        .iter()
+        .map(|p| Point::new(p.x - 0.3, p.y - 0.25))
+        .collect();
+    let c = intelligenti::contorno(&cielo).expect("a line");
+    let f = tocca(&v, &c, &[]).expect("the sky");
+    let (w, h, q) = quanto(&foto, f, "razzo-contorno-cielo");
+    let r = Presa(w, h, q);
+    assert!(r.a(0.203, 0.22) > 0.8 && r.a(0.35, 0.22) < 0.1);
+    // Nothing is inside a straight line.
+    assert!(intelligenti::contorno(&[Point::new(0.1, 0.1), Point::new(0.5, 0.5)]).is_none());
 }
 
 /// The mask stays on its subject when the photo is turned: the grid is of the photo as shot.

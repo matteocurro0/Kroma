@@ -237,6 +237,7 @@ impl Stato {
             })
             .collect();
         self.modello.set_vec(righe);
+        crate::mappa::cambiata();
     }
 
     /// The pictures the grid has now, by photo.
@@ -1143,6 +1144,21 @@ fn miniatura(r: &Richiesta, cache: Option<&Path>) -> Option<kroma_motore::Rgba8>
         scrivi_png(f, &img);
     }
     Some(img)
+}
+
+/// A small picture of `foto` as it is saved, from the cache or made now. Slow: on a worker.
+pub fn piccola(foto: &Path, cache: Option<&Path>) -> Option<kroma_motore::Rgba8> {
+    let impostazioni = sidecar::leggi(&sidecar::percorso(foto))
+        .ok()
+        .flatten()
+        .map(|s| s.impostazioni);
+    let r = Richiesta {
+        indice: 0,
+        percorso: foto.to_path_buf(),
+        impostazioni,
+        generazione: 0,
+    };
+    miniatura(&r, cache)
 }
 
 fn leggi_png(f: &Path) -> Option<kroma_motore::Rgba8> {

@@ -108,7 +108,7 @@ export global Maschere {
         return m.nome == "@nebbia" ? @tr("Fog") : m.nome == "@vicino" ? @tr("Light on what is near") : m.nome == "@lontano" ? @tr("Light on what is far") : m.nome == "@migliora" ? @tr("Improved: {}", self.nome-tipo(m.tipo)) : m.nome != "" ? m.nome : @tr("Mask {}", m.numero);
     }
     public pure function aiuto(tipo: int) -> string {
-        return tipo == 0 ? @tr("Paint on the photo.") : tipo == 1 ? @tr("Drag on the photo, from where the effect is full to where it ends.") : tipo == 2 ? @tr("Drag on the photo, from the middle of the ellipse outwards.") : tipo == 5 ? @tr("Touch an object in the photo.") : tipo >= 10 ? @tr("Looking in the photo…") : @tr("Touch a colour in the photo.");
+        return tipo == 0 ? @tr("Paint on the photo.") : tipo == 1 ? @tr("Drag on the photo, from where the effect is full to where it ends.") : tipo == 2 ? @tr("Drag on the photo, from the middle of the ellipse outwards.") : tipo == 5 ? @tr("Touch an object in the photo, or draw a line around it.") : tipo >= 10 ? @tr("Looking in the photo…") : @tr("Touch a colour in the photo.");
     }
 }
 

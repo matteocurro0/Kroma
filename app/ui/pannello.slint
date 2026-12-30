@@ -437,6 +437,28 @@ export component ListaPreset inherits VerticalLayout {
             cliccato => { Stile.scegli(@tr("Style of a photo…")); }
         }
     }
+    // The user's own style.
+    if !root.sola: HorizontalLayout {
+        padding-top: 6px;
+        spacing: 6px;
+        alignment: start;
+        if Stile.mio > 0: Chip {
+            testo: @tr("My style");
+            scelta: true;
+            cliccato => { Aptica.vibra(TipoAptico.tocco); Stile.applica-mio(); }
+        }
+        Chip {
+            testo: Stile.impara-a >= 0 ? @tr("Learning… {}%", round(Stile.impara-a * 100)) : Stile.mio > 0 ? @tr("Learn again") : @tr("Learn my style");
+            cliccato => { Aptica.vibra(TipoAptico.tocco); Stile.impara(); }
+        }
+    }
+    if !root.sola && Stile.poche >= 0: Text {
+        text: @tr("Not enough yet: 8 developed photos are needed, there are {}.", Stile.poche);
+        font-family: Tema.font-ui;
+        font-size: 12px;
+        color: Tema.testo-secondario;
+        wrap: word-wrap;
+    }
     // Presets from Lightroom and others.
     if !root.sola: HorizontalLayout {
         padding-top: 6px;

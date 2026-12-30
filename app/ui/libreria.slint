@@ -10,7 +10,8 @@ import { Chip } from "componenti/riga.slint";
 import { Icone, Icona } from "componenti/icone.slint";
 import { Etichetta } from "valutazione.slint";
 import { CampoRicerca, SchedaFoto } from "archivio.slint";
-import { Assistita, Importazione, Raccolte, Archivio, Selezione, Miniatura, ParteFoto, Pile } from "dati.slint";
+import { MappaFoto } from "mappa.slint";
+import { Assistita, Importazione, Mappa, Raccolte, Archivio, Selezione, Miniatura, ParteFoto, Pile } from "dati.slint";
 import { MenuFoto, SceltaOrdine, TastoOrdine } from "file.slint";
 import { PresetVoce } from "pannello.slint";
 import { BarraSelezione, SceltaPreset } from "selezione.slint";
@@ -601,6 +602,13 @@ export component Libreria {
                 icona: Icone.bacchetta;
                 cliccato => { Assistita.apri(); }
             }
+            IconaPulsante {
+                descrizione: @tr("Map");
+                icona: Icone.mappa;
+                height: 36px;
+                premuto: Mappa.aperta;
+                cliccato => { Mappa.mettendo = false; Mappa.lascia(); Mappa.aperta = !Mappa.aperta; }
+            }
             // Five stars in one control: at least this many; the same star again clears it.
             Rectangle {
                 height: 36px;
@@ -686,6 +694,7 @@ export component Libreria {
         width: root.griglia-w;
         height: root.height - root.testa-h - (!root.wide && Selezione.in-corso ? root.barra-sel-h + 8px : 0px);
         content-height: ceil(root.miniature.length / root.colonne) * root.cella-h;
+        visible: !Mappa.aperta;
         changed content-y => { root.aggiorna(); }
         changed height => { root.aggiorna(); }
         changed width => { root.aggiorna(); }
@@ -739,6 +748,14 @@ export component Libreria {
             root.seleziona(root.tenuta-riga, Selezione.in-corso ? 1 : 0);
             Selezione.attiva = true;
         }
+    }
+
+    if Mappa.aperta && root.visible: MappaFoto {
+        x: fl.x;
+        y: fl.y;
+        width: fl.width;
+        height: fl.height;
+        largo: root.wide;
     }
 
     // What is done to the photos selected.

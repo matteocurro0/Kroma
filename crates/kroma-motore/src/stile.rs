@@ -28,6 +28,16 @@ pub struct Aspetto {
     colore: f64,
 }
 
+impl Aspetto {
+    /// The look as plain numbers: six points of light, how coloured it is, the tint of its middles.
+    pub(crate) fn numeri(&self) -> Vec<f64> {
+        let mut v = self.luce.to_vec();
+        v.push(self.colore);
+        v.extend(self.tinta[1]);
+        v
+    }
+}
+
 fn luma(p: [f64; 3]) -> f64 {
     p[0].mul_add(0.2126, p[1].mul_add(0.7152, p[2] * 0.0722))
 }
@@ -87,7 +97,7 @@ pub fn di(p: &Path) -> Result<Aspetto, String> {
     aspetto(&prova(&foto, &s)).ok_or_else(|| "empty".to_owned())
 }
 
-fn prova(foto: &Foto, s: &DevelopSettings) -> Rgba8 {
+pub(crate) fn prova(foto: &Foto, s: &DevelopSettings) -> Rgba8 {
     crate::sulla_cpu(foto, s, &RenderRequest::fit(LATO, LATO))
 }
 

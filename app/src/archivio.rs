@@ -137,6 +137,12 @@ fn usa(app: &MainWindow, indice: Arc<Archivio>) {
     }
     libreria::mostra_valutazione(app);
     libreria::indice_cambiato(app);
+    crate::mappa::cambiata();
+}
+
+/// Every photo of the archive, the newest first.
+pub fn foto() -> Vec<PathBuf> {
+    INDICE.with_borrow(|i| i.as_ref().map_or_else(Vec::new, |i| i.foto()))
 }
 
 /// What the index knows of `foto`.
@@ -198,6 +204,18 @@ pub fn segna(app: &MainWindow, file: &[(PathBuf, kroma_motore::sidecar::Sidecar)
         }
     });
     mostra(app);
+}
+
+/// The photos of `posti` were put somewhere.
+pub fn messe(posti: &[(PathBuf, [f64; 2])]) {
+    INDICE.with_borrow_mut(|i| {
+        if let Some(i) = i {
+            let i = Arc::make_mut(i);
+            for (f, q) in posti {
+                i.metti(f, *q);
+            }
+        }
+    });
 }
 
 /// The capture time of `foto` was moved by `di` seconds.
@@ -263,4 +281,5 @@ pub fn mostra_scheda(app: &MainWindow, foto: Option<&Path>, parole: &[(String, b
     g.set_obiettivo(s.obiettivo.into());
     g.set_scatto(scatto.join("  ").replace('.', &sep).into());
     g.set_quando(s.quando.into());
+    g.set_luogo(s.luogo.map(crate::mappa::nome).unwrap_or_default().into());
 }

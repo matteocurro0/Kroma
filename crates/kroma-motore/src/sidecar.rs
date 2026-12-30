@@ -54,6 +54,10 @@ pub struct Sidecar {
     /// Seconds the camera's clock was behind: the capture time is moved by them.
     #[serde(default, skip_serializing_if = "zero")]
     pub sposta_data: i64,
+    /// Where it was taken, latitude and longitude, when the user says so; else what the camera
+    /// wrote counts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub luogo: Option<[f64; 2]>,
     /// The pile the photo is in: the name of the photo on top of it, in the same folder.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub pila: String,
@@ -99,6 +103,7 @@ impl Sidecar {
             titolo: String::new(),
             didascalia: String::new(),
             sposta_data: 0,
+            luogo: None,
             pila: String::new(),
             cronologia: None,
             versioni: Vec::new(),

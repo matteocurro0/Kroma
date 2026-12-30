@@ -60,3 +60,7 @@ vendor/lightcraft-pipeline
   A copy of LightCraft's CPU develop pipeline (MIT OR Apache-2.0, same revision as the dependency),
   changed so Exposure reaches white. Its changes are listed in
   vendor/lightcraft-pipeline/KROMA.md.
+
+The map (crates/kroma-motore/dati/mondo.bin)
+  Made from Natural Earth's data (https://www.naturalearthdata.com), which is in the public
+  domain, by tools/mappa.py.

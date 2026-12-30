@@ -11,7 +11,7 @@ use std::time::UNIX_EPOCH;
 use unicode_normalization::UnicodeNormalization;
 
 /// The index's format: another one is thrown away and made again.
-const VERSIONE: u32 = 2;
+const VERSIONE: u32 = 3;
 
 /// How much of a file is read first: the metadata of nearly every format is in it.
 const TESTA: u64 = 1 << 20;
@@ -44,6 +44,21 @@ pub struct Scheda {
     pub testo: String,
     /// Keywords.
     pub parole: Vec<String>,
+    /// Where it was taken, latitude and longitude.
+    pub luogo: Option<[f64; 2]>,
+    /// The user said where, not the camera.
+    pub luogo_dato: bool,
+    /// The town there, its region and country: searched like the rest.
+    pub dove: String,
+    /// Minutes from universal time, when the camera wrote them.
+    pub fuso: Option<i32>,
+}
+
+/// The town of a place, as it is searched.
+fn dove(luogo: Option<[f64; 2]>) -> String {
+    luogo
+        .and_then(|[la, lo]| crate::mappa::vicino(la, lo))
+        .map_or_else(String::new, crate::mappa::Luogo::cercabile)
 }
 
 /// The index.
@@ -117,6 +132,13 @@ fn leggi(foto: &Path, impronta: [u64; 4]) -> Scheda {
     .cloned()
     .collect::<Vec<_>>()
     .join(" ");
+    let dato = salvati.as_ref().and_then(|s| s.luogo);
+    // Zero and zero is a receiver that had not found the sky yet.
+    let scritto = m
+        .gps
+        .map(|g| [g.latitude, g.longitude])
+        .filter(|g| g.iter().any(|v| v.abs() > 1e-6));
+    let luogo = dato.or(scritto);
     let secondi = m.capture_time.map(|t| orologio::secondi(&t));
     let spostata = salvati.as_ref().map_or(0, |s| s.sposta_data);
     Scheda {
@@ -133,6 +155,10 @@ fn leggi(foto: &Path, impronta: [u64; 4]) -> Scheda {
         tempo: m.exposure_time.unwrap_or(0.0),
         testo,
         parole: salvati.map_or(m.keywords, |s| s.parole),
+        luogo,
+        luogo_dato: dato.is_some(),
+        dove: dove(luogo),
+        fuso: m.capture_time.and_then(|t| t.offset_minutes).map(i32::from),
     }
 }
 
@@ -152,6 +178,14 @@ fn foto_in(dir: &Path, e_foto: &dyn Fn(&Path) -> bool, fuori: &mut Vec<PathBuf>)
             _ => {}
         }
     }
+}
+
+/// The files inside `dir` and its subfolders that `quali` wants.
+#[must_use]
+pub fn trova(dir: &Path, quali: &dyn Fn(&Path) -> bool) -> Vec<PathBuf> {
+    let mut v = Vec::new();
+    foto_in(dir, quali, &mut v);
+    v
 }
 
 /// A search, taken apart.
@@ -197,7 +231,7 @@ impl Ricerca {
                 .unwrap_or_default()
         };
         let mucchio = piano(&format!(
-            "{} {} {} {} {} iso {} iso{} {}mm f/{} {} {}",
+            "{} {} {} {} {} iso {} iso{} {}mm f/{} {} {} {}",
             nome(foto.file_name()),
             nome(foto.parent().and_then(Path::file_name)),
             s.fotocamera,
@@ -208,6 +242,7 @@ impl Ricerca {
             s.focale,
             s.diaframma,
             s.testo,
+            s.dove,
             s.parole.join(" "),
         ));
         self.parole.iter().all(|p| mucchio.contains(p.as_str()))
@@ -321,6 +356,14 @@ impl Archivio {
         v.into_iter().map(|(p, _)| p.clone()).collect()
     }
 
+    /// Every photo, the newest first.
+    #[must_use]
+    pub fn foto(&self) -> Vec<PathBuf> {
+        let mut v: Vec<_> = self.schede.iter().collect();
+        v.sort_by(|a, b| b.1.quando.cmp(&a.1.quando).then_with(|| a.0.cmp(b.0)));
+        v.into_iter().map(|(p, _)| p.clone()).collect()
+    }
+
     /// Every keyword and how many photos have it, the most used first.
     #[must_use]
     pub fn parole(&self) -> Vec<(String, usize)> {
@@ -389,6 +432,15 @@ impl Archivio {
         if let Some(s) = self.schede.get_mut(foto) {
             s.spostata = di;
             s.quando = orologio::scritta(s.secondi.map(|t| t + di));
+        }
+    }
+
+    /// Puts `foto` somewhere without waiting for the next update.
+    pub fn metti(&mut self, foto: &Path, luogo: [f64; 2]) {
+        if let Some(s) = self.schede.get_mut(foto) {
+            s.luogo = Some(luogo);
+            s.luogo_dato = true;
+            s.dove = dove(s.luogo);
         }
     }
 
