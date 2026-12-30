@@ -16,6 +16,7 @@ kroma-aptica = { path = "crates/kroma-aptica" }
 kroma-android = { path = "crates/kroma-android" }
 kroma-gpu = { path = "crates/kroma-gpu" }
 kroma-motore = { path = "crates/kroma-motore" }
+kroma-rete = { path = "crates/kroma-rete" }
 
 # LightCraft's develop engine (MIT OR Apache-2.0, see NOTICE): file loading, camera colour,
 # the scene-referred pipeline on CPU and GPU, exports. Pinned to one revision; upgrade together.
@@ -38,7 +39,7 @@ lightcraft-denoise-core = { git = "https://github.com/storytold/lightcraft", rev
 bytemuck = { version = "1", features = ["derive"] }
 pollster = "0.4"
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde_json = { version = "1", features = ["float_roundtrip"] }
 sys-locale = "0.3"
 # Must stay on the same major as Slint's `unstable-wgpu-NN` feature: the UI and the
 # develop kernels share one device. Upgrade Slint and wgpu together.

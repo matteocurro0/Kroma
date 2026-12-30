@@ -6,7 +6,7 @@ use lightcraft_pipeline::{OutputSpace, Proof};
 use std::path::{Path, PathBuf};
 
 /// What to simulate.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Prova {
     /// A paper loaded with [`carta`], 0 for none: the space counts then.
     pub carta: u64,

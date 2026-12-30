@@ -104,6 +104,30 @@ pub fn pronta(foto: &Path, s: &DevelopSettings) -> bool {
     chiavi(foto, &s.erase).iter().all(|k| trovata(*k).is_some())
 }
 
+/// The fillings `s` has on `foto`, for another device that has the photo smaller; those not made
+/// are left out from the first.
+#[must_use]
+pub fn toppe(foto: &Path, s: &DevelopSettings) -> Vec<Vec<u8>> {
+    chiavi(foto, &s.erase)
+        .iter()
+        .map_while(|k| trovata(*k).map(|t| t.a_byte()))
+        .collect()
+}
+
+/// Keeps the fillings another device made for `foto` with settings `s` ([`toppe`]).
+pub fn metti_toppe(foto: &Path, s: &DevelopSettings, toppe: &[Vec<u8>]) {
+    for (k, b) in chiavi(foto, &s.erase).into_iter().zip(toppe) {
+        let Some(t) = Toppa::da_byte(b) else { return };
+        if let Some(f) = file(k) {
+            let _ = std::fs::write(f, b);
+        }
+        pronte()
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert(k, Arc::new(t));
+    }
+}
+
 /// Makes the fillings `s` asks for that are not there yet. A few seconds each: on a worker.
 /// `foto` read smaller than it is will do, but its fillings are softer.
 pub fn assicura(foto: &Foto, s: &DevelopSettings) -> Result<(), String> {

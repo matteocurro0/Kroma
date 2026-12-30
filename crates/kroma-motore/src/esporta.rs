@@ -307,6 +307,20 @@ pub fn nome_libero(cartella: &Path, nome: &str, estensione: &str) -> PathBuf {
     p
 }
 
+/// Opens `percorso` for an export with `s`, with all it needs made first (its RAW cleaned, what
+/// takes the place of the things erased, its sky). Slow: on a worker.
+pub fn prepara(percorso: &Path, s: &DevelopSettings, o: &Opzioni) -> Result<Foto, String> {
+    if o.formato == Formato::Dng {
+        // A DNG is made from the file: decoding it here is only for its data.
+        return crate::carica_per(percorso, 64, s).map_err(|e| e.to_string());
+    }
+    crate::pulito::assicura(percorso, s).map_err(|e| e.to_string())?;
+    let f = crate::carica_per(percorso, usize::MAX, s).map_err(|e| e.to_string())?;
+    crate::cancella::assicura(&f, s)?;
+    crate::cielo::assicura(&f, s);
+    Ok(f)
+}
+
 /// Develops `foto` (best loaded at full resolution) with `s` and writes it to `destinazione`.
 /// `segni` holds the title, keywords and stars written in it. Returns the width and height.
 pub fn esporta(

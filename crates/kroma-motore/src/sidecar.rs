@@ -67,6 +67,9 @@ pub struct Sidecar {
     /// Edits set aside, to go back to or to compare.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub versioni: Vec<Versione>,
+    /// Settings another device changed in another way, until the user chooses.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub conflitto: Option<crate::unione::Conflitto>,
     /// The marks the photo's XMP had when Kroma last read or wrote it: what differs from them
     /// was changed by another editor since.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -107,6 +110,7 @@ impl Sidecar {
             pila: String::new(),
             cronologia: None,
             versioni: Vec::new(),
+            conflitto: None,
             xmp: None,
             altro: serde_json::Map::new(),
         }

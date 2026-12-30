@@ -9,6 +9,9 @@ use std::path::Path;
 /// without one.
 #[must_use]
 pub fn rapida(bytes: &[u8], lato: u32) -> Option<Rgba8> {
+    if let Some(img) = crate::ridotta::davanti(bytes, lato) {
+        return Some(img);
+    }
     lightcraft_raw::probe(bytes)?;
     let img = lightcraft_engine::files::embedded_preview_srgb(bytes, lato as usize)?;
     Some(adatta(img, lato))
@@ -17,6 +20,11 @@ pub fn rapida(bytes: &[u8], lato: u32) -> Option<Rgba8> {
 /// The photo developed with `s`, fitted within `lato` (from a reduced source when the file has
 /// one). Slow for raws (the mosaic is decoded): call it on a worker.
 pub fn sviluppata(bytes: Vec<u8>, s: &DevelopSettings, lato: u32) -> Result<Rgba8, String> {
+    if crate::ridotta::e_ridotta(&bytes) {
+        let (img, info, ..) = crate::ridotta::apri(&bytes)?;
+        let req = RenderRequest::fit(lato as usize, lato as usize);
+        return Ok(crate::immagine(&std::sync::Arc::new(img), &info, s, &req));
+    }
     let dcp = crate::miei_profili::dcp(&s.profile.id);
     let (img, info, _) = lightcraft_engine::files::load_vec_reduced(
         bytes,

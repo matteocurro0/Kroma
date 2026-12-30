@@ -40,9 +40,25 @@ pub fn vero(p: &Path) -> Cow<'_, Path> {
     })
 }
 
-/// Reads the pixels' file of `p`.
+type Fornitore = dyn Fn(&Path) -> std::io::Result<Vec<u8>> + Send + Sync;
+
+/// Who fetches the photos that are not here yet.
+static FORNITORE: std::sync::OnceLock<Box<Fornitore>> = std::sync::OnceLock::new();
+
+/// From now on `f` gives the content of the photos whose file is empty: those of a folder on
+/// another device, fetched the first time they are read. Only the first call counts.
+pub fn fornitore(f: impl Fn(&Path) -> std::io::Result<Vec<u8>> + Send + Sync + 'static) {
+    let _ = FORNITORE.set(Box::new(f));
+}
+
+/// Reads the pixels' file of `p`. Slow when it is on another device: on a worker.
 pub fn byte(p: &Path) -> std::io::Result<Vec<u8>> {
-    std::fs::read(vero(p))
+    let p = vero(p);
+    let b = std::fs::read(&p)?;
+    match FORNITORE.get() {
+        Some(f) if b.is_empty() => f(&p),
+        _ => Ok(b),
+    }
 }
 
 /// The name shown for `p`: a copy has its number after the photo's name.

@@ -176,8 +176,42 @@ fn metti(p: Profilo) {
     r.sort_by_key(|p| p.nome.to_lowercase());
 }
 
+/// Where they are kept.
+static CARTELLA: OnceLock<PathBuf> = OnceLock::new();
+
+/// The file of the profile `id`, when it is here.
+#[must_use]
+pub fn file_di(id: &str) -> Option<PathBuf> {
+    elenco().into_iter().find(|p| p.id == id).map(|p| p.file)
+}
+
+/// Keeps the profile `id` as another device sent it.
+pub fn ricevi(id: &str, bytes: &[u8]) -> Result<(), String> {
+    let dir = CARTELLA.get().ok_or("no folder")?;
+    let (nome, est) = match (id.strip_prefix(DCP), id.strip_prefix(LUT)) {
+        (Some(n), _) => (n, "dcp"),
+        (_, Some(n)) => (n, "cube"),
+        _ => return Err("not a profile".into()),
+    };
+    // The id comes from outside: it can only be what a file's name becomes.
+    if nome.is_empty() || lumaca(nome) != nome {
+        return Err("not a profile's name".into());
+    }
+    let f = dir.join(format!("{nome}.{est}"));
+    let p = apri(&f, bytes)?;
+    if f.exists() {
+        return Ok(());
+    }
+    std::fs::create_dir_all(dir)
+        .and_then(|()| std::fs::write(&f, bytes))
+        .map_err(|e| e.to_string())?;
+    metti(p);
+    Ok(())
+}
+
 /// Makes the profiles kept in `cartella` ready to use.
 pub fn carica(cartella: &Path) {
+    let _ = CARTELLA.set(cartella.to_path_buf());
     let mut file = Vec::new();
     cerca(cartella, 0, &mut file);
     for f in file {

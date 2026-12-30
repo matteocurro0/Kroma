@@ -1,0 +1,30 @@
+[package]
+name = "kroma-rete"
+description = "Kroma's devices: pairing, the encrypted line between them, folder sync and remote edit"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+kroma-motore.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+# The Noise protocol, in Rust on every platform.
+snow = { version = "0.10.3", default-features = false, features = [
+    "std",
+    "default-resolver",
+    "use-chacha20poly1305",
+    "use-blake2",
+    "use-curve25519",
+    "use-getrandom",
+] }
+sha2 = "0.10"
+if-addrs = "0.16"
+# The QR code: made, and read from the camera's picture.
+fast_qr = "0.15"
+rqrr = { version = "0.11", default-features = false }
+
+[lints]
+workspace = true

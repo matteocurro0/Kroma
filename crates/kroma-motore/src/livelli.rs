@@ -198,6 +198,15 @@ fn dritta(q: Quadro, gira: lightcraft_geom::Orientation) -> Quadro {
     o
 }
 
+/// The file of the user's picture `nome`, there or not; `None` when it is not a name of one.
+#[must_use]
+pub fn file(nome: &str) -> Option<PathBuf> {
+    let base = nome.strip_suffix(".livello")?;
+    (base.len() == 16 && base.bytes().all(|b| b.is_ascii_hexdigit()))
+        .then(|| CARTELLA.get().map(|d| d.join(nome)))
+        .flatten()
+}
+
 /// Takes one of the user's pictures away.
 pub fn togli(nome: &str) {
     if let Some(d) = CARTELLA.get()

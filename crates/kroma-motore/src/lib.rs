@@ -37,6 +37,8 @@ pub mod profili;
 pub mod prova;
 pub mod pulito;
 pub mod reti;
+pub mod ridotta;
+pub mod risorse;
 pub mod ritaglio;
 pub mod scelta;
 pub mod scheda;
@@ -45,6 +47,8 @@ pub mod segni;
 pub mod sidecar;
 pub mod stampa;
 pub mod stile;
+pub mod trasmetti;
+pub mod unione;
 pub mod unioni;
 pub mod volti;
 
@@ -199,6 +203,19 @@ fn carica_byte_con(
     if !e_foto(bytes) {
         return Err(ErroreCarica::NonImmagine);
     }
+    if ridotta::e_ridotta(bytes) {
+        let (img, info, meta, _) = ridotta::apri(bytes).map_err(ErroreCarica::Danneggiato)?;
+        return Ok(Foto {
+            percorso: path.to_path_buf(),
+            nome: copie::mostrato(path),
+            sorgente: Arc::new(img),
+            info,
+            meta,
+            // The profile is in its pixels: asked for another, it cannot be read again.
+            profilo: dcp.map_or_else(String::new, |_| profilo.to_owned()),
+            pulita: None,
+        });
+    }
     let meta = lightcraft_meta::extract(bytes);
     let (img, pulita, mut info) = match pulita {
         Some((d, metodo)) => {
@@ -256,7 +273,7 @@ pub enum FotoHdr {
 
 /// A mask to show over the photo: which one, and its colour. On the window's GPU it comes as a
 /// picture of its own; from the CPU it is painted on the photo.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Velo {
     /// [`maschere::Mask::id`].
     pub maschera: u32,
@@ -280,7 +297,7 @@ impl Velo {
 }
 
 /// What is shown with a developed photo, and is no part of its settings.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Sopra {
     /// A mask over it.
     pub velo: Option<Velo>,
@@ -474,6 +491,40 @@ fn rendi(foto: &Foto, s: &DevelopSettings, req: &RenderRequest, cache: &StageCac
             }
         }
     }
+}
+
+/// An HDR picture in memory: width, height, and linear Rec.709 samples, 1 for SDR white.
+pub type HdrInMemoria = (u32, u32, Vec<f32>);
+
+/// [`sviluppa_con_velo`] for another device: in memory, in sRGB whatever this screen is, any mask
+/// painted on it; with `hdr` also the HDR picture.
+#[must_use]
+pub fn sviluppa_in_memoria(
+    foto: &Foto,
+    s: &DevelopSettings,
+    (max_w, max_h): (u32, u32),
+    finestra: Option<Finestra>,
+    sopra: Sopra,
+    hdr: bool,
+    cache: &StageCache,
+) -> (Rgba8, Option<HdrInMemoria>) {
+    let mut req = match finestra {
+        Some((intero, f)) => richiesta_finestra(intero, f),
+        None => RenderRequest::fit(max_w as usize, max_h as usize),
+    };
+    if hdr {
+        req.depth = lightcraft_pipeline::OutputDepth::F32Hdr;
+        req.space = lightcraft_pipeline::OutputSpace::Srgb;
+    }
+    Velo::in_richiesta(sopra, &mut req);
+    let src = foto.quadro(s);
+    let r = lightcraft_gpu::render(&src, &foto.info, s, &req, Some(cache))
+        .unwrap_or_else(|| lightcraft_pipeline::render_cached(&src, &foto.info, s, &req, cache));
+    let deep = r.deep.and_then(|d| match d.samples {
+        lightcraft_pipeline::DeepSamples::F32(v) => Some((d.width as u32, d.height as u32, v)),
+        _ => None,
+    });
+    (r.image, deep)
 }
 
 /// Develops a still picture: on the CPU, which leaves the device to the photo on screen, unless
