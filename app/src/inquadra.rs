@@ -32,7 +32,7 @@ pub fn commuta(app: &MainWindow, si: bool) {
     std::thread::spawn(move || {
         // The answer to the system's question comes to nobody: it is looked for.
         let da = Instant::now();
-        while !camera::permessa() && da.elapsed() < Duration::from_secs(40) && mio(giro) {
+        while !camera::permessa() && da.elapsed() < Duration::from_secs(120) && mio(giro) {
             if !cfg!(target_os = "android") {
                 break;
             }
