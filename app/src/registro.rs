@@ -93,6 +93,7 @@ pub fn annota(msg: &str) {
 }
 
 /// The last lines of the log, some `lungo` bytes of them.
+#[cfg(target_os = "android")]
 #[must_use]
 pub fn coda(lungo: usize) -> String {
     let t = percorso()
