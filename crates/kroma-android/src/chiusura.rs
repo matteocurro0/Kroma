@@ -279,6 +279,14 @@ mod tests {
         assert_eq!(leggi_tombstone(b"not a protobuf at all"), "");
     }
 
+    /// A real one, `KROMA_TOMBSTONE=file.pb`: printed.
+    #[test]
+    #[ignore = "needs a file"]
+    fn a_real_one() {
+        let f = std::env::var_os("KROMA_TOMBSTONE").expect("KROMA_TOMBSTONE");
+        println!("{}", leggi_tombstone(&std::fs::read(f).expect("file")));
+    }
+
     #[test]
     fn what_the_user_did_is_not_a_crash() {
         assert!(motivo(10).is_none() && motivo(11).is_none());
