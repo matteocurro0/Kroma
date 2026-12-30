@@ -153,7 +153,7 @@ impl SettingsGroup {
             SettingsGroup::Color => &["color"],
             SettingsGroup::ColorMixer => &["mixer", "bw_mix", "point_colors"],
             SettingsGroup::ColorGrading => &["grading", "harmony"],
-            SettingsGroup::Effects => &["effects", "atmosphere", "sky"],
+            SettingsGroup::Effects => &["effects", "atmosphere", "sky", "layers"],
             SettingsGroup::Vignette => &["vignette"],
             SettingsGroup::Grain => &["grain"],
             SettingsGroup::Detail => &["detail", "enhance", "refine"],

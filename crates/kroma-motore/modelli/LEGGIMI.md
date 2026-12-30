@@ -1,7 +1,7 @@
 # Models
 
 What `src/intelligenti.rs` runs, on the device: no photo leaves it. The weights are kept in half
-precision (`profondita.onnx`: in 8 bits, each filter with its own scale); the networks are otherwise as published.
+precision (`profondita.onnx`: in 8 bits, each filter with its own scale; `oggetti.onnx`: untouched); the networks are otherwise as published.
 
 | File | What it does | From | Licence |
 |---|---|---|---|
@@ -10,6 +10,7 @@ precision (`profondita.onnx`: in 8 bits, each filter with its own scale); the ne
 | `persone.onnx` | hair, skin, clothes | MediaPipe SelfieMulticlass 256×256, Google | Apache-2.0 |
 | `profondita.onnx` | how near everything is | MiDaS v2.1 small, Intel ISL, <https://github.com/isl-org/MiDaS> | MIT |
 | `cancella.onnx` | what was behind something erased | MI-GAN 512 (Places2), Picsart AI Research, <https://github.com/Picsart-AI-Research/MI-GAN>, from the traced model of <https://github.com/Sanster/models/releases/tag/migan> | MIT |
+| `oggetti.onnx` | people passing by (`src/intelligenti/passanti.rs`) | NanoDet-Plus-m 416, RangiLyu, <https://github.com/RangiLyu/nanodet>, from OpenCV Zoo, <https://github.com/opencv/opencv_zoo> | Apache-2.0 |
 | `volto.onnx` | the points of a face | MediaPipe Face Mesh V2, Google | Apache-2.0 |
 | `doppia.f16` | a picture twice as large (`src/reti.rs`; only the weights, layer after layer) | DPSR ×2, Kai Zhang and others, <https://github.com/cszn/KAIR> | MIT |
 

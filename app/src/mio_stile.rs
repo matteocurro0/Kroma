@@ -112,6 +112,7 @@ fn applica(app: &MainWindow) {
                     n.masks.clone_from(&s.masks);
                     n.spots.clone_from(&s.spots);
                     n.erase.clone_from(&s.erase);
+                    n.layers.clone_from(&s.layers);
                     n
                 });
             }

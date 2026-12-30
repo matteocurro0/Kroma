@@ -242,6 +242,9 @@ pub struct DevelopSettings {
     /// (Kroma) Another sky.
     #[serde(skip_serializing_if = "crate::Sky::is_default")]
     pub sky: crate::Sky,
+    /// (Kroma) Pictures over the photo, the lowest first.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub layers: Vec<crate::Layer>,
     #[serde(skip_serializing_if = "crate::Atmosphere::is_default")]
     pub atmosphere: crate::Atmosphere,
     /// (Kroma) Moiré of the whole photo, sharpening without halos.
@@ -295,6 +298,7 @@ impl Default for DevelopSettings {
             lens_blur: LensBlur::default(),
             erase: Vec::new(),
             sky: crate::Sky::default(),
+            layers: Vec::new(),
             atmosphere: crate::Atmosphere::default(),
             refine: crate::Refine::default(),
             zones: crate::Zones::default(),

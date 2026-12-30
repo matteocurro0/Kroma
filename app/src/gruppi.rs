@@ -28,6 +28,9 @@ thread_local! {
 
 /// The engine's name of a control of the chosen colour; `None` for any other control.
 pub fn vero(id: &str) -> Option<String> {
+    if let Some(v) = crate::livelli::vero(id) {
+        return Some(v);
+    }
     let campo = id.strip_prefix("punto.")?;
     Some(format!("pointColor.{}.{campo}", SCELTA.get()))
 }
@@ -119,6 +122,7 @@ impl From<bool> for Esito {
 pub fn nuova_foto(app: &MainWindow) {
     SCELTA.set(0);
     PIANO.set(None);
+    crate::livelli::nuova_foto();
     let g = app.global::<Gruppi>();
     g.set_senza_linee(false);
     g.set_cerca_linee(false);

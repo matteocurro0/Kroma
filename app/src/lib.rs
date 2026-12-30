@@ -27,6 +27,7 @@ mod i18n;
 mod importazione;
 mod lente;
 mod libreria;
+mod livelli;
 mod macchie;
 mod mappa;
 mod maschere;

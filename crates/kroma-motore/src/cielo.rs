@@ -85,7 +85,7 @@ pub fn aggiungi(foto: &Path) -> Result<String, String> {
 
 const FIRMA: &[u8; 8] = b"KRCIELO1";
 
-fn miniz(v: &[u8]) -> Vec<u8> {
+pub(crate) fn miniz(v: &[u8]) -> Vec<u8> {
     // Half floats of a sky pack well by their high and low bytes.
     let (testa, dati) = v.split_at(16);
     let mut p = Vec::with_capacity(dati.len());
@@ -572,7 +572,7 @@ fn specchia(v: f64, l: f64) -> f64 {
     if m > l { 2.0 * l - m } else { m }
 }
 
-fn caso(x: i64, y: i64, s: u64) -> f32 {
+pub(crate) fn caso(x: i64, y: i64, s: u64) -> f32 {
     let mut h = (x as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15)
         ^ (y as u64).wrapping_mul(0xc2b2_ae3d_27d4_eb4f)
         ^ s.wrapping_mul(0x1656_67b1_9e37_79f9);
@@ -594,7 +594,7 @@ fn rumore(x: f32, y: f32, s: u64) -> f32 {
 }
 
 /// Noise over noise, finer and finer.
-fn frattale(x: f32, y: f32, s: u64, ottave: u32) -> f32 {
+pub(crate) fn frattale(x: f32, y: f32, s: u64, ottave: u32) -> f32 {
     let (mut x, mut y, mut k, mut t, mut n) = (x, y, 0.5, 0.0, 0.0);
     for i in 0..ottave {
         t += k * rumore(x, y, s + u64::from(i));

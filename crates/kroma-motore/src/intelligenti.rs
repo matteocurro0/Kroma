@@ -9,6 +9,9 @@ use lightcraft_geom::Point;
 use std::sync::{Arc, OnceLock};
 use tract_onnx::prelude::*;
 
+mod passanti;
+pub use passanti::passanti;
+
 /// What can be found by itself.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Cosa {
@@ -137,6 +140,7 @@ modelli! {
     rete_volto, "volto", [1, 256, 256, 3];
     rete_profondita, "profondita", [1, 3, 256, 256];
     rete_cancella, "cancella", [1, 4, 512, 512];
+    rete_oggetti, "oggetti", [1, 3, 416, 416];
 }
 
 pub(crate) fn esegui(m: &Modello, forma: [usize; 4], dati: &[f32]) -> Option<Vec<Vec<f32>>> {

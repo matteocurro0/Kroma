@@ -47,6 +47,8 @@ Models for the masks that find things by themselves (crates/kroma-motore/modelli
   Google, all under the Apache License 2.0. Converted to ONNX with half-precision weights; where
   each comes from is in LEGGIMI.md beside them. They run on the device through tract
   (https://github.com/sonos/tract, MIT OR Apache-2.0).
+  NanoDet-Plus-m (https://github.com/RangiLyu/nanodet), as given by OpenCV Zoo
+  (https://github.com/opencv/opencv_zoo), under the Apache License 2.0, unchanged.
   MiDaS v2.1 small (https://github.com/isl-org/MiDaS), Copyright (c) 2019 Intel ISL (Intel
   Intelligent Systems Lab), and MI-GAN (https://github.com/Picsart-AI-Research/MI-GAN), Copyright
   (c) 2024 Picsart AI Research (PAIR), are under the MIT License; its text is in LICENSE-MIT.txt

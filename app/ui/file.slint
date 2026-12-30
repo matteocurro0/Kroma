@@ -9,7 +9,7 @@ import { Chip } from "componenti/riga.slint";
 import { Icone, Icona } from "componenti/icone.slint";
 import { Simbolo } from "componenti/simbolo.slint";
 import { Etichetta } from "valutazione.slint";
-import { Cieli, Confronto, FileFoto, Miniatura, Pile, Presentazione, Raccolte, Selezione, Stampa, Stile, Scorciatoie, Volti } from "dati.slint";
+import { Cieli, Livelli, Confronto, FileFoto, Miniatura, Pile, Presentazione, Raccolte, Selezione, Stampa, Stile, Scorciatoie, Volti } from "dati.slint";
 
 // One line of a menu.
 component VoceMenu {
@@ -164,6 +164,7 @@ export component MenuFoto {
             if root.in-raccolta: VoceMenu { testo: @tr("Remove from the collection"); icona: Icone.chiudi; cliccato => { root.chiudi(); Raccolte.togli-foto(); } }
             VoceMenu { testo: @tr("Print…"); icona: Icone.stampa; scorciatoia: Scorciatoie.di("ctrl+p"); cliccato => { root.chiudi(); Stampa.apri(); } }
             VoceMenu { testo: @tr("Slideshow"); icona: Icone.vai; scorciatoia: Scorciatoie.di("f5"); cliccato => { root.chiudi(); Presentazione.apri(); } }
+            if Selezione.quante <= 1: VoceMenu { testo: @tr("Keep as a layer"); icona: Icone.interseca; cliccato => { root.chiudi(); Livelli.da-libreria(); } }
             if Selezione.quante <= 1: VoceMenu { testo: @tr("Keep its sky"); icona: Icone.cielo; cliccato => { root.chiudi(); Cieli.da-libreria(); } }
             if Selezione.quante <= 1: VoceMenu { testo: @tr("Use as style"); icona: Icone.bacchetta; cliccato => { root.chiudi(); Stile.prendi(); } }
             if Selezione.quante > 1: VoceMenu { testo: @tr("Compare"); icona: Icone.affianca; scorciatoia: Scorciatoie.di("c"); cliccato => { root.chiudi(); Confronto.apri(); } }

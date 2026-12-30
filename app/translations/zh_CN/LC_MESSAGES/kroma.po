@@ -2693,3 +2693,84 @@ msgstr "神经网络需要显卡，而这里没有能运行它的显卡。"
 
 msgid "Super resolution: a neural network makes the photo twice as large and keeps its detail. It needs a graphics card, takes a while, and does not write HDR."
 msgstr "超分辨率：神经网络将照片放大一倍并保留细节。需要显卡，耗时较长，且不写入 HDR。"
+
+msgid "Add a layer"
+msgstr "添加图层"
+
+msgid "Bokeh lights"
+msgstr "散景光斑"
+
+msgid "Choose a picture…"
+msgstr "选择图片…"
+
+msgid "Delete this picture"
+msgstr "删除此图片"
+
+msgid "Keep as a layer"
+msgstr "保存为图层"
+
+msgid "Lay a picture over the photo: a texture, some light, your logo"
+msgstr "在照片上叠加一张图片：纹理、光线或您的标志"
+
+msgid "Layers"
+msgstr "图层"
+
+msgid "Light leak"
+msgstr "漏光"
+
+msgid "Mirror the layer"
+msgstr "镜像图层"
+
+msgid "Move it down in the pile"
+msgstr "下移一层"
+
+msgid "Move it up in the pile"
+msgstr "上移一层"
+
+msgid "Multiply"
+msgstr "正片叠底"
+
+msgid "Normal"
+msgstr "正常"
+
+msgid "Old film"
+msgstr "老胶片"
+
+msgid "Overlay"
+msgstr "叠加"
+
+msgid "Paper"
+msgstr "纸张"
+
+msgid "Rain"
+msgstr "雨"
+
+msgid "Remove this layer"
+msgstr "移除此图层"
+
+msgid "Snow"
+msgstr "雪"
+
+msgid "Soft light"
+msgstr "柔光"
+
+msgid "Screen blend"
+msgstr "滤色"
+
+msgid "Linear add"
+msgstr "线性减淡"
+
+msgid "This file cannot be used as a picture"
+msgstr "此文件无法用作图片"
+
+msgid "This picture is not on this device"
+msgstr "此图片不在本设备上"
+
+msgid "Your picture"
+msgstr "您的图片"
+
+msgid "Remove passers-by"
+msgstr "移除路人"
+
+msgid "Nobody passing by"
+msgstr "没有路人"

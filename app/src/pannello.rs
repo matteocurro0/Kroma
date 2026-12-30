@@ -207,6 +207,7 @@ pub const SEZIONI: &[(&str, &[&str], &[&str])] = &[
         ],
         &[],
     ),
+    ("livelli", &[], &[]),
     (
         "calibra",
         &[
@@ -408,6 +409,7 @@ pub fn avvia(app: &MainWindow) {
     crate::atmosfera::avvia(app);
     crate::armonia::avvia(app);
     crate::cielo::avvia(app);
+    crate::livelli::avvia(app);
 }
 
 /// Section `i` as the open photo has it.
@@ -475,6 +477,7 @@ pub fn aggiorna(app: &MainWindow) {
     crate::migliora::aggiorna(app);
     crate::atmosfera::aggiorna(app);
     crate::cielo::aggiorna(app);
+    crate::livelli::aggiorna(app);
     crate::pulito::aggiorna(app);
     crate::cancella::lavora(app);
     let sep = separatore(app);
@@ -602,7 +605,9 @@ pub fn azzera(app: &MainWindow, id: &str) {
         STATO.with_borrow_mut(|st| {
             let Some(foto) = st.foto.clone() else { return };
             if let Some(r) = kroma_motore::specifica(&foto, &vero) {
-                kroma_motore::imposta(&mut st.impostazioni, &foto, &vero, r.default);
+                let v = kroma_motore::livelli::di_serie(&st.impostazioni, &vero);
+                let v = v.unwrap_or(r.default);
+                kroma_motore::imposta(&mut st.impostazioni, &foto, &vero, v);
             }
         });
         cambiate(app);
@@ -757,6 +762,7 @@ pub fn azzera_sezione(app: &MainWindow, i: usize) {
             "prospettiva" => st.impostazioni.geometry = iniziali.geometry,
             "migliora" => kroma_motore::migliora::togli_tutti(&mut st.impostazioni, false),
             "cielo" => st.impostazioni.sky = iniziali.sky,
+            "livelli" => st.impostazioni.layers = iniziali.layers,
             "atmosfera" => {
                 kroma_motore::migliora::togli_tutti(&mut st.impostazioni, true);
                 st.impostazioni.atmosphere = iniziali.atmosphere;
@@ -800,6 +806,7 @@ fn modificata(
         "prospettiva" => s.geometry != iniziali.geometry,
         "migliora" => kroma_motore::migliora::ce_ne(s, false),
         "cielo" => s.sky != iniziali.sky,
+        "livelli" => s.layers != iniziali.layers,
         "atmosfera" => {
             s.atmosphere != iniziali.atmosphere || kroma_motore::migliora::ce_ne(s, true)
         }

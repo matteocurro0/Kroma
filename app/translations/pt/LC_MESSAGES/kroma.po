@@ -2728,3 +2728,84 @@ msgstr "A rede neural precisa de uma placa de vídeo, e aqui não há nenhuma qu
 
 msgid "Super resolution: a neural network makes the photo twice as large and keeps its detail. It needs a graphics card, takes a while, and does not write HDR."
 msgstr "Super-resolução: uma rede neural deixa a foto duas vezes maior e mantém os detalhes. Precisa de uma placa de vídeo, demora um pouco e não grava HDR."
+
+msgid "Add a layer"
+msgstr "Adicionar uma camada"
+
+msgid "Bokeh lights"
+msgstr "Luzes bokeh"
+
+msgid "Choose a picture…"
+msgstr "Escolher uma imagem…"
+
+msgid "Delete this picture"
+msgstr "Excluir esta imagem"
+
+msgid "Keep as a layer"
+msgstr "Guardar como camada"
+
+msgid "Lay a picture over the photo: a texture, some light, your logo"
+msgstr "Coloque uma imagem sobre a foto: uma textura, luz, seu logotipo"
+
+msgid "Layers"
+msgstr "Camadas"
+
+msgid "Light leak"
+msgstr "Vazamento de luz"
+
+msgid "Mirror the layer"
+msgstr "Espelhar a camada"
+
+msgid "Move it down in the pile"
+msgstr "Mover para baixo na pilha"
+
+msgid "Move it up in the pile"
+msgstr "Mover para cima na pilha"
+
+msgid "Multiply"
+msgstr "Multiplicar"
+
+msgid "Normal"
+msgstr "Normal"
+
+msgid "Old film"
+msgstr "Filme antigo"
+
+msgid "Overlay"
+msgstr "Sobrepor"
+
+msgid "Paper"
+msgstr "Papel"
+
+msgid "Rain"
+msgstr "Chuva"
+
+msgid "Remove this layer"
+msgstr "Remover esta camada"
+
+msgid "Snow"
+msgstr "Neve"
+
+msgid "Soft light"
+msgstr "Luz suave"
+
+msgid "Screen blend"
+msgstr "Divisão"
+
+msgid "Linear add"
+msgstr "Soma"
+
+msgid "This file cannot be used as a picture"
+msgstr "Este arquivo não pode ser usado como imagem"
+
+msgid "This picture is not on this device"
+msgstr "Esta imagem não está neste dispositivo"
+
+msgid "Your picture"
+msgstr "Sua imagem"
+
+msgid "Remove passers-by"
+msgstr "Remover quem passa"
+
+msgid "Nobody passing by"
+msgstr "Ninguém passando"

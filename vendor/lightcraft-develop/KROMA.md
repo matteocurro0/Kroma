@@ -16,3 +16,6 @@ Source: https://github.com/storytold/lightcraft, `crates/develop`, rev
    sharpening without halos (`Detail` group), the dynamic range in three zones (`Light`), colour
    harmony (`ColorGrading`). Rendered by Kroma's `lightcraft-pipeline` and `lightcraft-gpu`; left out
    of the JSON at rest.
+5. **`DevelopSettings::layers`** (`layer.rs`): pictures laid over the photo by Kroma's engine before
+   anything is rendered (`crates/kroma-motore/src/livelli.rs`). Left out of the JSON while there are
+   none, and part of the `Effects` settings group.

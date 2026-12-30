@@ -2728,3 +2728,84 @@ msgstr "न्यूरल नेटवर्क को ग्राफ़िक
 
 msgid "Super resolution: a neural network makes the photo twice as large and keeps its detail. It needs a graphics card, takes a while, and does not write HDR."
 msgstr "सुपर रिज़ॉल्यूशन: न्यूरल नेटवर्क फ़ोटो को दोगुना बड़ा करता है और बारीकियाँ बनाए रखता है। इसे ग्राफ़िक्स कार्ड चाहिए, समय लगता है, और HDR नहीं लिखता।"
+
+msgid "Add a layer"
+msgstr "परत जोड़ें"
+
+msgid "Bokeh lights"
+msgstr "बोके रोशनियाँ"
+
+msgid "Choose a picture…"
+msgstr "तस्वीर चुनें…"
+
+msgid "Delete this picture"
+msgstr "यह तस्वीर हटाएँ"
+
+msgid "Keep as a layer"
+msgstr "परत के रूप में रखें"
+
+msgid "Lay a picture over the photo: a texture, some light, your logo"
+msgstr "फ़ोटो पर कोई तस्वीर रखें: बनावट, रोशनी, आपका लोगो"
+
+msgid "Layers"
+msgstr "परतें"
+
+msgid "Light leak"
+msgstr "लाइट लीक"
+
+msgid "Mirror the layer"
+msgstr "परत को पलटें"
+
+msgid "Move it down in the pile"
+msgstr "ढेर में नीचे करें"
+
+msgid "Move it up in the pile"
+msgstr "ढेर में ऊपर करें"
+
+msgid "Multiply"
+msgstr "गुणा"
+
+msgid "Normal"
+msgstr "सामान्य"
+
+msgid "Old film"
+msgstr "पुरानी फ़िल्म"
+
+msgid "Overlay"
+msgstr "ओवरले"
+
+msgid "Paper"
+msgstr "काग़ज़"
+
+msgid "Rain"
+msgstr "बारिश"
+
+msgid "Remove this layer"
+msgstr "यह परत हटाएँ"
+
+msgid "Snow"
+msgstr "बर्फ़"
+
+msgid "Soft light"
+msgstr "मृदु प्रकाश"
+
+msgid "Screen blend"
+msgstr "स्क्रीन"
+
+msgid "Linear add"
+msgstr "जोड़"
+
+msgid "This file cannot be used as a picture"
+msgstr "इस फ़ाइल को तस्वीर की तरह इस्तेमाल नहीं किया जा सकता"
+
+msgid "This picture is not on this device"
+msgstr "यह तस्वीर इस डिवाइस पर नहीं है"
+
+msgid "Your picture"
+msgstr "आपकी तस्वीर"
+
+msgid "Remove passers-by"
+msgstr "राहगीर हटाएँ"
+
+msgid "Nobody passing by"
+msgstr "कोई राहगीर नहीं"

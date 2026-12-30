@@ -2728,3 +2728,84 @@ msgstr "নিউরাল নেটওয়ার্কের জন্য গ
 
 msgid "Super resolution: a neural network makes the photo twice as large and keeps its detail. It needs a graphics card, takes a while, and does not write HDR."
 msgstr "সুপার রেজোলিউশন: নিউরাল নেটওয়ার্ক ছবিকে দ্বিগুণ বড় করে ও সূক্ষ্মতা বজায় রাখে। গ্রাফিক্স কার্ড দরকার, সময় লাগে, এবং HDR লেখে না।"
+
+msgid "Add a layer"
+msgstr "স্তর যোগ করুন"
+
+msgid "Bokeh lights"
+msgstr "বোকে আলো"
+
+msgid "Choose a picture…"
+msgstr "ছবি বাছুন…"
+
+msgid "Delete this picture"
+msgstr "এই ছবিটি মুছুন"
+
+msgid "Keep as a layer"
+msgstr "স্তর হিসেবে রাখুন"
+
+msgid "Lay a picture over the photo: a texture, some light, your logo"
+msgstr "ছবির ওপর আরেকটি ছবি রাখুন: টেক্সচার, আলো, আপনার লোগো"
+
+msgid "Layers"
+msgstr "স্তর"
+
+msgid "Light leak"
+msgstr "লাইট লিক"
+
+msgid "Mirror the layer"
+msgstr "স্তর উল্টান"
+
+msgid "Move it down in the pile"
+msgstr "স্তূপে নিচে নামান"
+
+msgid "Move it up in the pile"
+msgstr "স্তূপে ওপরে তুলুন"
+
+msgid "Multiply"
+msgstr "গুণ"
+
+msgid "Normal"
+msgstr "সাধারণ"
+
+msgid "Old film"
+msgstr "পুরোনো ফিল্ম"
+
+msgid "Overlay"
+msgstr "ওভারলে"
+
+msgid "Paper"
+msgstr "কাগজ"
+
+msgid "Rain"
+msgstr "বৃষ্টি"
+
+msgid "Remove this layer"
+msgstr "এই স্তর সরান"
+
+msgid "Snow"
+msgstr "তুষার"
+
+msgid "Soft light"
+msgstr "মৃদু আলো"
+
+msgid "Screen blend"
+msgstr "স্ক্রিন"
+
+msgid "Linear add"
+msgstr "যোগ"
+
+msgid "This file cannot be used as a picture"
+msgstr "এই ফাইল ছবি হিসেবে ব্যবহার করা যায় না"
+
+msgid "This picture is not on this device"
+msgstr "এই ছবিটি এই ডিভাইসে নেই"
+
+msgid "Your picture"
+msgstr "আপনার ছবি"
+
+msgid "Remove passers-by"
+msgstr "পথচারী সরান"
+
+msgid "Nobody passing by"
+msgstr "কোনো পথচারী নেই"

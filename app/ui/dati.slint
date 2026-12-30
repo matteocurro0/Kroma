@@ -166,6 +166,7 @@ export global Etichette {
         if (id == "effetti") { return @tr("Effects"); }
         if (id == "cielo") { return @tr("Sky"); }
         if (id == "atmosfera") { return @tr("Atmosphere"); }
+        if (id == "livelli") { return @tr("Layers"); }
         if (id == "sdr") { return @tr("Without HDR"); }
         return id;
     }
@@ -570,6 +571,42 @@ export global Cieli {
     callback specchia();
     callback togli(int);
     // From a file (the dialog's title), or from the photo chosen in the library.
+    callback da-file(string);
+    callback da-libreria();
+}
+
+export struct Punto2 { a: float, b: float }
+
+// The pictures over the photo.
+export global Livelli {
+    // Those there are to choose from, and those the photo has, the lowest first.
+    in property <[CieloDati]> voci;
+    in property <[CieloDati]> pila;
+    // Which one is being changed, or -1.
+    in property <int> scelto: -1;
+    // Another one is being chosen.
+    in-out property <bool> sceglie;
+    in property <[Controllo]> controlli;
+    in property <int> fusione;
+    in property <bool> ribaltato;
+    // Its middle and its corners on the shown photo, in fractions of it.
+    in property <[Punto2]> punti;
+    // Its picture is not among those of this device.
+    in property <bool> manca;
+    // The file chosen was no picture.
+    in property <bool> fallito;
+    callback in-vista();
+    callback scegli(int);
+    callback aggiungi(int);
+    callback butta(int);
+    callback togli();
+    callback fondi(int);
+    callback fusione-sua();
+    callback ribalta();
+    callback sali(int);
+    callback sposta(float, float);
+    callback tira(/* corner */ int, float, float);
+    callback rimetti();
     callback da-file(string);
     callback da-libreria();
 }
@@ -1063,7 +1100,7 @@ export global Pannello {
     pure callback posizione(int, /* only to be asked again */ [int]) -> int;
 
     // Which groups are open on the desktop, in the panel's own order.
-    in-out property <[bool]> aperti: [false, true, true, true, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false];
+    in-out property <[bool]> aperti: [false, true, true, true, true, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false];
 
     // The phone's sheet: the groups draw themselves shorter, to fit it without scrolling.
     in-out property <bool> compatto;

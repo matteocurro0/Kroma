@@ -9,6 +9,7 @@
 pub mod atmosphere;
 pub mod erase;
 pub mod refine;
+pub mod layer;
 pub mod sky;
 pub mod controls;
 pub mod presets;
@@ -18,6 +19,7 @@ pub mod settings;
 pub use atmosphere::Atmosphere;
 pub use erase::{Erase, EraseStroke};
 pub use refine::{Harmony, Refine, Zones};
+pub use layer::{Blend, Layer};
 pub use sky::Sky;
 pub use controls::{CONTROLS, ControlSpec, KelvinScale, Section, Track};
 pub use presets::{Preset, SettingsGroup, apply_partial, extract_groups, preset_settings};
@@ -89,6 +91,7 @@ impl DevelopSettings {
             o.entry("refine").or_insert(serde_json::json!(self.refine));
             o.entry("zones").or_insert(serde_json::json!(self.zones));
             o.entry("harmony").or_insert(serde_json::json!(self.harmony));
+            o.entry("layers").or_insert(serde_json::json!(self.layers));
             o.entry("sky").or_insert(serde_json::json!(self.sky));
             o.entry("erase").or_insert(serde_json::json!(self.erase));
         }

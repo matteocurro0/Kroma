@@ -1,0 +1,334 @@
+// Pictures over the photo: they lie one over the other like slides on a light table, the lowest
+// first. The chosen one is raised, and on the photo below it is held by its middle to move it and
+// by its corners to turn it and make it larger.
+// Controls (of the chosen one): 0 strength, 1 size, 2 angle, 3 across, 4 down.
+
+import { Tocco } from "../componenti/tocco.slint";
+import { Tema, Aptica, TipoAptico } from "../tema.slint";
+import { CieloDati, Livelli, Pannello, SezioneDati } from "../dati.slint";
+import { Icone } from "../componenti/icone.slint";
+import { Chip } from "../componenti/riga.slint";
+import { Nome, Pagine, Regolazione, Tondo } from "comune.slint";
+
+global Nomi {
+    public pure function di(id: string) -> string {
+        return id == "@luce" ? @tr("Light leak") : id == "@bokeh" ? @tr("Bokeh lights") : id == "@neve" ? @tr("Snow") : id == "@pioggia" ? @tr("Rain") : id == "@graffi" ? @tr("Old film") : id == "@carta" ? @tr("Paper") : @tr("Your picture");
+    }
+    public pure function fusione(i: int) -> string {
+        return i == 0 ? @tr("Normal") : i == 1 ? @tr("Screen blend") : i == 2 ? @tr("Multiply") : i == 3 ? @tr("Overlay") : i == 4 ? @tr("Soft light") : @tr("Linear add");
+    }
+}
+
+// One of them, in its mount.
+component Diapositiva inherits Rectangle {
+    in property <CieloDati> c;
+    in property <bool> scelta;
+    in property <float> lato: 46px / 1px;
+    callback cliccata();
+    callback doppia();
+    width: root.lato * 1px;
+    height: self.width;
+    border-radius: 6px;
+    background: root.scelta ? #ffffff : #d9d6cf;
+    drop-shadow-blur: 6px;
+    drop-shadow-offset-y: 1px;
+    drop-shadow-color: #00000070;
+    transform-scale-x: td.pressed ? 95% : 100%;
+    transform-scale-y: self.transform-scale-x;
+    animate background, transform-scale-x { duration: Tema.d-rapida; easing: ease-out; }
+    Rectangle {
+        x: 4px;
+        y: 4px;
+        width: parent.width - 8px;
+        height: parent.height - 14px;
+        border-radius: 2px;
+        clip: true;
+        background: #17171a;
+        Image {
+            width: 100%;
+            height: 100%;
+            source: root.c.immagine;
+            image-fit: root.c.mio ? contain : cover;
+        }
+    }
+    td := Tocco {
+        mouse-cursor: pointer;
+        tocco => { Aptica.vibra(TipoAptico.tocco); root.cliccata(); }
+        doppio => { root.doppia(); }
+    }
+}
+
+// The slides the photo has, one over the other, and the button for another one.
+component Mazzo inherits Rectangle {
+    property <int> n: Livelli.pila.length;
+    property <length> passo: min(40px, (self.width - 96px) / max(1, root.n - 1));
+    height: 60px;
+    for l[i] in Livelli.pila: Diapositiva {
+        property <bool> questa: Livelli.scelto == i && !Livelli.sceglie;
+        c: l;
+        scelta: self.questa;
+        x: i * root.passo + 2px;
+        y: self.questa ? 2px : 10px;
+        z: self.questa ? 20 : i;
+        transform-rotation: self.questa ? 0deg : mod(i, 2) == 0 ? -2deg : 2.5deg;
+        animate y, transform-rotation { duration: Tema.d-media; easing: ease-out; }
+        accessible-role: tab;
+        accessible-label: Nomi.di(l.id);
+        accessible-item-selected: self.questa;
+        accessible-action-default => { self.cliccata(); }
+        cliccata => { Livelli.sceglie = false; Livelli.scegli(i); }
+    }
+    if root.n == 0: Nome {
+        x: 2px;
+        width: root.width - 52px;
+        height: parent.height;
+        text: @tr("Lay a picture over the photo: a texture, some light, your logo");
+        wrap: word-wrap;
+    }
+    if root.n > 0 && root.n < 8: Tondo {
+        x: root.width - self.width;
+        y: (root.height - self.height) / 2;
+        descrizione: @tr("Add a layer");
+        icona: Icone.aggiungi;
+        acceso: Livelli.sceglie;
+        cliccato => { Livelli.sceglie = !Livelli.sceglie; }
+    }
+}
+
+// What there is to lay over the photo.
+component Scatola inherits VerticalLayout {
+    in property <length> alta: 200px;
+    property <int> per-riga: max(2, floor((self.width + 8px) / 68px));
+    property <int> quante: Livelli.voci.length + (Tema.android ? 0 : 1);
+    alignment: start;
+    Flickable {
+        height: min(root.alta, self.content-height);
+        content-height: ceil(root.quante / root.per-riga) * 76px;
+        for v[i] in Livelli.voci: Rectangle {
+            x: mod(i, root.per-riga) * 68px;
+            y: floor(i / root.per-riga) * 76px;
+            width: 60px;
+            height: 72px;
+            accessible-role: button;
+            accessible-label: Nomi.di(v.id);
+            accessible-action-default => { Livelli.aggiungi(i); }
+            ds := Diapositiva {
+                x: 4px;
+                y: 2px;
+                lato: 50;
+                c: v;
+                cliccata => { Livelli.aggiungi(i); }
+            }
+            Nome {
+                y: 54px;
+                width: 100%;
+                height: 16px;
+                text: Nomi.di(v.id);
+                font-size: 10px;
+                horizontal-alignment: center;
+                overflow: elide;
+            }
+            if v.mio: Rectangle {
+                x: parent.width - 20px;
+                y: 0px;
+                width: 20px;
+                height: 20px;
+                border-radius: 10px;
+                background: #000000a0;
+                accessible-role: button;
+                accessible-label: @tr("Delete this picture");
+                accessible-action-default => { Livelli.butta(i); }
+                Path {
+                    width: 8px;
+                    height: 8px;
+                    viewbox-width: 8;
+                    viewbox-height: 8;
+                    stroke: #ffffff;
+                    stroke-width: 1.5px;
+                    commands: "M0 0L8 8M8 0L0 8";
+                }
+                TouchArea { mouse-cursor: pointer; clicked => { Aptica.vibra(TipoAptico.conferma); Livelli.butta(i); } }
+            }
+        }
+        if !Tema.android: Rectangle {
+            x: mod(Livelli.voci.length, root.per-riga) * 68px;
+            y: floor(Livelli.voci.length / root.per-riga) * 76px;
+            width: 60px;
+            height: 72px;
+            Tondo {
+                x: 13px;
+                y: 11px;
+                descrizione: @tr("Choose a picture\u{2026}");
+                icona: Icone.apri;
+                cliccato => { Livelli.da-file(@tr("Choose a picture\u{2026}")); }
+            }
+            Nome {
+                y: 54px;
+                width: 100%;
+                height: 16px;
+                text: @tr("A file\u{2026}");
+                font-size: 10px;
+                horizontal-alignment: center;
+            }
+        }
+    }
+    if Livelli.fallito: Nome {
+        text: @tr("This file cannot be used as a picture");
+        wrap: word-wrap;
+    }
+}
+
+// The photo, with the frame of the chosen one.
+component Tavolo inherits Rectangle {
+    property <float> rapporto: Pannello.anteprima.width > 0 ? Pannello.anteprima.width / Pannello.anteprima.height : 1.5;
+    property <int> presa: -1;
+    foto := Rectangle {
+        width: min(root.width, root.height * root.rapporto);
+        height: self.width / root.rapporto;
+        border-radius: 8px;
+        clip: true;
+        background: Tema.fondo;
+        pure function px(i: int) -> length { return Livelli.punti[i].a * self.width; }
+        pure function py(i: int) -> length { return Livelli.punti[i].b * self.height; }
+        // A corner past the edge is held at the edge.
+        pure function hx(i: int) -> length { return clamp(self.px(i), 9px, self.width - 9px); }
+        pure function hy(i: int) -> length { return clamp(self.py(i), 9px, self.height - 9px); }
+        Image { width: 100%; height: 100%; source: Pannello.anteprima; image-fit: fill; }
+        for ombra in [true, false]: Path {
+            width: 100%;
+            height: 100%;
+            viewbox-width: foto.width / 1px;
+            viewbox-height: foto.height / 1px;
+            stroke: ombra ? #00000080 : #ffffff;
+            stroke-width: ombra ? 3px : 1.2px;
+            MoveTo { x: foto.px(1) / 1px; y: foto.py(1) / 1px; }
+            LineTo { x: foto.px(2) / 1px; y: foto.py(2) / 1px; }
+            LineTo { x: foto.px(3) / 1px; y: foto.py(3) / 1px; }
+            LineTo { x: foto.px(4) / 1px; y: foto.py(4) / 1px; }
+            Close { }
+        }
+        for i in 5: Rectangle {
+            property <bool> qui: root.presa == i;
+            property <length> d: self.qui ? 20px : i == 0 ? 16px : 13px;
+            animate d { duration: Tema.d-rapida; easing: ease-out; }
+            x: foto.hx(i) - self.width / 2;
+            y: foto.hy(i) - self.height / 2;
+            width: self.d;
+            height: self.d;
+            border-radius: i == 0 ? self.d / 2 : 3px;
+            background: self.qui ? Tema.rosso : i == 0 ? #00000078 : #ffffff;
+            border-width: i == 0 ? 2px : 0px;
+            border-color: #ffffff;
+            drop-shadow-blur: 4px;
+            drop-shadow-color: #000000a0;
+        }
+        tq := Tocco {
+            mouse-cursor: self.pressed ? grabbing : grab;
+            property <float> dx;
+            property <float> dy;
+            pure function vicino(i: int, x: length, y: length) -> bool {
+                return abs(foto.hx(i) - x) < 18px && abs(foto.hy(i) - y) < 18px;
+            }
+            pointer-event(e) => {
+                Tema.presa = e.kind == PointerEventKind.down || (e.kind == PointerEventKind.move && Tema.presa);
+                if (e.kind == PointerEventKind.down) {
+                    Aptica.vibra(TipoAptico.tocco);
+                    root.presa = self.vicino(1, self.mouse-x, self.mouse-y) ? 1 : self.vicino(2, self.mouse-x, self.mouse-y) ? 2 : self.vicino(3, self.mouse-x, self.mouse-y) ? 3 : self.vicino(4, self.mouse-x, self.mouse-y) ? 4 : 0;
+                    self.dx = Livelli.punti[root.presa].a - self.mouse-x / self.width;
+                    self.dy = Livelli.punti[root.presa].b - self.mouse-y / self.height;
+                }
+                if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) { root.presa = -1; }
+            }
+            moved => {
+                if (self.pressed && root.presa == 0) {
+                    Livelli.sposta(self.mouse-x / self.width + self.dx, self.mouse-y / self.height + self.dy);
+                } else if (self.pressed && root.presa > 0) {
+                    Livelli.tira(root.presa, self.mouse-x / self.width + self.dx, self.mouse-y / self.height + self.dy);
+                }
+            }
+            doppio => {
+                Aptica.vibra(TipoAptico.conferma);
+                Livelli.rimetti();
+            }
+        }
+    }
+}
+
+component Fusioni inherits VerticalLayout {
+    spacing: 2px;
+    for r in 2: HorizontalLayout {
+        alignment: start;
+        spacing: 6px;
+        for k in 3: Chip {
+            testo: Nomi.fusione(r * 3 + k);
+            scelta: Livelli.fusione == r * 3 + k;
+            cliccato => { Livelli.fondi(r * 3 + k); }
+            doppio => { Livelli.fusione-sua(); }
+        }
+    }
+}
+
+component Tasti inherits HorizontalLayout {
+    alignment: start;
+    spacing: 8px;
+    Tondo {
+        descrizione: @tr("Mirror the layer");
+        icona: Icone.rifletti;
+        acceso: Livelli.ribaltato;
+        cliccato => { Livelli.ribalta(); }
+        doppio => { if (Livelli.ribaltato) { Livelli.ribalta(); } }
+    }
+    if Livelli.pila.length > 1: Tondo {
+        descrizione: @tr("Move it down in the pile");
+        icona: Icone.indietro;
+        cliccato => { Livelli.sali(-1); }
+    }
+    if Livelli.pila.length > 1: Tondo {
+        descrizione: @tr("Move it up in the pile");
+        icona: Icone.avanti;
+        cliccato => { Livelli.sali(1); }
+    }
+    Tondo {
+        descrizione: @tr("Remove this layer");
+        icona: Icone.cestino;
+        cliccato => { Aptica.vibra(TipoAptico.conferma); Livelli.togli(); }
+    }
+}
+
+export component Pellicole inherits VerticalLayout {
+    in property <SezioneDati> s;
+    in property <length> spazio: 226px;
+    property <bool> sceglie: Livelli.sceglie || Livelli.scelto < 0;
+    spacing: 8px;
+    init => { Livelli.in-vista(); }
+    if Pannello.compatto && root.sceglie: VerticalLayout {
+        spacing: 8px;
+        Mazzo { }
+        Scatola { alta: root.spazio - 68px; }
+    }
+    if Pannello.compatto && !root.sceglie: pag := Pagine {
+        spazio: root.spazio;
+        nomi: [@tr("Layers"), @tr("Place"), @tr("Blending")];
+        valori: ["", "", Livelli.controlli[0].testo];
+        if pag.pagina == 0: Mazzo { }
+        if pag.pagina == 0: Rectangle { height: 8px; }
+        if pag.pagina == 0: Tasti { }
+        if pag.pagina == 1: Tavolo { height: pag.area-h; }
+        if pag.pagina == 2: Fusioni { }
+        if pag.pagina == 2: Regolazione { nome: @tr("Strength"); c: Livelli.controlli[0]; }
+    }
+    if !Pannello.compatto: Mazzo { }
+    if !Pannello.compatto && root.sceglie: Scatola { alta: 232px; }
+    if !Pannello.compatto && !root.sceglie: VerticalLayout {
+        spacing: 8px;
+        if Livelli.manca: Nome { text: @tr("This picture is not on this device"); wrap: word-wrap; }
+        if !Livelli.manca: Tavolo { height: min(root.width / 1.5, 200px); }
+        Fusioni { }
+        VerticalLayout {
+            Regolazione { nome: @tr("Strength"); c: Livelli.controlli[0]; }
+            Regolazione { nome: @tr("Size"); c: Livelli.controlli[1]; }
+            Regolazione { nome: @tr("Rotation"); c: Livelli.controlli[2]; }
+        }
+        Tasti { }
+    }
+}

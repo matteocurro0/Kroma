@@ -13,7 +13,7 @@ import { Impostazioni } from "impostazioni.slint";
 import { Benvenuto, AvvisoNovita } from "benvenuto.slint";
 import { Palette } from "std-widgets.slint";
 import { Strumenti, PresetVoce, StrumentiTelefono } from "pannello.slint";
-import { Assistita, Importazione, Prova, Migliora, Miglioria, Atmosfera, Armonia, Scorciatoie, Combinazione, TastoDati, Novita, GruppoDati, Cieli, CieloDati, Pulito, Raccolte, RaccoltaDati, Presentazione, Stile, Ritagli, Stampa, Confronto, ConfrontoDati, Esporto, FileFoto, Pile, Mappa, Volti, Schermo, Secondo, PersonaDati, NomeLuogo, MucchioFoto, FotoDelMucchio, Miniatura, ParteFoto, Pannello, SezioneDati, Gruppi, TintaDati, ProfiloDati, Archivio, Selezione, ParolaDati, Storia, PassoDati, Importa, Mancante, Controllo, Opzione, PuntoCurva, TrattoCurva } from "dati.slint";
+import { Assistita, Importazione, Prova, Migliora, Miglioria, Atmosfera, Armonia, Scorciatoie, Combinazione, TastoDati, Novita, GruppoDati, Cieli, CieloDati, Livelli, Punto2, Pulito, Raccolte, RaccoltaDati, Presentazione, Stile, Ritagli, Stampa, Confronto, ConfrontoDati, Esporto, FileFoto, Pile, Mappa, Volti, Schermo, Secondo, PersonaDati, NomeLuogo, MucchioFoto, FotoDelMucchio, Miniatura, ParteFoto, Pannello, SezioneDati, Gruppi, TintaDati, ProfiloDati, Archivio, Selezione, ParolaDati, Storia, PassoDati, Importa, Mancante, Controllo, Opzione, PuntoCurva, TrattoCurva } from "dati.slint";
 import { Etichetta } from "valutazione.slint";
 import { AvvisoFile, DataScatto, Provino, Rinomina, Unisci, AggiungiRaccolta } from "file.slint";
 import { FinestraTraccia } from "mappa.slint";
@@ -33,7 +33,7 @@ import { VistaConfronto } from "confronto.slint";
 import { StrumentiGuide } from "guide.slint";
 import { DialogoEsporta, AvvisoEsporta } from "esporta.slint";
 
-export { Tela, SegnoTela, PuntoTela, Macchie, Maschere, MascheraDati, ParteDati, Tema, Aptica, TipoAptico, Pannello, Gruppi, TintaDati, ProfiloDati, Archivio, Selezione, Assistita, Importazione, Prova, Migliora, Miglioria, Atmosfera, Armonia, Scorciatoie, Combinazione, TastoDati, Novita, GruppoDati, Cieli, CieloDati, Pulito, Raccolte, RaccoltaDati, Presentazione, Stile, Ritagli, Stampa, Confronto, ConfrontoDati, Esporto, FileFoto, Pile, Mappa, Volti, Schermo, Secondo, PersonaDati, NomeLuogo, MucchioFoto, FotoDelMucchio, ParolaDati, Storia, PassoDati, Importa, Mancante, PuntoCurva, TrattoCurva, SezioneDati, Controllo, Opzione, Miniatura, ParteFoto, StatoLibreria }
+export { Tela, SegnoTela, PuntoTela, Macchie, Maschere, MascheraDati, ParteDati, Tema, Aptica, TipoAptico, Pannello, Gruppi, TintaDati, ProfiloDati, Archivio, Selezione, Assistita, Importazione, Prova, Migliora, Miglioria, Atmosfera, Armonia, Scorciatoie, Combinazione, TastoDati, Novita, GruppoDati, Cieli, CieloDati, Livelli, Punto2, Pulito, Raccolte, RaccoltaDati, Presentazione, Stile, Ritagli, Stampa, Confronto, ConfrontoDati, Esporto, FileFoto, Pile, Mappa, Volti, Schermo, Secondo, PersonaDati, NomeLuogo, MucchioFoto, FotoDelMucchio, ParolaDati, Storia, PassoDati, Importa, Mancante, PuntoCurva, TrattoCurva, SezioneDati, Controllo, Opzione, Miniatura, ParteFoto, StatoLibreria }
 
 // Why a photo could not be opened (the detail text comes from Rust, in English).
 // A part of the photo, in fractions of it.
@@ -446,6 +446,9 @@ export component MainWindow inherits Window {
         : (root.sicuro-basso + root.margine) * root.interfaccia + (root.tablet ? (root.pannello-h + root.margine) * root.pannello : 0px));
     // When two fingers were last on it: what they leave behind is no tap.
     property <duration> pizzicata: -10s;
+    // When the library went away: the second of two taps on a photo there is not one on the photo here.
+    property <duration> aperta: -10s;
+    changed in-libreria => { if (!root.in-libreria) { root.aperta = animation-tick(); } }
     // The photo fitted inside its zone (contain), so its shadow follows its real edges.
     property <float> img-ratio: root.volo-attivo ? root.attesa.width / max(1, root.attesa.height) : root.preview.width > 0 ? root.preview.width / root.preview.height : 1.5;
     property <float> forma: root.img-ratio;
@@ -827,6 +830,11 @@ export component MainWindow inherits Window {
             animate opacity { duration: Tema.d-lenta; }
         }
 
+        // With the photo alone, a tap beside it too brings everything back.
+        if root.sola && Tema.android: TouchArea {
+            clicked => { root.solo-foto = false; }
+        }
+
         // The photo in its zone: square corners, one shadow, never covered. Fades in once the
         // first develop pass has produced it.
         foto-riquadro := Rectangle {
@@ -891,7 +899,7 @@ export component MainWindow inherits Window {
                 tocco => {
                     if (Pannello.contagocce > 0) {
                         Pannello.preleva(self.mouse-x / self.width, self.mouse-y / self.height);
-                    } else if (Tema.android && !self.mossa && animation-tick() - root.pizzicata > 350ms) {
+                    } else if (Tema.android && !self.mossa && animation-tick() - root.pizzicata > 350ms && animation-tick() - root.aperta > 700ms) {
                         attesa.running = true;
                     }
                     tasti.focus();

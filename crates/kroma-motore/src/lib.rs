@@ -20,6 +20,7 @@ pub mod impila;
 pub mod importa;
 pub mod inquadratura;
 pub mod intelligenti;
+pub mod livelli;
 pub mod macchie;
 pub mod mappa;
 pub mod maschere;
@@ -536,6 +537,9 @@ pub fn imposta(s: &mut DevelopSettings, foto: &Foto, id: &str, valore: f64) -> b
         "lensBlur.amount" => s.lens_blur.enabled = valore > 0.0,
         _ => {}
     }
+    if let Some(fatto) = livelli::imposta(s, id, valore) {
+        return fatto;
+    }
     controls::set(s, id, valore)
 }
 
@@ -561,6 +565,9 @@ pub fn valore(s: &DevelopSettings, foto: &Foto, id: &str) -> Option<f64> {
     if id == "fuoco.misura" {
         return Some(automatico::misura(s));
     }
+    if let Some(v) = livelli::valore(s, id) {
+        return Some(v);
+    }
     controls::get(s, id)
 }
 
@@ -569,6 +576,9 @@ pub fn valore(s: &DevelopSettings, foto: &Foto, id: &str) -> Option<f64> {
 pub fn specifica(foto: &Foto, id: &str) -> Option<controls::ControlSpec> {
     if id == automatico::FUOCO_MISURA.id {
         return Some(automatico::FUOCO_MISURA);
+    }
+    if let Some(c) = livelli::specifica(id) {
+        return Some(c);
     }
     let spec = *controls::find(id)?;
     Some(match id {

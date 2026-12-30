@@ -2728,3 +2728,84 @@ msgstr "Le réseau de neurones a besoin d'une carte graphique, et aucune ici ne 
 
 msgid "Super resolution: a neural network makes the photo twice as large and keeps its detail. It needs a graphics card, takes a while, and does not write HDR."
 msgstr "Super-résolution : un réseau de neurones double la taille de la photo en gardant ses détails. Il faut une carte graphique, cela prend du temps, et le HDR n'est pas écrit."
+
+msgid "Add a layer"
+msgstr "Ajouter un calque"
+
+msgid "Bokeh lights"
+msgstr "Lumières bokeh"
+
+msgid "Choose a picture…"
+msgstr "Choisir une image…"
+
+msgid "Delete this picture"
+msgstr "Supprimer cette image"
+
+msgid "Keep as a layer"
+msgstr "Garder comme calque"
+
+msgid "Lay a picture over the photo: a texture, some light, your logo"
+msgstr "Posez une image sur la photo : une texture, de la lumière, votre logo"
+
+msgid "Layers"
+msgstr "Calques"
+
+msgid "Light leak"
+msgstr "Fuite de lumière"
+
+msgid "Mirror the layer"
+msgstr "Refléter le calque"
+
+msgid "Move it down in the pile"
+msgstr "Descendre dans la pile"
+
+msgid "Move it up in the pile"
+msgstr "Monter dans la pile"
+
+msgid "Multiply"
+msgstr "Produit"
+
+msgid "Normal"
+msgstr "Normal"
+
+msgid "Old film"
+msgstr "Vieux film"
+
+msgid "Overlay"
+msgstr "Incrustation"
+
+msgid "Paper"
+msgstr "Papier"
+
+msgid "Rain"
+msgstr "Pluie"
+
+msgid "Remove this layer"
+msgstr "Retirer ce calque"
+
+msgid "Snow"
+msgstr "Neige"
+
+msgid "Soft light"
+msgstr "Lumière tamisée"
+
+msgid "Screen blend"
+msgstr "Superposition"
+
+msgid "Linear add"
+msgstr "Addition"
+
+msgid "This file cannot be used as a picture"
+msgstr "Ce fichier ne peut pas servir d'image"
+
+msgid "This picture is not on this device"
+msgstr "Cette image n'est pas sur cet appareil"
+
+msgid "Your picture"
+msgstr "Votre image"
+
+msgid "Remove passers-by"
+msgstr "Effacer les passants"
+
+msgid "Nobody passing by"
+msgstr "Aucun passant"

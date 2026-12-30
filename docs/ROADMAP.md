@@ -103,7 +103,7 @@ Ogni voce del catalogo condiviso, con lo stato vero del codice al 25 dicembre 20
 
 ### Ritocco
 - ✅ Macchie e polvere, con ricerca automatica
-- 🔶 **Rimozione di oggetti con l'AI**: un tocco toglie la cosa intera, una passata quello che copre, quattro versioni · ⬜ elementi di disturbo · ⬜ riflessi · ✅ occhi rossi · 🔶 occhi degli animali (non provati)
+- 🔶 **Rimozione di oggetti con l'AI**: un tocco toglie la cosa intera, una passata quello che copre, quattro versioni · ✅ polvere sul sensore, 🔶 passanti tolti con un tocco (rilevatore NanoDet: provato su sei foto, chi è il soggetto resta; ombre e folle fitte no) · ⬜ riflessi · ✅ occhi rossi · 🔶 occhi degli animali (non provati)
 
 ### Maschere
 - ✅ Pennello, lineare, radiale, luminanza, colore, combinazioni
@@ -145,7 +145,7 @@ Ogni voce del catalogo condiviso, con lo stato vero del codice al 25 dicembre 20
 - ✅ Nitidezza senza aloni · ✅ gamma dinamica in 3 zone · ⬜ laboratorio degli esperimenti
 
 ### Ispirate a Luminar
-- 🔶 Rilluminazione per profondità (luce vicina e lontana) · ✅ ritocco di viso e pelle (in Migliora) · ✅ raggi di sole · 🔶 ora d'oro · ✅ armonia dei colori (cinque schemi, o quello più vicino alla foto) · ⬜ livelli e fusione
+- 🔶 Rilluminazione per profondità (luce vicina e lontana) · ✅ ritocco di viso e pelle (in Migliora) · ✅ raggi di sole · 🔶 ora d'oro · ✅ armonia dei colori (cinque schemi, o quello più vicino alla foto) · ✅ livelli e fusione (sei pronti o le tue immagini, sei modi, posizione e rotazione sulla foto; stanno sempre davanti a tutto)
 - 🔶 Sfocatura dello sfondo (vedi Effetti)
 
 ### Dopo la 1.0

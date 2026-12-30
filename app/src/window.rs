@@ -125,6 +125,7 @@ fn mostra(
     crate::modifiche::aggiorna_pulsanti(app);
     crate::libreria::mostra_valutazione(app);
     crate::gruppi::nuova_foto(app);
+    crate::cancella::nuova_foto(app);
     crate::pannello::ricostruisci(app);
     crate::profili::aggiorna(app);
     crate::storia::mostra(app);
@@ -453,6 +454,7 @@ pub(crate) fn prepara(
     crate::cancella::avvia(app, config_dir.as_deref());
     if let Some(c) = config_dir.as_deref() {
         kroma_motore::cielo::cartella(c.join("cieli"));
+        kroma_motore::livelli::cartella(c.join("livelli"));
     }
     crate::maschere::avvia(app);
     crate::profili::carica(config_dir.as_deref());

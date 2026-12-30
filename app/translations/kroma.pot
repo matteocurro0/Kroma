@@ -2746,3 +2746,84 @@ msgstr ""
 
 msgid "Super resolution: a neural network makes the photo twice as large and keeps its detail. It needs a graphics card, takes a while, and does not write HDR."
 msgstr ""
+
+msgid "Add a layer"
+msgstr ""
+
+msgid "Bokeh lights"
+msgstr ""
+
+msgid "Choose a picture…"
+msgstr ""
+
+msgid "Delete this picture"
+msgstr ""
+
+msgid "Keep as a layer"
+msgstr ""
+
+msgid "Lay a picture over the photo: a texture, some light, your logo"
+msgstr ""
+
+msgid "Layers"
+msgstr ""
+
+msgid "Light leak"
+msgstr ""
+
+msgid "Mirror the layer"
+msgstr ""
+
+msgid "Move it down in the pile"
+msgstr ""
+
+msgid "Move it up in the pile"
+msgstr ""
+
+msgid "Multiply"
+msgstr ""
+
+msgid "Normal"
+msgstr ""
+
+msgid "Old film"
+msgstr ""
+
+msgid "Overlay"
+msgstr ""
+
+msgid "Paper"
+msgstr ""
+
+msgid "Rain"
+msgstr ""
+
+msgid "Remove this layer"
+msgstr ""
+
+msgid "Snow"
+msgstr ""
+
+msgid "Soft light"
+msgstr ""
+
+msgid "Screen blend"
+msgstr ""
+
+msgid "Linear add"
+msgstr ""
+
+msgid "This file cannot be used as a picture"
+msgstr ""
+
+msgid "This picture is not on this device"
+msgstr ""
+
+msgid "Your picture"
+msgstr ""
+
+msgid "Remove passers-by"
+msgstr ""
+
+msgid "Nobody passing by"
+msgstr ""

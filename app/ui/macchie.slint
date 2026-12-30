@@ -30,6 +30,9 @@ export global Macchie {
     in property <bool> riempie;
     callback altra-versione();
     callback rimetti-tutto();
+    // Erases who passes by; how many were found last time, or -1.
+    callback cerca-passanti();
+    in property <int> passanti: -1;
     // The tool is about red eyes: how many, the chosen one (-1 for none) and its values.
     in-out property <bool> occhi;
     in property <int> quanti-occhi;
@@ -150,6 +153,19 @@ component Cancellate inherits VerticalLayout {
         if Macchie.cancellata < 0 && Macchie.cancellate > 0: Chip {
             testo: @tr("Bring all back");
             cliccato => { Macchie.rimetti-tutto(); }
+        }
+    }
+    if !Macchie.riempie && Macchie.cancellata < 0: HorizontalLayout {
+        spacing: 10px;
+        cross-axis-alignment: center;
+        Chip {
+            testo: @tr("Remove passers-by");
+            cliccato => { Aptica.vibra(TipoAptico.tocco); Macchie.cerca-passanti(); }
+        }
+        Nome {
+            horizontal-stretch: 1;
+            overflow: elide;
+            text: Macchie.passanti == 0 ? @tr("Nobody passing by") : "";
         }
     }
 }

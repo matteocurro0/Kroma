@@ -7,6 +7,7 @@ use crate::ui::{Macchie, MainWindow, TipoAptico};
 use kroma_motore::Foto;
 use kroma_motore::cancella::{self, Erase, EraseStroke, VERSIONI};
 use kroma_motore::inquadratura::Inquadratura;
+use kroma_motore::intelligenti;
 use kroma_motore::maschere::Point;
 use slint::ComponentHandle;
 use std::cell::RefCell;
@@ -56,6 +57,12 @@ pub fn avvia(app: &MainWindow, config: Option<&std::path::Path>) {
         }
     });
     let weak = app.as_weak();
+    g.on_cerca_passanti(move || {
+        if let Some(app) = weak.upgrade() {
+            passanti(&app);
+        }
+    });
+    let weak = app.as_weak();
     g.on_rimetti_tutto(move || {
         if let Some(app) = weak.upgrade() {
             elimina(&app, true);
@@ -85,6 +92,11 @@ pub fn inizia() {
         l.scelta = None;
         l.presa = None;
     });
+}
+
+/// Another photo is open.
+pub fn nuova_foto(app: &MainWindow) {
+    app.global::<Macchie>().set_passanti(-1);
 }
 
 /// Shows what can be done.
@@ -270,6 +282,44 @@ fn cerca(app: &MainWindow, tocco: Erase) {
             } else {
                 aggiorna(&app);
             }
+        });
+    });
+}
+
+/// Erases who passes by, leaving who the photo is about. Each can come back by itself.
+fn passanti(app: &MainWindow) {
+    let Some(foto) = STATO.with_borrow(|s| s.foto.clone()) else {
+        return;
+    };
+    if LAVORO.with_borrow_mut(|l| std::mem::replace(&mut l.cerca, true)) {
+        return;
+    }
+    app.global::<Macchie>().set_passanti(-1);
+    aggiorna(app);
+    let weak = app.as_weak();
+    std::thread::spawn(move || {
+        let s = kroma_motore::DevelopSettings::default();
+        let trovati = intelligenti::passanti(&intelligenti::vista(&foto, &s));
+        let _ = weak.upgrade_in_event_loop(move |app| {
+            LAVORO.with_borrow_mut(|l| l.cerca = false);
+            let ancora =
+                STATO.with_borrow(|s| s.foto.as_ref().is_some_and(|f| f.percorso == foto.percorso));
+            if ancora {
+                let mut quanti = 0;
+                let a = aspetto();
+                modifica(&app, |v| {
+                    for e in trovati {
+                        // Those already erased are still in the photo as it was shot.
+                        let mezzo = cancella::bordo(&e, a).1;
+                        if mezzo.is_none_or(|m| !v.iter().any(|x| cancella::prende(x, m, a))) {
+                            v.push(e);
+                            quanti += 1;
+                        }
+                    }
+                });
+                app.global::<Macchie>().set_passanti(quanti);
+            }
+            aggiorna(&app);
         });
     });
 }

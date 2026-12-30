@@ -2728,3 +2728,84 @@ msgstr "La red neuronal necesita una tarjeta gráfica y aquí no hay ninguna que
 
 msgid "Super resolution: a neural network makes the photo twice as large and keeps its detail. It needs a graphics card, takes a while, and does not write HDR."
 msgstr "Superresolución: una red neuronal hace la foto el doble de grande y conserva el detalle. Necesita una tarjeta gráfica, tarda un rato y no escribe HDR."
+
+msgid "Add a layer"
+msgstr "Añadir una capa"
+
+msgid "Bokeh lights"
+msgstr "Luces bokeh"
+
+msgid "Choose a picture…"
+msgstr "Elegir una imagen…"
+
+msgid "Delete this picture"
+msgstr "Eliminar esta imagen"
+
+msgid "Keep as a layer"
+msgstr "Guardar como capa"
+
+msgid "Lay a picture over the photo: a texture, some light, your logo"
+msgstr "Pon una imagen sobre la foto: una textura, luz, tu logo"
+
+msgid "Layers"
+msgstr "Capas"
+
+msgid "Light leak"
+msgstr "Fuga de luz"
+
+msgid "Mirror the layer"
+msgstr "Reflejar la capa"
+
+msgid "Move it down in the pile"
+msgstr "Bajar en la pila"
+
+msgid "Move it up in the pile"
+msgstr "Subir en la pila"
+
+msgid "Multiply"
+msgstr "Multiplicar"
+
+msgid "Normal"
+msgstr "Normal"
+
+msgid "Old film"
+msgstr "Película antigua"
+
+msgid "Overlay"
+msgstr "Superponer"
+
+msgid "Paper"
+msgstr "Papel"
+
+msgid "Rain"
+msgstr "Lluvia"
+
+msgid "Remove this layer"
+msgstr "Quitar esta capa"
+
+msgid "Snow"
+msgstr "Nieve"
+
+msgid "Soft light"
+msgstr "Luz suave"
+
+msgid "Screen blend"
+msgstr "Trama"
+
+msgid "Linear add"
+msgstr "Suma"
+
+msgid "This file cannot be used as a picture"
+msgstr "Este archivo no se puede usar como imagen"
+
+msgid "This picture is not on this device"
+msgstr "Esta imagen no está en este dispositivo"
+
+msgid "Your picture"
+msgstr "Tu imagen"
+
+msgid "Remove passers-by"
+msgstr "Quitar a los transeúntes"
+
+msgid "Nobody passing by"
+msgstr "No hay transeúntes"

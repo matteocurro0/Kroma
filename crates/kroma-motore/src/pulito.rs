@@ -411,7 +411,8 @@ impl Foto {
     #[must_use]
     pub fn quadro(&self, s: &DevelopSettings) -> Arc<Rgb32f> {
         let i = crate::cancella::senza(&self.percorso, self.pulito(s), &s.erase);
-        crate::cielo::nuovo(&self.percorso, i, s)
+        let i = crate::cielo::nuovo(&self.percorso, i, s);
+        crate::livelli::sopra(self, i, s)
     }
 
     fn pulito(&self, s: &DevelopSettings) -> Arc<Rgb32f> {
