@@ -3059,3 +3059,9 @@ msgid "{n} photo is no longer on the computer and stays here: it has edits not s
 msgid_plural "{n} photos are no longer on the computer and stay here: they have edits not sent."
 msgstr[0] "{n}টি ছবি আর কম্পিউটারে নেই, এখানেই থাকবে: এর সম্পাদনা পাঠানো হয়নি।"
 msgstr[1] "{n}টি ছবি আর কম্পিউটারে নেই, এখানেই থাকবে: এগুলোর সম্পাদনা পাঠানো হয়নি।"
+
+msgid "Kroma closed by itself"
+msgstr "Kroma নিজে থেকে বন্ধ হয়ে গেছে"
+
+msgid "The report says where. It has the names of photos, never the photos."
+msgstr "রিপোর্টে কোথায় তা বলা আছে। এতে ছবির নাম আছে, ছবি নেই।"

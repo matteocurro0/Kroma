@@ -41,7 +41,7 @@ fn cerca(app: &MainWindow, ancora: bool) {
         return;
     }
     let weak = app.as_weak();
-    std::thread::spawn(move || {
+    crate::lavoro::rete("sun", move || {
         let Some(dove) = atmosfera::sole(&crate::maschere::occhio(&foto, &s)) else {
             return;
         };

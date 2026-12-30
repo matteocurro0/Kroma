@@ -71,7 +71,7 @@ fn proponi(app: &MainWindow) {
     let Some(area) = noto else {
         g.set_al_lavoro(true);
         let weak = app.as_weak();
-        std::thread::spawn(move || {
+        crate::lavoro::rete("crop", move || {
             let area = ritaglio::soggetto(&crate::maschere::occhio(&foto, &s));
             let _ = weak.upgrade_in_event_loop(move |app| {
                 PROPOSTE.set(Proposte {

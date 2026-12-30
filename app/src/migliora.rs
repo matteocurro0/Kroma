@@ -89,7 +89,7 @@ fn muovi(app: &MainWindow, i: usize, v: f64) {
         return;
     };
     let weak = app.as_weak();
-    std::thread::spawn(move || {
+    crate::lavoro::rete("enhance", move || {
         let forma = migliora::cerca(&crate::maschere::occhio(&foto, &s), i);
         let _ = weak.upgrade_in_event_loop(move |app| {
             // Another photo is open by now, or this one was turned.
@@ -122,6 +122,7 @@ fn muovi(app: &MainWindow, i: usize, v: f64) {
                     });
                     crate::aptica::vibra(crate::ui::TipoAptico::Conferma);
                     crate::pannello::cambiate(&app);
+                    crate::registro::annota("enhance: on the photo");
                 }
                 _ => aggiorna(&app),
             }

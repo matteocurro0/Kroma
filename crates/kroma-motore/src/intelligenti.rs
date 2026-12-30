@@ -108,19 +108,40 @@ pub fn da_cercare(cosa: Cosa) -> MaskShape {
 
 pub(crate) type Modello = Arc<TypedRunnableModel>;
 
+/// Where the networks tell what they are doing: if one brings the app down, the last line of the
+/// log names it.
+static DIARIO: OnceLock<fn(&str)> = OnceLock::new();
+
+/// Has the networks tell `f` what they do. Only the first call counts.
+pub fn diario(f: fn(&str)) {
+    let _ = DIARIO.set(f);
+}
+
+fn annota(cosa: &str) {
+    if let Some(f) = DIARIO.get() {
+        f(cosa);
+    }
+}
+
 fn modello(
+    nome: &str,
     pronto: &'static OnceLock<Option<Modello>>,
     dati: &'static [u8],
     ingresso: [usize; 4],
 ) -> Option<&'static Modello> {
     pronto
         .get_or_init(|| {
-            tract_onnx::onnx()
+            annota(&format!("network {nome}: preparing"));
+            let m = tract_onnx::onnx()
                 .model_for_read(&mut &dati[..])
                 .and_then(|m| m.with_input_fact(0, f32::fact(ingresso).into()))
                 .and_then(|m| m.into_optimized())
-                .and_then(|m| m.into_runnable())
-                .ok()
+                .and_then(|m| m.into_runnable());
+            annota(&match &m {
+                Ok(_) => format!("network {nome}: ready"),
+                Err(e) => format!("network {nome}: {e}"),
+            });
+            m.ok()
         })
         .as_ref()
 }
@@ -129,7 +150,7 @@ macro_rules! modelli {
     ($($nome:ident, $file:literal, $forma:expr;)*) => {$(
         pub(crate) fn $nome() -> Option<&'static Modello> {
             static PRONTO: OnceLock<Option<Modello>> = OnceLock::new();
-            modello(&PRONTO, include_bytes!(concat!("../modelli/", $file, ".onnx")), $forma)
+            modello($file, &PRONTO, include_bytes!(concat!("../modelli/", $file, ".onnx")), $forma)
         }
     )*};
 }
@@ -145,7 +166,9 @@ modelli! {
 
 pub(crate) fn esegui(m: &Modello, forma: [usize; 4], dati: &[f32]) -> Option<Vec<Vec<f32>>> {
     let t = Tensor::from_shape(&forma, dati).ok()?;
+    annota(&format!("network on {forma:?}: runs"));
     let out = m.run(tvec!(t.into())).ok()?;
+    annota("network: done");
     out.iter()
         .map(|t| {
             Some(

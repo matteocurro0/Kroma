@@ -13,6 +13,7 @@
 use std::path::PathBuf;
 
 pub mod camera;
+pub mod chiusura;
 
 /// Whether Kroma may read and write the shared storage.
 #[must_use]
@@ -61,6 +62,24 @@ pub fn condividi(file: &[PathBuf], titolo: &str) -> Result<(), String> {
     {
         let _ = (file, titolo);
         Ok(())
+    }
+}
+
+/// Gives the current thread the normal priority: a new one starts with that of the thread that
+/// made it, and the UI's is the highest.
+pub fn priorita_normale() {
+    #[cfg(target_os = "android")]
+    if let Err(e) = android::con_env(|env, _| {
+        env.call_static_method(
+            "android/os/Process",
+            "setThreadPriority",
+            "(I)V",
+            // THREAD_PRIORITY_DEFAULT
+            &[jni::objects::JValue::Int(0)],
+        )
+        .map(|_| ())
+    }) {
+        log::warn!("kroma: cannot change a thread's priority: {e:?}");
     }
 }
 
@@ -452,6 +471,150 @@ mod android {
             "startActivity",
             "(Landroid/content/Intent;)V",
             &[JValue::Object(&intento)],
+        )?;
+        Ok(())
+    }
+
+    /// How the app ended the last time, when it was not the user closing it.
+    pub fn chiusura(
+        env: &mut JNIEnv,
+        ctx: &JObject,
+    ) -> jni::errors::Result<Option<crate::chiusura::Chiusura>> {
+        use std::fmt::Write as _;
+        // `ApplicationExitInfo` came with Android 11.
+        let api = sdk(env)?;
+        if api < 30 {
+            return Ok(None);
+        }
+        let nome = env.new_string("activity")?;
+        let gestore = env
+            .call_method(
+                ctx,
+                "getSystemService",
+                "(Ljava/lang/String;)Ljava/lang/Object;",
+                &[JValue::Object(&nome)],
+            )?
+            .l()?;
+        let elenco = env
+            .call_method(
+                &gestore,
+                "getHistoricalProcessExitReasons",
+                "(Ljava/lang/String;II)Ljava/util/List;",
+                &[
+                    JValue::Object(&JObject::null()),
+                    JValue::Int(0),
+                    JValue::Int(1),
+                ],
+            )?
+            .l()?;
+        if env.call_method(&elenco, "size", "()I", &[])?.i()? == 0 {
+            return Ok(None);
+        }
+        let info = env
+            .call_method(&elenco, "get", "(I)Ljava/lang/Object;", &[JValue::Int(0)])?
+            .l()?;
+        let numero = env.call_method(&info, "getReason", "()I", &[])?.i()?;
+        let stato = env.call_method(&info, "getStatus", "()I", &[])?.i()?;
+        let Some(motivo) = crate::chiusura::motivo(numero) else {
+            return Ok(None);
+        };
+        // Leaving by itself with nothing wrong is how the app closes.
+        if numero == 1 && stato == 0 {
+            return Ok(None);
+        }
+        let quando = env.call_method(&info, "getTimestamp", "()J", &[])?.j()?;
+        let rss = env.call_method(&info, "getRss", "()J", &[])?.j()?;
+        let mut testo = format!("{motivo}, status {stato}, {} MB in use\n", rss / 1024);
+        let d = env
+            .call_method(&info, "getDescription", "()Ljava/lang/String;", &[])?
+            .l()?;
+        if !d.is_null() {
+            let d = String::from(env.get_string(&d.into())?);
+            let _ = writeln!(testo, "{d}");
+        }
+        for c in ["MANUFACTURER", "MODEL"] {
+            let v = env
+                .get_static_field("android/os/Build", c, "Ljava/lang/String;")?
+                .l()?;
+            let v = String::from(env.get_string(&v.into())?);
+            let _ = write!(testo, "{v} ");
+        }
+        let _ = writeln!(testo, "(API {api})");
+        // Text for an app that does not respond, a protobuf for a native crash (Android 12+).
+        let flusso = env
+            .call_method(&info, "getTraceInputStream", "()Ljava/io/InputStream;", &[])?
+            .l()?;
+        if !flusso.is_null() {
+            let mut tutto = Vec::new();
+            let pezzo = env.new_byte_array(64 * 1024)?;
+            while tutto.len() < 8 << 20 {
+                let n = env
+                    .call_method(&flusso, "read", "([B)I", &[JValue::Object(&pezzo)])?
+                    .i()?;
+                let Ok(n) = usize::try_from(n) else { break };
+                let mut b = env.convert_byte_array(&pezzo)?;
+                b.truncate(n);
+                tutto.append(&mut b);
+            }
+            env.call_method(&flusso, "close", "()V", &[])?;
+            if numero == 5 {
+                testo += &crate::chiusura::leggi_tombstone(&tutto);
+            } else {
+                testo.extend(String::from_utf8_lossy(&tutto).chars().take(6000));
+            }
+        }
+        Ok(Some(crate::chiusura::Chiusura { quando, testo }))
+    }
+
+    pub fn condividi_testo(
+        env: &mut JNIEnv,
+        ctx: &JObject,
+        testo: &str,
+        titolo: &str,
+    ) -> jni::errors::Result<()> {
+        // FLAG_ACTIVITY_NEW_TASK: started from the application context.
+        const NUOVO_COMPITO: i32 = 0x1000_0000;
+        let azione = env.new_string("android.intent.action.SEND")?;
+        let intento = env.new_object(
+            "android/content/Intent",
+            "(Ljava/lang/String;)V",
+            &[JValue::Object(&azione)],
+        )?;
+        let tipo = env.new_string("text/plain")?;
+        env.call_method(
+            &intento,
+            "setType",
+            "(Ljava/lang/String;)Landroid/content/Intent;",
+            &[JValue::Object(&tipo)],
+        )?;
+        let chiave = env.new_string("android.intent.extra.TEXT")?;
+        let testo = env.new_string(testo)?;
+        env.call_method(
+            &intento,
+            "putExtra",
+            "(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;",
+            &[JValue::Object(&chiave), JValue::Object(&testo)],
+        )?;
+        let titolo = env.new_string(titolo)?;
+        let scelta = env
+            .call_static_method(
+                "android/content/Intent",
+                "createChooser",
+                "(Landroid/content/Intent;Ljava/lang/CharSequence;)Landroid/content/Intent;",
+                &[JValue::Object(&intento), JValue::Object(&titolo)],
+            )?
+            .l()?;
+        env.call_method(
+            &scelta,
+            "addFlags",
+            "(I)Landroid/content/Intent;",
+            &[JValue::Int(NUOVO_COMPITO)],
+        )?;
+        env.call_method(
+            ctx,
+            "startActivity",
+            "(Landroid/content/Intent;)V",
+            &[JValue::Object(&scelta)],
         )?;
         Ok(())
     }

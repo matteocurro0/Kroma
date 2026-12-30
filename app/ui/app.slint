@@ -10,7 +10,7 @@ import { Tema, Aptica, TipoAptico } from "tema.slint";
 import { Vetro } from "componenti/vetro.slint";
 import { Barra } from "barra.slint";
 import { Impostazioni } from "impostazioni.slint";
-import { Benvenuto, AvvisoNovita } from "benvenuto.slint";
+import { Benvenuto, AvvisoNovita, AvvisoCaduta } from "benvenuto.slint";
 import { Palette } from "std-widgets.slint";
 import { Strumenti, PresetVoce, StrumentiTelefono } from "pannello.slint";
 import { Dispositivi, Conflitti, CartellaDati, ComputerDati, TelefonoDati, TenutaDati, TrovatoDati, ConflittoDati, CampoDati, Assistita, Importazione, Prova, Migliora, Miglioria, Atmosfera, Armonia, Scorciatoie, Combinazione, TastoDati, Novita, GruppoDati, Cieli, CieloDati, Livelli, Punto2, Pulito, Raccolte, RaccoltaDati, Presentazione, Stile, Ritagli, Stampa, Confronto, ConfrontoDati, Esporto, FileFoto, Pile, Mappa, Volti, Schermo, Secondo, PersonaDati, NomeLuogo, MucchioFoto, FotoDelMucchio, Miniatura, ParteFoto, Pannello, SezioneDati, Gruppi, TintaDati, ProfiloDati, Archivio, Selezione, ParolaDati, Storia, PassoDati, Importa, Mancante, Controllo, Opzione, PuntoCurva, TrattoCurva } from "dati.slint";
@@ -316,6 +316,8 @@ export component MainWindow inherits Window {
     // Whether a text field has the focus: the HDR window on Android shows the keyboard then.
     out property <bool> tastiera-voluta: TextInputInterface.text-input-focused;
     callback apri-registro();
+    // The app closed by itself the last time (Android tells why).
+    in-out property <bool> caduta;
     callback language-selected(int);
     // Settings page.
     in-out property <bool> impostazioni-aperte: false;
@@ -1627,7 +1629,18 @@ export component MainWindow inherits Window {
             chiudi => { Importa.rapporto = false; }
         }
 
-        if Novita.esito == 2 && Novita.vista != Novita.versione && !root.benvenuto: AvvisoNovita {
+        if root.caduta && !root.benvenuto: AvvisoCaduta {
+            x: root.box-x + (root.box-w - self.width) / 2;
+            y: root.box-y + root.box-h - self.height - (root.telefono && !root.in-libreria ? root.foglio-h : 0px);
+            width: min(root.box-w, 440px);
+            condividi => {
+                root.apri-registro();
+                root.caduta = false;
+            }
+            chiudi => { root.caduta = false; }
+        }
+
+        if Novita.esito == 2 && Novita.vista != Novita.versione && !root.benvenuto && !root.caduta: AvvisoNovita {
             x: root.box-x + (root.box-w - self.width) / 2;
             y: root.box-y + root.box-h - self.height - (root.telefono && !root.in-libreria ? root.foglio-h : 0px);
             width: min(root.box-w, 440px);

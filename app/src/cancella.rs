@@ -126,7 +126,7 @@ pub fn lavora(app: &MainWindow) {
     }
     LAVORO.with_borrow_mut(|l| l.riempie = true);
     let weak = app.as_weak();
-    std::thread::spawn(move || {
+    crate::lavoro::rete("erase", move || {
         let esito = riempi(&foto, &s);
         let _ = weak.upgrade_in_event_loop(move |app| {
             LAVORO.with_borrow_mut(|l| {
@@ -141,6 +141,7 @@ pub fn lavora(app: &MainWindow) {
             }
             // The settings are the same, the photo under them is not.
             crate::sviluppo::rifai();
+            crate::registro::annota("erase: on the photo");
             app.window().request_redraw();
             aggiorna(&app);
             // Something more was asked for meanwhile.
@@ -270,7 +271,7 @@ fn cerca(app: &MainWindow, tocco: Erase) {
     }
     aggiorna(app);
     let weak = app.as_weak();
-    std::thread::spawn(move || {
+    crate::lavoro::rete("erase-touch", move || {
         let p = tocco.strokes[0].points[0];
         let e = cancella::al_tocco(&foto, p).unwrap_or(tocco);
         let _ = weak.upgrade_in_event_loop(move |app| {
@@ -297,7 +298,7 @@ fn passanti(app: &MainWindow) {
     app.global::<Macchie>().set_passanti(-1);
     aggiorna(app);
     let weak = app.as_weak();
-    std::thread::spawn(move || {
+    crate::lavoro::rete("passers-by", move || {
         let s = kroma_motore::DevelopSettings::default();
         let trovati = intelligenti::passanti(&intelligenti::vista(&foto, &s));
         let _ = weak.upgrade_in_event_loop(move |app| {

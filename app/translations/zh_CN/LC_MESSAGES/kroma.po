@@ -3019,3 +3019,9 @@ msgstr[0] "{n} 项编辑待发送"
 msgid "{n} photo is no longer on the computer and stays here: it has edits not sent."
 msgid_plural "{n} photos are no longer on the computer and stay here: they have edits not sent."
 msgstr[0] "{n} 张照片已不在电脑上，仍保留在此：有编辑尚未发送。"
+
+msgid "Kroma closed by itself"
+msgstr "Kroma 意外关闭了"
+
+msgid "The report says where. It has the names of photos, never the photos."
+msgstr "报告会说明出错位置，含照片名称，但不含照片。"

@@ -174,7 +174,7 @@ pub fn aggiorna(app: &MainWindow) {
         return;
     }
     let weak = app.as_weak();
-    std::thread::spawn(move || {
+    crate::lavoro::rete("sky", move || {
         cielo::assicura(&foto, &s);
         let _ = weak.upgrade_in_event_loop(|app| {
             LAVORO.with_borrow_mut(|l| l.cerca = false);

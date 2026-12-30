@@ -122,7 +122,7 @@ pub fn cerca(
     g.set_cercando(tipo);
     g.set_niente(-1);
     let weak = app.as_weak();
-    std::thread::spawn(move || {
+    crate::lavoro::rete("mask", move || {
         let r = f(&occhio(&foto, &s));
         let _ = weak.upgrade_in_event_loop(move |app| {
             let aperta =

@@ -315,7 +315,11 @@ pub(crate) fn prepara(
         if let Some(p) = crate::registro::percorso() {
             apri_con_il_sistema(&p);
         }
+        #[cfg(target_os = "android")]
+        crate::caduta::condividi();
     });
+    kroma_motore::intelligenti::diario(crate::registro::annota);
+    crate::caduta::controlla(app, config_dir.as_deref());
     let names: Vec<slint::SharedString> =
         i18n::LANGUAGES.iter().map(|(_, n)| (*n).into()).collect();
     app.set_languages(std::rc::Rc::new(slint::VecModel::from(names)).into());

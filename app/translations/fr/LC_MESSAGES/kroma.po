@@ -3059,3 +3059,9 @@ msgid "{n} photo is no longer on the computer and stays here: it has edits not s
 msgid_plural "{n} photos are no longer on the computer and stay here: they have edits not sent."
 msgstr[0] "{n} photo n'est plus sur l'ordinateur et reste ici : elle a des retouches non envoyées."
 msgstr[1] "{n} photos ne sont plus sur l'ordinateur et restent ici : elles ont des retouches non envoyées."
+
+msgid "Kroma closed by itself"
+msgstr "Kroma s'est fermé tout seul"
+
+msgid "The report says where. It has the names of photos, never the photos."
+msgstr "Le rapport dit où. Il contient des noms de photos, jamais les photos."

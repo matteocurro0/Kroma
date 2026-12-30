@@ -992,8 +992,8 @@ export component Impostazioni {
                                         wrap: char-wrap;
                                     }
                                 }
-                                if !Tema.android: Pulsante {
-                                    testo: @tr("Open");
+                                Pulsante {
+                                    testo: Tema.android ? @tr("Share") : @tr("Open");
                                     tipo: "discreto";
                                     cliccato => { root.apri-registro(); }
                                 }

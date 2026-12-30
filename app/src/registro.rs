@@ -87,6 +87,20 @@ pub fn scrivi(msg: &str) {
     aggiungi(msg);
 }
 
+/// Appends `msg` to the log alone, not to the console.
+pub fn annota(msg: &str) {
+    aggiungi(msg);
+}
+
+/// The last lines of the log, some `lungo` bytes of them.
+#[must_use]
+pub fn coda(lungo: usize) -> String {
+    let t = percorso()
+        .and_then(|p| std::fs::read(p).ok())
+        .unwrap_or_default();
+    String::from_utf8_lossy(&t[t.len().saturating_sub(lungo)..]).into_owned()
+}
+
 fn aggiungi(msg: &str) {
     let mut g = REGISTRO.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(f) = g.as_mut() {
