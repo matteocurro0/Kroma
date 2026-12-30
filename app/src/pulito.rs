@@ -3,18 +3,22 @@
 
 use crate::sviluppo::STATO;
 use crate::ui::{MainWindow, Pulito};
-use kroma_motore::pulito::{self, Avanzamento, Errore};
+use kroma_motore::pulito::{self, Avanzamento, Errore, Metodo};
+use kroma_motore::reti;
 use slint::{ComponentHandle, Timer, TimerMode};
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 #[derive(Default)]
 struct Lavoro {
-    /// The photo being cleaned, and how it is going.
-    ora: Option<(PathBuf, Arc<Avanzamento>)>,
-    /// The last one that could not be, and why: it is not tried again by itself.
-    guasta: Option<(PathBuf, Errore)>,
+    /// The photo being cleaned, by what, and how it is going.
+    ora: Option<(PathBuf, Metodo, Arc<Avanzamento>)>,
+    /// The last one that could not be, by what, and why: it is not tried again by itself.
+    guasta: Option<(PathBuf, Metodo, Errore)>,
+    /// Stops the network's download, while there is one.
+    scarico: Option<Arc<AtomicBool>>,
     orologio: Timer,
 }
 
@@ -25,11 +29,12 @@ thread_local! {
 pub fn avvia(app: &MainWindow, config: Option<&std::path::Path>) {
     if let Some(c) = config {
         pulito::cartella(c.join("puliti"));
+        reti::cartella(c.join("reti"));
     }
     let weak = app.as_weak();
     app.global::<Pulito>().on_ferma(move || {
         LAVORO.with_borrow(|l| {
-            if let Some((_, a)) = &l.ora {
+            if let Some((_, _, a)) = &l.ora {
                 a.ferma();
             }
         });
@@ -39,58 +44,126 @@ pub fn avvia(app: &MainWindow, config: Option<&std::path::Path>) {
             crate::pannello::cambiate(&app);
         }
     });
+    let weak = app.as_weak();
+    app.global::<Pulito>().on_scegli(move |rete| {
+        let Some(app) = weak.upgrade() else { return };
+        if STATO.with_borrow(|s| pulito::vuole_rete(&s.impostazioni)) == rete {
+            return;
+        }
+        crate::aptica::vibra(crate::ui::TipoAptico::Tocco);
+        STATO.with_borrow_mut(|s| pulito::scegli(&mut s.impostazioni, rete));
+        crate::pannello::cambiate(&app);
+    });
+    let weak = app.as_weak();
+    app.global::<Pulito>().on_scarica(move || {
+        if let Some(app) = weak.upgrade() {
+            scarica(&app);
+        }
+    });
+    app.global::<Pulito>()
+        .set_rete_pronta(reti::rumore_pronta());
+}
+
+/// Downloads the network, or stops doing it.
+fn scarica(app: &MainWindow) {
+    let g = app.global::<Pulito>();
+    if let Some(f) = LAVORO.with_borrow_mut(|l| l.scarico.take()) {
+        f.store(true, Ordering::Relaxed);
+        g.set_scarico(-1.0);
+        return;
+    }
+    let ferma = Arc::new(AtomicBool::new(false));
+    LAVORO.with_borrow_mut(|l| l.scarico = Some(ferma.clone()));
+    g.set_scarico_fallito(false);
+    g.set_scarico(0.0);
+    let weak = app.as_weak();
+    std::thread::spawn(move || {
+        let mut detto = 0;
+        let r = reti::scarica_rumore(&ferma, &mut |a| {
+            let cento = (a * 100.0) as i32;
+            if cento != detto {
+                detto = cento;
+                let ferma = ferma.clone();
+                let _ = weak.upgrade_in_event_loop(move |app| {
+                    if !ferma.load(Ordering::Relaxed) {
+                        app.global::<Pulito>().set_scarico(a);
+                    }
+                });
+            }
+        });
+        let _ = weak.upgrade_in_event_loop(move |app| {
+            if ferma.load(Ordering::Relaxed) {
+                return;
+            }
+            LAVORO.with_borrow_mut(|l| l.scarico = None);
+            let g = app.global::<Pulito>();
+            g.set_scarico(-1.0);
+            g.set_rete_pronta(reti::rumore_pronta());
+            if let Err(e) = r {
+                avviso!("cannot download the network: {e}");
+                g.set_scarico_fallito(true);
+            }
+            aggiorna(&app);
+            app.window().request_redraw();
+        });
+    });
 }
 
 /// Starts what the open photo needs, and shows how it is going.
 pub fn aggiorna(app: &MainWindow) {
     let g = app.global::<Pulito>();
-    let Some((foto, raw, voluta, fatta)) = STATO.with_borrow(|s| {
+    let Some((foto, raw, voluta, rete, metodo, fatta)) = STATO.with_borrow(|s| {
         let f = s.foto.as_ref()?;
         Some((
             f.percorso.clone(),
             f.info.raw,
             pulito::quanto(&s.impostazioni) > 0.0,
-            f.pulita.is_some(),
+            pulito::vuole_rete(&s.impostazioni),
+            pulito::metodo(&s.impostazioni),
+            f.pulita.as_ref().map(|p| p.metodo),
         ))
     }) else {
         return;
     };
+    let fatta = fatta == Some(metodo);
     LAVORO.with_borrow_mut(|l| {
         if l.guasta
             .as_ref()
-            .is_some_and(|(p, _)| *p != foto || !voluta)
+            .is_some_and(|(p, m, _)| *p != foto || *m != metodo || !voluta)
         {
             l.guasta = None;
         }
         // Another photo is open: its turn, the other one can wait to be opened again.
-        if let Some((p, a)) = &l.ora
-            && *p != foto
+        if let Some((p, m, a)) = &l.ora
+            && (*p != foto || *m != metodo)
         {
             a.ferma();
         }
     });
     g.set_adatta(raw);
-    let serve = raw && voluta && !fatta && !pulito::pronta(&foto);
-    let guasta = LAVORO.with_borrow(|l| l.guasta.as_ref().map(|(_, e)| *e == Errore::NonAdatta));
-    g.set_guasto(match guasta {
+    g.set_rete(rete);
+    let serve = raw && voluta && !fatta && !pulito::pronta(&foto, metodo);
+    let guasto = LAVORO.with_borrow(|l| match l.guasta.as_ref().map(|(_, _, e)| e) {
         None => 0,
-        Some(true) => 1,
-        Some(false) => 2,
+        Some(Errore::NonAdatta) => 1,
+        Some(Errore::SenzaScheda) => 3,
+        Some(_) => 2,
     });
+    g.set_guasto(guasto);
     let libero = LAVORO.with_borrow(|l| l.ora.is_none());
-    if serve && guasta.is_none() && libero {
-        inizia(app, foto.clone());
+    if serve && guasto == 0 && libero {
+        inizia(app, foto.clone(), metodo);
     }
-    let sua = LAVORO.with_borrow(|l| l.ora.as_ref().is_some_and(|(p, _)| *p == foto));
+    let sua = LAVORO.with_borrow(|l| l.ora.as_ref().is_some_and(|(p, ..)| *p == foto));
     g.set_lavora(sua && serve);
 }
 
-fn inizia(app: &MainWindow, foto: PathBuf) {
+fn inizia(app: &MainWindow, foto: PathBuf, metodo: Metodo) {
     let a = Arc::new(Avanzamento::default());
     app.global::<Pulito>().set_quanto(0.0);
     let weak = app.as_weak();
     LAVORO.with_borrow_mut(|l| {
-        l.ora = Some((foto.clone(), a.clone()));
+        l.ora = Some((foto.clone(), metodo, a.clone()));
         let (w, a) = (weak.clone(), a.clone());
         l.orologio.start(
             TimerMode::Repeated,
@@ -103,7 +176,7 @@ fn inizia(app: &MainWindow, foto: PathBuf) {
         );
     });
     std::thread::spawn(move || {
-        let esito = pulito::fai(&foto, &a);
+        let esito = pulito::fai(&foto, metodo, &a);
         let _ = weak.upgrade_in_event_loop(move |app| {
             LAVORO.with_borrow_mut(|l| {
                 l.orologio.stop();
@@ -113,7 +186,7 @@ fn inizia(app: &MainWindow, foto: PathBuf) {
                     Err(Errore::Fermata) => {}
                     Err(e) => {
                         avviso!("cannot clean {}: {e}", foto.display());
-                        l.guasta = Some((foto, e));
+                        l.guasta = Some((foto, metodo, e));
                     }
                 }
             });

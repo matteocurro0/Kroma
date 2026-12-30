@@ -81,7 +81,7 @@ Ogni voce del catalogo condiviso, con lo stato vero del codice al 25 dicembre 20
 ### Metadati
 - ✅ Scheda della foto, parole chiave, XMP nei due sensi con Lightroom
 - 🔶 Titolo e didascalia · autore e diritti all'esportazione (da provare nell'app)
-- ✅ Suggerimenti di parole chiave, dalle foto vicine nel tempo e nella cartella · ✅ mappa senza internet (coste, strade e 7300 città nelle otto lingue), foto messe a mano o con una traccia GPS, ricerca per città · ⬜ luogo scritto nel file `.xmp` · ✅ correzione di data e ora · ✅ volti: la libreria riunisce le foto della stessa persona e le dai un nome (tutto sul dispositivo; il riconoscimento, 39 MB, si scarica quando lo chiedi; provato su poche foto)
+- ✅ Suggerimenti di parole chiave, dalle foto vicine nel tempo e nella cartella · ✅ mappa senza internet (coste, strade e 7300 città nelle otto lingue), foto messe a mano o con una traccia GPS, ricerca per città · ✅ luogo scritto nel file `.xmp` e letto da lì · ✅ correzione di data e ora · ✅ volti: la libreria riunisce le foto della stessa persona e le dai un nome (tutto sul dispositivo; il riconoscimento, 39 MB, si scarica quando lo chiedi; provato su poche foto)
 
 ### Colore
 - ✅ 22 profili, avviso di luci e ombre tagliate, istogramma
@@ -95,7 +95,7 @@ Ogni voce del catalogo condiviso, con lo stato vero del codice al 25 dicembre 20
 ### Dettaglio
 - ✅ Nitidezza, riduzione rumore classica
 - 🔶 Frange viola e verdi su tutta la foto
-- 🔶 **Riduzione rumore sul RAW** (BM3D sui dati del sensore, sulla GPU; solo sensori Bayer, non i Fujifilm X-Trans) · ⬜ riduzione rumore con una rete · ⬜ super risoluzione · ⬜ dettagli RAW migliorati · ✅ moiré su tutta la foto
+- 🔶 **Riduzione rumore sul RAW** (BM3D sui dati del sensore, sulla GPU; solo sensori Bayer, non i Fujifilm X-Trans) · 🔶 riduzione rumore con una rete, a scelta (DRUNet, 131 MB da scaricare una volta: nei test lascia un terzo di rumore in meno del filtro; lenta, mai provata su una scheda grafica vera né su una foto RAW intera) · 🔶 super risoluzione 2× all'esportazione (DPSR; provata su una foto piccola, mai su una scheda grafica vera; non scrive in HDR) · ⬜ dettagli RAW migliorati · ✅ moiré su tutta la foto
 
 ### Geometria
 - ✅ Ritaglio, profili obiettivo, distorsione e vignettatura a mano

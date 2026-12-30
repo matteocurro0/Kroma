@@ -145,6 +145,8 @@ fn mostra_preset(app: &MainWindow) {
     app.set_esp_preset(ModelRc::new(VecModel::from(nomi)));
 }
 
+/// The size choice after [`LATI`]: twice the photo's own.
+const DOPPIA: i32 = 4;
 /// Largest file choices in KB, in the dialog's order.
 const LIMITI: &[Option<u32>] = &[None, Some(500), Some(1024), Some(3072), Some(10240)];
 
@@ -169,7 +171,11 @@ fn mostra_opzioni(app: &MainWindow, o: &Opzioni) {
         Spazio::DisplayP3 => 1,
         Spazio::AdobeRgb => 2,
     });
-    g.set_lato(posto_di(LATI, o.lato));
+    g.set_lato(if o.doppia {
+        DOPPIA
+    } else {
+        posto_di(LATI, o.lato)
+    });
     g.set_limite(posto_di(LIMITI, o.limite_kb));
     g.set_hdr(o.hdr);
     g.set_nitidezza(match o.nitidezza {
@@ -223,6 +229,7 @@ fn opzioni(app: &MainWindow) -> Opzioni {
             _ => Spazio::Srgb,
         },
         lato: scelto(LATI, g.get_lato()),
+        doppia: g.get_lato() == DOPPIA,
         metadati: g.get_metadati(),
         luogo: g.get_luogo(),
         hdr: g.get_hdr(),
@@ -436,12 +443,22 @@ pub fn avvia_coda(app: &MainWindow) {
                 }
                 let nome = kroma_motore::esporta::nome_da(&o.nome, percorso, &f.meta, i + 1);
                 let dest = kroma_motore::esporta::nome_libero(&cartella, &nome, o.estensione());
-                kroma_motore::esporta::esporta(&f, &s, segni.as_ref(), &o, &dest)?;
+                let avanza = |parte: f32| {
+                    let w = weak.clone();
+                    let _ = slint::invoke_from_event_loop(move || {
+                        if let Some(app) = w.upgrade() {
+                            app.global::<Esporto>().set_parte(parte);
+                        }
+                    });
+                    !ferma.load(Ordering::SeqCst)
+                };
+                kroma_motore::esporta::esporta_con(&f, &s, segni.as_ref(), &o, &dest, &avanza)?;
                 scritte.push(dest);
                 Ok(())
             })();
             match esito {
                 Ok(()) => fatte += 1,
+                Err(_) if ferma.load(Ordering::SeqCst) => {}
                 Err(e) => {
                     avviso!("export of {} failed: {e}", percorso.display());
                     errori.push(
@@ -456,6 +473,7 @@ pub fn avvia_coda(app: &MainWindow) {
             let _ = slint::invoke_from_event_loop(move || {
                 if let Some(app) = w.upgrade() {
                     app.set_esp_fatte(n);
+                    app.global::<Esporto>().set_parte(0.0);
                 }
             });
         }

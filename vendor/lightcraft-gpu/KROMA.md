@@ -25,3 +25,7 @@ Source: https://github.com/storytold/lightcraft, `crates/gpu`, rev
 8. **Finer controls** (`wgsl/finish.wgsl`: `guard_halo`, `zones_delta`, `harmonize`, the photo-wide
    moiré), as `refine.rs` of Kroma's `lightcraft-pipeline`: the two must stay in step.
 9. **`window_device()`** gives the device renders run on to Kroma's own passes. (`lib.rs`)
+10. **Any convolutional network** (`rete.rs`, `wgsl/rete.wgsl`) on the device of the denoiser, for
+    Kroma's own networks. `nn.rs` lends it how large layers are split between submissions
+    (`conv_pieces`, `submissions`, `WORK_PER_SUBMIT`), and takes a software adapter when it is
+    allowed, as the renderer does.

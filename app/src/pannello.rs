@@ -765,6 +765,9 @@ pub fn azzera_sezione(app: &MainWindow, i: usize) {
                 kroma_motore::automatico::togli_sfocatura(&mut st.impostazioni, &iniziali);
             }
             _ => {
+                if *nome == "dettaglio" {
+                    st.impostazioni.enhance = iniziali.enhance.clone();
+                }
                 for id in *controlli {
                     if let Some(v) = kroma_motore::valore(&iniziali, &foto, id) {
                         kroma_motore::imposta(&mut st.impostazioni, &foto, id, v);
@@ -801,6 +804,7 @@ fn modificata(
             s.atmosphere != iniziali.atmosphere || kroma_motore::migliora::ce_ne(s, true)
         }
         "sfocatura" => s.lens_blur != iniziali.lens_blur,
+        "dettaglio" if s.enhance != iniziali.enhance => true,
         _ => {
             let valore = kroma_motore::controls::get;
             controlli

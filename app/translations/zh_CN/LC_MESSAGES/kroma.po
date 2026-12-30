@@ -2678,3 +2678,18 @@ msgstr "照片以 sRGB 显示。"
 
 msgid "Second window"
 msgstr "第二窗口"
+
+msgid "Cleans better and takes longer. It has to be downloaded once: 131 MB. Until then the fast one is used."
+msgstr "效果更好，但耗时更长。需要下载一次：131 MB。在此之前使用快速方式。"
+
+msgid "Fast"
+msgstr "快速"
+
+msgid "Neural network"
+msgstr "神经网络"
+
+msgid "The neural network needs a graphics card, and here there is none that can run it."
+msgstr "神经网络需要显卡，而这里没有能运行它的显卡。"
+
+msgid "Super resolution: a neural network makes the photo twice as large and keeps its detail. It needs a graphics card, takes a while, and does not write HDR."
+msgstr "超分辨率：神经网络将照片放大一倍并保留细节。需要显卡，耗时较长，且不写入 HDR。"

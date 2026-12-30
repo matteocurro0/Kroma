@@ -191,8 +191,15 @@ export component DialogoEsporta {
                         Etichetta { text: @tr("Size (long edge)"); }
                         Scelta {
                             descrizione: @tr("Size (long edge)");
-                            opzioni: [@tr("Full"), "4096 px", "2048 px", "1080 px"];
+                            opzioni: [@tr("Full"), "4096 px", "2048 px", "1080 px", "2×"];
                             scelta <=> Esporto.lato;
+                        }
+                        if Esporto.lato == 4: Text {
+                            text: @tr("Super resolution: a neural network makes the photo twice as large and keeps its detail. It needs a graphics card, takes a while, and does not write HDR.");
+                            font-family: Tema.font-ui;
+                            font-size: 12px;
+                            color: Tema.testo-secondario;
+                            wrap: word-wrap;
                         }
                         Etichetta { text: @tr("Sharpen for"); }
                         Scelta {
@@ -379,7 +386,7 @@ export component AvvisoEsporta {
             padding-left: 16px;
             spacing: 8px;
             Text {
-                text: root.in-corso ? @tr("Exporting {} of {}…", min(root.fatte + 1, root.totale), root.totale)
+                text: root.in-corso ? @tr("Exporting {} of {}…", min(root.fatte + 1, root.totale), root.totale) + (Esporto.parte > 0 ? " " + floor(Esporto.parte * 100) + "%" : "")
                     : root.fallite > 0 ? @tr("{} exported, {} failed", root.riuscite, root.fallite)
                     : @tr("{n} photo exported" | "{n} photos exported" % root.riuscite);
                 font-family: Tema.font-ui;

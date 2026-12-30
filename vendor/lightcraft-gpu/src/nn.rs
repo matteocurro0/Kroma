@@ -92,7 +92,7 @@ fn make_device(backends: wgpu::Backends) -> Result<Dev, String> {
     let instance = wgpu::Instance::new(desc);
     let adapter = crate::backend::pick_adapter(&instance, backends)?;
     let info = adapter.get_info();
-    if info.device_type == wgpu::DeviceType::Cpu {
+    if info.device_type == wgpu::DeviceType::Cpu && !crate::ctx::software_allowed() {
         return Err(format!("software adapter ({}) skipped: the CPU is faster", info.name));
     }
     let limits = adapter.limits();
@@ -195,11 +195,11 @@ struct Step {
 /// The most multiply-adds recorded into one queue submission. A driver that cannot finish a submission in time loses
 /// the device (the Windows watchdog, TDR, allows about 2 s); about 1 G multiply-adds stays far below that on a low-end
 /// card. `render.rs` splits its work for the same reason.
-const WORK_PER_SUBMIT: u64 = 1 << 30;
+pub(crate) const WORK_PER_SUBMIT: u64 = 1 << 30;
 
 /// Cut a convolution of `m` output rows (`bm` per row block, `npad` columns, `k` multiply-adds each) into runs of whole
 /// row blocks, each of at most `cap` multiply-adds but at least one block: `(first block, blocks, work)`.
-fn conv_pieces(m: usize, bm: u32, npad: usize, k: usize, cap: u64) -> Vec<(u32, u32, u64)> {
+pub(crate) fn conv_pieces(m: usize, bm: u32, npad: usize, k: usize, cap: u64) -> Vec<(u32, u32, u64)> {
     let bm = bm as usize;
     let total = m.div_ceil(bm);
     let per_row = (npad as u64).saturating_mul(k as u64);
@@ -220,7 +220,7 @@ fn conv_pieces(m: usize, bm: u32, npad: usize, k: usize, cap: u64) -> Vec<(u32, 
 /// in order, covering every dispatch once. A new submission starts before a dispatch that would take the current one
 /// past `cap`; one bigger than `cap` goes alone. One range per submission, because a submission that runs too long
 /// loses the device to the driver's watchdog (see [`WORK_PER_SUBMIT`]).
-fn submissions(work: &[u64], cap: u64) -> Vec<std::ops::Range<usize>> {
+pub(crate) fn submissions(work: &[u64], cap: u64) -> Vec<std::ops::Range<usize>> {
     let mut ranges = Vec::new();
     let mut start = 0usize;
     let mut queued = 0u64;

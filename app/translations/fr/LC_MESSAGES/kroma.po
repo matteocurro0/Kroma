@@ -2713,3 +2713,18 @@ msgstr "Les photos sont affichées en sRVB."
 
 msgid "Second window"
 msgstr "Deuxième fenêtre"
+
+msgid "Cleans better and takes longer. It has to be downloaded once: 131 MB. Until then the fast one is used."
+msgstr "Nettoie mieux mais prend plus de temps. À télécharger une fois : 131 Mo. En attendant, le mode rapide est utilisé."
+
+msgid "Fast"
+msgstr "Rapide"
+
+msgid "Neural network"
+msgstr "Réseau de neurones"
+
+msgid "The neural network needs a graphics card, and here there is none that can run it."
+msgstr "Le réseau de neurones a besoin d'une carte graphique, et aucune ici ne peut le faire tourner."
+
+msgid "Super resolution: a neural network makes the photo twice as large and keeps its detail. It needs a graphics card, takes a while, and does not write HDR."
+msgstr "Super-résolution : un réseau de neurones double la taille de la photo en gardant ses détails. Il faut une carte graphique, cela prend du temps, et le HDR n'est pas écrit."

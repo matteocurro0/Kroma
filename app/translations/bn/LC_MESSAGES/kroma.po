@@ -2713,3 +2713,18 @@ msgstr "ছবি sRGB-তে দেখানো হয়।"
 
 msgid "Second window"
 msgstr "দ্বিতীয় উইন্ডো"
+
+msgid "Cleans better and takes longer. It has to be downloaded once: 131 MB. Until then the fast one is used."
+msgstr "আরও ভালো পরিষ্কার করে, সময় বেশি লাগে। একবার ডাউনলোড করতে হবে: 131 MB। ততক্ষণ দ্রুতটি ব্যবহার হয়।"
+
+msgid "Fast"
+msgstr "দ্রুত"
+
+msgid "Neural network"
+msgstr "নিউরাল নেটওয়ার্ক"
+
+msgid "The neural network needs a graphics card, and here there is none that can run it."
+msgstr "নিউরাল নেটওয়ার্কের জন্য গ্রাফিক্স কার্ড দরকার, আর এখানে এটি চালানোর মতো কোনোটি নেই।"
+
+msgid "Super resolution: a neural network makes the photo twice as large and keeps its detail. It needs a graphics card, takes a while, and does not write HDR."
+msgstr "সুপার রেজোলিউশন: নিউরাল নেটওয়ার্ক ছবিকে দ্বিগুণ বড় করে ও সূক্ষ্মতা বজায় রাখে। গ্রাফিক্স কার্ড দরকার, সময় লাগে, এবং HDR লেখে না।"

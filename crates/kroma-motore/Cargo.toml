@@ -30,6 +30,7 @@ serde_json.workspace = true
 unicode-normalization = "0.1"
 # Runs the models of `modelli/`, in Rust on every platform.
 tract-onnx = "0.23.4"
+half = "2"
 
 # The system's trash (Android has its own way, in `file.rs`).
 [target.'cfg(not(target_os = "android"))'.dependencies]
@@ -41,5 +42,4 @@ workspace = true
 [dev-dependencies]
 craft-cms = { git = "https://github.com/storytold/craft-libs", rev = "b2d2a1e948c43d95aa769d4f0a06fe6b869edc39" }
 pollster.workspace = true
-half = "2"
 png = "0.18"

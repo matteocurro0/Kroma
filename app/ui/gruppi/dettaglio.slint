@@ -8,6 +8,9 @@ import { Tocco } from "../componenti/tocco.slint";
 import { Tema, Aptica, TipoAptico } from "../tema.slint";
 import { Controllo, Etichette, Pannello, Pulito, SezioneDati } from "../dati.slint";
 import { Icone } from "../componenti/icone.slint";
+import { Chip } from "../componenti/riga.slint";
+import { Pulsante } from "../componenti/vetro.slint";
+
 import { Valore } from "../componenti/valore.slint";
 import { Fini, Nome, Pagine, Regolazione, Tondo } from "comune.slint";
 
@@ -225,6 +228,31 @@ component Pulizia inherits VerticalLayout {
     in property <Controllo> c;
     spacing: 4px;
     Regolazione { c: root.c; nome: Etichette.controllo(root.c.id); }
+    if root.c.valore > 0: HorizontalLayout {
+        spacing: 6px;
+        alignment: start;
+        Chip { testo: @tr("Fast"); scelta: !Pulito.rete; cliccato => { Pulito.scegli(false); } doppio => { Pulito.scegli(false); } }
+        Chip { testo: @tr("Neural network"); scelta: Pulito.rete; cliccato => { Pulito.scegli(true); } doppio => { Pulito.scegli(false); } }
+    }
+    if root.c.valore > 0 && Pulito.rete && !Pulito.rete-pronta: HorizontalLayout {
+        spacing: 8px;
+        Nome {
+            text: Pulito.scarico-fallito ? @tr("Download failed: check the connection and try again (details in the error log).")
+                : Pulito.scarico >= 0 ? @tr("Downloading… {}%", floor(Pulito.scarico * 100))
+                : @tr("Cleans better and takes longer. It has to be downloaded once: 131 MB. Until then the fast one is used.");
+            font-size: 11.5px;
+            wrap: word-wrap;
+            horizontal-stretch: 1;
+            vertical-alignment: center;
+        }
+        VerticalLayout {
+            alignment: center;
+            Pulsante {
+                testo: Pulito.scarico >= 0 ? @tr("Stop") : @tr("Download");
+                cliccato => { Pulito.scarica(); }
+            }
+        }
+    }
     if Pulito.lavora: Rectangle {
         height: 34px;
         accessible-role: progress-indicator;
@@ -262,7 +290,8 @@ component Pulizia inherits VerticalLayout {
         }
     }
     if Pulito.guasto > 0: Nome {
-        text: Pulito.guasto == 1 ? @tr("This sensor's RAW cannot be cleaned this way.") : @tr("The RAW could not be cleaned.");
+        text: Pulito.guasto == 1 ? @tr("This sensor's RAW cannot be cleaned this way.")
+            : Pulito.guasto == 3 ? @tr("The neural network needs a graphics card, and here there is none that can run it.") : @tr("The RAW could not be cleaned.");
         font-size: 11.5px;
         wrap: word-wrap;
     }

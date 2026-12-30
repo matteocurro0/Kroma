@@ -2731,3 +2731,18 @@ msgstr ""
 
 msgid "Second window"
 msgstr ""
+
+msgid "Cleans better and takes longer. It has to be downloaded once: 131 MB. Until then the fast one is used."
+msgstr ""
+
+msgid "Fast"
+msgstr ""
+
+msgid "Neural network"
+msgstr ""
+
+msgid "The neural network needs a graphics card, and here there is none that can run it."
+msgstr ""
+
+msgid "Super resolution: a neural network makes the photo twice as large and keeps its detail. It needs a graphics card, takes a while, and does not write HDR."
+msgstr ""

@@ -11,5 +11,6 @@ precision (`profondita.onnx`: in 8 bits, each filter with its own scale); the ne
 | `profondita.onnx` | how near everything is | MiDaS v2.1 small, Intel ISL, <https://github.com/isl-org/MiDaS> | MIT |
 | `cancella.onnx` | what was behind something erased | MI-GAN 512 (Places2), Picsart AI Research, <https://github.com/Picsart-AI-Research/MI-GAN>, from the traced model of <https://github.com/Sanster/models/releases/tag/migan> | MIT |
 | `volto.onnx` | the points of a face | MediaPipe Face Mesh V2, Google | Apache-2.0 |
+| `doppia.f16` | a picture twice as large (`src/reti.rs`; only the weights, layer after layer) | DPSR ×2, Kai Zhang and others, <https://github.com/cszn/KAIR> | MIT |
 
 The sky has no model: it is found by calculation.

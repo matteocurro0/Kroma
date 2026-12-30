@@ -173,6 +173,7 @@ fn descrivi(
             // The sun moved, too.
             "atmosfera" => a.atmosphere != b.atmosphere,
             "cielo" => a.sky != b.sky,
+            "dettaglio" => a.enhance.denoise_model != b.enhance.denoise_model,
             _ => false,
         } || opzioni
             .iter()

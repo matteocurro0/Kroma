@@ -535,9 +535,17 @@ export global Pulito {
     in property <bool> adatta;
     in property <bool> lavora;
     in property <float> quanto;
-    // 0 nothing, 1 not a sensor it knows, 2 it failed.
+    // 0 nothing, 1 not a sensor it knows, 2 it failed, 3 the network needs a graphics card.
     in property <int> guasto;
     callback ferma();
+    // Cleaned by the neural network, which is downloaded once.
+    in property <bool> rete;
+    in property <bool> rete-pronta;
+    // Its download: 0 to 1, or -1.
+    in property <float> scarico: -1;
+    in property <bool> scarico-fallito;
+    callback scegli(bool);
+    callback scarica();
 }
 
 // Where the sun is on the shown picture, in fractions of it.
@@ -871,7 +879,10 @@ export global Esporto {
     in-out property <int> formato;
     in-out property <float> qualita: 90;
     in-out property <int> spazio;
+    // The last one is twice the size.
     in-out property <int> lato;
+    // How much of the photo being written is done, where it takes long.
+    in property <float> parte;
     in-out property <bool> hdr: true;
     in-out property <int> nitidezza;
     in-out property <int> limite;

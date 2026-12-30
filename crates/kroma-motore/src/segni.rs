@@ -68,6 +68,16 @@ pub struct Marchi {
     /// Caption.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub didascalia: String,
+    /// Where it was taken: latitude and longitude in millionths of a degree. Only what an `.xmp`
+    /// states; the camera's own place is not a mark.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub luogo: Option<[i32; 2]>,
+}
+
+/// A place as [`Marchi::luogo`] keeps it.
+fn milionesimi(q: [f64; 2]) -> [i32; 2] {
+    #[allow(clippy::cast_possible_truncation, reason = "at most 180 millions")]
+    q.map(|v| (v * 1e6).round() as i32)
 }
 
 impl Marchi {
@@ -78,6 +88,10 @@ impl Marchi {
             .and_then(|v| v.first()?.trim().parse().ok());
         Self {
             scelta,
+            luogo: d
+                .metadata
+                .gps
+                .map(|g| milionesimi([g.latitude, g.longitude])),
             ..Self::da_metadati(&d.metadata)
         }
     }
@@ -90,6 +104,7 @@ impl Marchi {
             parole: pulite(m.keywords.iter().map(String::as_str)),
             titolo: m.title.as_deref().unwrap_or_default().trim().to_owned(),
             didascalia: m.caption.as_deref().unwrap_or_default().trim().to_owned(),
+            luogo: None,
         }
     }
 
@@ -113,6 +128,7 @@ impl Marchi {
             parole: s.parole.clone(),
             titolo: s.titolo.trim().to_owned(),
             didascalia: s.didascalia.trim().to_owned(),
+            luogo: s.luogo.map(milionesimi),
         }
     }
 
@@ -161,6 +177,10 @@ fn adotta(s: &mut Sidecar, prima: Option<&Marchi>, ora: &Marchi) {
     if ora.didascalia != p.didascalia {
         s.didascalia.clone_from(&ora.didascalia);
     }
+    // One given here before Kroma wrote places in the `.xmp` stays.
+    if ora.luogo != p.luogo && !(p.luogo.is_none() && s.luogo.is_some()) {
+        s.luogo = ora.luogo.map(|q| q.map(|v| f64::from(v) / 1e6));
+    }
 }
 
 /// Keywords trimmed, without empty ones or repeats (whatever the case).
@@ -194,7 +214,10 @@ fn marchi_di(foto: &Path) -> Option<(PathBuf, Marchi)> {
         .xmp
         .and_then(|t| parse_xmp(t.trim_start_matches('\u{feff}')).ok());
     let m = match dentro {
-        Some(d) => Marchi::da_xmp(&d),
+        Some(d) => Marchi {
+            luogo: None,
+            ..Marchi::da_xmp(&d)
+        },
         None => Marchi::da_metadati(&lightcraft_meta::extract(&b)),
     };
     Some((foto.to_path_buf(), m))
@@ -262,7 +285,8 @@ pub fn scrivi_xmp(foto: &Path, s: &mut Sidecar) -> Result<bool, String> {
         && (vecchi.etichetta == nuovi.etichetta || (altrui && nuovi.etichetta.is_empty()))
         && vecchi.parole == nuovi.parole
         && vecchi.titolo == nuovi.titolo
-        && vecchi.didascalia == nuovi.didascalia;
+        && vecchi.didascalia == nuovi.didascalia
+        && vecchi.luogo == nuovi.luogo;
     if uguali {
         if prima.is_some() {
             s.xmp = Some(vecchi);
@@ -276,6 +300,11 @@ pub fn scrivi_xmp(foto: &Path, s: &mut Sidecar) -> Result<bool, String> {
             keywords: nuovi.parole.clone(),
             title: Some(nuovi.titolo.clone()).filter(|t| !t.is_empty()),
             caption: Some(nuovi.didascalia.clone()).filter(|t| !t.is_empty()),
+            gps: s.luogo.map(|[latitude, longitude]| lightcraft_meta::Gps {
+                latitude,
+                longitude,
+                altitude: None,
+            }),
             hierarchical_keywords: gerarchia
                 .into_iter()
                 .filter(|g| {
@@ -303,6 +332,15 @@ pub fn scrivi_xmp(foto: &Path, s: &mut Sidecar) -> Result<bool, String> {
             ];
             if !nuovi.etichetta.is_empty() || !altrui {
                 nostri.push("xmp:Label");
+            }
+            if vecchi.luogo != nuovi.luogo {
+                // (the height was the other place's)
+                nostri.extend([
+                    "exif:GPSLatitude",
+                    "exif:GPSLongitude",
+                    "exif:GPSAltitude",
+                    "exif:GPSAltitudeRef",
+                ]);
             }
             merge_xmp(
                 t.trim_start_matches('\u{feff}'),
@@ -442,6 +480,30 @@ mod tests {
             leggi(&altra).expect("read").expect("marks").parole,
             ["neve"]
         );
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn the_place_goes_both_ways() {
+        let d = std::env::temp_dir().join(format!("kroma-luoghi-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let (foto, xmp) = (d.join("a.CR2"), d.join("a.xmp"));
+        let mut s = Sidecar::nuovo(DevelopSettings::default());
+        s.luogo = Some([41.890_21, -12.492_231]);
+        assert!(scrivi_xmp(&foto, &mut s).unwrap());
+        sidecar::scrivi(&sidecar::percorso(&foto), &s).unwrap();
+        assert!(!scrivi_xmp(&foto, &mut s).unwrap(), "already there");
+        assert_eq!(leggi(&foto).unwrap().unwrap().luogo, s.luogo);
+        // Moved by another editor.
+        let t = std::fs::read_to_string(&xmp).unwrap();
+        let da = &t[t.find("41,").unwrap()..][..12];
+        std::fs::write(&xmp, t.replace(da, "45,30.000000")).unwrap();
+        let mut r = leggi(&foto).unwrap().unwrap();
+        assert_eq!(r.luogo, Some([45.5, -12.492_231]));
+        // Taken away here.
+        r.luogo = None;
+        assert!(scrivi_xmp(&foto, &mut r).unwrap());
+        assert!(!std::fs::read_to_string(&xmp).unwrap().contains("GPSL"));
         let _ = std::fs::remove_dir_all(&d);
     }
 

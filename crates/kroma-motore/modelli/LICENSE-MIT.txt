@@ -1,3 +1,4 @@
+doppia.f16: Copyright (c) 2019 Kai Zhang
 profondita.onnx: Copyright (c) 2019 Intel ISL (Intel Intelligent Systems Lab)
 cancella.onnx: Copyright (c) 2024 Picsart AI Research (PAIR)
 

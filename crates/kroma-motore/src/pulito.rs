@@ -65,6 +65,8 @@ impl Avanzamento {
 pub enum Errore {
     /// Its colours do not come from a Bayer mosaic: a JPEG, or another kind of sensor.
     NonAdatta,
+    /// The neural network was asked for, and there is no graphics card that runs it.
+    SenzaScheda,
     /// Stopped by the user.
     Fermata,
     /// The disk, or the file.
@@ -75,6 +77,7 @@ impl std::fmt::Display for Errore {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::NonAdatta => f.write_str("not a RAW with a Bayer mosaic"),
+            Self::SenzaScheda => f.write_str("no graphics card for the network"),
             Self::Fermata => f.write_str("stopped"),
             Self::Altro(e) => f.write_str(e),
         }
@@ -100,9 +103,46 @@ pub fn quanto(s: &DevelopSettings) -> f32 {
     }
 }
 
+/// What cleans a photo.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Metodo {
+    /// The built-in filter.
+    Filtro,
+    /// The neural network ([`crate::reti`]).
+    Rete,
+}
+
+/// Whether `s` asks for the neural network.
+#[must_use]
+pub fn vuole_rete(s: &DevelopSettings) -> bool {
+    s.enhance
+        .denoise_model
+        .as_ref()
+        .is_some_and(|m| m.id == crate::reti::RUMORE)
+}
+
+/// Asks for the neural network in `s`, or for the built-in filter.
+pub fn scegli(s: &mut DevelopSettings, rete: bool) {
+    s.enhance.denoise_model = rete.then(|| lightcraft_develop::DenoiseModelPin {
+        id: crate::reti::RUMORE.into(),
+        version: crate::reti::RUMORE_VERSIONE.into(),
+        sha256: None,
+    });
+}
+
+/// What cleans a photo with `s`: the network only once it was downloaded.
+#[must_use]
+pub fn metodo(s: &DevelopSettings) -> Metodo {
+    if vuole_rete(s) && crate::reti::rumore_pronta() {
+        Metodo::Rete
+    } else {
+        Metodo::Filtro
+    }
+}
+
 /// The file of `foto`'s cleaned picture and what it must say: another version of the photo, or
 /// of the filter, makes another.
-pub(crate) fn dove(foto: &Path) -> Option<DenoiseSpec> {
+pub(crate) fn dove(foto: &Path, metodo: Metodo) -> Option<DenoiseSpec> {
     let dir = CARTELLA.get()?;
     // A virtual copy has the same pixels, cleaned once.
     let foto = &*crate::copie::vero(foto);
@@ -110,6 +150,9 @@ pub(crate) fn dove(foto: &Path) -> Option<DenoiseSpec> {
     let mut h = std::hash::DefaultHasher::new();
     (foto, m.len(), m.modified().ok()).hash(&mut h);
     (builtin::VERSION, product::ALGORITHM).hash(&mut h);
+    if metodo == Metodo::Rete {
+        (crate::reti::RUMORE, crate::reti::RUMORE_VERSIONE).hash(&mut h);
+    }
     let key = format!("{:016x}", h.finish());
     Some(DenoiseSpec {
         product: dir.join(format!("{key}.lcdn")),
@@ -120,18 +163,18 @@ pub(crate) fn dove(foto: &Path) -> Option<DenoiseSpec> {
 
 /// Whether `foto`'s cleaned picture is there already.
 #[must_use]
-pub fn pronta(foto: &Path) -> bool {
-    dove(foto).is_some_and(|d| product::is_current(&d.product, &d.key))
+pub fn pronta(foto: &Path, metodo: Metodo) -> bool {
+    dove(foto, metodo).is_some_and(|d| product::is_current(&d.product, &d.key))
 }
 
 /// Makes `foto`'s cleaned picture, unless it is there. It takes a while: call it on a worker.
-pub fn fai(foto: &Path, a: &Avanzamento) -> Result<(), Errore> {
+pub fn fai(foto: &Path, metodo: Metodo, a: &Avanzamento) -> Result<(), Errore> {
     static UNA: Mutex<()> = Mutex::new(());
     let altro = |e: &dyn std::fmt::Display| Errore::Altro(e.to_string());
     let _una = UNA
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let d = dove(foto).ok_or_else(|| altro(&"no folder for the cleaned pictures"))?;
+    let d = dove(foto, metodo).ok_or_else(|| altro(&"no folder for the cleaned pictures"))?;
     if product::is_current(&d.product, &d.key) {
         return Ok(());
     }
@@ -169,18 +212,27 @@ pub fn fai(foto: &Path, a: &Avanzamento) -> Result<(), Errore> {
         .map_or_else(Builtin::default, Builtin::with_noise);
     // Half the processor: the window keeps the rest.
     let insieme = std::thread::available_parallelism().map_or(1, |n| (n.get() / 2).clamp(1, 4));
-    let scheda = scheda(insieme).and_then(|g| BuiltinRunner::new(g, filtro).ok());
-    let motore = Doppio {
-        scheda,
-        filtro,
-        guasti: AtomicUsize::new(0),
-    };
-    let p = Params {
+    let mut p = Params {
         tile: builtin::TILE as usize,
         overlap: builtin::OVERLAP as usize,
         gain: Gain::None,
         clip: Some(PIENO),
         parallel: insieme,
+    };
+    let motore: Box<dyn TileRunner> = match metodo {
+        Metodo::Filtro => Box::new(Doppio {
+            scheda: scheda(insieme).and_then(|g| BuiltinRunner::new(g, filtro).ok()),
+            filtro,
+            guasti: AtomicUsize::new(0),
+        }),
+        Metodo::Rete => {
+            p.tile = crate::reti::TASSELLO;
+            p.overlap = crate::reti::COMUNE;
+            Box::new(crate::reti::Rumore::nuova(filtro).map_err(|e| {
+                eprintln!("the network does not run here: {e}");
+                Errore::SenzaScheda
+            })?)
+        }
     };
     let progresso = |fatti: usize, tutti: usize| {
         a.tutti.store(tutti, Ordering::Relaxed);
@@ -195,7 +247,7 @@ pub fn fai(foto: &Path, a: &Avanzamento) -> Result<(), Errore> {
         mosaico.width,
         mosaico.height,
         disposizione,
-        &motore,
+        &*motore,
         &p,
         &c,
     )?;
@@ -213,8 +265,9 @@ pub fn assicura(foto: &Path, s: &DevelopSettings) -> Result<(), Errore> {
     if quanto(s) <= 0.0 {
         return Ok(());
     }
-    match fai(foto, &Avanzamento::default()) {
+    match fai(foto, metodo(s), &Avanzamento::default()) {
         Err(Errore::NonAdatta) => Ok(()),
+        Err(Errore::SenzaScheda) => fai(foto, Metodo::Filtro, &Avanzamento::default()),
         r => r,
     }
 }
@@ -335,14 +388,17 @@ fn tassello(lato: usize) -> Vec<f32> {
 /// The photo cleaned, beside the photo as it is.
 pub struct Pulita {
     pub(crate) quadro: Arc<Rgb32f>,
+    /// What cleaned it.
+    pub metodo: Metodo,
     /// The last mix made, and of how much (thousandths): the stages after it are kept while it
     /// does not change.
     mista: Mutex<Option<(u32, Arc<Rgb32f>)>>,
 }
 
 impl Pulita {
-    pub(crate) fn nuova(quadro: Rgb32f) -> Arc<Self> {
+    pub(crate) fn nuova(quadro: Rgb32f, metodo: Metodo) -> Arc<Self> {
         Arc::new(Self {
+            metodo,
             quadro: Arc::new(quadro),
             mista: Mutex::default(),
         })
@@ -392,7 +448,10 @@ impl Foto {
     /// Whether it has to be read again for `s`: the cleaned picture is there, and is not in it.
     #[must_use]
     pub fn da_pulire(&self, s: &DevelopSettings) -> bool {
-        self.pulita.is_none() && quanto(s) > 0.0 && pronta(&self.percorso)
+        let m = metodo(s);
+        quanto(s) > 0.0
+            && self.pulita.as_ref().is_none_or(|p| p.metodo != m)
+            && pronta(&self.percorso, m)
     }
 }
 
@@ -425,16 +484,19 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("kroma-puliti-{}", std::process::id()));
         cartella(dir.clone());
         let jpeg = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/foto/razzo.jpg");
-        assert_eq!(fai(&jpeg, &Avanzamento::default()), Err(Errore::NonAdatta));
+        assert_eq!(
+            fai(&jpeg, Metodo::Filtro, &Avanzamento::default()),
+            Err(Errore::NonAdatta)
+        );
         let Some(campioni) = std::env::var_os("KROMA_RAW_SAMPLES") else {
             return;
         };
         let raw = PathBuf::from(campioni).join("IMG_1813.CR2");
         let a = Avanzamento::default();
         let t = Instant::now();
-        fai(&raw, &a).expect("cleans");
+        fai(&raw, Metodo::Filtro, &a).expect("cleans");
         eprintln!("MIS made in {:.1} s", t.elapsed().as_secs_f32());
-        assert!((a.quanto() - 1.0).abs() < 1e-6 && pronta(&raw));
+        assert!((a.quanto() - 1.0).abs() < 1e-6 && pronta(&raw, Metodo::Filtro));
         let mut s = DevelopSettings::default();
         s.enhance.denoise = 100.0;
         let f = crate::carica_per(&raw, usize::MAX, &s).expect("opens");

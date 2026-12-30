@@ -116,6 +116,9 @@ pub struct Opzioni {
     pub spazio: Spazio,
     /// Long edge in pixels; `None` for the full size.
     pub lato: Option<u32>,
+    /// Twice the full size, with the detail worked out by a network ([`crate::reti`]). Not in
+    /// HDR; `lato` does not count.
+    pub doppia: bool,
     /// Embed the camera's data, title, keywords and rights.
     pub metadati: bool,
     /// Embed where the photo was taken too.
@@ -142,6 +145,7 @@ impl Default for Opzioni {
             formato: Formato::Jpeg(90),
             spazio: Spazio::Srgb,
             lato: None,
+            doppia: false,
             metadati: true,
             luogo: true,
             hdr: true,
@@ -243,7 +247,7 @@ impl Opzioni {
                 Formato::Jxl(_) | Formato::Tiff16 | Formato::Psd => Some(16),
                 _ => None,
             },
-            hdr: hdr && self.hdr && self.formato.porta_hdr(),
+            hdr: hdr && self.hdr && !self.doppia && self.formato.porta_hdr(),
             jxl_lossless: matches!(self.formato, Formato::Jxl(100)),
             watermark: self
                 .filigrana
@@ -312,6 +316,18 @@ pub fn esporta(
     o: &Opzioni,
     destinazione: &Path,
 ) -> Result<(u32, u32), String> {
+    esporta_con(foto, s, segni, o, destinazione, &|_| true)
+}
+
+/// [`esporta`], telling `avanza` how much of the doubling is done; it stops by answering `false`.
+pub fn esporta_con(
+    foto: &Foto,
+    s: &DevelopSettings,
+    segni: Option<&crate::sidecar::Sidecar>,
+    o: &Opzioni,
+    destinazione: &Path,
+    avanza: &dyn Fn(f32) -> bool,
+) -> Result<(u32, u32), String> {
     // What goes in the file. The pixels are already upright: it must not turn them again.
     let meta = o.metadati.then(|| {
         let mut m = foto.meta.clone();
@@ -352,7 +368,7 @@ pub fn esporta(
     } else {
         let (pw, ph) = crate::dimensioni_piene(foto, s);
         let (w, h) = match o.lato {
-            Some(l) if f64::from(l) < pw.max(ph) => {
+            Some(l) if !o.doppia && f64::from(l) < pw.max(ph) => {
                 let k = f64::from(l) / pw.max(ph);
                 ((pw * k).round().max(1.0), (ph * k).round().max(1.0))
             }
@@ -369,7 +385,10 @@ pub fn esporta(
                     lightcraft_pipeline::render_cached(&foto.quadro(s), &foto.info, s, &req, &cache)
                 })
         };
-        let r = sviluppa(m.effective_depth());
+        let mut r = sviluppa(m.effective_depth());
+        if o.doppia {
+            raddoppia(&mut r, avanza)?;
+        }
         let bytes = if m.hdr && matches!(o.formato, Formato::Jpeg(_)) {
             // Two renditions: the SDR one everyone sees, and the map that lights it up.
             let hdr = sviluppa(OutputDepth::F32Hdr)
@@ -389,6 +408,58 @@ pub fn esporta(
     std::fs::write(&tmp, bytes).map_err(|e| e.to_string())?;
     std::fs::rename(&tmp, destinazione).map_err(|e| e.to_string())?;
     Ok(lati)
+}
+
+/// Makes a developed picture twice as large.
+fn raddoppia(
+    r: &mut lightcraft_pipeline::Rendered,
+    avanza: &dyn Fn(f32) -> bool,
+) -> Result<(), String> {
+    use lightcraft_pipeline::DeepSamples;
+    let (w, h) = (r.image.width, r.image.height);
+    let mut grande = crate::Rgba8::new(w * 2, h * 2);
+    let prima = std::mem::replace(&mut r.image, crate::Rgba8::new(1, 1));
+    let otto = |v: f32| (v * 255.0 + 0.5) as u8;
+    let profonda = r.deep.take();
+    let mut sedici = Vec::new();
+    match profonda.as_ref().map(|d| &d.samples) {
+        Some(DeepSamples::U16(v)) => {
+            sedici = vec![0u16; w * h * 12];
+            crate::reti::raddoppia(
+                (w, h),
+                &|x, y| std::array::from_fn(|c| f32::from(v[(y * w + x) * 3 + c]) / 65535.0),
+                &mut |x, y, p| {
+                    let i = y * w * 2 + x;
+                    grande.data[i] = [otto(p[0]), otto(p[1]), otto(p[2]), 255];
+                    for c in 0..3 {
+                        sedici[i * 3 + c] = (p[c] * 65535.0 + 0.5) as u16;
+                    }
+                },
+                avanza,
+            )?;
+        }
+        _ => crate::reti::raddoppia(
+            (w, h),
+            &|x, y| {
+                let p = prima.data[y * w + x];
+                std::array::from_fn(|c| f32::from(p[c]) / 255.0)
+            },
+            &mut |x, y, p| {
+                grande.data[y * w * 2 + x] = [otto(p[0]), otto(p[1]), otto(p[2]), 255];
+            },
+            avanza,
+        )?,
+    }
+    r.image = grande;
+    r.deep = profonda
+        .filter(|_| !sedici.is_empty())
+        .map(|d| lightcraft_pipeline::DeepImage {
+            width: w * 2,
+            height: h * 2,
+            space: d.space,
+            samples: DeepSamples::U16(sedici),
+        });
+    Ok(())
 }
 
 /// The RAW data of `foto` as a DNG, undeveloped, with `meta` inside.
