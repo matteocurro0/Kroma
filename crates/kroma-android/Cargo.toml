@@ -11,6 +11,7 @@ repository.workspace = true
 log = "0.4"
 jni = "0.21"
 ndk-context = "0.1"
+ndk-sys = { version = "0.6", features = ["media"] }
 
 [lints]
 workspace = true

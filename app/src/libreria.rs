@@ -495,6 +495,80 @@ fn mostra_cartelle(app: &MainWindow) {
     })
     .unwrap_or_default();
     app.set_cartelle(ModelRc::new(VecModel::from(nomi)));
+    cartelle_nuove(app);
+}
+
+/// The other devices hear which folders there are; those that are another's are marked.
+pub fn cartelle_nuove(app: &MainWindow) {
+    let (tutte, _) = cartelle();
+    crate::dispositivi::cartelle_cambiate(&tutte);
+    let tipi: Vec<i32> = tutte
+        .iter()
+        .map(|c| crate::dispositivi::tipo_di(c))
+        .collect();
+    app.global::<crate::ui::Dispositivi>()
+        .set_tipi(ModelRc::new(VecModel::from(tipi)));
+}
+
+/// Takes `cartella` out of the list, if it is there; what is shown stays.
+pub fn rimuovi_questa(app: &MainWindow, cartella: &Path) {
+    let (tutte, scelta) = cartelle();
+    let Some(i) = tutte.iter().position(|c| c == cartella) else {
+        cartelle_nuove(app);
+        return;
+    };
+    if i == scelta && app.get_cartella_scelta() >= 0 {
+        rimuovi(app, i);
+        return;
+    }
+    con(|s| {
+        s.cartelle.cartelle.remove(i);
+        if s.cartelle.scelta > i {
+            s.cartelle.scelta -= 1;
+        }
+        s.cartelle.salva(s.config.as_deref());
+    });
+    if app.get_cartella_scelta() > i as i32 {
+        app.set_cartella_scelta(app.get_cartella_scelta() - 1);
+    }
+    mostra_cartelle(app);
+    crate::archivio::aggiorna(app);
+}
+
+/// Whether `foto` is among those of the folder shown.
+pub fn mostrata(foto: &Path) -> bool {
+    con(|s| s.voci.iter().any(|v| v.percorso == foto)) == Some(true)
+}
+
+/// The thumbnails that could not be made are asked for again.
+pub fn riprova(app: &MainWindow) {
+    con(|s| {
+        let mancano: Vec<usize> = s
+            .caricate
+            .iter()
+            .copied()
+            .filter(|&i| {
+                s.riga_di
+                    .get(i)
+                    .copied()
+                    .flatten()
+                    .and_then(|r| s.modello.row_data(r))
+                    .is_some_and(|m| !m.pronta)
+            })
+            .collect();
+        let in_coda: HashSet<usize> = s
+            .coda
+            .richieste
+            .lock()
+            .map(|c| c.iter().map(|r| r.indice).collect())
+            .unwrap_or_default();
+        for i in mancano {
+            if !in_coda.contains(&i) {
+                s.caricate.remove(&i);
+            }
+        }
+    });
+    app.invoke_richiedi_visibili();
 }
 
 /// Adds `cartella` (if new) and shows it.
@@ -1001,6 +1075,8 @@ fn miniatura_vuota(v: &Voce) -> Miniatura {
         pila_aperta: false,
         pila_cima: false,
         copia: kroma_motore::copie::e_copia(&v.percorso),
+        lontana: crate::lontano::ridotta(&v.percorso),
+        conflitto: v.file.as_ref().is_some_and(|f| f.conflitto.is_some()),
         scelta: false,
         gemella: v
             .gemella
@@ -1133,6 +1209,13 @@ fn miniatura(r: &Richiesta, cache: Option<&Path>) -> Option<kroma_motore::Rgba8>
     if let Some(f) = &file_cache
         && let Some(img) = leggi_png(f)
     {
+        return Some(img);
+    }
+    if let Some(img) = crate::lontano::miniatura(&r.percorso, r.impostazioni.as_ref(), LATO) {
+        let img = img?;
+        if let Some(f) = &file_cache {
+            scrivi_png(f, &img);
+        }
         return Some(img);
     }
     let bytes = kroma_motore::copie::byte(&r.percorso).ok()?;

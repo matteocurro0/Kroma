@@ -1,0 +1,815 @@
+// The other devices. On a computer: the code a phone pairs with, the phones paired and the
+// folders each one keeps. On a phone: the computers, and what to do with each of their folders:
+// open its photos from there, or keep them here. Its own page, as the settings.
+
+import { Tocco } from "componenti/tocco.slint";
+import { Tema, Aptica, TipoAptico } from "tema.slint";
+import { Icone, Icona } from "componenti/icone.slint";
+import { Vetro, Interruttore, IconaPulsante, Pulsante, Campo, Scorrimento } from "componenti/vetro.slint";
+import { Dispositivi, Conflitti, CartellaDati, ComputerDati, TelefonoDati, TenutaDati } from "dati.slint";
+
+component Titolo inherits Text {
+    font-family: Tema.font-ui;
+    font-size: 15px;
+    font-weight: 650;
+    color: Tema.testo;
+    wrap: word-wrap;
+}
+
+component Nota inherits Text {
+    font-family: Tema.font-ui;
+    font-size: 13px;
+    color: Tema.testo-secondario;
+    wrap: word-wrap;
+}
+
+component Riquadro inherits Rectangle {
+    border-radius: Tema.raggio-l;
+    background: Tema.velo(0.04);
+    VerticalLayout {
+        padding: 16px;
+        spacing: 12px;
+        @children
+    }
+}
+
+// A thin line that fills; with nothing to count yet a light runs along it.
+component Avanzamento inherits Rectangle {
+    in property <float> quanto;
+    in property <bool> attesa;
+    height: 4px;
+    border-radius: 2px;
+    background: Tema.velo(0.12);
+    clip: true;
+    accessible-role: progress-indicator;
+    accessible-value: round(root.quanto * 100);
+    if !root.attesa: Rectangle {
+        x: 0;
+        width: parent.width * clamp(root.quanto, 0, 1);
+        border-radius: 2px;
+        background: Tema.rosso;
+        animate width { duration: Tema.d-media; easing: ease-out; }
+    }
+    if root.attesa: Rectangle {
+        property <float> t: mod(animation-tick() / 1.4s, 1);
+        x: -self.width + (parent.width + self.width) * self.t;
+        width: parent.width * 0.3;
+        border-radius: 2px;
+        background: Tema.rosso;
+    }
+}
+
+// A dot that says whether a device is there; it breathes when it comes.
+component Presenza inherits Rectangle {
+    in property <bool> qui;
+    width: 10px;
+    height: 10px;
+    Rectangle {
+        width: root.qui ? 10px : 8px;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: root.qui ? Tema.testo : transparent;
+        border-width: root.qui ? 0px : 1.5px;
+        border-color: Tema.testo-terziario;
+        animate width, background { duration: Tema.d-media; easing: ease-out; }
+    }
+}
+
+component Icona-tonda inherits Rectangle {
+    in property <string> icona;
+    in property <bool> accesa;
+    width: 40px;
+    height: 40px;
+    border-radius: 20px;
+    background: root.accesa ? Tema.rosso-velo : Tema.velo(0.08);
+    animate background { duration: Tema.d-media; }
+    Icona { lato: 20px; commands: root.icona; colore: root.accesa ? Tema.rosso-testo : Tema.testo-secondario; }
+}
+
+// One way to have a folder, to be chosen among three.
+component Modo inherits Rectangle {
+    in property <string> nome;
+    in property <string> peso;
+    in property <string> spiega;
+    in property <bool> scelto;
+    callback cliccato();
+    callback doppio();
+    border-radius: Tema.raggio-m;
+    background: root.scelto ? Tema.rosso-velo : ta.has-hover ? Tema.velo(0.09) : Tema.velo(0.05);
+    border-width: root.scelto ? 1.5px : 0px;
+    border-color: Tema.rosso;
+    animate background { duration: Tema.d-rapida; }
+    accessible-role: radio-button;
+    accessible-label: root.nome + " " + root.peso;
+    accessible-description: root.spiega;
+    accessible-checked: root.scelto;
+    accessible-action-default => { root.cliccato(); }
+    transform-scale-x: ta.pressed ? 98% : 100%;
+    transform-scale-y: self.transform-scale-x;
+    animate transform-scale-x { duration: Tema.d-rapida; easing: ease-out; }
+    HorizontalLayout {
+        padding: 11px;
+        spacing: 11px;
+        VerticalLayout {
+            alignment: start;
+            padding-top: 1px;
+            Rectangle {
+                width: 18px;
+                height: 18px;
+                border-radius: 9px;
+                border-width: 1.5px;
+                border-color: root.scelto ? Tema.rosso : Tema.testo-terziario;
+                Rectangle {
+                    width: root.scelto ? 9px : 0px;
+                    height: self.width;
+                    border-radius: self.width / 2;
+                    background: Tema.rosso;
+                    animate width { duration: Tema.d-media; easing: ease-out; }
+                }
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 3px;
+            HorizontalLayout {
+                spacing: 8px;
+                Text {
+                    text: root.nome;
+                    font-family: Tema.font-ui;
+                    font-size: 14px;
+                    font-weight: 600;
+                    color: Tema.testo;
+                    horizontal-stretch: 1;
+                    min-width: 0px;
+                    overflow: elide;
+                }
+                Text {
+                    text: root.peso;
+                    font-family: Tema.font-mono;
+                    font-size: 12px;
+                    color: Tema.testo-secondario;
+                    vertical-alignment: center;
+                }
+            }
+            Text {
+                text: root.spiega;
+                font-family: Tema.font-ui;
+                font-size: 12px;
+                color: Tema.testo-secondario;
+                wrap: word-wrap;
+            }
+        }
+    }
+    ta := Tocco {
+        mouse-cursor: pointer;
+        tocco => {
+            Aptica.vibra(TipoAptico.scatto);
+            root.cliccato();
+        }
+        doppio => { root.doppio(); }
+    }
+}
+
+// A folder of a computer: a line, that opens on what to do with it.
+component RigaCartella inherits Rectangle {
+    in property <CartellaDati> c;
+    in property <bool> collegato;
+    in-out property <bool> aperta;
+    callback tieni(int);
+    callback finisci();
+    callback abbandona();
+    // Asked once more before the copies go with edits only they have.
+    property <bool> sicuro;
+    border-radius: Tema.raggio-m;
+    background: root.aperta ? Tema.velo(0.06) : ta.has-hover ? Tema.velo(0.05) : transparent;
+    animate background { duration: Tema.d-rapida; }
+    VerticalLayout {
+        Rectangle {
+            height: 58px;
+            accessible-role: button;
+            accessible-label: root.c.nome;
+            accessible-expandable: true;
+            accessible-expanded: root.aperta;
+            accessible-action-default => { root.aperta = !root.aperta; }
+            HorizontalLayout {
+                padding-left: 10px;
+                padding-right: 12px;
+                spacing: 11px;
+                cross-axis-alignment: center;
+                Icona {
+                    lato: 20px;
+                    commands: root.c.modo == 0 ? Icone.computer : Icone.cartella;
+                    colore: root.c.modo >= 0 ? Tema.rosso-testo : Tema.testo-secondario;
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: 2px;
+                    Text {
+                        text: root.c.nome;
+                        font-family: Tema.font-ui;
+                        font-size: 14px;
+                        font-weight: 600;
+                        color: Tema.testo;
+                        overflow: elide;
+                    }
+                    Text {
+                        text: root.c.modo < 0 ? @tr("{n} photo" | "{n} photos" % root.c.foto) + " · " + root.c.byte
+                            : root.c.stato == 4 ? (root.collegato ? @tr("Sending the edits back…") : @tr("It ends when the computer is back"))
+                            : root.c.stato == 3 ? root.c.errore
+                            : root.c.da-mandare > 0 ? @tr("{n} edit to send" | "{n} edits to send" % root.c.da-mandare)
+                            : root.c.stato == 1 && root.c.fatte < root.c.tutte ? @tr("{} of {}", root.c.fatte, root.c.tutte) + (root.c.velocita != "" ? " · " + root.c.velocita : "")
+                            : root.c.stato == 1 ? @tr("Checking…")
+                            : root.c.modo == 0 ? @tr("Opened from the computer") + " · " + @tr("{n} photo" | "{n} photos" % root.c.foto)
+                            : (root.c.fatte < root.c.tutte ? @tr("{} of {}", root.c.fatte, root.c.tutte) : @tr("In step")) + " · " + (root.c.modo == 1 ? @tr("reduced RAWs") : @tr("originals"));
+                        font-family: Tema.font-ui;
+                        font-size: 12px;
+                        color: root.c.stato == 3 || root.c.da-mandare > 0 ? Tema.ambra-testo : Tema.testo-secondario;
+                        overflow: elide;
+                    }
+                    if root.c.modo > 0 && (root.c.stato == 1 || root.c.stato == 4) && root.collegato: Avanzamento {
+                        quanto: root.c.tutte > 0 ? root.c.fatte / root.c.tutte : 0;
+                        attesa: root.c.tutte == 0 || root.c.fatte >= root.c.tutte;
+                    }
+                }
+                Icona {
+                    lato: 14px;
+                    commands: Icone.giu;
+                    colore: Tema.testo-terziario;
+                    transform-rotation: root.aperta ? 180deg : 0deg;
+                    animate transform-rotation { duration: Tema.d-media; easing: ease-out; }
+                }
+            }
+            ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    Aptica.vibra(TipoAptico.tocco);
+                    root.aperta = !root.aperta;
+                }
+            }
+        }
+        if root.aperta: VerticalLayout {
+            padding: 10px;
+            padding-top: 0px;
+            spacing: 8px;
+            property <float> entrata: 0;
+            init => { self.entrata = 1; }
+            animate entrata { duration: Tema.d-media; easing: ease-out; }
+            opacity: self.entrata;
+            Modo {
+                nome: @tr("Open from the computer");
+                spiega: @tr("Nothing is copied: the photos come as you open them, and the computer develops them. It must be on, with Kroma open.");
+                scelto: root.c.modo == 0 && root.c.stato != 4;
+                cliccato => { root.tieni(0); }
+                doppio => { root.tieni(1); }
+            }
+            Modo {
+                nome: @tr("Keep here, reduced RAWs");
+                peso: root.c.ridotti;
+                spiega: @tr("Edit anywhere, even with the computer off. Smaller files with the same colours; exports are made from the originals when the computer is there.");
+                scelto: root.c.modo == 1 && root.c.stato != 4;
+                cliccato => { root.tieni(1); }
+                doppio => { root.tieni(1); }
+            }
+            Modo {
+                nome: @tr("Keep here, originals");
+                peso: root.c.byte;
+                spiega: @tr("The same files as on the computer.");
+                scelto: root.c.modo == 2 && root.c.stato != 4;
+                cliccato => { root.tieni(2); }
+                doppio => { root.tieni(1); }
+            }
+            if root.c.dove != "": Nota {
+                text: root.c.dove;
+                font-family: Tema.font-mono;
+                font-size: 11px;
+                wrap: word-wrap;
+            }
+            if root.c.orfane > 0: Nota {
+                text: @tr("{n} photo is no longer on the computer and stays here: it has edits not sent." | "{n} photos are no longer on the computer and stay here: they have edits not sent." % root.c.orfane);
+                color: Tema.ambra-testo;
+            }
+            if root.c.modo >= 0: HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                if root.c.stato != 4: Pulsante {
+                    testo: root.c.modo == 0 ? @tr("Close the folder") : @tr("End the sync");
+                    cliccato => {
+                        Aptica.vibra(TipoAptico.conferma);
+                        root.finisci();
+                    }
+                }
+                if root.c.stato == 4: Pulsante {
+                    testo: @tr("Keep it instead");
+                    cliccato => { root.tieni(root.c.modo); }
+                }
+                if root.c.stato == 4 && !root.collegato: Pulsante {
+                    tipo: root.sicuro ? "primario" : "discreto";
+                    testo: root.sicuro ? @tr("Delete without sending") : @tr("Delete now");
+                    cliccato => {
+                        if (root.sicuro) {
+                            Aptica.vibra(TipoAptico.conferma);
+                            root.abbandona();
+                        } else {
+                            Aptica.vibra(TipoAptico.limite);
+                            root.sicuro = true;
+                        }
+                    }
+                }
+            }
+            if root.c.modo > 0 && root.c.stato != 4: Nota {
+                font-size: 12px;
+                text: @tr("Ending the sync sends your edits to the computer, then deletes the copies from this device.");
+            }
+            if root.sicuro && root.c.stato == 4: Nota {
+                font-size: 12px;
+                color: Tema.ambra-testo;
+                text: @tr("Edits the computer has not received will be lost.");
+            }
+        }
+    }
+}
+
+component SchedaComputer inherits Riquadro {
+    in property <ComputerDati> c;
+    in property <int> indice;
+    property <int> aperta: -1;
+    property <bool> tenute;
+    HorizontalLayout {
+        spacing: 12px;
+        cross-axis-alignment: center;
+        Icona-tonda { icona: Icone.computer; accesa: root.c.collegato; }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 2px;
+            Titolo { text: root.c.nome; overflow: elide; wrap: no-wrap; }
+            HorizontalLayout {
+                spacing: 7px;
+                cross-axis-alignment: center;
+                Presenza { qui: root.c.collegato; }
+                Nota {
+                    horizontal-stretch: 1;
+                    text: root.c.collegato ? @tr("Connected")
+                        : root.c.rifiutato ? @tr("It does not know this device any more: pair again")
+                        : @tr("Not found: open Kroma there, on the same network");
+                }
+            }
+        }
+        if root.c.cartelle.length == 0 || !root.c.collegato: IconaPulsante {
+            descrizione: @tr("Forget this device");
+            icona: Icone.cestino;
+            cliccato => { Dispositivi.dimentica-computer(root.indice); }
+        }
+    }
+    if root.c.cartelle.length > 0: VerticalLayout {
+        spacing: 2px;
+        for x[k] in root.c.cartelle: RigaCartella {
+            c: x;
+            collegato: root.c.collegato;
+            tieni(m) => { Dispositivi.tieni(root.indice, x.id, m); }
+            finisci => { Dispositivi.finisci(root.indice, x.id); }
+            abbandona => { Dispositivi.abbandona(root.indice, x.id); }
+        }
+    }
+    if root.c.collegato && root.c.cartelle.length == 0: Nota {
+        text: @tr("Kroma has no folders there yet: add one on the computer.");
+    }
+}
+
+component RigaTenuta inherits Rectangle {
+    in property <TenutaDati> t;
+    callback finisci();
+    height: 52px;
+    HorizontalLayout {
+        padding-left: 4px;
+        spacing: 11px;
+        cross-axis-alignment: center;
+        Icona { lato: 18px; commands: Icone.cartella; colore: Tema.testo-secondario; }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 3px;
+            Text {
+                text: root.t.nome;
+                font-family: Tema.font-ui;
+                font-size: 14px;
+                color: Tema.testo;
+                overflow: elide;
+            }
+            Text {
+                text: root.t.finisce ? @tr("It ends when the device is back")
+                    : (root.t.fatte < root.t.tutte ? @tr("{} of {}", root.t.fatte, root.t.tutte) : @tr("In step")) + " · " + (root.t.ridotti ? @tr("reduced RAWs") : @tr("originals"));
+                font-family: Tema.font-ui;
+                font-size: 12px;
+                color: Tema.testo-secondario;
+                overflow: elide;
+            }
+            if root.t.fatte < root.t.tutte: Avanzamento { quanto: root.t.fatte / max(1, root.t.tutte); }
+        }
+        if !root.t.finisce: Pulsante {
+            tipo: "discreto";
+            testo: @tr("End the sync");
+            cliccato => { root.finisci(); }
+        }
+    }
+}
+
+component SchedaTelefono inherits Riquadro {
+    in property <TelefonoDati> t;
+    in property <int> indice;
+    HorizontalLayout {
+        spacing: 12px;
+        cross-axis-alignment: center;
+        Icona-tonda { icona: Icone.telefono; accesa: root.t.collegato; }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 2px;
+            Titolo { text: root.t.nome; overflow: elide; wrap: no-wrap; }
+            HorizontalLayout {
+                spacing: 7px;
+                cross-axis-alignment: center;
+                Presenza { qui: root.t.collegato; }
+                Nota {
+                    horizontal-stretch: 1;
+                    text: root.t.collegato ? @tr("Connected")
+                        : root.t.minuti < 0 ? @tr("Not connected")
+                        : root.t.minuti < 2 ? @tr("Here a moment ago")
+                        : root.t.minuti < 120 ? @tr("Here {n} minute ago" | "Here {n} minutes ago" % root.t.minuti)
+                        : root.t.minuti < 2880 ? @tr("Here {n} hour ago" | "Here {n} hours ago" % floor(root.t.minuti / 60))
+                        : @tr("Here {n} day ago" | "Here {n} days ago" % floor(root.t.minuti / 1440));
+                }
+            }
+        }
+        IconaPulsante {
+            descrizione: @tr("Forget this device");
+            icona: Icone.cestino;
+            cliccato => { Dispositivi.dimentica-telefono(root.indice); }
+        }
+    }
+    for x in root.t.cartelle: RigaTenuta {
+        t: x;
+        finisci => { Dispositivi.finisci-telefono(root.indice, x.id); }
+    }
+}
+
+component Trovati inherits VerticalLayout {
+    spacing: 8px;
+    for t[i] in Dispositivi.trovati: Rectangle {
+        height: 56px;
+        border-radius: Tema.raggio-m;
+        background: tb.pressed ? Tema.rosso-velo : tb.has-hover ? Tema.velo(0.11) : Tema.velo(0.07);
+        animate background { duration: Tema.d-rapida; }
+        accessible-role: button;
+        accessible-label: t.nome;
+        accessible-action-default => { Dispositivi.associa(i); }
+        HorizontalLayout {
+            padding-left: 12px;
+            padding-right: 12px;
+            spacing: 12px;
+            cross-axis-alignment: center;
+            Icona { lato: 20px; commands: Icone.computer; colore: Tema.testo; }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                Text { text: t.nome; font-family: Tema.font-ui; font-size: 14px; font-weight: 600; color: Tema.testo; overflow: elide; }
+                Text { text: t.indirizzo; font-family: Tema.font-mono; font-size: 11px; color: Tema.testo-terziario; }
+            }
+            Text { text: @tr("Pair"); font-family: Tema.font-ui; font-size: 13px; font-weight: 600; color: Tema.rosso-testo; vertical-alignment: center; }
+        }
+        tb := TouchArea {
+            enabled: !Dispositivi.associando;
+            mouse-cursor: pointer;
+            clicked => {
+                Aptica.vibra(TipoAptico.scatto);
+                Dispositivi.associa(i);
+            }
+        }
+    }
+    if Dispositivi.cercando || Dispositivi.associando: HorizontalLayout {
+        spacing: 10px;
+        cross-axis-alignment: center;
+        Rectangle {
+            width: 56px;
+            height: 4px;
+            Avanzamento { attesa: true; }
+        }
+        Nota {
+            horizontal-stretch: 1;
+            text: Dispositivi.associando ? @tr("Pairing…") : @tr("Looking for computers with this page open…");
+        }
+    }
+}
+
+component QuestoComputer inherits Riquadro {
+    Titolo { text: @tr("This computer"); }
+    campo := Campo {
+        text: Dispositivi.nome;
+        accettato => { Dispositivi.rinomina(self.text); }
+        lasciato => {
+            if (self.text != Dispositivi.nome) { Dispositivi.rinomina(self.text); }
+        }
+    }
+    if Dispositivi.visibile: Rectangle {
+        height: 216px;
+        Rectangle {
+            width: 216px;
+            height: 216px;
+            border-radius: Tema.raggio-l;
+            background: white;
+            clip: true;
+            Image {
+                width: 100%;
+                height: 100%;
+                source: Dispositivi.codice;
+                image-rendering: pixelated;
+                opacity: Dispositivi.codice-pronto ? 1 : 0;
+                animate opacity { duration: Tema.d-media; }
+            }
+            if !Dispositivi.codice-pronto: Text {
+                width: 160px;
+                text: @tr("No home network: connect this computer to the Wi-Fi or the router.");
+                font-family: Tema.font-ui;
+                font-size: 13px;
+                color: #4a4744;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+    }
+    if Dispositivi.visibile: Nota {
+        text: @tr("Scan it with Kroma on the phone. The code is good for one device and changes every time.");
+    }
+    Interruttore {
+        testo: @tr("Reachable by paired devices");
+        acceso: Dispositivi.visibile;
+        partenza: true;
+        cambiato(si) => { Dispositivi.visibile-cambiato(si); }
+    }
+}
+
+export component PaginaDispositivi {
+    in property <bool> pagina-intera;
+    in property <length> sicuro-alto;
+    in property <length> sicuro-basso;
+    in property <length> sicuro-sinistra;
+    in property <length> sicuro-destra;
+    callback chiudi();
+    // Desktop: another computer is looked for only when asked.
+    property <bool> altro-computer;
+    property <bool> aperta: Dispositivi.aperta;
+
+    property <float> p: root.aperta ? 1 : 0;
+    animate p { duration: Tema.d-media; easing: ease-out; }
+    visible: root.p > 0.002;
+
+    Rectangle {
+        background: Tema.fondo;
+        opacity: root.pagina-intera ? 0 : root.p * 0.7;
+    }
+    if root.aperta: TouchArea { clicked => { root.chiudi(); } }
+
+    Rectangle {
+        property <length> margine: Tema.spazio-3;
+        property <length> larghezza: root.pagina-intera ? root.width : min(880px, root.width - 2 * self.margine);
+        width: self.larghezza;
+        height: root.pagina-intera ? root.height : min(680px, root.height - 2 * self.margine);
+        x: root.pagina-intera ? root.width * (1 - root.p) : (root.width - self.larghezza) / 2;
+        y: root.pagina-intera ? 0 : (root.height - self.height) / 2 + 16px * (1 - root.p);
+        opacity: root.pagina-intera ? 1 : min(1, root.p * 1.4);
+        Vetro {
+            background: root.pagina-intera ? Tema.superficie : Tema.superficie.with-alpha(0.94);
+            border-radius: root.pagina-intera ? 0 : Tema.raggio-xl;
+            border-width: root.pagina-intera ? 0 : 1px;
+            drop-shadow-blur: root.pagina-intera ? 0 : 40px;
+            drop-shadow-offset-y: 12px;
+            drop-shadow-color: #00000090;
+        }
+        TouchArea { }
+
+        if root.p > 0.002: VerticalLayout {
+            padding-top: root.pagina-intera ? root.sicuro-alto + 8px : Tema.spazio-4;
+            padding-bottom: root.pagina-intera ? root.sicuro-basso : 0;
+            padding-left: (root.pagina-intera ? root.sicuro-sinistra : 0) + Tema.spazio-3;
+            padding-right: (root.pagina-intera ? root.sicuro-destra : 0) + Tema.spazio-3;
+            spacing: 8px;
+            HorizontalLayout {
+                spacing: 6px;
+                height: 52px;
+                IconaPulsante {
+                    y: (parent.height - self.height) / 2;
+                    descrizione: @tr("Back");
+                    scorciatoia: Tema.android ? "" : "Esc";
+                    icona: Icone.indietro;
+                    cliccato => { root.chiudi(); }
+                }
+                Text {
+                    text: @tr("Devices");
+                    font-family: Tema.font-ui;
+                    font-size: 22px;
+                    font-weight: 700;
+                    color: Tema.testo;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+                if Dispositivi.computer.length > 0: IconaPulsante {
+                    y: (parent.height - self.height) / 2;
+                    descrizione: @tr("Check now");
+                    icona: Icone.altra;
+                    cliccato => { Dispositivi.aggiorna(); }
+                }
+            }
+            HorizontalLayout {
+                vertical-stretch: 1;
+                spacing: 16px;
+
+                // Desktop: this computer, and the code to pair with it.
+                if !Tema.android && !root.pagina-intera: VerticalLayout {
+                    width: 276px;
+                    alignment: start;
+                    padding-top: 4px;
+                    QuestoComputer { }
+                }
+                Scorrimento {
+                    horizontal-stretch: 1;
+                    contenuto-h: colonna.preferred-height;
+                    margine-basso: Tema.spazio-5;
+                    colonna := VerticalLayout {
+                        padding-right: Tema.spazio-3;
+                        padding-top: 4px;
+                        spacing: 12px;
+                        alignment: start;
+
+                        if Dispositivi.errore != "": Riquadro {
+                            background: Tema.ambra-velo;
+                            HorizontalLayout {
+                                spacing: 10px;
+                                Icona { lato: 20px; commands: Icone.avviso; colore: Tema.ambra-testo; }
+                                Nota {
+                                    horizontal-stretch: 1;
+                                    color: Tema.testo;
+                                    text: Dispositivi.errore == "rete" ? @tr("The computer does not answer. Check that both devices are on the same network, and that a firewall is not blocking Kroma.")
+                                        : Dispositivi.errore == "annullato" ? @tr("Pairing cancelled.")
+                                        : Dispositivi.errore == "cartella" ? @tr("The folder cannot be made on this device.")
+                                        : @tr("The computer said no. Open the Devices page there and try with the code it shows now.");
+                                }
+                            }
+                        }
+
+                        if Dispositivi.conflitti.length > 0: Riquadro {
+                            Titolo { text: @tr("Edited in two ways"); }
+                            Nota { text: @tr("These photos were changed on two devices in the same place. Nothing is lost: choose what to keep."); }
+                            for c[i] in Dispositivi.conflitti: Rectangle {
+                                height: 48px;
+                                border-radius: Tema.raggio-m;
+                                background: tc.has-hover ? Tema.velo(0.1) : Tema.velo(0.06);
+                                accessible-role: button;
+                                accessible-label: c.nome;
+                                accessible-action-default => { Conflitti.apri(i); }
+                                HorizontalLayout {
+                                    padding-left: 12px;
+                                    padding-right: 12px;
+                                    spacing: 11px;
+                                    cross-axis-alignment: center;
+                                    Icona { lato: 18px; commands: Icone.unisci-modifiche; colore: Tema.ambra-testo; }
+                                    Text { text: c.nome; font-family: Tema.font-ui; font-size: 14px; font-weight: 600; color: Tema.testo; vertical-alignment: center; }
+                                    Text { text: c.cartella; font-family: Tema.font-ui; font-size: 12px; color: Tema.testo-terziario; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                                    Icona { lato: 14px; commands: Icone.avanti; colore: Tema.testo-terziario; }
+                                }
+                                tc := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { Conflitti.apri(i); }
+                                }
+                            }
+                        }
+
+                        if !Tema.android && root.pagina-intera: QuestoComputer { }
+
+                        for t[i] in Dispositivi.telefoni: SchedaTelefono { t: t; indice: i; }
+                        for c[i] in Dispositivi.computer: SchedaComputer { c: c; indice: i; }
+
+                        if !Tema.android && Dispositivi.telefoni.length == 0 && Dispositivi.computer.length == 0: Riquadro {
+                            Titolo { text: @tr("Your photos on the phone too"); }
+                            Nota { text: @tr("Install Kroma on the phone, open Devices there and point the camera at the code. Then choose on the phone which folders to keep, or open them from here without copying anything."); }
+                            Nota { text: @tr("Everything stays on your home network, encrypted between the two devices. Kroma must be open on both."); }
+                        }
+
+                        // To a computer.
+                        if Tema.android: Riquadro {
+                            Titolo { text: Dispositivi.computer.length > 0 ? @tr("Pair another computer") : @tr("Pair with your computer"); }
+                            Nota { text: @tr("On the computer open Kroma, then Devices: it shows a code."); }
+                            if Dispositivi.camera == 1 || Dispositivi.camera == 2: Rectangle {
+                                height: min(self.width, 320px);
+                                border-radius: Tema.raggio-l;
+                                clip: true;
+                                background: black;
+                                Image {
+                                    width: 100%;
+                                    height: 100%;
+                                    source: Dispositivi.ripresa;
+                                    image-fit: cover;
+                                }
+                                // Where the code goes.
+                                Rectangle {
+                                    width: min(parent.width, parent.height) * 0.62;
+                                    height: self.width;
+                                    border-radius: 18px;
+                                    border-width: 2.5px;
+                                    border-color: Dispositivi.associando ? Tema.rosso : #ffffffd0;
+                                    animate border-color { duration: Tema.d-media; }
+                                }
+                            }
+                            if Dispositivi.camera == 3: Nota {
+                                color: Tema.ambra-testo;
+                                text: @tr("Kroma may not use the camera: allow it in the phone's settings, or choose the computer below.");
+                            }
+                            if Dispositivi.camera == 4: Nota {
+                                color: Tema.ambra-testo;
+                                text: @tr("The camera did not start: choose the computer below.");
+                            }
+                            HorizontalLayout {
+                                alignment: start;
+                                Pulsante {
+                                    tipo: Dispositivi.camera == 1 || Dispositivi.camera == 2 ? "secondario" : "primario";
+                                    testo: Dispositivi.camera == 1 || Dispositivi.camera == 2 ? @tr("Stop the camera") : @tr("Scan the code");
+                                    cliccato => { Dispositivi.inquadra(!(Dispositivi.camera == 1 || Dispositivi.camera == 2)); }
+                                }
+                            }
+                            Trovati { }
+                        }
+                        if !Tema.android: Riquadro {
+                            Interruttore {
+                                testo: @tr("Work with the folders of another computer");
+                                dettaglio: @tr("This computer can open or keep them, as a phone does.");
+                                acceso: Dispositivi.cercando || Dispositivi.associando;
+                                partenza: false;
+                                cambiato(si) => { Dispositivi.cerca(si); }
+                            }
+                            Trovati { }
+                        }
+                        if Dispositivi.computer.length > 0: Nota {
+                            text: @tr("The folders stay in step while Kroma is open on both devices, on the same network. Cleaning noise with the neural network needs the original.");
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // The six digits, over all.
+    if Dispositivi.numeri != "": Rectangle {
+        property <float> entrata: 0;
+        init => { self.entrata = 1; }
+        animate entrata { duration: Tema.d-media; easing: ease-out; }
+        opacity: self.entrata;
+        background: Tema.fondo.with-alpha(0.72);
+        TouchArea { }
+        Rectangle {
+            width: min(400px, parent.width - 32px);
+            height: num.preferred-height;
+            y: (parent.height - self.height) / 2 + (1 - parent.entrata) * 14px;
+            Vetro { background: Tema.superficie-alta; border-radius: Tema.raggio-xl; }
+            num := VerticalLayout {
+                padding: 24px;
+                spacing: 14px;
+                Titolo {
+                    text: @tr("Are they the same on {}?", Dispositivi.numeri-di);
+                    horizontal-alignment: center;
+                    font-size: 17px;
+                }
+                HorizontalLayout {
+                    alignment: center;
+                    spacing: 18px;
+                    for m in 2: HorizontalLayout {
+                        spacing: 5px;
+                        for k in 3: Rectangle {
+                            property <int> n: Dispositivi.numeri.to-float();
+                            property <int> d: m * 3 + k;
+                            width: 38px;
+                            height: 52px;
+                            border-radius: 9px;
+                            background: Tema.velo(0.09);
+                            Text {
+                                text: mod(floor(parent.n / pow(10, 5 - parent.d)), 10);
+                                font-family: Tema.font-mono;
+                                font-size: 28px;
+                                font-weight: 600;
+                                color: Tema.testo;
+                            }
+                        }
+                    }
+                }
+                Nota {
+                    horizontal-alignment: center;
+                    text: @tr("Answer on both devices. If the digits differ, someone else is on the network: say no.");
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    Pulsante { horizontal-stretch: 1; testo: @tr("They differ"); cliccato => { Dispositivi.uguali(false); } }
+                    Pulsante { horizontal-stretch: 1; tipo: "primario"; testo: @tr("They are the same"); cliccato => { Dispositivi.uguali(true); } }
+                }
+            }
+        }
+    }
+}

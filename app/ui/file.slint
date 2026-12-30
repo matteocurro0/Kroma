@@ -280,6 +280,7 @@ export component AvvisoFile {
                     : (FileFoto.fatto == 1 ? @tr("{n} photo in the trash" | "{n} photos in the trash" % FileFoto.quante)
                         : FileFoto.fatto == 2 ? @tr("{n} photo moved to {}" | "{n} photos moved to {}" % FileFoto.quante, FileFoto.dove)
                         : @tr("{n} photo copied to {}" | "{n} photos copied to {}" % FileFoto.quante, FileFoto.dove))
+                        + (FileFoto.fatto == 1 && FileFoto.lontane ? " · " + @tr("they stay on the computer") : "")
                         + (FileFoto.fallite > 0 ? " · " + @tr("{n} failed" | "{n} failed" % FileFoto.fallite) : "");
                 font-family: Tema.font-ui;
                 font-size: 13px;

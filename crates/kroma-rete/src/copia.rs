@@ -11,10 +11,10 @@
 //! from it, after everything was sent.
 
 use crate::canale::{Canale, Errore};
-use crate::casa::{aggiungi, dentro, parte, posto, secondi, versione};
+use crate::casa::{aggiungi, dentro, parte, posto, secondi, versione, viaggia};
+pub use crate::protocollo::impronta;
 use crate::protocollo::{
     CartellaPc, Domanda, FotoPc, PEZZO, Risposta, Sviluppa, Tenuta, VERSIONE, chiedi, chiedi_con,
-    impronta,
 };
 use kroma_motore::sidecar::{self, Sidecar};
 use kroma_motore::{HdrInMemoria, Rgba8, cancella, copie, ridotta, risorse, unione};
@@ -198,7 +198,8 @@ impl Pc {
     /// The files `s` needs: sent to the computer (`porta`), or fetched.
     fn risorse(&mut self, s: &kroma_motore::DevelopSettings, porta: bool) -> Esito<()> {
         /// What this device sent already, for each computer.
-        static MANDATE: Mutex<Option<HashSet<(String, [u8; 32])>>> = Mutex::new(None);
+        type Mandate = HashSet<(String, [u8; 32])>;
+        static MANDATE: Mutex<Option<Mandate>> = Mutex::new(None);
         for nome in risorse::nominate(s) {
             let qui = risorse::file(&nome);
             if porta {
@@ -508,9 +509,7 @@ impl Copia {
         }
         self.salva()?;
         self.pixel(&foto, linea, qui, &mut fatto)?;
-        if self.c.modo != Modo::AlVolo {
-            self.nuove(pc, &foto, qui, &mut fatto)?;
-        }
+        self.nuove(pc, &foto, qui, &mut fatto)?;
         self.salva()?;
         fatto.fatte = foto
             .iter()
@@ -815,7 +814,9 @@ impl Copia {
     ) -> Esito<()> {
         let sue: HashSet<&Path> = foto.iter().map(|(_, p)| p.as_path()).collect();
         // Copies after the photos they are of.
-        let mut mie = kroma_motore::scheda::dentro(&self.c.locale, |p| qui.e_foto(p));
+        let mut mie = kroma_motore::scheda::dentro(&self.c.locale, |p| {
+            viaggia(&self.c.locale, p) && qui.e_foto(p)
+        });
         mie.sort_by_key(|p| copie::e_copia(p));
         for p in mie {
             if qui.basta() {
@@ -890,41 +891,6 @@ impl Copia {
         v.qui = m.len();
         self.daccordo(posto, p, s.as_ref())?;
         Ok(true)
-    }
-
-    /// Fetches the photo at `posto` when it is opened, for [`Modo::AlVolo`]: its bytes, which
-    /// from now on are its file.
-    pub fn al_volo(&self, pc: &mut Pc, posto: &str) -> Esito<Vec<u8>> {
-        let p = dentro(&self.c.locale, posto).ok_or(Errore::Rifiutato)?;
-        let lato = Some(LATO_AL_VOLO);
-        let (mut b, mut quando) = (Vec::new(), String::new());
-        loop {
-            let d = Domanda::Leggi {
-                cartella: self.c.cartella.clone(),
-                foto: posto.to_owned(),
-                lato,
-                da: b.len() as u64,
-            };
-            let (Risposta::Pezzo { lungo, versione }, nuovi) = chiedi(&mut pc.c, &d)? else {
-                return inatteso();
-            };
-            if !quando.is_empty() && quando != versione {
-                (b, quando) = (Vec::new(), String::new());
-                continue;
-            }
-            quando = versione;
-            if nuovi.is_empty() && (b.len() as u64) < lungo {
-                return inatteso();
-            }
-            b.extend(nuovi);
-            if b.len() as u64 >= lungo {
-                break;
-            }
-        }
-        let t = parte(&p);
-        std::fs::write(&t, &b)?;
-        std::fs::rename(t, &p)?;
-        Ok(b)
     }
 
     /// Whether everything here is on the computer too, as the last round left it.
@@ -1053,6 +1019,41 @@ impl Copia {
             })
             .count() as u32
     }
+}
+
+/// Fetches the photo at `posto` when it is opened, for [`Modo::AlVolo`]: its bytes, which
+/// from now on are its file.
+pub fn al_volo(c: &Collegata, pc: &mut Pc, posto: &str) -> Esito<Vec<u8>> {
+    let p = dentro(&c.locale, posto).ok_or(Errore::Rifiutato)?;
+    let lato = Some(LATO_AL_VOLO);
+    let (mut b, mut quando) = (Vec::new(), String::new());
+    loop {
+        let d = Domanda::Leggi {
+            cartella: c.cartella.clone(),
+            foto: posto.to_owned(),
+            lato,
+            da: b.len() as u64,
+        };
+        let (Risposta::Pezzo { lungo, versione }, nuovi) = chiedi(&mut pc.c, &d)? else {
+            return inatteso();
+        };
+        if !quando.is_empty() && quando != versione {
+            (b, quando) = (Vec::new(), String::new());
+            continue;
+        }
+        quando = versione;
+        if nuovi.is_empty() && (b.len() as u64) < lungo {
+            return inatteso();
+        }
+        b.extend(nuovi);
+        if b.len() as u64 >= lungo {
+            break;
+        }
+    }
+    let t = parte(&p);
+    std::fs::write(&t, &b)?;
+    std::fs::rename(t, &p)?;
+    Ok(b)
 }
 
 /// Deletes a photo's copy with its edits, and what was left of a download.

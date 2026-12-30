@@ -1,0 +1,195 @@
+// A photo two devices changed in the same place: the picture as it would be, and for each thing
+// what one says and what the other. The photo keeps its own zone; the choices are beside it, or
+// under it on a phone.
+
+import { Tocco } from "componenti/tocco.slint";
+import { Tema, Aptica, TipoAptico } from "tema.slint";
+import { Icone, Icona } from "componenti/icone.slint";
+import { Vetro, IconaPulsante, Pulsante, Scorrimento } from "componenti/vetro.slint";
+import { Conflitti, CampoDati } from "dati.slint";
+
+// What one device says; pressed, it is the one kept.
+component Voce inherits Rectangle {
+    in property <string> testo;
+    in property <string> di;
+    in property <bool> scelta;
+    callback cliccato();
+    callback doppio();
+    border-radius: Tema.raggio-m;
+    background: root.scelta ? Tema.rosso-velo : ta.has-hover ? Tema.velo(0.1) : Tema.velo(0.05);
+    border-width: root.scelta ? 1.5px : 0px;
+    border-color: Tema.rosso;
+    animate background { duration: Tema.d-rapida; }
+    accessible-role: radio-button;
+    accessible-label: root.di + ": " + root.testo;
+    accessible-checked: root.scelta;
+    accessible-action-default => { root.cliccato(); }
+    transform-scale-x: ta.pressed ? 97% : 100%;
+    transform-scale-y: self.transform-scale-x;
+    animate transform-scale-x { duration: Tema.d-rapida; easing: ease-out; }
+    Text {
+        x: 6px;
+        width: parent.width - 12px;
+        text: root.testo != "" ? root.testo : root.di;
+        font-family: root.testo != "" ? Tema.font-mono : Tema.font-ui;
+        font-size: 13px;
+        font-weight: root.scelta ? 650 : 450;
+        color: root.scelta ? Tema.testo : Tema.testo-secondario;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    ta := Tocco {
+        mouse-cursor: pointer;
+        tocco => {
+            Aptica.vibra(TipoAptico.scatto);
+            root.cliccato();
+        }
+        doppio => { root.doppio(); }
+    }
+}
+
+export component VistaConflitto {
+    in property <length> sicuro-alto;
+    in property <length> sicuro-basso;
+    in property <length> sicuro-sinistra;
+    in property <length> sicuro-destra;
+    property <bool> larga: root.width > root.height * 1.15;
+    property <length> pannello-w: root.larga ? clamp(root.width * 0.34, 300px, 400px) : root.width - root.sicuro-sinistra - root.sicuro-destra - 16px;
+    property <length> testa: root.sicuro-alto + 60px;
+    // On a phone the photo has more than half of the height.
+    property <length> pannello-h: root.larga ? root.height - root.testa - root.sicuro-basso - 12px : min(root.height * 0.43, 150px + Conflitti.campi.length * 66px);
+
+    property <float> entrata: 0;
+    init => { self.entrata = 1; }
+    animate entrata { duration: Tema.d-media; easing: ease-out; }
+    opacity: root.entrata;
+
+    Rectangle { background: Tema.fondo; }
+    TouchArea { }
+
+    HorizontalLayout {
+        x: root.sicuro-sinistra + 8px;
+        y: root.sicuro-alto + 6px;
+        width: root.width - root.sicuro-sinistra - root.sicuro-destra - 16px;
+        height: 48px;
+        spacing: 6px;
+        cross-axis-alignment: center;
+        IconaPulsante {
+            descrizione: @tr("Decide later");
+            scorciatoia: Tema.android ? "" : "Esc";
+            icona: Icone.indietro;
+            cliccato => { Conflitti.chiudi(); }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            Text { text: @tr("Edited in two ways"); font-family: Tema.font-ui; font-size: 17px; font-weight: 700; color: Tema.testo; overflow: elide; }
+            Text { text: Conflitti.nome; font-family: Tema.font-ui; font-size: 12px; color: Tema.testo-secondario; overflow: elide; }
+        }
+    }
+
+    // The photo, in its zone.
+    Rectangle {
+        x: root.sicuro-sinistra + 12px;
+        y: root.testa;
+        width: root.larga ? root.width - root.pannello-w - root.sicuro-sinistra - root.sicuro-destra - 36px : root.width - root.sicuro-sinistra - root.sicuro-destra - 24px;
+        height: root.larga ? root.height - root.testa - root.sicuro-basso - 12px : root.height - root.testa - root.pannello-h - root.sicuro-basso - 20px;
+        Image {
+            width: 100%;
+            height: 100%;
+            source: Conflitti.foto;
+            image-fit: contain;
+            opacity: Conflitti.pronta ? 1 : 0;
+            animate opacity { duration: Tema.d-media; }
+        }
+    }
+
+    Rectangle {
+        x: root.larga ? root.width - root.pannello-w - root.sicuro-destra - 12px : root.sicuro-sinistra + 8px;
+        y: root.larga ? root.testa : root.height - root.pannello-h - root.sicuro-basso - 8px;
+        width: root.pannello-w;
+        height: root.pannello-h;
+        Vetro { border-radius: Tema.raggio-l; }
+        VerticalLayout {
+            padding: 14px;
+            spacing: 12px;
+            // All from one device.
+            HorizontalLayout {
+                spacing: 8px;
+                height: 40px;
+                Voce {
+                    horizontal-stretch: 1;
+                    preferred-width: 10px;
+                    di: Conflitti.qui;
+                    scelta: Conflitti.tutte-qui;
+                    cliccato => { Conflitti.tutti(false); }
+                    doppio => { Conflitti.tutti(false); }
+                }
+                Voce {
+                    horizontal-stretch: 1;
+                    preferred-width: 10px;
+                    di: Conflitti.altro;
+                    scelta: Conflitti.tutte-altro;
+                    cliccato => { Conflitti.tutti(true); }
+                    doppio => { Conflitti.tutti(false); }
+                }
+            }
+            Rectangle { height: 1px; background: Tema.vetro-divisore; }
+            Scorrimento {
+                vertical-stretch: 1;
+                contenuto-h: righe.preferred-height;
+                righe := VerticalLayout {
+                    alignment: start;
+                    spacing: 10px;
+                    for c[i] in Conflitti.campi: VerticalLayout {
+                        spacing: 5px;
+                        Text {
+                            text: Conflitti.nome-campo(c);
+                            font-family: Tema.font-ui;
+                            font-size: 12px;
+                            color: Tema.testo-secondario;
+                            overflow: elide;
+                        }
+                        HorizontalLayout {
+                            height: 36px;
+                            spacing: 8px;
+                            Voce {
+                                horizontal-stretch: 1;
+                                preferred-width: 10px;
+                                testo: c.qui;
+                                di: Conflitti.qui;
+                                scelta: !c.altro-scelto;
+                                cliccato => { Conflitti.scegli(i, false); }
+                                doppio => { Conflitti.scegli(i, false); }
+                            }
+                            Voce {
+                                horizontal-stretch: 1;
+                                preferred-width: 10px;
+                                testo: c.altro;
+                                di: Conflitti.altro;
+                                scelta: c.altro-scelto;
+                                cliccato => { Conflitti.scegli(i, true); }
+                                doppio => { Conflitti.scegli(i, false); }
+                            }
+                        }
+                    }
+                }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                Pulsante {
+                    horizontal-stretch: 1;
+                    testo: @tr("Keep both");
+                    cliccato => { Conflitti.tieni-entrambe(); }
+                }
+                Pulsante {
+                    horizontal-stretch: 1;
+                    tipo: "primario";
+                    testo: @tr("Keep this");
+                    cliccato => { Conflitti.tieni(); }
+                }
+            }
+        }
+    }
+}

@@ -289,7 +289,10 @@ fn guarda(app: &MainWindow) {
                     || !p.parent().is_some_and(std::path::Path::is_dir)
             });
         }
-        (s.config.clone(), s.volti.da_guardare(&tutte))
+        let mut nuove = s.volti.da_guardare(&tutte);
+        // Looking at a photo left on the computer would bring it all here.
+        nuove.retain(|p| !crate::lontano::al_volo(p));
+        (s.config.clone(), nuove)
     }) else {
         return;
     };

@@ -17,6 +17,7 @@ component Passo inherits Rectangle {
     pure function nome() -> string {
         if (root.p.tipo == "inizio") { return @tr("Opened"); }
         if (root.p.tipo == "@azzera") { return @tr("Reset all"); }
+        if (root.p.tipo == "@unione") { return @tr("From another device"); }
         if (root.p.tipo == "@incolla") { return @tr("Pasted settings"); }
         if (root.p.tipo == "@stile") { return @tr("Style of another photo"); }
         if (root.p.tipo == "@mio") { return @tr("My style"); }

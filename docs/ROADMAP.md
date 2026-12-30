@@ -1,6 +1,6 @@
 # Kroma: roadmap
 
-Stato al 29 dicembre 2026. Le feature e le loro versioni vengono da `docs/FEATURES.md` e dal
+Stato al 30 dicembre 2026. Le feature e le loro versioni vengono da `docs/FEATURES.md` e dal
 catalogo condiviso ("Kroma – catalogo feature"); qui sono messe in ordine di lavoro, con lo
 stato vero del codice. Una voce è **fatta** solo se funziona nell'app ed è stata provata.
 
@@ -130,7 +130,14 @@ Ogni voce del catalogo condiviso, con lo stato vero del codice al 25 dicembre 20
 - ⬜ HEIF · 🔶 condividi da Android (scritto, mai provato su un telefono) · ✅ stampa e provini in PDF (i nomi dei file in cinese, hindi e bengalese non si scrivono ancora sul foglio) · ✅ presentazione
 
 ### Più dispositivi (0.3)
-- ⬜ Associazione con QR · ⬜ sync delle cartelle · ⬜ RAW ridotti · ⬜ modifica da remoto · ⬜ conflitti
+Provato con due Kroma aperti insieme sulla stessa macchina, uno con l'interfaccia da computer e uno
+con quella da telefono. **Mai provato fra due dispositivi veri, su un Wi-Fi vero.**
+- 🔶 Associazione con QR (codice disegnato e riletto dai test; la fotocamera del telefono è scritta, mai provata) · ✅ associazione confrontando sei cifre, senza fotocamera · ✅ ricerca automatica in rete · ✅ connessione cifrata
+- ✅ Sync delle cartelle scelte, originali o RAW ridotti: modifiche, foto nuove e copie virtuali nei due sensi, anche fatte a computer spento; alla fine le modifiche tornano al computer e le copie si cancellano
+- ✅ RAW ridotti (2560 px, stessi colori; la riduzione del rumore con la rete vuole l'originale) · ✅ esportazione dagli originali, fatta dal computer
+- ✅ Modifica da remoto: la foto arriva quando la apri, l'anteprima la sviluppa il computer. Ricerca, mappa e persone vedono solo le foto già aperte
+- ✅ Conflitti: quello che è cambiato in punti diversi si unisce da solo; dove è cambiata la stessa cosa scegli tu, valore per valore, vedendo la foto, o tieni entrambe
+- Il sync va avanti solo mentre Kroma è aperto su tutti e due i dispositivi
 
 ### Interfaccia
 - ✅ Tema scuro, disposizione adattiva, gesti, scorciatoie, schermo intero, 8 lingue

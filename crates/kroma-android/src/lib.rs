@@ -12,6 +12,8 @@
 
 use std::path::PathBuf;
 
+pub mod camera;
+
 /// Whether Kroma may read and write the shared storage.
 #[must_use]
 pub fn ha_accesso() -> bool {
@@ -296,6 +298,55 @@ mod android {
             )?
             .i()?;
         Ok(r == 0)
+    }
+
+    /// Whether Kroma may use the camera.
+    pub fn puo_riprendere(env: &mut JNIEnv, ctx: &JObject) -> jni::errors::Result<bool> {
+        let permesso = env.new_string("android.permission.CAMERA")?;
+        let r = env
+            .call_method(
+                ctx,
+                "checkSelfPermission",
+                "(Ljava/lang/String;)I",
+                &[JValue::Object(&permesso)],
+            )?
+            .i()?;
+        Ok(r == 0)
+    }
+
+    /// Shows the system's question about the camera, over the activity.
+    pub fn chiedi_camera(env: &mut JNIEnv, attivita: &JObject) -> jni::errors::Result<()> {
+        let permesso = env.new_string("android.permission.CAMERA")?;
+        let tutti = env.new_object_array(1, "java/lang/String", &permesso)?;
+        env.call_method(
+            attivita,
+            "requestPermissions",
+            "([Ljava/lang/String;I)V",
+            &[JValue::Object(&tutti), JValue::Int(1)],
+        )?;
+        Ok(())
+    }
+
+    /// How far the screen is turned from the way the phone is made, in degrees.
+    pub fn giro_schermo(env: &mut JNIEnv, ctx: &JObject) -> jni::errors::Result<i32> {
+        let nome = env.new_string("window")?;
+        let gestore = env
+            .call_method(
+                ctx,
+                "getSystemService",
+                "(Ljava/lang/String;)Ljava/lang/Object;",
+                &[JValue::Object(&nome)],
+            )?
+            .l()?;
+        let schermo = env
+            .call_method(
+                &gestore,
+                "getDefaultDisplay",
+                "()Landroid/view/Display;",
+                &[],
+            )?
+            .l()?;
+        Ok(env.call_method(&schermo, "getRotation", "()I", &[])?.i()? * 90)
     }
 
     pub fn chiedi_accesso(env: &mut JNIEnv, ctx: &JObject) -> jni::errors::Result<()> {

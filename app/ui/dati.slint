@@ -409,6 +409,156 @@ export struct Miniatura {
     copia: bool,
     // The kind of the camera's file shown with it ("JPG").
     gemella: string,
+    // The original is on a computer: here there is less, or nothing.
+    lontana: bool,
+    // Two devices changed the same thing of it.
+    conflitto: bool,
+}
+
+// A folder of a computer. `modo`: -1 not here, 0 opened from there, 1 kept with reduced RAWs,
+// 2 with the originals. `stato`: 0 in step, 1 at work, 2 the computer is away, 3 something went
+// wrong, 4 ending.
+export struct CartellaDati {
+    id: string,
+    nome: string,
+    foto: int,
+    byte: string,
+    ridotti: string,
+    modo: int,
+    stato: int,
+    fatte: int,
+    tutte: int,
+    velocita: string,
+    errore: string,
+    // Photos whose edits the computer has not got; photos it has no more.
+    da-mandare: int,
+    orfane: int,
+    dove: string,
+}
+
+export struct ComputerDati {
+    nome: string,
+    collegato: bool,
+    // It does not know this device any more.
+    rifiutato: bool,
+    cartelle: [CartellaDati],
+}
+
+// A folder of this computer that another device keeps.
+export struct TenutaDati {
+    id: string,
+    nome: string,
+    ridotti: bool,
+    fatte: int,
+    tutte: int,
+    finisce: bool,
+}
+
+export struct TelefonoDati {
+    nome: string,
+    collegato: bool,
+    // Since it was last here; -1 never.
+    minuti: int,
+    cartelle: [TenutaDati],
+}
+
+export struct TrovatoDati { nome: string, indirizzo: string }
+export struct ConflittoDati { nome: string, cartella: string }
+
+// The devices paired with this one, and their folders.
+export global Dispositivi {
+    in property <bool> aperta;
+    in property <string> nome;
+    in property <bool> visibile: true;
+    in property <image> codice;
+    in property <bool> codice-pronto;
+    in property <[TelefonoDati]> telefoni;
+    in property <[ComputerDati]> computer;
+    in property <[TrovatoDati]> trovati;
+    in property <[ConflittoDati]> conflitti;
+    // For each folder of the library: 0 this device's, 1 kept in step, 2 on the computer.
+    in property <[int]> tipi;
+    in property <bool> cercando;
+    in property <bool> associando;
+    // "" none, "rete", "rifiutato", "annullato", "cartella".
+    in-out property <string> errore;
+    // The six digits to compare, and with whom.
+    in property <string> numeri;
+    in property <string> numeri-di;
+    // The camera looking for a code: 0 off, 1 starting, 2 looking, 3 not allowed, 4 no camera.
+    in property <int> camera;
+    in property <image> ripresa;
+    // Where the develop view's picture comes from: 0 here, 1 being asked, 2 the computer, 3 the
+    // computer is away.
+    in-out property <int> vista;
+    callback apri();
+    callback chiudi();
+    callback rinomina(string);
+    callback visibile-cambiato(bool);
+    callback uguali(bool);
+    callback dimentica-telefono(int);
+    callback finisci-telefono(int, string);
+    callback cerca(bool);
+    callback associa(int);
+    callback inquadra(bool);
+    callback dimentica-computer(int);
+    callback tieni(int, string, int);
+    callback finisci(int, string);
+    callback abbandona(int, string);
+    callback aggiorna();
+}
+
+// Something of a photo both devices changed: what each says of it.
+export struct CampoDati {
+    // The control that sets it, or "" and what it is.
+    controllo: string,
+    cosa: string,
+    qui: string,
+    altro: string,
+    altro-scelto: bool,
+}
+
+// A photo changed in two ways, waiting for the user.
+export global Conflitti {
+    in property <bool> aperta;
+    in property <string> nome;
+    in property <image> foto;
+    in property <bool> pronta;
+    in property <string> qui;
+    in property <string> altro;
+    in property <[CampoDati]> campi;
+    in property <bool> tutte-qui;
+    in property <bool> tutte-altro;
+    // The photo open in the develop view is one of them.
+    in property <bool> in-sviluppo;
+    callback apri(int);
+    callback apri-riga(int);
+    callback apri-aperta();
+    callback scegli(int, bool);
+    callback tutti(bool);
+    callback tieni();
+    callback tieni-entrambe();
+    callback chiudi();
+
+    public pure function nome-campo(c: CampoDati) -> string {
+        if (c.controllo != "") { return Etichette.completo(c.controllo); }
+        if (c.cosa == "maschere") { return @tr("Masks"); }
+        if (c.cosa == "macchie") { return @tr("Remove spots"); }
+        if (c.cosa == "ritaglio") { return @tr("Crop"); }
+        if (c.cosa == "occhi") { return @tr("Red eyes"); }
+        if (c.cosa == "stelle") { return @tr("Stars"); }
+        if (c.cosa == "bandiera") { return @tr("Flag"); }
+        if (c.cosa == "etichetta") { return @tr("Colour label"); }
+        if (c.cosa == "titolo") { return @tr("Title"); }
+        if (c.cosa == "didascalia") { return @tr("Caption"); }
+        if (c.cosa == "ora") { return @tr("Capture time"); }
+        if (c.cosa == "luogo") { return @tr("Place"); }
+        if (c.cosa == "pila") { return @tr("Pile"); }
+        if (c.cosa == "versioni") { return @tr("Versions"); }
+        if (c.cosa == "persone") { return @tr("People"); }
+        if (c.cosa == "altro") { return @tr("Other settings"); }
+        return Etichette.sezione(c.cosa);
+    }
 }
 
 export struct RaccoltaDati {
@@ -729,6 +879,8 @@ export global FileFoto {
     // `dove`, 7 renamed, 8 bursts piled, 9 virtual copies made; 0 nothing to say.
     in-out property <int> fatto;
     in property <int> quante;
+    // The originals of those put in the trash are on a computer, where they stay.
+    in property <bool> lontane;
     in property <int> fallite;
     in property <string> dettaglio;
     in property <string> dove;
@@ -921,6 +1073,8 @@ export global Esporto {
     in-out property <int> lato;
     // How much of the photo being written is done, where it takes long.
     in property <float> parte;
+    // How many were made from the reduced photo, the computer being away.
+    in property <int> piccole;
     in-out property <bool> hdr: true;
     in-out property <int> nitidezza;
     in-out property <int> limite;

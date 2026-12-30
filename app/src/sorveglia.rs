@@ -10,7 +10,8 @@ use crate::ui::MainWindow;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use std::time::{Duration, SystemTime};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant, SystemTime};
 
 /// Between a look and the next.
 const PAUSA: Duration = Duration::from_secs(3);
@@ -26,6 +27,18 @@ struct Vista {
 }
 
 static VISTA: Mutex<Option<Vista>> = Mutex::new(None);
+/// Look again now, whatever the folders' dates say.
+static SUBITO: AtomicBool = AtomicBool::new(false);
+
+/// Something changed in `cartella`: it is looked at now, not at the next round.
+pub fn guarda_ora(cartella: &Path) {
+    let mia = VISTA
+        .lock()
+        .is_ok_and(|v| v.as_ref().and_then(|v| v.cartella.as_deref()) == Some(cartella));
+    if mia {
+        SUBITO.store(true, Ordering::SeqCst);
+    }
+}
 
 /// The grid now shows `foto`, the photos of `cartella`; `None` when they are of no folder.
 pub fn guarda(cartella: Option<PathBuf>, sotto: bool, foto: Vec<PathBuf>) {
@@ -98,7 +111,11 @@ pub fn avvia(app: &MainWindow) {
             let mut quale: Option<(PathBuf, bool)> = None;
             let mut giri = 0u32;
             loop {
-                std::thread::sleep(PAUSA);
+                let da = Instant::now();
+                while da.elapsed() < PAUSA && !SUBITO.load(Ordering::SeqCst) {
+                    std::thread::sleep(Duration::from_millis(100));
+                }
+                let subito = SUBITO.swap(false, Ordering::SeqCst);
                 let Some(v) = VISTA.lock().ok().and_then(|v| v.clone()) else {
                     quale = None;
                     continue;
@@ -115,19 +132,25 @@ pub fn avvia(app: &MainWindow) {
                 }
                 quale = questa;
                 prima = ora;
-                if ferma && !giri.is_multiple_of(OGNI) {
+                if ferma && !subito && !giri.is_multiple_of(OGNI) {
                     continue;
                 }
                 let trovate = libreria::elenca(&cartella, v.sotto);
                 let note: std::collections::HashSet<&PathBuf> = v.foto.iter().collect();
-                let nuove = trovate
+                let nuove: Vec<PathBuf> = trovate
                     .iter()
                     .filter(|p| !note.contains(p))
                     .cloned()
                     .collect();
-                let pronte = arrivate(nuove, &mut attese, |p| {
-                    std::fs::metadata(kroma_motore::copie::vero(p)).map_or(0, |m| m.len())
-                });
+                // The photos of another device are whole as soon as they have their name: they are
+                // written aside, or stay empty until they are opened.
+                let pronte = if crate::lontano::collegata(&cartella) {
+                    nuove
+                } else {
+                    arrivate(nuove, &mut attese, |p| {
+                        std::fs::metadata(kroma_motore::copie::vero(p)).map_or(0, |m| m.len())
+                    })
+                };
                 // A folder that cannot be read (a card pulled out) empties nothing.
                 let via = !trovate.is_empty() || cartella.is_dir();
                 let foto: Vec<PathBuf> = v

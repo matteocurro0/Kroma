@@ -2815,3 +2815,247 @@ msgstr "Détail le plus fin"
 
 msgid "The network works out every colour again: cleaner textures, fewer false colours. Very slow, once per photo."
 msgstr "Le réseau recalcule chaque couleur : textures plus nettes, moins de fausses couleurs. Très lent, une fois par photo."
+
+msgid "Answer on both devices. If the digits differ, someone else is on the network: say no."
+msgstr "Répondez sur les deux appareils. Si les chiffres diffèrent, quelqu'un d'autre est sur le réseau : refusez."
+
+msgid "Are they the same on {}?"
+msgstr "Sont-ils identiques sur {} ?"
+
+msgid "Checking…"
+msgstr "Vérification…"
+
+msgid "Close the folder"
+msgstr "Fermer le dossier"
+
+msgid "Connected"
+msgstr "Connecté"
+
+msgid "Decide later"
+msgstr "Décider plus tard"
+
+msgid "Delete now"
+msgstr "Supprimer maintenant"
+
+msgid "Delete without sending"
+msgstr "Supprimer sans envoyer"
+
+msgid "Developed by the computer"
+msgstr "Développée par l'ordinateur"
+
+msgid "Devices"
+msgstr "Appareils"
+
+msgid "Edit anywhere, even with the computer off. Smaller files with the same colours; exports are made from the originals when the computer is there."
+msgstr "Retouchez partout, même ordinateur éteint. Fichiers plus légers aux mêmes couleurs ; l'export part des originaux quand l'ordinateur est là."
+
+msgid "Edited in two ways"
+msgstr "Retouchée de deux façons"
+
+msgid "Edits the computer has not received will be lost."
+msgstr "Les retouches que l'ordinateur n'a pas reçues seront perdues."
+
+msgid "End the sync"
+msgstr "Arrêter la synchro"
+
+msgid "Ending the sync sends your edits to the computer, then deletes the copies from this device."
+msgstr "L'arrêt envoie vos retouches à l'ordinateur, puis supprime les copies de cet appareil."
+
+msgid "Everything stays on your home network, encrypted between the two devices. Kroma must be open on both."
+msgstr "Tout reste sur votre réseau domestique, chiffré entre les deux appareils. Kroma doit être ouvert sur les deux."
+
+msgid "Flag"
+msgstr "Drapeau"
+
+msgid "Forget this device"
+msgstr "Oublier cet appareil"
+
+msgid "From another device"
+msgstr "Depuis un autre appareil"
+
+msgid "Here a moment ago"
+msgstr "Là il y a un instant"
+
+msgid "In step"
+msgstr "À jour"
+
+msgid "Install Kroma on the phone, open Devices there and point the camera at the code. Then choose on the phone which folders to keep, or open them from here without copying anything."
+msgstr "Installez Kroma sur le téléphone, ouvrez Appareils et visez le code. Choisissez ensuite sur le téléphone les dossiers à garder, ou ouvrez-les d'ici sans rien copier."
+
+msgid "It does not know this device any more: pair again"
+msgstr "Il ne connaît plus cet appareil : associez-le à nouveau"
+
+msgid "It ends when the computer is back"
+msgstr "S'arrêtera au retour de l'ordinateur"
+
+msgid "It ends when the device is back"
+msgstr "S'arrêtera au retour de l'appareil"
+
+msgid "Keep both"
+msgstr "Garder les deux"
+
+msgid "Keep here, originals"
+msgstr "Garder ici, originaux"
+
+msgid "Keep here, reduced RAWs"
+msgstr "Garder ici, RAW réduits"
+
+msgid "Keep it instead"
+msgstr "Finalement la garder"
+
+msgid "Keep this"
+msgstr "Garder celle-ci"
+
+msgid "Kroma has no folders there yet: add one on the computer."
+msgstr "Kroma n'y a pas encore de dossier : ajoutez-en un sur l'ordinateur."
+
+msgid "Kroma may not use the camera: allow it in the phone's settings, or choose the computer below."
+msgstr "Kroma ne peut pas utiliser l'appareil photo : autorisez-le dans les réglages du téléphone, ou choisissez l'ordinateur ci-dessous."
+
+msgid "Looking for computers with this page open…"
+msgstr "Recherche d'ordinateurs avec cette page ouverte…"
+
+msgid "No home network: connect this computer to the Wi-Fi or the router."
+msgstr "Pas de réseau domestique : connectez cet ordinateur au Wi-Fi ou à la box."
+
+msgid "Not connected"
+msgstr "Non connecté"
+
+msgid "Not found: open Kroma there, on the same network"
+msgstr "Introuvable : ouvrez Kroma là-bas, sur le même réseau"
+
+msgid "Nothing is copied: the photos come as you open them, and the computer develops them. It must be on, with Kroma open."
+msgstr "Rien n'est copié : les photos arrivent quand vous les ouvrez et l'ordinateur les développe. Il doit être allumé, Kroma ouvert."
+
+msgid "On the computer open Kroma, then Devices: it shows a code."
+msgstr "Sur l'ordinateur, ouvrez Kroma puis Appareils : un code s'affiche."
+
+msgid "Open from the computer"
+msgstr "Ouvrir depuis l'ordinateur"
+
+msgid "Opened from the computer"
+msgstr "Ouvert depuis l'ordinateur"
+
+msgid "Other settings"
+msgstr "Autres réglages"
+
+msgid "Pair"
+msgstr "Associer"
+
+msgid "Pair another computer"
+msgstr "Associer un autre ordinateur"
+
+msgid "Pair with your computer"
+msgstr "Associer à votre ordinateur"
+
+msgid "Pairing cancelled."
+msgstr "Association annulée."
+
+msgid "Pairing…"
+msgstr "Association…"
+
+msgid "Pile"
+msgstr "Pile"
+
+msgid "Reachable by paired devices"
+msgstr "Accessible aux appareils associés"
+
+msgid "Scan it with Kroma on the phone. The code is good for one device and changes every time."
+msgstr "Scannez-le avec Kroma sur le téléphone. Le code vaut pour un appareil et change à chaque fois."
+
+msgid "Scan the code"
+msgstr "Scanner le code"
+
+msgid "Sending the edits back…"
+msgstr "Renvoi des retouches…"
+
+msgid "Stop the camera"
+msgstr "Arrêter la caméra"
+
+msgid "The camera did not start: choose the computer below."
+msgstr "L'appareil photo n'a pas démarré : choisissez l'ordinateur ci-dessous."
+
+msgid "The computer does not answer. Check that both devices are on the same network, and that a firewall is not blocking Kroma."
+msgstr "L'ordinateur ne répond pas. Vérifiez que les deux appareils sont sur le même réseau et qu'aucun pare-feu ne bloque Kroma."
+
+msgid "The computer is away: this is the small photo"
+msgstr "L'ordinateur est absent : voici la petite photo"
+
+msgid "The computer said no. Open the Devices page there and try with the code it shows now."
+msgstr "L'ordinateur a refusé. Ouvrez-y la page Appareils et essayez avec le code affiché maintenant."
+
+msgid "The folder cannot be made on this device."
+msgstr "Impossible de créer le dossier sur cet appareil."
+
+msgid "The folders stay in step while Kroma is open on both devices, on the same network. Cleaning noise with the neural network needs the original."
+msgstr "Les dossiers restent à jour tant que Kroma est ouvert sur les deux appareils, sur le même réseau. Le débruitage neuronal demande l'original."
+
+msgid "The same files as on the computer."
+msgstr "Les mêmes fichiers que sur l'ordinateur."
+
+msgid "These photos were changed on two devices in the same place. Nothing is lost: choose what to keep."
+msgstr "Ces photos ont été modifiées sur deux appareils au même endroit. Rien n'est perdu : choisissez quoi garder."
+
+msgid "They are the same"
+msgstr "Identiques"
+
+msgid "They differ"
+msgstr "Différents"
+
+msgid "This computer"
+msgstr "Cet ordinateur"
+
+msgid "This computer can open or keep them, as a phone does."
+msgstr "Cet ordinateur peut les ouvrir ou les garder, comme un téléphone."
+
+msgid "This photo is on the computer, which does not answer. Open Kroma there, on the same network."
+msgstr "Cette photo est sur l'ordinateur, qui ne répond pas. Ouvrez-y Kroma, sur le même réseau."
+
+msgid "Work with the folders of another computer"
+msgstr "Travailler avec les dossiers d'un autre ordinateur"
+
+msgid "Your photos on the phone too"
+msgstr "Vos photos aussi sur le téléphone"
+
+msgid "originals"
+msgstr "originaux"
+
+msgid "reduced RAWs"
+msgstr "RAW réduits"
+
+msgid "{} exported, {} at reduced size: the computer is away"
+msgstr "{} exportées, dont {} en taille réduite : l'ordinateur est absent"
+
+msgid "{} of {}"
+msgstr "{} sur {}"
+
+msgid "Open the photos of your computer"
+msgstr "Ouvrir les photos de votre ordinateur"
+
+msgid "they stay on the computer"
+msgstr "elles restent sur l'ordinateur"
+
+msgid "Here {n} day ago"
+msgid_plural "Here {n} days ago"
+msgstr[0] "Là il y a {n} jour"
+msgstr[1] "Là il y a {n} jours"
+
+msgid "Here {n} hour ago"
+msgid_plural "Here {n} hours ago"
+msgstr[0] "Là il y a {n} heure"
+msgstr[1] "Là il y a {n} heures"
+
+msgid "Here {n} minute ago"
+msgid_plural "Here {n} minutes ago"
+msgstr[0] "Là il y a {n} minute"
+msgstr[1] "Là il y a {n} minutes"
+
+msgid "{n} edit to send"
+msgid_plural "{n} edits to send"
+msgstr[0] "{n} retouche à envoyer"
+msgstr[1] "{n} retouches à envoyer"
+
+msgid "{n} photo is no longer on the computer and stays here: it has edits not sent."
+msgid_plural "{n} photos are no longer on the computer and stay here: they have edits not sent."
+msgstr[0] "{n} photo n'est plus sur l'ordinateur et reste ici : elle a des retouches non envoyées."
+msgstr[1] "{n} photos ne sont plus sur l'ordinateur et restent ici : elles ont des retouches non envoyées."

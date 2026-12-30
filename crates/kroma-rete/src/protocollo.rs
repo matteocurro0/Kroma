@@ -287,10 +287,13 @@ pub fn chiedi(c: &mut Canale, d: &Domanda) -> Result<(Risposta, Vec<u8>), Errore
     chiedi_con(c, d, &[])
 }
 
+/// What is answered to a question, with the bytes that go with it.
+type Risponde = Result<(Risposta, Vec<u8>), String>;
+
 /// Hears a question and answers what `f` says, until the other hangs up.
 pub(crate) fn ascolta(
     c: &mut Canale,
-    f: &mut dyn FnMut(Domanda, Vec<u8>) -> Result<(Risposta, Vec<u8>), String>,
+    f: &mut dyn FnMut(Domanda, Vec<u8>) -> Risponde,
 ) -> Result<(), Errore> {
     loop {
         let (t, b) = c.ricevi()?;

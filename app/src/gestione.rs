@@ -329,6 +329,7 @@ fn finito(
             libreria::arrivate(app, &mosse);
         }
     }
+    g.set_lontane(azione == Azione::Cestino && andate.iter().any(|p| crate::lontano::collegata(p)));
     g.set_annullabile(!mosse.is_empty());
     g.set_fatto(azione.numero());
     ULTIMA.set((!mosse.is_empty()).then_some((azione, mosse)));

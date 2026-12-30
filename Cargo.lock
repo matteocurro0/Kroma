@@ -4632,7 +4632,7 @@ checksum = "e2db585e1d738fc771bf08a151420d3ed193d9d895a36df7f6f8a9456b911ddc"
 
 [[package]]
 name = "kroma"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "android_logger",
  "bytemuck",
@@ -4643,6 +4643,7 @@ dependencies = [
  "kroma-aptica",
  "kroma-gpu",
  "kroma-motore",
+ "kroma-rete",
  "lightcraft-wincolor",
  "log",
  "png",
@@ -4659,16 +4660,17 @@ dependencies = [
 
 [[package]]
 name = "kroma-android"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "jni 0.21.1",
  "log",
  "ndk-context",
+ "ndk-sys 0.6.0+11769913",
 ]
 
 [[package]]
 name = "kroma-aptica"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "jni 0.21.1",
  "log",
@@ -4677,11 +4679,11 @@ dependencies = [
 
 [[package]]
 name = "kroma-color"
-version = "0.2.1"
+version = "0.3.0"
 
 [[package]]
 name = "kroma-gpu"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "android_system_properties",
  "ash",
@@ -4692,7 +4694,7 @@ dependencies = [
 
 [[package]]
 name = "kroma-motore"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "bytemuck",
  "craft-cms",
@@ -4724,7 +4726,7 @@ dependencies = [
 
 [[package]]
 name = "kroma-rete"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "fast_qr",
  "if-addrs",

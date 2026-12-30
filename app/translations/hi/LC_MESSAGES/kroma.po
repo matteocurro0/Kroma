@@ -2815,3 +2815,247 @@ msgstr "सबसे बारीक विवरण"
 
 msgid "The network works out every colour again: cleaner textures, fewer false colours. Very slow, once per photo."
 msgstr "नेटवर्क हर रंग को दोबारा निकालता है: साफ़ बनावट, कम झूठे रंग। बहुत धीमा, हर फ़ोटो के लिए एक बार।"
+
+msgid "Answer on both devices. If the digits differ, someone else is on the network: say no."
+msgstr "दोनों डिवाइस पर उत्तर दें। अंक अलग हों तो नेटवर्क पर कोई और है: मना कर दें।"
+
+msgid "Are they the same on {}?"
+msgstr "क्या {} पर भी यही हैं?"
+
+msgid "Checking…"
+msgstr "जाँच हो रही है…"
+
+msgid "Close the folder"
+msgstr "फ़ोल्डर बंद करें"
+
+msgid "Connected"
+msgstr "जुड़ा हुआ"
+
+msgid "Decide later"
+msgstr "बाद में तय करें"
+
+msgid "Delete now"
+msgstr "अभी हटाएँ"
+
+msgid "Delete without sending"
+msgstr "भेजे बिना हटाएँ"
+
+msgid "Developed by the computer"
+msgstr "कंप्यूटर ने डेवलप किया"
+
+msgid "Devices"
+msgstr "डिवाइस"
+
+msgid "Edit anywhere, even with the computer off. Smaller files with the same colours; exports are made from the originals when the computer is there."
+msgstr "कहीं भी एडिट करें, कंप्यूटर बंद हो तब भी। छोटी फ़ाइलें, वही रंग; कंप्यूटर उपलब्ध हो तो एक्सपोर्ट मूल फ़ाइलों से होता है।"
+
+msgid "Edited in two ways"
+msgstr "दो तरह से एडिट की गई"
+
+msgid "Edits the computer has not received will be lost."
+msgstr "जो बदलाव कंप्यूटर को नहीं मिले, वे खो जाएँगे।"
+
+msgid "End the sync"
+msgstr "सिंक समाप्त करें"
+
+msgid "Ending the sync sends your edits to the computer, then deletes the copies from this device."
+msgstr "सिंक समाप्त करने पर आपके बदलाव कंप्यूटर को भेजे जाते हैं, फिर इस डिवाइस की कॉपी हटाई जाती हैं।"
+
+msgid "Everything stays on your home network, encrypted between the two devices. Kroma must be open on both."
+msgstr "सब कुछ आपके घर के नेटवर्क पर रहता है, दोनों डिवाइस के बीच एन्क्रिप्टेड। Kroma दोनों पर खुला होना चाहिए।"
+
+msgid "Flag"
+msgstr "फ़्लैग"
+
+msgid "Forget this device"
+msgstr "यह डिवाइस भूल जाएँ"
+
+msgid "From another device"
+msgstr "दूसरे डिवाइस से"
+
+msgid "Here a moment ago"
+msgstr "अभी-अभी यहाँ था"
+
+msgid "In step"
+msgstr "सिंक में"
+
+msgid "Install Kroma on the phone, open Devices there and point the camera at the code. Then choose on the phone which folders to keep, or open them from here without copying anything."
+msgstr "फ़ोन पर Kroma इंस्टॉल करें, वहाँ डिवाइस खोलें और कैमरा कोड पर रखें। फिर फ़ोन पर चुनें कि कौन से फ़ोल्डर रखने हैं, या कुछ भी कॉपी किए बिना उन्हें यहीं से खोलें।"
+
+msgid "It does not know this device any more: pair again"
+msgstr "यह डिवाइस अब उसे याद नहीं: फिर से जोड़ें"
+
+msgid "It ends when the computer is back"
+msgstr "कंप्यूटर लौटने पर समाप्त होगा"
+
+msgid "It ends when the device is back"
+msgstr "डिवाइस लौटने पर समाप्त होगा"
+
+msgid "Keep both"
+msgstr "दोनों रखें"
+
+msgid "Keep here, originals"
+msgstr "यहाँ रखें, मूल फ़ाइलें"
+
+msgid "Keep here, reduced RAWs"
+msgstr "यहाँ रखें, छोटी RAW"
+
+msgid "Keep it instead"
+msgstr "इसे रहने दें"
+
+msgid "Keep this"
+msgstr "यही रखें"
+
+msgid "Kroma has no folders there yet: add one on the computer."
+msgstr "वहाँ Kroma में अभी कोई फ़ोल्डर नहीं: कंप्यूटर पर एक जोड़ें।"
+
+msgid "Kroma may not use the camera: allow it in the phone's settings, or choose the computer below."
+msgstr "Kroma को कैमरे की अनुमति नहीं: फ़ोन की सेटिंग में अनुमति दें, या नीचे कंप्यूटर चुनें।"
+
+msgid "Looking for computers with this page open…"
+msgstr "यह पेज खुला रखने वाले कंप्यूटर खोजे जा रहे हैं…"
+
+msgid "No home network: connect this computer to the Wi-Fi or the router."
+msgstr "घर का नेटवर्क नहीं: इस कंप्यूटर को Wi-Fi या राउटर से जोड़ें।"
+
+msgid "Not connected"
+msgstr "जुड़ा नहीं"
+
+msgid "Not found: open Kroma there, on the same network"
+msgstr "नहीं मिला: उसी नेटवर्क पर वहाँ Kroma खोलें"
+
+msgid "Nothing is copied: the photos come as you open them, and the computer develops them. It must be on, with Kroma open."
+msgstr "कुछ कॉपी नहीं होता: फ़ोटो खोलने पर आती हैं और कंप्यूटर उन्हें डेवलप करता है। वह चालू हो और Kroma खुला हो।"
+
+msgid "On the computer open Kroma, then Devices: it shows a code."
+msgstr "कंप्यूटर पर Kroma खोलें, फिर डिवाइस: वहाँ कोड दिखेगा।"
+
+msgid "Open from the computer"
+msgstr "कंप्यूटर से खोलें"
+
+msgid "Opened from the computer"
+msgstr "कंप्यूटर से खुला"
+
+msgid "Other settings"
+msgstr "अन्य सेटिंग"
+
+msgid "Pair"
+msgstr "जोड़ें"
+
+msgid "Pair another computer"
+msgstr "दूसरा कंप्यूटर जोड़ें"
+
+msgid "Pair with your computer"
+msgstr "अपने कंप्यूटर से जोड़ें"
+
+msgid "Pairing cancelled."
+msgstr "जोड़ना रद्द किया गया।"
+
+msgid "Pairing…"
+msgstr "जोड़ा जा रहा है…"
+
+msgid "Pile"
+msgstr "ढेर"
+
+msgid "Reachable by paired devices"
+msgstr "जुड़े डिवाइस पहुँच सकते हैं"
+
+msgid "Scan it with Kroma on the phone. The code is good for one device and changes every time."
+msgstr "फ़ोन पर Kroma से स्कैन करें। कोड एक ही डिवाइस के लिए है और हर बार बदलता है।"
+
+msgid "Scan the code"
+msgstr "कोड स्कैन करें"
+
+msgid "Sending the edits back…"
+msgstr "बदलाव वापस भेजे जा रहे हैं…"
+
+msgid "Stop the camera"
+msgstr "कैमरा रोकें"
+
+msgid "The camera did not start: choose the computer below."
+msgstr "कैमरा शुरू नहीं हुआ: नीचे कंप्यूटर चुनें।"
+
+msgid "The computer does not answer. Check that both devices are on the same network, and that a firewall is not blocking Kroma."
+msgstr "कंप्यूटर जवाब नहीं दे रहा। देखें कि दोनों डिवाइस एक ही नेटवर्क पर हों और फ़ायरवॉल Kroma को न रोक रहा हो।"
+
+msgid "The computer is away: this is the small photo"
+msgstr "कंप्यूटर उपलब्ध नहीं: यह छोटी फ़ोटो है"
+
+msgid "The computer said no. Open the Devices page there and try with the code it shows now."
+msgstr "कंप्यूटर ने मना किया। वहाँ डिवाइस पेज खोलें और अभी दिख रहे कोड से कोशिश करें।"
+
+msgid "The folder cannot be made on this device."
+msgstr "इस डिवाइस पर फ़ोल्डर नहीं बन सका।"
+
+msgid "The folders stay in step while Kroma is open on both devices, on the same network. Cleaning noise with the neural network needs the original."
+msgstr "फ़ोल्डर तब तक सिंक रहते हैं जब दोनों डिवाइस पर, एक ही नेटवर्क पर, Kroma खुला हो। न्यूरल नेटवर्क से नॉइज़ हटाने के लिए मूल फ़ाइल चाहिए।"
+
+msgid "The same files as on the computer."
+msgstr "वही फ़ाइलें जो कंप्यूटर पर हैं।"
+
+msgid "These photos were changed on two devices in the same place. Nothing is lost: choose what to keep."
+msgstr "ये फ़ोटो दो डिवाइस पर एक ही जगह बदली गईं। कुछ नहीं खोया: चुनें कि क्या रखना है।"
+
+msgid "They are the same"
+msgstr "वही हैं"
+
+msgid "They differ"
+msgstr "अलग हैं"
+
+msgid "This computer"
+msgstr "यह कंप्यूटर"
+
+msgid "This computer can open or keep them, as a phone does."
+msgstr "यह कंप्यूटर भी फ़ोन की तरह उन्हें खोल या रख सकता है।"
+
+msgid "This photo is on the computer, which does not answer. Open Kroma there, on the same network."
+msgstr "यह फ़ोटो कंप्यूटर पर है, जो जवाब नहीं दे रहा। उसी नेटवर्क पर वहाँ Kroma खोलें।"
+
+msgid "Work with the folders of another computer"
+msgstr "दूसरे कंप्यूटर के फ़ोल्डरों पर काम करें"
+
+msgid "Your photos on the phone too"
+msgstr "आपकी फ़ोटो फ़ोन पर भी"
+
+msgid "originals"
+msgstr "मूल फ़ाइलें"
+
+msgid "reduced RAWs"
+msgstr "छोटी RAW"
+
+msgid "{} exported, {} at reduced size: the computer is away"
+msgstr "{} एक्सपोर्ट हुईं, {} छोटे आकार में: कंप्यूटर उपलब्ध नहीं"
+
+msgid "{} of {}"
+msgstr "{} / {}"
+
+msgid "Open the photos of your computer"
+msgstr "अपने कंप्यूटर की फ़ोटो खोलें"
+
+msgid "they stay on the computer"
+msgstr "कंप्यूटर पर वे रहेंगी"
+
+msgid "Here {n} day ago"
+msgid_plural "Here {n} days ago"
+msgstr[0] "{n} दिन पहले यहाँ था"
+msgstr[1] "{n} दिन पहले यहाँ था"
+
+msgid "Here {n} hour ago"
+msgid_plural "Here {n} hours ago"
+msgstr[0] "{n} घंटा पहले यहाँ था"
+msgstr[1] "{n} घंटे पहले यहाँ था"
+
+msgid "Here {n} minute ago"
+msgid_plural "Here {n} minutes ago"
+msgstr[0] "{n} मिनट पहले यहाँ था"
+msgstr[1] "{n} मिनट पहले यहाँ था"
+
+msgid "{n} edit to send"
+msgid_plural "{n} edits to send"
+msgstr[0] "{n} बदलाव भेजना बाकी"
+msgstr[1] "{n} बदलाव भेजने बाकी"
+
+msgid "{n} photo is no longer on the computer and stays here: it has edits not sent."
+msgid_plural "{n} photos are no longer on the computer and stay here: they have edits not sent."
+msgstr[0] "{n} फ़ोटो अब कंप्यूटर पर नहीं है और यहीं रहेगी: उसके बदलाव भेजे नहीं गए।"
+msgstr[1] "{n} फ़ोटो अब कंप्यूटर पर नहीं हैं और यहीं रहेंगी: उनके बदलाव भेजे नहीं गए।"

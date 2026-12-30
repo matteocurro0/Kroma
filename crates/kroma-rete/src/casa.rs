@@ -78,6 +78,16 @@ pub fn posto(da: &Path, foto: &Path) -> Option<String> {
     v.filter(|v| !v.is_empty()).map(|v| v.join("/"))
 }
 
+/// The folder what is exported goes to, beside the photos.
+pub const ESPORTATE: &str = "Kroma export";
+
+/// Whether `foto` in the folder `da` is one of its photos: not something made from them.
+#[must_use]
+pub(crate) fn viaggia(da: &Path, foto: &Path) -> bool {
+    let sotto = foto.parent().and_then(|p| p.strip_prefix(da).ok());
+    !sotto.is_some_and(|s| s.components().any(|c| c.as_os_str() == ESPORTATE))
+}
+
 /// The file `posto` says inside `da`; `None` when it is not a plain name in it.
 #[must_use]
 pub fn dentro(da: &Path, posto: &str) -> Option<PathBuf> {
@@ -289,7 +299,7 @@ impl Servizio {
     }
 
     fn elenco(&self, r: &Path) -> Vec<FotoPc> {
-        kroma_motore::scheda::dentro(r, |p| self.casa.e_foto(p))
+        kroma_motore::scheda::dentro(r, |p| viaggia(r, p) && self.casa.e_foto(p))
             .iter()
             .filter_map(|p| {
                 let m = std::fs::metadata(p).ok()?;
@@ -491,7 +501,7 @@ impl Servizio {
             byte: 0,
             ridotti: 0,
         };
-        for p in kroma_motore::scheda::dentro(c, |p| self.casa.e_foto(p)) {
+        for p in kroma_motore::scheda::dentro(c, |p| viaggia(c, p) && self.casa.e_foto(p)) {
             let n = std::fs::metadata(&p).map_or(0, |m| m.len());
             t.foto += 1;
             t.byte += n;

@@ -13,7 +13,7 @@ import { Impostazioni } from "impostazioni.slint";
 import { Benvenuto, AvvisoNovita } from "benvenuto.slint";
 import { Palette } from "std-widgets.slint";
 import { Strumenti, PresetVoce, StrumentiTelefono } from "pannello.slint";
-import { Assistita, Importazione, Prova, Migliora, Miglioria, Atmosfera, Armonia, Scorciatoie, Combinazione, TastoDati, Novita, GruppoDati, Cieli, CieloDati, Livelli, Punto2, Pulito, Raccolte, RaccoltaDati, Presentazione, Stile, Ritagli, Stampa, Confronto, ConfrontoDati, Esporto, FileFoto, Pile, Mappa, Volti, Schermo, Secondo, PersonaDati, NomeLuogo, MucchioFoto, FotoDelMucchio, Miniatura, ParteFoto, Pannello, SezioneDati, Gruppi, TintaDati, ProfiloDati, Archivio, Selezione, ParolaDati, Storia, PassoDati, Importa, Mancante, Controllo, Opzione, PuntoCurva, TrattoCurva } from "dati.slint";
+import { Dispositivi, Conflitti, CartellaDati, ComputerDati, TelefonoDati, TenutaDati, TrovatoDati, ConflittoDati, CampoDati, Assistita, Importazione, Prova, Migliora, Miglioria, Atmosfera, Armonia, Scorciatoie, Combinazione, TastoDati, Novita, GruppoDati, Cieli, CieloDati, Livelli, Punto2, Pulito, Raccolte, RaccoltaDati, Presentazione, Stile, Ritagli, Stampa, Confronto, ConfrontoDati, Esporto, FileFoto, Pile, Mappa, Volti, Schermo, Secondo, PersonaDati, NomeLuogo, MucchioFoto, FotoDelMucchio, Miniatura, ParteFoto, Pannello, SezioneDati, Gruppi, TintaDati, ProfiloDati, Archivio, Selezione, ParolaDati, Storia, PassoDati, Importa, Mancante, Controllo, Opzione, PuntoCurva, TrattoCurva } from "dati.slint";
 import { Etichetta } from "valutazione.slint";
 import { AvvisoFile, DataScatto, Provino, Rinomina, Unisci, AggiungiRaccolta } from "file.slint";
 import { FinestraTraccia } from "mappa.slint";
@@ -30,15 +30,17 @@ import { VistaPresentazione } from "presentazione.slint";
 import { DialogoStampa } from "stampa.slint";
 import { DialogoImporta } from "importazione.slint";
 import { VistaConfronto } from "confronto.slint";
+import { PaginaDispositivi } from "dispositivi.slint";
+import { VistaConflitto } from "conflitto.slint";
 import { StrumentiGuide } from "guide.slint";
 import { DialogoEsporta, AvvisoEsporta } from "esporta.slint";
 
-export { Tela, SegnoTela, PuntoTela, Macchie, Maschere, MascheraDati, ParteDati, Tema, Aptica, TipoAptico, Pannello, Gruppi, TintaDati, ProfiloDati, Archivio, Selezione, Assistita, Importazione, Prova, Migliora, Miglioria, Atmosfera, Armonia, Scorciatoie, Combinazione, TastoDati, Novita, GruppoDati, Cieli, CieloDati, Livelli, Punto2, Pulito, Raccolte, RaccoltaDati, Presentazione, Stile, Ritagli, Stampa, Confronto, ConfrontoDati, Esporto, FileFoto, Pile, Mappa, Volti, Schermo, Secondo, PersonaDati, NomeLuogo, MucchioFoto, FotoDelMucchio, ParolaDati, Storia, PassoDati, Importa, Mancante, PuntoCurva, TrattoCurva, SezioneDati, Controllo, Opzione, Miniatura, ParteFoto, StatoLibreria }
+export { Tela, SegnoTela, PuntoTela, Macchie, Maschere, MascheraDati, ParteDati, Tema, Aptica, TipoAptico, Pannello, Gruppi, TintaDati, ProfiloDati, Archivio, Selezione, Dispositivi, Conflitti, CartellaDati, ComputerDati, TelefonoDati, TenutaDati, TrovatoDati, ConflittoDati, CampoDati, Assistita, Importazione, Prova, Migliora, Miglioria, Atmosfera, Armonia, Scorciatoie, Combinazione, TastoDati, Novita, GruppoDati, Cieli, CieloDati, Livelli, Punto2, Pulito, Raccolte, RaccoltaDati, Presentazione, Stile, Ritagli, Stampa, Confronto, ConfrontoDati, Esporto, FileFoto, Pile, Mappa, Volti, Schermo, Secondo, PersonaDati, NomeLuogo, MucchioFoto, FotoDelMucchio, ParolaDati, Storia, PassoDati, Importa, Mancante, PuntoCurva, TrattoCurva, SezioneDati, Controllo, Opzione, Miniatura, ParteFoto, StatoLibreria }
 
 // Why a photo could not be opened (the detail text comes from Rust, in English).
 // A part of the photo, in fractions of it.
 
-export enum ErroreApertura { nessuno, non-raw, formato, danneggiato, lettura, gpu, salvataggio }
+export enum ErroreApertura { nessuno, non-raw, formato, danneggiato, lettura, gpu, salvataggio, lontana }
 
 // The photo alone, for a second monitor.
 export component SecondoSchermo inherits Window {
@@ -565,6 +567,14 @@ export component MainWindow inherits Window {
             }
             if (k.testo == Key.F5 && root.in-libreria) {
                 Presentazione.apri();
+                return accept;
+            }
+            if (Conflitti.aperta) {
+                if (k.testo == Key.Escape || k.testo == Key.Back) { Conflitti.chiudi(); }
+                return accept;
+            }
+            if (Dispositivi.aperta) {
+                if (k.testo == Key.Escape || k.testo == Key.Back) { Dispositivi.chiudi(); }
                 return accept;
             }
             if (Importazione.aperta) {
@@ -1417,6 +1427,7 @@ export component MainWindow inherits Window {
             commuta-ritaglio => { root.ritaglio-commuta(!root.ritaglio-attivo); }
             annulla => { root.annulla(); }
             ripristina => { root.ripristina(); }
+            apri-dispositivi => { Dispositivi.apri(); }
             esporta => { root.esporta-apri(); }
             apri => { root.apri(); }
             c-e-provino: root.c-e-provino;
@@ -1460,7 +1471,8 @@ export component MainWindow inherits Window {
                 spacing: 4px;
 
                 Text {
-                    text: root.errore == ErroreApertura.non-raw ? @tr("This file is not a RAW photo Kroma can read.")
+                    text: root.errore == ErroreApertura.lontana ? @tr("This photo is on the computer, which does not answer. Open Kroma there, on the same network.")
+                        : root.errore == ErroreApertura.non-raw ? @tr("This file is not a RAW photo Kroma can read.")
                         : root.errore == ErroreApertura.formato ? @tr("Kroma cannot read this kind of RAW file yet.")
                         : root.errore == ErroreApertura.danneggiato ? @tr("The file is damaged or incomplete.")
                         : root.errore == ErroreApertura.lettura ? @tr("The file could not be read.")
@@ -1655,6 +1667,29 @@ export component MainWindow inherits Window {
             lingua-scelta(i) => { root.language-selected(i); }
             cambiate => { root.impostazioni-cambiate(); }
             chiudi => { root.chiudi-impostazioni(); }
+        }
+
+        PaginaDispositivi {
+            width: root.width;
+            height: root.height;
+            pagina-intera: !root.wide || root.width < 720px;
+            sicuro-alto: root.sicuro-alto;
+            sicuro-basso: root.sicuro-basso;
+            sicuro-sinistra: root.sicuro-sinistra;
+            sicuro-destra: root.sicuro-destra;
+            chiudi => {
+                Dispositivi.chiudi();
+                tasti.focus();
+            }
+        }
+
+        if Conflitti.aperta: VistaConflitto {
+            width: root.width;
+            height: root.height;
+            sicuro-alto: root.sicuro-alto;
+            sicuro-basso: root.sicuro-basso;
+            sicuro-sinistra: root.sicuro-sinistra;
+            sicuro-destra: root.sicuro-destra;
         }
 
         if root.benvenuto: Benvenuto {

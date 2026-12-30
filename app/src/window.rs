@@ -51,6 +51,8 @@ pub(crate) fn carica(path: PathBuf, weak: slint::Weak<MainWindow>) {
         if esito.is_ok() { "opened" } else { "failed" },
         inizio.elapsed().as_secs_f64() * 1000.0
     );
+    // Its file is on a computer that did not answer.
+    let lontana = esito.is_err() && crate::lontano::al_volo(&path);
     let _ = slint::invoke_from_event_loop(move || {
         let Some(app) = weak.upgrade() else { return };
         app.set_apertura_in_corso(false);
@@ -58,6 +60,7 @@ pub(crate) fn carica(path: PathBuf, weak: slint::Weak<MainWindow>) {
             Ok(foto) => mostra(&app, foto, file),
             Err(e) => {
                 let tipo = match &e {
+                    _ if lontana => ErroreApertura::Lontana,
                     ErroreCarica::NonImmagine => ErroreApertura::NonRaw,
                     ErroreCarica::Lettura(_) => ErroreApertura::Lettura,
                     _ => ErroreApertura::Danneggiato,
@@ -104,6 +107,7 @@ fn mostra(
     g.set_obiettivo(foto.obiettivo().into());
     g.set_contagocce(0);
     g.set_lente_pronta(false);
+    app.global::<crate::ui::Dispositivi>().set_vista(0);
     crate::zoom::azzera(app);
     app.set_ritaglio_attivo(false);
     crate::tela::chiudi(app);
@@ -129,6 +133,7 @@ fn mostra(
     crate::pannello::ricostruisci(app);
     crate::profili::aggiorna(app);
     crate::storia::mostra(app);
+    crate::conflitti::aperta(app);
     crate::curva::disegna(app);
     crate::ritaglio::aggiorna(app);
     app.window().request_redraw();
@@ -476,6 +481,7 @@ pub(crate) fn prepara(
     crate::assistita::avvia(app);
     crate::importazione::avvia(app);
     crate::prova::avvia(app, config_dir.as_deref());
+    crate::dispositivi::avvia(app, config_dir.clone());
     crate::libreria::avvia(app, config_dir.clone());
     crate::esportazione::avvia(app, config_dir.clone());
     crate::preset_sviluppo::avvia(app, config_dir.clone());

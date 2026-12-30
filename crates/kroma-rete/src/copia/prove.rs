@@ -176,6 +176,7 @@ fn a_folder_is_kept_in_step_and_given_back() {
     metti(&p.pc.join("mare/b.jpg"), 2, 1000);
     metti(&p.pc.join("c.jpg"), 3, 1000);
     std::fs::write(p.pc.join("segreti.txt"), "no").expect("text");
+    metti(&p.pc.join("Kroma export/a.jpg"), 4, 1000);
     cambia(&p.pc.join("a.jpg"), |s| s.valutazione = 4);
 
     // The first round is cut after a piece, the next one goes on from there.
@@ -190,6 +191,7 @@ fn a_folder_is_kept_in_step_and_given_back() {
         assert!(x.expect("there") == y.expect("here"), "{n}");
     }
     assert!(!p.tel.join("segreti.txt").exists());
+    assert!(!p.tel.join("Kroma export").exists());
     assert_eq!(
         segni_di(&p.tel.join("a.jpg")).expect("edits").valutazione,
         4
@@ -390,7 +392,7 @@ fn a_raw_is_reduced_developed_and_exported_there() {
     let f = p.giro(&mut c, &t);
     assert_eq!((f.fatte, f.restano), (1, 0), "{f:?}");
     assert_eq!(std::fs::metadata(&qui).expect("name").len(), 0);
-    let b = c.al_volo(&mut pc, "a.CR2").expect("fetches");
+    let b = al_volo(&c.c, &mut pc, "a.CR2").expect("fetches");
     assert!(ridotta::e_ridotta(&b) && ridotta::e_file_ridotto(&qui));
     let f = p.giro(&mut c, &t);
     assert!(!f.mosse && f.restano == 0, "{f:?}");

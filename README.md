@@ -13,9 +13,9 @@
 Kroma is a fast, non-destructive RAW photo editor for **Windows** (x64 and ARM64), **Linux**
 (x64 and ARM64) and **Android**. Free and open source.
 
-> **Status: early development, version 0.2.** Kroma opens, develops and exports RAW files, with
-> smart masks, object removal and sky replacement that run on the device. Much is still missing,
-> sync between devices first of all: see the [roadmap](docs/ROADMAP.md).
+> **Status: early development, version 0.3.** Kroma opens, develops and exports RAW files, with
+> smart masks, object removal and sky replacement that run on the device, and works on the same
+> photos from a computer and a phone. Much is still missing: see the [roadmap](docs/ROADMAP.md).
 > Packages are on the [releases page](https://github.com/matteocurro0/Kroma/releases).
 
 <p align="center">
@@ -42,8 +42,10 @@ and colours are in [`docs/brand`](docs/brand).
   for a live preview at 60+ fps.
 - **Same result everywhere.** A photo edited on the PC opens on the phone with identical
   edits. Each sidecar records the pipeline version it was made with.
-- **Built for sync.** Edits are stored as an operation log that merges deterministically
-  between devices, so the planned sync and remote-edit features can never lose work.
+- **Computer and phone together.** Pair them once, on the home network, with a code. Then keep a
+  folder on the phone, as originals or as small RAWs, or open it straight from the computer,
+  which develops the photos. Edits made on both sides merge; where both changed the same thing,
+  you choose. The line is end-to-end encrypted and nothing goes through a server.
 
 ## Languages
 

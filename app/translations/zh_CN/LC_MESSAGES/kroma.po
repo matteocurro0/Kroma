@@ -2780,3 +2780,242 @@ msgstr "最精细细节"
 
 msgid "The network works out every colour again: cleaner textures, fewer false colours. Very slow, once per photo."
 msgstr "网络会重新计算每一种颜色：纹理更干净，伪色更少。非常慢，每张照片只需一次。"
+
+msgid "Answer on both devices. If the digits differ, someone else is on the network: say no."
+msgstr "请在两台设备上都作答。如果数字不同，说明网络上有其他人：请选“不一致”。"
+
+msgid "Are they the same on {}?"
+msgstr "{} 上显示的数字一样吗？"
+
+msgid "Checking…"
+msgstr "正在检查…"
+
+msgid "Close the folder"
+msgstr "关闭文件夹"
+
+msgid "Connected"
+msgstr "已连接"
+
+msgid "Decide later"
+msgstr "稍后决定"
+
+msgid "Delete now"
+msgstr "立即删除"
+
+msgid "Delete without sending"
+msgstr "不发送直接删除"
+
+msgid "Developed by the computer"
+msgstr "由电脑冲洗"
+
+msgid "Devices"
+msgstr "设备"
+
+msgid "Edit anywhere, even with the computer off. Smaller files with the same colours; exports are made from the originals when the computer is there."
+msgstr "随处编辑，电脑关机也可以。文件更小，颜色相同；电脑在线时用原片导出。"
+
+msgid "Edited in two ways"
+msgstr "有两种不同的编辑"
+
+msgid "Edits the computer has not received will be lost."
+msgstr "电脑尚未收到的编辑将会丢失。"
+
+msgid "End the sync"
+msgstr "结束同步"
+
+msgid "Ending the sync sends your edits to the computer, then deletes the copies from this device."
+msgstr "结束同步会先把编辑发送到电脑，然后删除此设备上的副本。"
+
+msgid "Everything stays on your home network, encrypted between the two devices. Kroma must be open on both."
+msgstr "所有内容都留在家庭网络中，在两台设备之间加密传输。两边都需要打开 Kroma。"
+
+msgid "Flag"
+msgstr "旗标"
+
+msgid "Forget this device"
+msgstr "忘记此设备"
+
+msgid "From another device"
+msgstr "来自另一台设备"
+
+msgid "Here a moment ago"
+msgstr "刚刚在线"
+
+msgid "In step"
+msgstr "已同步"
+
+msgid "Install Kroma on the phone, open Devices there and point the camera at the code. Then choose on the phone which folders to keep, or open them from here without copying anything."
+msgstr "在手机上安装 Kroma，打开“设备”，用相机对准二维码。然后在手机上选择要保留的文件夹，或直接从这里打开而不复制任何内容。"
+
+msgid "It does not know this device any more: pair again"
+msgstr "它已不认识此设备：请重新配对"
+
+msgid "It ends when the computer is back"
+msgstr "电脑上线后结束"
+
+msgid "It ends when the device is back"
+msgstr "设备上线后结束"
+
+msgid "Keep both"
+msgstr "两个都保留"
+
+msgid "Keep here, originals"
+msgstr "保留在此，原片"
+
+msgid "Keep here, reduced RAWs"
+msgstr "保留在此，缩小的 RAW"
+
+msgid "Keep it instead"
+msgstr "还是保留"
+
+msgid "Keep this"
+msgstr "保留这个"
+
+msgid "Kroma has no folders there yet: add one on the computer."
+msgstr "那边的 Kroma 还没有文件夹：请在电脑上添加一个。"
+
+msgid "Kroma may not use the camera: allow it in the phone's settings, or choose the computer below."
+msgstr "Kroma 无法使用相机：请在手机设置中允许，或在下方选择电脑。"
+
+msgid "Looking for computers with this page open…"
+msgstr "正在查找打开了此页面的电脑…"
+
+msgid "No home network: connect this computer to the Wi-Fi or the router."
+msgstr "没有家庭网络：请将此电脑连接到 Wi-Fi 或路由器。"
+
+msgid "Not connected"
+msgstr "未连接"
+
+msgid "Not found: open Kroma there, on the same network"
+msgstr "未找到：请在同一网络的电脑上打开 Kroma"
+
+msgid "Nothing is copied: the photos come as you open them, and the computer develops them. It must be on, with Kroma open."
+msgstr "不复制任何内容：打开照片时才传来，由电脑冲洗。电脑必须开机并打开 Kroma。"
+
+msgid "On the computer open Kroma, then Devices: it shows a code."
+msgstr "在电脑上打开 Kroma，再打开“设备”：会显示一个二维码。"
+
+msgid "Open from the computer"
+msgstr "从电脑打开"
+
+msgid "Opened from the computer"
+msgstr "从电脑打开"
+
+msgid "Other settings"
+msgstr "其他设置"
+
+msgid "Pair"
+msgstr "配对"
+
+msgid "Pair another computer"
+msgstr "配对另一台电脑"
+
+msgid "Pair with your computer"
+msgstr "与你的电脑配对"
+
+msgid "Pairing cancelled."
+msgstr "配对已取消。"
+
+msgid "Pairing…"
+msgstr "正在配对…"
+
+msgid "Pile"
+msgstr "照片堆"
+
+msgid "Reachable by paired devices"
+msgstr "允许已配对设备访问"
+
+msgid "Scan it with Kroma on the phone. The code is good for one device and changes every time."
+msgstr "用手机上的 Kroma 扫描。此码只供一台设备使用，每次都会更换。"
+
+msgid "Scan the code"
+msgstr "扫描二维码"
+
+msgid "Sending the edits back…"
+msgstr "正在发回编辑…"
+
+msgid "Stop the camera"
+msgstr "停止相机"
+
+msgid "The camera did not start: choose the computer below."
+msgstr "相机未能启动：请在下方选择电脑。"
+
+msgid "The computer does not answer. Check that both devices are on the same network, and that a firewall is not blocking Kroma."
+msgstr "电脑没有响应。请检查两台设备是否在同一网络，以及防火墙是否拦截了 Kroma。"
+
+msgid "The computer is away: this is the small photo"
+msgstr "电脑不在线：这是缩小的照片"
+
+msgid "The computer said no. Open the Devices page there and try with the code it shows now."
+msgstr "电脑拒绝了。请在电脑上打开“设备”页面，用当前显示的码重试。"
+
+msgid "The folder cannot be made on this device."
+msgstr "无法在此设备上创建文件夹。"
+
+msgid "The folders stay in step while Kroma is open on both devices, on the same network. Cleaning noise with the neural network needs the original."
+msgstr "两台设备在同一网络并都打开 Kroma 时，文件夹保持同步。用神经网络降噪需要原片。"
+
+msgid "The same files as on the computer."
+msgstr "与电脑上的文件相同。"
+
+msgid "These photos were changed on two devices in the same place. Nothing is lost: choose what to keep."
+msgstr "这些照片在两台设备上改动了同一处。没有丢失任何内容：请选择要保留哪个。"
+
+msgid "They are the same"
+msgstr "一致"
+
+msgid "They differ"
+msgstr "不一致"
+
+msgid "This computer"
+msgstr "此电脑"
+
+msgid "This computer can open or keep them, as a phone does."
+msgstr "此电脑可以像手机一样打开或保留它们。"
+
+msgid "This photo is on the computer, which does not answer. Open Kroma there, on the same network."
+msgstr "这张照片在电脑上，但电脑没有响应。请在同一网络的电脑上打开 Kroma。"
+
+msgid "Work with the folders of another computer"
+msgstr "使用另一台电脑的文件夹"
+
+msgid "Your photos on the phone too"
+msgstr "手机上也有你的照片"
+
+msgid "originals"
+msgstr "原片"
+
+msgid "reduced RAWs"
+msgstr "缩小的 RAW"
+
+msgid "{} exported, {} at reduced size: the computer is away"
+msgstr "已导出 {} 张，其中 {} 张为缩小尺寸：电脑不在线"
+
+msgid "{} of {}"
+msgstr "{} / {}"
+
+msgid "Open the photos of your computer"
+msgstr "打开电脑上的照片"
+
+msgid "they stay on the computer"
+msgstr "它们仍在电脑上"
+
+msgid "Here {n} day ago"
+msgid_plural "Here {n} days ago"
+msgstr[0] "{n} 天前在线"
+
+msgid "Here {n} hour ago"
+msgid_plural "Here {n} hours ago"
+msgstr[0] "{n} 小时前在线"
+
+msgid "Here {n} minute ago"
+msgid_plural "Here {n} minutes ago"
+msgstr[0] "{n} 分钟前在线"
+
+msgid "{n} edit to send"
+msgid_plural "{n} edits to send"
+msgstr[0] "{n} 项编辑待发送"
+
+msgid "{n} photo is no longer on the computer and stays here: it has edits not sent."
+msgid_plural "{n} photos are no longer on the computer and stay here: they have edits not sent."
+msgstr[0] "{n} 张照片已不在电脑上，仍保留在此：有编辑尚未发送。"

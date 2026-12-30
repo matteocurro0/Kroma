@@ -2815,3 +2815,247 @@ msgstr "সূক্ষ্মতম খুঁটিনাটি"
 
 msgid "The network works out every colour again: cleaner textures, fewer false colours. Very slow, once per photo."
 msgstr "নেটওয়ার্ক প্রতিটি রঙ আবার গণনা করে: আরও পরিচ্ছন্ন টেক্সচার, কম ভুল রঙ। খুব ধীর, প্রতি ছবিতে একবার।"
+
+msgid "Answer on both devices. If the digits differ, someone else is on the network: say no."
+msgstr "দুটি ডিভাইসেই উত্তর দিন। অঙ্ক আলাদা হলে নেটওয়ার্কে অন্য কেউ আছে: না বলুন।"
+
+msgid "Are they the same on {}?"
+msgstr "{}-এ কি একই?"
+
+msgid "Checking…"
+msgstr "যাচাই হচ্ছে…"
+
+msgid "Close the folder"
+msgstr "ফোল্ডার বন্ধ করুন"
+
+msgid "Connected"
+msgstr "সংযুক্ত"
+
+msgid "Decide later"
+msgstr "পরে ঠিক করুন"
+
+msgid "Delete now"
+msgstr "এখনই মুছুন"
+
+msgid "Delete without sending"
+msgstr "না পাঠিয়ে মুছুন"
+
+msgid "Developed by the computer"
+msgstr "কম্পিউটারে ডেভেলপ করা"
+
+msgid "Devices"
+msgstr "ডিভাইস"
+
+msgid "Edit anywhere, even with the computer off. Smaller files with the same colours; exports are made from the originals when the computer is there."
+msgstr "যেকোনো জায়গায় সম্পাদনা করুন, কম্পিউটার বন্ধ থাকলেও। ছোট ফাইল, একই রং; কম্পিউটার থাকলে এক্সপোর্ট হয় মূল ফাইল থেকে।"
+
+msgid "Edited in two ways"
+msgstr "দুইভাবে সম্পাদিত"
+
+msgid "Edits the computer has not received will be lost."
+msgstr "কম্পিউটার যে সম্পাদনা পায়নি তা হারিয়ে যাবে।"
+
+msgid "End the sync"
+msgstr "সিঙ্ক শেষ করুন"
+
+msgid "Ending the sync sends your edits to the computer, then deletes the copies from this device."
+msgstr "সিঙ্ক শেষ করলে আপনার সম্পাদনা কম্পিউটারে যায়, তারপর এই ডিভাইসের কপি মুছে যায়।"
+
+msgid "Everything stays on your home network, encrypted between the two devices. Kroma must be open on both."
+msgstr "সবকিছু আপনার বাড়ির নেটওয়ার্কেই থাকে, দুই ডিভাইসের মধ্যে এনক্রিপ্ট করা। দুটিতেই Kroma খোলা থাকতে হবে।"
+
+msgid "Flag"
+msgstr "পতাকা"
+
+msgid "Forget this device"
+msgstr "এই ডিভাইস ভুলে যান"
+
+msgid "From another device"
+msgstr "অন্য ডিভাইস থেকে"
+
+msgid "Here a moment ago"
+msgstr "একটু আগে ছিল"
+
+msgid "In step"
+msgstr "মিলানো আছে"
+
+msgid "Install Kroma on the phone, open Devices there and point the camera at the code. Then choose on the phone which folders to keep, or open them from here without copying anything."
+msgstr "ফোনে Kroma ইনস্টল করুন, সেখানে ডিভাইস খুলে ক্যামেরা কোডের দিকে ধরুন। তারপর ফোনে বেছে নিন কোন ফোল্ডার রাখবেন, বা কিছু কপি না করে এখান থেকেই খুলুন।"
+
+msgid "It does not know this device any more: pair again"
+msgstr "এটি আর এই ডিভাইস চেনে না: আবার যুক্ত করুন"
+
+msgid "It ends when the computer is back"
+msgstr "কম্পিউটার ফিরলে শেষ হবে"
+
+msgid "It ends when the device is back"
+msgstr "ডিভাইস ফিরলে শেষ হবে"
+
+msgid "Keep both"
+msgstr "দুটোই রাখুন"
+
+msgid "Keep here, originals"
+msgstr "এখানে রাখুন, মূল ফাইল"
+
+msgid "Keep here, reduced RAWs"
+msgstr "এখানে রাখুন, ছোট RAW"
+
+msgid "Keep it instead"
+msgstr "বরং রেখে দিন"
+
+msgid "Keep this"
+msgstr "এটিই রাখুন"
+
+msgid "Kroma has no folders there yet: add one on the computer."
+msgstr "সেখানে Kroma-তে এখনো ফোল্ডার নেই: কম্পিউটারে একটি যোগ করুন।"
+
+msgid "Kroma may not use the camera: allow it in the phone's settings, or choose the computer below."
+msgstr "Kroma ক্যামেরা ব্যবহার করতে পারছে না: ফোনের সেটিংসে অনুমতি দিন, বা নিচে কম্পিউটার বাছুন।"
+
+msgid "Looking for computers with this page open…"
+msgstr "এই পাতা খোলা আছে এমন কম্পিউটার খোঁজা হচ্ছে…"
+
+msgid "No home network: connect this computer to the Wi-Fi or the router."
+msgstr "বাড়ির নেটওয়ার্ক নেই: এই কম্পিউটার Wi-Fi বা রাউটারে যুক্ত করুন।"
+
+msgid "Not connected"
+msgstr "সংযুক্ত নয়"
+
+msgid "Not found: open Kroma there, on the same network"
+msgstr "পাওয়া যায়নি: একই নেটওয়ার্কে সেখানে Kroma খুলুন"
+
+msgid "Nothing is copied: the photos come as you open them, and the computer develops them. It must be on, with Kroma open."
+msgstr "কিছুই কপি হয় না: ছবি খোলার সময় আসে, আর কম্পিউটার ডেভেলপ করে। সেটি চালু ও Kroma খোলা থাকতে হবে।"
+
+msgid "On the computer open Kroma, then Devices: it shows a code."
+msgstr "কম্পিউটারে Kroma খুলুন, তারপর ডিভাইস: একটি কোড দেখাবে।"
+
+msgid "Open from the computer"
+msgstr "কম্পিউটার থেকে খুলুন"
+
+msgid "Opened from the computer"
+msgstr "কম্পিউটার থেকে খোলা"
+
+msgid "Other settings"
+msgstr "অন্যান্য সেটিংস"
+
+msgid "Pair"
+msgstr "যুক্ত করুন"
+
+msgid "Pair another computer"
+msgstr "আরেকটি কম্পিউটার যুক্ত করুন"
+
+msgid "Pair with your computer"
+msgstr "আপনার কম্পিউটারের সঙ্গে যুক্ত করুন"
+
+msgid "Pairing cancelled."
+msgstr "যুক্ত করা বাতিল হয়েছে।"
+
+msgid "Pairing…"
+msgstr "যুক্ত হচ্ছে…"
+
+msgid "Pile"
+msgstr "স্তূপ"
+
+msgid "Reachable by paired devices"
+msgstr "যুক্ত ডিভাইস পৌঁছাতে পারে"
+
+msgid "Scan it with Kroma on the phone. The code is good for one device and changes every time."
+msgstr "ফোনের Kroma দিয়ে স্ক্যান করুন। কোডটি একটি ডিভাইসের জন্য এবং প্রতিবার বদলায়।"
+
+msgid "Scan the code"
+msgstr "কোড স্ক্যান করুন"
+
+msgid "Sending the edits back…"
+msgstr "সম্পাদনা ফেরত পাঠানো হচ্ছে…"
+
+msgid "Stop the camera"
+msgstr "ক্যামেরা থামান"
+
+msgid "The camera did not start: choose the computer below."
+msgstr "ক্যামেরা চালু হয়নি: নিচে কম্পিউটার বাছুন।"
+
+msgid "The computer does not answer. Check that both devices are on the same network, and that a firewall is not blocking Kroma."
+msgstr "কম্পিউটার সাড়া দিচ্ছে না। দেখুন দুটি ডিভাইস একই নেটওয়ার্কে আছে কি না এবং ফায়ারওয়াল Kroma আটকাচ্ছে কি না।"
+
+msgid "The computer is away: this is the small photo"
+msgstr "কম্পিউটার নেই: এটি ছোট ছবি"
+
+msgid "The computer said no. Open the Devices page there and try with the code it shows now."
+msgstr "কম্পিউটার না বলেছে। সেখানে ডিভাইস পাতা খুলে এখন দেখানো কোড দিয়ে চেষ্টা করুন।"
+
+msgid "The folder cannot be made on this device."
+msgstr "এই ডিভাইসে ফোল্ডার তৈরি করা যাচ্ছে না।"
+
+msgid "The folders stay in step while Kroma is open on both devices, on the same network. Cleaning noise with the neural network needs the original."
+msgstr "একই নেটওয়ার্কে দুটি ডিভাইসে Kroma খোলা থাকলে ফোল্ডার মিলানো থাকে। নিউরাল নেটওয়ার্কে নয়েজ মুছতে মূল ফাইল লাগে।"
+
+msgid "The same files as on the computer."
+msgstr "কম্পিউটারের মতোই ফাইল।"
+
+msgid "These photos were changed on two devices in the same place. Nothing is lost: choose what to keep."
+msgstr "এই ছবিগুলো দুটি ডিভাইসে একই জায়গায় বদলানো হয়েছে। কিছুই হারায়নি: কী রাখবেন বেছে নিন।"
+
+msgid "They are the same"
+msgstr "একই"
+
+msgid "They differ"
+msgstr "আলাদা"
+
+msgid "This computer"
+msgstr "এই কম্পিউটার"
+
+msgid "This computer can open or keep them, as a phone does."
+msgstr "এই কম্পিউটারও ফোনের মতো সেগুলো খুলতে বা রাখতে পারে।"
+
+msgid "This photo is on the computer, which does not answer. Open Kroma there, on the same network."
+msgstr "এই ছবি কম্পিউটারে, যা সাড়া দিচ্ছে না। একই নেটওয়ার্কে সেখানে Kroma খুলুন।"
+
+msgid "Work with the folders of another computer"
+msgstr "অন্য কম্পিউটারের ফোল্ডার নিয়ে কাজ করুন"
+
+msgid "Your photos on the phone too"
+msgstr "আপনার ছবি ফোনেও"
+
+msgid "originals"
+msgstr "মূল ফাইল"
+
+msgid "reduced RAWs"
+msgstr "ছোট RAW"
+
+msgid "{} exported, {} at reduced size: the computer is away"
+msgstr "{}টি এক্সপোর্ট হয়েছে, {}টি ছোট আকারে: কম্পিউটার নেই"
+
+msgid "{} of {}"
+msgstr "{} / {}"
+
+msgid "Open the photos of your computer"
+msgstr "আপনার কম্পিউটারের ছবি খুলুন"
+
+msgid "they stay on the computer"
+msgstr "কম্পিউটারে থাকছে"
+
+msgid "Here {n} day ago"
+msgid_plural "Here {n} days ago"
+msgstr[0] "{n} দিন আগে ছিল"
+msgstr[1] "{n} দিন আগে ছিল"
+
+msgid "Here {n} hour ago"
+msgid_plural "Here {n} hours ago"
+msgstr[0] "{n} ঘণ্টা আগে ছিল"
+msgstr[1] "{n} ঘণ্টা আগে ছিল"
+
+msgid "Here {n} minute ago"
+msgid_plural "Here {n} minutes ago"
+msgstr[0] "{n} মিনিট আগে ছিল"
+msgstr[1] "{n} মিনিট আগে ছিল"
+
+msgid "{n} edit to send"
+msgid_plural "{n} edits to send"
+msgstr[0] "{n}টি সম্পাদনা পাঠানো বাকি"
+msgstr[1] "{n}টি সম্পাদনা পাঠানো বাকি"
+
+msgid "{n} photo is no longer on the computer and stays here: it has edits not sent."
+msgid_plural "{n} photos are no longer on the computer and stay here: they have edits not sent."
+msgstr[0] "{n}টি ছবি আর কম্পিউটারে নেই, এখানেই থাকবে: এর সম্পাদনা পাঠানো হয়নি।"
+msgstr[1] "{n}টি ছবি আর কম্পিউটারে নেই, এখানেই থাকবে: এগুলোর সম্পাদনা পাঠানো হয়নি।"

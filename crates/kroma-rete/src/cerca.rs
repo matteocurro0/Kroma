@@ -60,6 +60,10 @@ pub fn miei() -> Vec<IpAddr> {
             (u8::from(finta), i.ip())
         })
         .collect();
+    // Two copies of Kroma tried on one machine, which may have no network.
+    if v.is_empty() && std::env::var_os("KROMA_PORTA").is_some() {
+        v.push((0, Ipv4Addr::LOCALHOST.into()));
+    }
     v.sort_by_key(|x| x.0);
     v.into_iter().map(|x| x.1).collect()
 }

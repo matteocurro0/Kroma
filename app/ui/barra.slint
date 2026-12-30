@@ -1,7 +1,7 @@
 // The bar with the commands of the photo or of the library: along the top, or down the left side
 // when the window is wide and short (a phone on its side), so the photo keeps the height.
 
-import { Scorciatoie, Secondo } from "dati.slint";
+import { Conflitti, Dispositivi, Scorciatoie, Secondo } from "dati.slint";
 import { Tema } from "tema.slint";
 import { IconaPulsante, Moto, Vetro } from "componenti/vetro.slint";
 import { Icone } from "componenti/icone.slint";
@@ -90,6 +90,7 @@ export component Barra {
     callback commuta-provino();
     callback commuta-pannello();
     callback apri-impostazioni();
+    callback apri-dispositivi();
 
     property <bool> compatta: root.telefono || root.verticale;
     // Enough width for the wordmark, and for the photo's name beside the marks.
@@ -160,6 +161,19 @@ export component Barra {
         }
         if root.valutabile && !root.telefono && !root.larga: Filo { }
 
+        if !root.in-libreria && Conflitti.in-sviluppo: IconaPulsante {
+            descrizione: @tr("Edited in two ways");
+            icona: Icone.unisci-modifiche;
+            avviso: true;
+            cliccato => { Conflitti.apri-aperta(); }
+        }
+        if !root.in-libreria && Dispositivi.vista > 0: IconaPulsante {
+            descrizione: Dispositivi.vista == 3 ? @tr("The computer is away: this is the small photo") : @tr("Developed by the computer");
+            icona: Dispositivi.vista == 3 ? Icone.scollegato : Icone.computer;
+            avviso: Dispositivi.vista == 3;
+            lavora: Dispositivi.vista == 1;
+            cliccato => { root.apri-dispositivi(); }
+        }
         if !root.in-libreria: IconaPulsante {
             descrizione: @tr("Undo");
             scorciatoia: Scorciatoie.di("ctrl+z");
@@ -243,6 +257,13 @@ export component Barra {
             cliccato => { root.commuta-pannello(); }
         }
         if !root.telefono: Filo { }
+        if root.in-libreria: IconaPulsante {
+            descrizione: @tr("Devices");
+            icona: Icone.dispositivi;
+            avviso: Dispositivi.conflitti.length > 0;
+            premuto: Dispositivi.aperta;
+            cliccato => { root.apri-dispositivi(); }
+        }
         IconaPulsante {
             descrizione: @tr("Export");
             scorciatoia: Scorciatoie.di("ctrl+e");
@@ -307,6 +328,21 @@ export component Barra {
             cliccato => { root.commuta-prima-dopo(); }
         }
         Rectangle { vertical-stretch: 1; }
+        if !root.in-libreria && Conflitti.in-sviluppo: IconaPulsante {
+            descrizione: @tr("Edited in two ways");
+            icona: Icone.unisci-modifiche;
+            avviso: true;
+            da-sinistra: true;
+            cliccato => { Conflitti.apri-aperta(); }
+        }
+        if !root.in-libreria && Dispositivi.vista > 0: IconaPulsante {
+            descrizione: Dispositivi.vista == 3 ? @tr("The computer is away: this is the small photo") : @tr("Developed by the computer");
+            icona: Dispositivi.vista == 3 ? Icone.scollegato : Icone.computer;
+            avviso: Dispositivi.vista == 3;
+            lavora: Dispositivi.vista == 1;
+            da-sinistra: true;
+            cliccato => { root.apri-dispositivi(); }
+        }
         IconaPulsante {
             descrizione: @tr("Export");
             icona: Icone.esporta;

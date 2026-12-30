@@ -99,6 +99,8 @@ export component DialogoEsporta {
         x: (root.width - self.width) / 2;
         y: (root.height - self.height) / 2;
         width: min(root.width - 24px, 520px);
+        // Over the photo itself, which is under the interface and is not blurred.
+        background: Tema.superficie;
         // As tall as its content, while it fits.
         height: min(root.height - 48px, corpo.preferred-height + 116px);
         border-radius: Tema.raggio-l;
@@ -388,6 +390,7 @@ export component AvvisoEsporta {
             Text {
                 text: root.in-corso ? @tr("Exporting {} of {}…", min(root.fatte + 1, root.totale), root.totale) + (Esporto.parte > 0 ? " " + floor(Esporto.parte * 100) + "%" : "")
                     : root.fallite > 0 ? @tr("{} exported, {} failed", root.riuscite, root.fallite)
+                    : Esporto.piccole > 0 ? @tr("{} exported, {} at reduced size: the computer is away", root.riuscite, Esporto.piccole)
                     : @tr("{n} photo exported" | "{n} photos exported" % root.riuscite);
                 font-family: Tema.font-ui;
                 font-size: 13px;

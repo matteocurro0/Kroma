@@ -275,14 +275,21 @@ fn mostra_esempio(app: &MainWindow) {
 }
 
 /// The folder exports go to by default: "Kroma export" beside the photos (desktop), or
-/// Pictures/Kroma (Android).
+/// Pictures/Kroma (Android). Beside the photos of another computer it would go to that one, or
+/// away with the folder: then it is in the user's own.
 pub fn cartella_predefinita(prima: Option<&PathBuf>) -> PathBuf {
     if cfg!(target_os = "android") {
         return kroma_android::radice().join("Pictures").join("Kroma");
     }
-    prima
-        .and_then(|p| p.parent())
-        .map_or_else(|| PathBuf::from("."), |d| d.join("Kroma export"))
+    if prima.is_some_and(|p| crate::lontano::collegata(p))
+        && let Some(casa) = crate::dispositivi::casa()
+    {
+        return casa.join(kroma_rete::casa::ESPORTATE);
+    }
+    prima.and_then(|p| p.parent()).map_or_else(
+        || PathBuf::from("."),
+        |d| d.join(kroma_rete::casa::ESPORTATE),
+    )
 }
 
 /// Opens the dialog for `foto`.
@@ -297,6 +304,8 @@ pub fn apri(app: &MainWindow, foto: Vec<PathBuf>) {
     .unwrap_or((None, None));
     let o = ultime.unwrap_or_else(|| predefiniti()[0].opzioni.clone());
     mostra_opzioni(app, &o);
+    // One in another device's folder goes away with it.
+    let cartella = cartella.filter(|c| !crate::lontano::collegata(c));
     let cartella = cartella.unwrap_or_else(|| cartella_predefinita(foto.first()));
     app.set_esp_cartella(cartella.display().to_string().into());
     app.set_esp_quante(foto.len() as i32);
@@ -398,7 +407,9 @@ pub fn avvia_coda(app: &MainWindow) {
     let cartella = PathBuf::from(app.get_esp_cartella().as_str());
     let Some((foto, ferma)) = con(|s| {
         s.memoria.ultime = Some(o.clone());
-        s.memoria.cartella = Some(cartella.clone());
+        // Only a folder the user chose: the usual one follows the photos.
+        s.memoria.cartella =
+            Some(cartella.clone()).filter(|c| *c != cartella_predefinita(s.foto.first()));
         salva(s);
         s.ferma.store(false, Ordering::SeqCst);
         (std::mem::take(&mut s.foto), s.ferma.clone())
@@ -416,6 +427,8 @@ pub fn avvia_coda(app: &MainWindow) {
     std::thread::spawn(move || {
         let mut scritte = Vec::new();
         let mut fatte = 0;
+        // Made from the reduced photo here, the computer with the original being away.
+        let mut piccole = 0;
         let mut errori = Vec::new();
         for (i, percorso) in foto.iter().enumerate() {
             if ferma.load(Ordering::SeqCst) {
@@ -423,10 +436,34 @@ pub fn avvia_coda(app: &MainWindow) {
             }
             let esito = (|| -> Result<(), String> {
                 let segni = kroma_motore::segni::leggi(percorso).ok().flatten();
+                let avanza = |parte: f32| {
+                    let w = weak.clone();
+                    let _ = slint::invoke_from_event_loop(move || {
+                        if let Some(app) = w.upgrade() {
+                            app.global::<Esporto>().set_parte(parte);
+                        }
+                    });
+                    !ferma.load(Ordering::SeqCst)
+                };
                 let s = segni
                     .as_ref()
                     .map(|x| x.impostazioni.clone())
                     .unwrap_or_default();
+                // The original is on the computer: it makes the file.
+                if crate::lontano::ridotta(percorso) {
+                    let meta = kroma_motore::esporta::meta_di(&kroma_motore::copie::vero(percorso));
+                    let nome = kroma_motore::esporta::nome_da(&o.nome, percorso, &meta, i + 1);
+                    let dest = kroma_motore::esporta::nome_libero(&cartella, &nome, o.estensione());
+                    std::fs::create_dir_all(&cartella).map_err(|e| e.to_string())?;
+                    match crate::lontano::esporta(percorso, &s, &o, &dest, &avanza)? {
+                        crate::lontano::Esportata::Li => {
+                            scritte.push(dest);
+                            return Ok(());
+                        }
+                        crate::lontano::Esportata::Assente => piccole += 1,
+                        crate::lontano::Esportata::Qui => {}
+                    }
+                }
                 // A DNG is made from the file: decoding it here is only for its data.
                 let lato = if o.formato == Formato::Dng {
                     64
@@ -443,15 +480,6 @@ pub fn avvia_coda(app: &MainWindow) {
                 }
                 let nome = kroma_motore::esporta::nome_da(&o.nome, percorso, &f.meta, i + 1);
                 let dest = kroma_motore::esporta::nome_libero(&cartella, &nome, o.estensione());
-                let avanza = |parte: f32| {
-                    let w = weak.clone();
-                    let _ = slint::invoke_from_event_loop(move || {
-                        if let Some(app) = w.upgrade() {
-                            app.global::<Esporto>().set_parte(parte);
-                        }
-                    });
-                    !ferma.load(Ordering::SeqCst)
-                };
                 kroma_motore::esporta::esporta_con(&f, &s, segni.as_ref(), &o, &dest, &avanza)?;
                 scritte.push(dest);
                 Ok(())
@@ -484,6 +512,7 @@ pub fn avvia_coda(app: &MainWindow) {
             app.set_esp_in_corso(false);
             app.set_esp_riuscite(fatte);
             app.set_esp_fallite(errori.len() as i32);
+            app.global::<Esporto>().set_piccole(piccole);
             app.set_esp_esito(cartella_testo.into());
         });
     });

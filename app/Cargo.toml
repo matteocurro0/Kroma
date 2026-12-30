@@ -21,6 +21,7 @@ kroma-aptica.workspace = true
 kroma-android.workspace = true
 kroma-gpu.workspace = true
 kroma-motore.workspace = true
+kroma-rete.workspace = true
 pollster.workspace = true
 bytemuck.workspace = true
 half = "2"
@@ -128,6 +129,14 @@ max_sdk_version = 29
 # Haptic feedback (a normal permission, granted at install).
 [[package.metadata.android.uses_permission]]
 name = "android.permission.VIBRATE"
+
+# Only to read the code a computer shows when it is paired; asked for then.
+[[package.metadata.android.uses_permission]]
+name = "android.permission.CAMERA"
+
+[[package.metadata.android.uses_feature]]
+name = "android.hardware.camera"
+required = false
 
 [[package.metadata.android.uses_feature]]
 name = "android.hardware.vulkan.level"

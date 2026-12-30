@@ -139,7 +139,41 @@ fn salva(percorso: &Path, file: &Sidecar, n: u64) -> Result<(), sidecar::ErroreS
     }
     sidecar::scrivi(percorso, &file)?;
     scritti.insert(percorso.to_path_buf(), n);
+    drop(scritti);
+    crate::lontano::cambiata(percorso);
     Ok(())
+}
+
+/// Writes the edits of `foto` that came from another device, if those on the disk still have
+/// the print `su` (`None`: there are none); whether it did. `xmp`: as Kroma reads them, with the
+/// marks of the photo's `.xmp`.
+pub fn scrivi_se(foto: &Path, su: Option<&str>, file: &Sidecar, xmp: bool) -> Result<bool, String> {
+    let percorso = sidecar::percorso(foto);
+    let n = prenota();
+    let mut scritti = SCRITTI.lock().unwrap_or_else(PoisonError::into_inner);
+    let ora = if xmp {
+        kroma_motore::segni::leggi(foto)
+    } else {
+        sidecar::leggi(&percorso)
+    }
+    .map_err(|e| e.to_string())?;
+    if ora.as_ref().map(kroma_rete::copia::impronta).as_deref() != su {
+        return Ok(false);
+    }
+    let mut file = file.clone();
+    // The marks last seen in the `.xmp` are this device's business.
+    file.xmp = ora.and_then(|o| o.xmp);
+    if XMP.load(Ordering::Relaxed) {
+        if let Err(e) = kroma_motore::segni::scrivi_xmp(foto, &mut file) {
+            avviso!("cannot write the .xmp of {}: {e}", percorso.display());
+        }
+        if let (Ok(mut b), Some(m)) = (BASI.lock(), &file.xmp) {
+            b.insert(percorso.clone(), m.clone());
+        }
+    }
+    sidecar::scrivi(&percorso, &file).map_err(|e| e.to_string())?;
+    scritti.insert(percorso, n);
+    Ok(true)
 }
 
 /// Changes the saved settings of a photo that is not open, on the calling (worker) thread. The
@@ -191,6 +225,11 @@ pub fn scrivi(app: &MainWindow, percorso: PathBuf, file: Sidecar) {
 
 /// Saves asked for and not finished.
 static IN_VOLO: AtomicU64 = AtomicU64::new(0);
+
+/// Whether a save asked for is not on the disk yet.
+pub fn in_volo() -> bool {
+    IN_VOLO.load(Ordering::SeqCst) > 0
+}
 
 /// Waits, on a worker, until every save asked for is on the disk (or takes far too long).
 pub fn attendi() {
@@ -284,6 +323,7 @@ pub fn riprendi(app: &MainWindow, file: &Sidecar) {
     aggiorna_pulsanti(app);
     crate::profili::aggiorna(app);
     crate::storia::mostra(app);
+    crate::conflitti::aperta(app);
     app.window().request_redraw();
 }
 

@@ -151,6 +151,9 @@ export component IconaPulsante {
     // On, but nothing out of the ordinary (a panel that is open): lit without the red.
     in property <bool> quieto;
     in property <bool> premuto;
+    // It asks to be looked at; and something it stands for is under way.
+    in property <bool> avviso;
+    in property <bool> lavora;
     in property <bool> abilitato: true;
     callback cliccato();
 
@@ -188,11 +191,26 @@ export component IconaPulsante {
             property <angle> giro: !ta.pressed ? 0deg : root.moto == Moto.gira ? 45deg : root.moto == Moto.gira-indietro ? -60deg : 0deg;
             transform-rotation: self.giro;
             commands: piena ? root.icona-piena : root.icona;
-            colore: root.premuto && !root.quieto ? Tema.rosso-testo : root.premuto || ta.has-hover ? Tema.testo : Tema.testo.with-alpha(0.86);
+            colore: root.avviso ? Tema.ambra-testo : root.premuto && !root.quieto ? Tema.rosso-testo : root.premuto || ta.has-hover ? Tema.testo : Tema.testo.with-alpha(0.86);
             opacity: piena == root.premuto ? 1 : 0;
             visible: self.opacity > 0.01;
             animate x, y, giro { duration: Tema.d-rapida; easing: ease-out; }
             animate opacity { duration: Tema.d-rapida; }
+        }
+
+        if root.lavora: Rectangle {
+            y: parent.height - 7px;
+            width: 20px;
+            height: 2px;
+            border-radius: 1px;
+            background: Tema.vetro-tasto;
+            clip: true;
+            Rectangle {
+                x: -self.width + (parent.width + self.width) * mod(animation-tick() / 0.9s, 1);
+                width: 9px;
+                border-radius: 1px;
+                background: Tema.rosso;
+            }
         }
 
         AnelloFuoco {

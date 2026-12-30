@@ -39,6 +39,8 @@ struct Lavoro {
     sopra: Sopra,
     /// Counts the sharp pictures asked for.
     numero: u64,
+    /// Counts all that is asked for.
+    ordine: u64,
 }
 
 /// A zoomed view: `scala` output pixels per screen pixel of the full-size photo (1 = 100 %),
@@ -81,6 +83,10 @@ pub struct Stato {
     /// The sharp pictures asked for and come back: while they differ one is being made.
     chieste: u64,
     giunte: u64,
+    /// The last picture asked for, of the whole photo and of the part in view; and the last one
+    /// that another device made.
+    ordine: [u64; 2],
+    da_lontano: [u64; 2],
     /// How long the last one took, in milliseconds.
     ms_nitida: f64,
     /// The mask shown over the photo, and what it is proofed for.
@@ -206,6 +212,8 @@ pub fn avvia(app: &MainWindow) {
                     finestra: lavoro.finestra,
                     ridotta: lavoro.ridotta,
                     numero: lavoro.numero,
+                    ordine: lavoro.ordine,
+                    lontana: false,
                 };
                 let weak = weak.clone();
                 let _ = slint::invoke_from_event_loop(move || {
@@ -476,6 +484,7 @@ fn richiedi_intera(
             ridotta,
             sopra,
             numero: 0,
+            ordine: 0,
         },
     );
     ridotta.then_some(TRASCINAMENTO)
@@ -548,15 +557,63 @@ fn richiedi_nitida(
             ridotta: false,
             sopra: s.sopra,
             numero: s.chieste,
+            ordine: 0,
         },
     );
     None
 }
 
-fn manda(s: &Stato, l: Lavoro) {
+fn manda(s: &mut Stato, mut l: Lavoro) {
+    static ORDINE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    l.ordine = ORDINE.fetch_add(1, Ordering::Relaxed);
+    s.ordine[usize::from(l.finestra.is_some())] = l.ordine;
+    // The photo is on another device: here there is a small one, for the fingers, and the
+    // picture that stays is made there.
+    if !l.ridotta && crate::lontano::al_volo(&l.foto.percorso) {
+        chiedi_lontano(&l);
+    }
     if let Some(tx) = &s.lavori {
         let _ = tx.send(l);
     }
+}
+
+/// Asks the computer the photo is on for the picture `l`.
+fn chiedi_lontano(l: &Lavoro) {
+    let (generazione, finestra, numero, ordine) = (l.generazione, l.finestra, l.numero, l.ordine);
+    crate::lontano::sviluppa(crate::lontano::Chiesta {
+        foto: l.foto.percorso.clone(),
+        impostazioni: l.impostazioni.clone(),
+        misura: (l.w, l.h),
+        finestra,
+        sopra: l.sopra,
+        hdr: HDR.load(Ordering::Relaxed)
+            && !VEDI_SDR.load(Ordering::Relaxed)
+            && l.impostazioni.hdr.enabled
+            && l.sopra.prova.is_none(),
+        poi: Box::new(move |mut immagine, hdr, ms| {
+            let istogramma = kroma_motore::trasmetti::istogramma(&immagine, hdr.as_ref());
+            kroma_motore::schermo::adatta(&mut immagine);
+            let arrivo = Arrivo {
+                r: Risultato::Pixel {
+                    immagine,
+                    istogramma,
+                },
+                hdr: hdr.map(|(w, h, rgb)| PerSchermo::F16 {
+                    w,
+                    h,
+                    dati: in_f16(&rgb),
+                }),
+                ms,
+                generazione,
+                finestra,
+                ridotta: false,
+                numero,
+                ordine,
+                lontana: true,
+            };
+            crate::dispositivi::sulla_finestra(move |app| consegna(&app, arrivo));
+        }),
+    });
 }
 
 /// The halo the user chose. Neutral (2) needs no halo: keep the last one ready.
@@ -613,14 +670,30 @@ fn consegna(app: &MainWindow, arrivo: Arrivo) {
         finestra,
         ridotta,
         numero,
+        ordine,
+        lontana,
     } = arrivo;
     let zoom = finestra.is_some();
     STATO.with_borrow_mut(|s| {
         if generazione != s.generazione {
             return;
         }
+        let quale = usize::from(zoom);
+        if lontana {
+            // Changed since: the next one is on its way.
+            if ordine != s.ordine[quale] {
+                return;
+            }
+            s.da_lontano[quale] = ordine;
+        } else if ordine <= s.da_lontano[quale] {
+            // The better one is there already.
+            s.giunte = s.giunte.max(numero);
+            return;
+        }
         s.sviluppi += 1;
-        s.ms_ultimo = ms;
+        if !lontana {
+            s.ms_ultimo = ms;
+        }
         // Fractions of the photo the picture holds.
         let parte = finestra.map_or((0.0, 0.0, 1.0, 1.0), |((iw, ih), (x, y, w, h))| {
             let (iw, ih) = (f64::from(iw), f64::from(ih));
@@ -633,13 +706,15 @@ fn consegna(app: &MainWindow, arrivo: Arrivo) {
         });
         if zoom {
             s.giunte = numero;
-            s.ms_nitida = ms;
+            if !lontana {
+                s.ms_nitida = ms;
+            }
             if s.vista.is_none() {
                 // The zoom ended meanwhile.
                 return;
             }
         }
-        if !ridotta && !zoom {
+        if !ridotta && !zoom && !lontana {
             s.ms_pieno = ms;
         }
         s.dimensioni = r.dimensioni();
@@ -909,6 +984,9 @@ struct Arrivo {
     numero: u64,
     /// Rendered at half size, while a control is dragged.
     ridotta: bool,
+    ordine: u64,
+    /// Made by the computer the photo is on.
+    lontana: bool,
 }
 
 /// An HDR picture ready to show.

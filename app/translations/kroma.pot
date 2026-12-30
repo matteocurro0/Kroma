@@ -2833,3 +2833,247 @@ msgstr ""
 
 msgid "The network works out every colour again: cleaner textures, fewer false colours. Very slow, once per photo."
 msgstr ""
+
+msgid "Answer on both devices. If the digits differ, someone else is on the network: say no."
+msgstr ""
+
+msgid "Are they the same on {}?"
+msgstr ""
+
+msgid "Checking…"
+msgstr ""
+
+msgid "Close the folder"
+msgstr ""
+
+msgid "Connected"
+msgstr ""
+
+msgid "Decide later"
+msgstr ""
+
+msgid "Delete now"
+msgstr ""
+
+msgid "Delete without sending"
+msgstr ""
+
+msgid "Developed by the computer"
+msgstr ""
+
+msgid "Devices"
+msgstr ""
+
+msgid "Edit anywhere, even with the computer off. Smaller files with the same colours; exports are made from the originals when the computer is there."
+msgstr ""
+
+msgid "Edited in two ways"
+msgstr ""
+
+msgid "Edits the computer has not received will be lost."
+msgstr ""
+
+msgid "End the sync"
+msgstr ""
+
+msgid "Ending the sync sends your edits to the computer, then deletes the copies from this device."
+msgstr ""
+
+msgid "Everything stays on your home network, encrypted between the two devices. Kroma must be open on both."
+msgstr ""
+
+msgid "Flag"
+msgstr ""
+
+msgid "Forget this device"
+msgstr ""
+
+msgid "From another device"
+msgstr ""
+
+msgid "Here a moment ago"
+msgstr ""
+
+msgid "In step"
+msgstr ""
+
+msgid "Install Kroma on the phone, open Devices there and point the camera at the code. Then choose on the phone which folders to keep, or open them from here without copying anything."
+msgstr ""
+
+msgid "It does not know this device any more: pair again"
+msgstr ""
+
+msgid "It ends when the computer is back"
+msgstr ""
+
+msgid "It ends when the device is back"
+msgstr ""
+
+msgid "Keep both"
+msgstr ""
+
+msgid "Keep here, originals"
+msgstr ""
+
+msgid "Keep here, reduced RAWs"
+msgstr ""
+
+msgid "Keep it instead"
+msgstr ""
+
+msgid "Keep this"
+msgstr ""
+
+msgid "Kroma has no folders there yet: add one on the computer."
+msgstr ""
+
+msgid "Kroma may not use the camera: allow it in the phone's settings, or choose the computer below."
+msgstr ""
+
+msgid "Looking for computers with this page open…"
+msgstr ""
+
+msgid "No home network: connect this computer to the Wi-Fi or the router."
+msgstr ""
+
+msgid "Not connected"
+msgstr ""
+
+msgid "Not found: open Kroma there, on the same network"
+msgstr ""
+
+msgid "Nothing is copied: the photos come as you open them, and the computer develops them. It must be on, with Kroma open."
+msgstr ""
+
+msgid "On the computer open Kroma, then Devices: it shows a code."
+msgstr ""
+
+msgid "Open from the computer"
+msgstr ""
+
+msgid "Opened from the computer"
+msgstr ""
+
+msgid "Other settings"
+msgstr ""
+
+msgid "Pair"
+msgstr ""
+
+msgid "Pair another computer"
+msgstr ""
+
+msgid "Pair with your computer"
+msgstr ""
+
+msgid "Pairing cancelled."
+msgstr ""
+
+msgid "Pairing…"
+msgstr ""
+
+msgid "Pile"
+msgstr ""
+
+msgid "Reachable by paired devices"
+msgstr ""
+
+msgid "Scan it with Kroma on the phone. The code is good for one device and changes every time."
+msgstr ""
+
+msgid "Scan the code"
+msgstr ""
+
+msgid "Sending the edits back…"
+msgstr ""
+
+msgid "Stop the camera"
+msgstr ""
+
+msgid "The camera did not start: choose the computer below."
+msgstr ""
+
+msgid "The computer does not answer. Check that both devices are on the same network, and that a firewall is not blocking Kroma."
+msgstr ""
+
+msgid "The computer is away: this is the small photo"
+msgstr ""
+
+msgid "The computer said no. Open the Devices page there and try with the code it shows now."
+msgstr ""
+
+msgid "The folder cannot be made on this device."
+msgstr ""
+
+msgid "The folders stay in step while Kroma is open on both devices, on the same network. Cleaning noise with the neural network needs the original."
+msgstr ""
+
+msgid "The same files as on the computer."
+msgstr ""
+
+msgid "These photos were changed on two devices in the same place. Nothing is lost: choose what to keep."
+msgstr ""
+
+msgid "They are the same"
+msgstr ""
+
+msgid "They differ"
+msgstr ""
+
+msgid "This computer"
+msgstr ""
+
+msgid "This computer can open or keep them, as a phone does."
+msgstr ""
+
+msgid "This photo is on the computer, which does not answer. Open Kroma there, on the same network."
+msgstr ""
+
+msgid "Work with the folders of another computer"
+msgstr ""
+
+msgid "Your photos on the phone too"
+msgstr ""
+
+msgid "originals"
+msgstr ""
+
+msgid "reduced RAWs"
+msgstr ""
+
+msgid "{} exported, {} at reduced size: the computer is away"
+msgstr ""
+
+msgid "{} of {}"
+msgstr ""
+
+msgid "Open the photos of your computer"
+msgstr ""
+
+msgid "they stay on the computer"
+msgstr ""
+
+msgid "Here {n} day ago"
+msgid_plural "Here {n} days ago"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Here {n} hour ago"
+msgid_plural "Here {n} hours ago"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Here {n} minute ago"
+msgid_plural "Here {n} minutes ago"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "{n} edit to send"
+msgid_plural "{n} edits to send"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "{n} photo is no longer on the computer and stays here: it has edits not sent."
+msgid_plural "{n} photos are no longer on the computer and stay here: they have edits not sent."
+msgstr[0] ""
+msgstr[1] ""
