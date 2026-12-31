@@ -52,7 +52,7 @@ libreria.
     - ✅ Android: la stessa finestra, con l'interfaccia disegnata da Skia; margini di barre, notch e tastiera letti dal sistema. Provata sull'emulatore Android 15 in PQ (libreria, apertura del CR2, alone, mezzaluna, ritorno dall'app in pausa); da provare sul tuo telefono.
 11. **Rilascio**
     - ✅ Workflow **Release** su tag `v*`: installer Windows x64 e ARM64, AppImage Linux x86_64 e aarch64, APK firmato, checksum, release in bozza. Vedi `docs/RILASCIO.md`.
-    - ✅ APK firmato con una chiave stabile: la chiave sta nei secret del repository e serve crearla una volta (`tools/crea_chiave_android.sh`).
+    - ✅ APK firmato con una chiave stabile, pubblica nel repository: il rilascio non ha bisogno di segreti
     - ✅ Registro degli errori con i crash: `registro.txt` nella cartella delle impostazioni.
 
 ## Tutto il catalogo, riga per riga

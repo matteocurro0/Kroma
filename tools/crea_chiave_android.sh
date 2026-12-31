@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
-# Creates Kroma's Android release key, once. Every APK must be signed with this same key, or
-# Android refuses to install an update over the installed app: keep the file and the password
-# safe, in two places (a password manager and an offline copy). Never commit it.
+# Creates an Android signing key, for who gives out a version of their own: Kroma's is public, in
+# packaging/android (docs/RILASCIO.md). Every APK must be signed with the same key, or Android
+# refuses to install an update over the installed app: keep the file and the password.
 #
 # Usage: tools/crea_chiave_android.sh [output file]   (default: ~/kroma-release.keystore)
-# Needs keytool (comes with any Java JDK). Then put the two printed values in the repository's
-# secrets: GitHub > Settings > Secrets and variables > Actions.
+# Needs keytool (comes with any Java JDK).
 set -euo pipefail
 
 OUT=${1:-$HOME/kroma-release.keystore}
@@ -25,6 +24,6 @@ chmod 600 "$OUT"
 
 echo
 echo "Key created: $OUT"
-echo "Repository secrets to add:"
-echo "  ANDROID_KEYSTORE_PASSWORD = the password you just typed"
-echo "  ANDROID_KEYSTORE_BASE64   = the output of:  base64 -w0 \"$OUT\""
+echo "To build with it:"
+echo "  export CARGO_APK_RELEASE_KEYSTORE=$OUT"
+echo "  export CARGO_APK_RELEASE_KEYSTORE_PASSWORD=<the password you just typed>"

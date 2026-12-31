@@ -2,3 +2,5 @@ target/
 out/
 *.keystore
 *.jks
+# The key the APKs are signed with is public on purpose (docs/RILASCIO.md).
+!/packaging/android/kroma.keystore

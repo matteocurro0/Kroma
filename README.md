@@ -73,8 +73,8 @@ Needs the Android SDK, NDK r30 and `cargo install cargo-apk2`:
 ```bash
 export ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/30.0.16248370
 export ANDROID_JAR=$ANDROID_HOME/platforms/android-35/android.jar
-export CARGO_APK_RELEASE_KEYSTORE=/path/outside/the/repo/your.keystore
-export CARGO_APK_RELEASE_KEYSTORE_PASSWORD=...
+export CARGO_APK_RELEASE_KEYSTORE=$PWD/packaging/android/kroma.keystore
+export CARGO_APK_RELEASE_KEYSTORE_PASSWORD=android
 cd app && cargo apk2 build --release --lib
 ```
 

@@ -104,13 +104,10 @@ jobs:
           echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
           echo "ANDROID_JAR=$ANDROID_HOME/platforms/android-35/android.jar" >> "$GITHUB_ENV"
-      # CI builds are signed with a throwaway key made on the spot: they are for testing
-      # only. Release signing will use a key stored as a repository secret.
-      - name: Create throwaway signing key
+      # The same public key as the releases (see docs/RILASCIO.md): they install over each other.
+      - name: Signing key
         run: |
-          keytool -genkeypair -keystore "$RUNNER_TEMP/ci.keystore" -storepass android -keypass android \
-            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Kroma CI"
-          echo "CARGO_APK_RELEASE_KEYSTORE=$RUNNER_TEMP/ci.keystore" >> "$GITHUB_ENV"
+          echo "CARGO_APK_RELEASE_KEYSTORE=$GITHUB_WORKSPACE/packaging/android/kroma.keystore" >> "$GITHUB_ENV"
           echo "CARGO_APK_RELEASE_KEYSTORE_PASSWORD=android" >> "$GITHUB_ENV"
       - name: Build APK
         working-directory: app
