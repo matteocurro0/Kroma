@@ -5,6 +5,7 @@
 //! and look) and its scene-referred pipeline develops them, on the window's GPU when it can and
 //! on the CPU otherwise. This crate is the narrow surface the app uses.
 
+pub mod acceleratore;
 pub mod archivio;
 pub mod armonia;
 pub mod atmosfera;
@@ -36,6 +37,7 @@ pub mod preset;
 pub mod profili;
 pub mod prova;
 pub mod pulito;
+mod rete_onnx;
 pub mod reti;
 pub mod ridotta;
 pub mod risorse;

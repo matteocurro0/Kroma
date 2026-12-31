@@ -3,6 +3,34 @@
 The newest first. Versions have four numbers: stable version, groups of features, single features,
 fixes (see [CLAUDE.md](CLAUDE.md#versions)). The text under a version is that of its release.
 
+## 0.3.1.0
+
+**Neural networks on the fast part of your device.** Smart masks, object removal, faces, neural noise
+reduction and twice the size no longer run only on the CPU.
+
+- **Android:** the phone's NPU. On Snapdragon phones from the 8 Gen 1 on, *Settings > Neural networks*
+  offers Qualcomm's own libraries (84 MB), which use it at its best; other phones use theirs through
+  Android, or their graphics chip.
+- **NVIDIA (RTX 30 series and later):** CUDA and the Tensor cores, through TensorRT for RTX (90 to
+  152 MB, from the same page). It needs a recent driver.
+- **Every other graphics card:** Direct3D 12 on Windows, Vulkan on Linux, with nothing to download.
+- **Checked on your device.** The first time each network is used the CPU answers, and Kroma tries
+  the faster chip meanwhile. It is used only if it gives the same answer, sooner. The new settings
+  page shows what runs where and how long it takes, and lets you choose.
+- **On the CPU too** the networks now run on ONNX Runtime, several times faster here than before.
+
+**Known problems**
+
+- The NPU was tried on Qualcomm's simulator, not on a phone, and NVIDIA's cards were not tried at all.
+  If something goes wrong Kroma goes back to the CPU; if the app closes, the next start leaves that
+  chip alone for that network.
+- **Some Android phones closed the app when a neural network was used.** The networks now run on
+  another engine, which may have cured it, but nobody has confirmed it. If it happens to you, open
+  Kroma again, press *Share* in the notice and send us the text in an
+  [issue](https://github.com/matteocurro0/kroma/issues).
+- The app is larger: 15 to 30 MB more to download.
+- What 0.3.0.0 lists about sync, remote folders, Windows and printed PDFs still holds.
+
 ## 0.3.0.0
 
 **Computer and phone together.** Pair them once and work on the same photos from both.

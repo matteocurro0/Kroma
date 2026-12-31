@@ -12,14 +12,16 @@
 //! by the same author (MIT, same repository), taught to undo a reduction faithfully. It is inside
 //! the app.
 
+use crate::acceleratore;
 use half::f16;
 use lightcraft_denoise_core::builtin::Builtin;
 use lightcraft_denoise_core::run::{Error, TileRunner};
 use lightcraft_fetch::{FileSpec, download};
 use lightcraft_gpu::rete::{Esecutore, Misura, Rete, Strato};
+use std::collections::BTreeMap;
 use std::path::PathBuf;
-use std::sync::OnceLock;
 use std::sync::atomic::AtomicBool;
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 static CARTELLA: OnceLock<PathBuf> = OnceLock::new();
 
@@ -229,7 +231,7 @@ pub(crate) const COMUNE: usize = 24;
 
 /// The network that cleans RAWs, ready on the graphics card.
 pub(crate) struct Rumore {
-    esecutore: Esecutore,
+    esecutore: Rapida,
     /// Side of its tiles, in cells.
     lato: usize,
     /// The noise of the photo, and what is around the network: the scale where the noise is the
@@ -237,8 +239,50 @@ pub(crate) struct Rumore {
     filtro: Builtin,
 }
 
+/// A network on the graphics card, or on what is found to be faster.
+struct Rapida {
+    esecutore: Esecutore,
+    rete: Arc<acceleratore::Rete>,
+}
+
+impl Rapida {
+    /// `rete` for pictures of side `lato`; the next time it is asked for, what was learnt of
+    /// accelerators is still known.
+    fn nuova(nome: &str, rete: fn() -> Result<Rete, String>, lato: usize) -> Result<Self, String> {
+        static NOTE: Mutex<BTreeMap<String, Arc<acceleratore::Rete>>> = Mutex::new(BTreeMap::new());
+        let r = rete()?;
+        let nome = format!("{nome}{lato}");
+        let mut note = NOTE.lock().unwrap_or_else(PoisonError::into_inner);
+        Ok(Self {
+            esecutore: Esecutore::nuovo(&r, lato, lato)?,
+            rete: note
+                .entry(nome.clone())
+                .or_insert_with(|| {
+                    let forma = vec![1, r.canali, lato, lato];
+                    let dati = move || match rete() {
+                        Ok(r) => crate::rete_onnx::scrivi(&r, lato, lato).into(),
+                        Err(_) => Vec::new().into(),
+                    };
+                    Arc::new(acceleratore::Rete::nuova(nome, forma, dati).a_tasselli())
+                })
+                .clone(),
+        })
+    }
+
+    fn esegui(&self, dati: &[f32]) -> Result<Vec<f32>, String> {
+        self.rete
+            .esegui(dati, &|d| Ok(vec![self.esecutore.esegui(d)?]))?
+            .pop()
+            .ok_or_else(|| "no answer".to_owned())
+    }
+}
+
 /// The network that cleans RAWs, ready for pictures of side `lato`.
-fn drunet(lato: usize) -> Result<Esecutore, String> {
+fn drunet(lato: usize) -> Result<Rapida, String> {
+    Rapida::nuova("rumore", pesi_drunet, lato)
+}
+
+fn pesi_drunet() -> Result<Rete, String> {
     let b =
         std::fs::read(file().ok_or("no folder for the networks")?).map_err(|e| e.to_string())?;
     let mut pesi = b
@@ -251,8 +295,7 @@ fn drunet(lato: usize) -> Result<Esecutore, String> {
         let n = s.lato * s.lato * s.entrano * s.escono;
         s.pesi.extend(pesi.by_ref().take(n));
     }
-    let rete = Rete { canali: 4, strati };
-    Esecutore::nuovo(&rete, lato, lato)
+    Ok(Rete { canali: 4, strati })
 }
 
 impl Rumore {
@@ -319,7 +362,7 @@ const PASSATE: [f32; 6] = [9.0, 7.0, 5.0, 3.0, 2.0, 1.0];
 /// Cleans a RAW and works out its colours with the network, both.
 pub(crate) struct Dettagli {
     rumore: Rumore,
-    esecutore: Esecutore,
+    esecutore: Rapida,
     /// What brings red, green and blue to the same light, and the photo to that of the pictures
     /// the network learnt on.
     scala: [f32; 3],
@@ -478,7 +521,7 @@ pub fn raddoppia(
     scrivi: &mut dyn FnMut(usize, usize, [f32; 3]),
     avanza: &dyn Fn(f32) -> bool,
 ) -> Result<(), String> {
-    let e = Esecutore::nuovo(&doppia(), LATO, LATO)?;
+    let e = Rapida::nuova("doppia", || Ok(doppia()), LATO)?;
     let passo = LATO - 2 * MARGINE;
     let (nx, ny) = (w.div_ceil(passo), h.div_ceil(passo));
     let n = LATO * LATO;
@@ -537,6 +580,45 @@ mod tests {
             .map(|s| s.pesi.len() + s.scarti.len())
             .sum();
         assert_eq!(n * 2, DOPPIA.len());
+    }
+
+    /// The networks made of tiles say the same through ONNX Runtime, and on an accelerator.
+    #[test]
+    fn the_tiles_are_the_same_on_accelerators() {
+        if !crate::acceleratore::tests::pronto() {
+            return;
+        }
+        if let Some(d) = std::env::var_os("KROMA_RETI") {
+            cartella(d.into());
+        }
+        const L: usize = 96;
+        let img =
+            image_di(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/foto/astronauta.jpg"));
+        let mut dati = vec![0f32; 4 * L * L];
+        for i in 0..L * L {
+            for (c, v) in img.data[(i / L + 60) * img.width + i % L + 180]
+                .iter()
+                .take(3)
+                .enumerate()
+            {
+                dati[c * L * L + i] = f32::from(*v) / 255.0;
+            }
+        }
+        let mut reti = vec![Rapida::nuova("doppia", || Ok(doppia()), L)];
+        if rumore_pronta() {
+            reti.push(drunet(L));
+        }
+        for r in reti {
+            let r = match r {
+                Ok(r) => r,
+                Err(e) => {
+                    eprintln!("MIS no graphics card: {e}");
+                    return;
+                }
+            };
+            let giusta = vec![r.esecutore.esegui(&dati).unwrap()];
+            crate::acceleratore::tests::come_le_altre(&r.rete, &dati, &giusta);
+        }
     }
 
     /// A picture reduced to half and doubled again is nearer to what it was than one enlarged

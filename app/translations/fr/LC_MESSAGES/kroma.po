@@ -3065,3 +3065,69 @@ msgstr "Kroma s'est fermé tout seul"
 
 msgid "The report says where. It has the names of photos, never the photos."
 msgstr "Le rapport dit où. Il contient des noms de photos, jamais les photos."
+
+msgid "Automatic"
+msgstr "Automatique"
+
+msgid "Neural networks"
+msgstr "Réseaux de neurones"
+
+msgid "Run them on"
+msgstr "Les exécuter sur"
+
+msgid "The first time a network is used the CPU answers, while Kroma tries it on the faster chip. It is used from then on only if the answer is the same and comes sooner."
+msgstr "La première fois qu'un réseau est utilisé, le CPU répond pendant que Kroma l'essaie sur la puce plus rapide. Elle ne sert ensuite que si la réponse est la même et arrive plus tôt."
+
+msgid "Use the CUDA and Tensor cores of this NVIDIA card ({} MB)"
+msgstr "Utiliser les cœurs CUDA et Tensor de cette carte NVIDIA ({} Mo)"
+
+msgid "Use this phone's NPU at its best ({} MB)"
+msgstr "Tirer le meilleur du NPU de ce téléphone ({} Mo)"
+
+msgid "TensorRT for RTX, by NVIDIA under its own licence, from pypi.org. RTX 30 series and later, with a recent driver."
+msgstr "TensorRT for RTX, de NVIDIA sous sa propre licence, depuis pypi.org. Série RTX 30 ou plus récente, avec un pilote récent."
+
+msgid "AI Engine Direct, by Qualcomm under its own licence, from Maven Central."
+msgstr "AI Engine Direct, de Qualcomm sous sa propre licence, depuis Maven Central."
+
+msgid "Libraries for {}: downloaded."
+msgstr "Bibliothèques pour {} : téléchargées."
+
+msgid "Remove them"
+msgstr "Les supprimer"
+
+msgid "On this device"
+msgstr "Sur cet appareil"
+
+msgid "Try them again"
+msgstr "Les réessayer"
+
+msgid "None was used yet: try a smart mask, or the eraser."
+msgstr "Aucun n'a encore servi : essayez un masque intelligent ou la gomme."
+
+msgid "Face"
+msgstr "Visage"
+
+msgid "Depth"
+msgstr "Profondeur"
+
+msgid "Passers-by"
+msgstr "Passants"
+
+msgid "Twice the size"
+msgstr "Taille doublée"
+
+msgid "{}: being tried"
+msgstr "{} : à l'essai"
+
+msgid "CPU: faster than {}"
+msgstr "CPU : plus rapide que {}"
+
+msgid "CPU: {} gave another answer"
+msgstr "CPU : {} a donné une autre réponse"
+
+msgid "CPU: {} closed the app"
+msgstr "CPU : {} a fermé l'app"
+
+msgid "CPU: {} cannot run it"
+msgstr "CPU : {} ne peut pas l'exécuter"

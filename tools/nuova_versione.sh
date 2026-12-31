@@ -22,5 +22,7 @@ CARGO=$A.$B.$C
 sed -i '/^\[workspace.package\]/,/^\[/s/^version = ".*"/version = "'"$CARGO"'"/' Cargo.toml
 META=packaging/linux/io.github.matteocurro0.kroma.metainfo.xml
 sed -i "s|^  <releases>|&\n    <release version=\"$NUOVA\" date=\"$(date +%F)\"/>|" "$META"
+sed -i -E 's|versionCode="[0-9]+"|versionCode="'$((100000000 + A * 1000000 + B * 10000 + C * 100 + D))'"|; s|versionName="[^"]*"|versionName="'"$NUOVA"'"|' \
+    app/android/AndroidManifest.xml
 cargo update --workspace --offline --quiet
 echo "Kroma $NUOVA"

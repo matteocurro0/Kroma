@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
 # Builds Kroma's AppImage from an already built binary.
-# Usage: packaging/linux/crea_appimage.sh <kroma binary> <output .AppImage> [x86_64|aarch64]
+# Usage: packaging/linux/crea_appimage.sh <kroma binary> <output .AppImage> <libraries> [x86_64|aarch64]
+# The libraries are the folder tools/librerie_reti.py filled.
 # Needs appimagetool on PATH, or downloads it into $APPIMAGETOOL_DIR (default: a temp folder).
 #
-# Only the binary goes in: it links fontconfig and freetype, which every desktop has, and loads
+# The binary and the libraries of the neural networks go in. The first links fontconfig and freetype, which every desktop has, and loads
 # Vulkan, OpenGL, X11 and Wayland at run time from the system, as it must (they come with the
 # graphics driver). It runs on distributions with a glibc at least as new as the build machine's.
 set -euo pipefail
 
 BIN=$1
 OUT=$2
-ARCH=${3:-$(uname -m)}
+LIBRERIE=$3
+ARCH=${4:-$(uname -m)}
 QUI=$(cd "$(dirname "$0")" && pwd)
 RADICE=$(cd "$QUI/../.." && pwd)
 ID=io.github.matteocurro0.kroma
@@ -18,6 +20,9 @@ ID=io.github.matteocurro0.kroma
 APPDIR=$(mktemp -d)/Kroma.AppDir
 mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/share/applications" "$APPDIR/usr/share/metainfo"
 install -m 755 "$BIN" "$APPDIR/usr/bin/kroma"
+mkdir -p "$APPDIR/usr/lib/kroma" "$APPDIR/usr/share/doc/kroma"
+install -m 644 "$LIBRERIE"/*.so "$APPDIR/usr/lib/kroma/"
+install -m 644 "$LIBRERIE"/*.txt "$RADICE/NOTICE" "$APPDIR/usr/share/doc/kroma/"
 install -m 644 "$QUI/$ID.desktop" "$APPDIR/usr/share/applications/$ID.desktop"
 install -m 644 "$QUI/$ID.metainfo.xml" "$APPDIR/usr/share/metainfo/$ID.metainfo.xml"
 for n in 16 24 32 48 64 128 256 512; do

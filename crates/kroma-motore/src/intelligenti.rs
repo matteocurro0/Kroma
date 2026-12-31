@@ -3,6 +3,7 @@
 //! a grid, so developing and exporting never run them again. LightCraft lays the grid on the
 //! photo, following its edges.
 
+use crate::acceleratore::Rete;
 use crate::develop::{Mask, MaskComponent, MaskShape, SegMask};
 use crate::{DevelopSettings, Foto, RenderRequest, StageCache};
 use lightcraft_geom::Point;
@@ -106,8 +107,6 @@ pub fn da_cercare(cosa: Cosa) -> MaskShape {
     }
 }
 
-pub(crate) type Modello = Arc<TypedRunnableModel>;
-
 /// Where the networks tell what they are doing: if one brings the app down, the last line of the
 /// log names it.
 static DIARIO: OnceLock<fn(&str)> = OnceLock::new();
@@ -117,42 +116,41 @@ pub fn diario(f: fn(&str)) {
     let _ = DIARIO.set(f);
 }
 
-fn annota(cosa: &str) {
+pub(crate) fn annota(cosa: &str) {
     if let Some(f) = DIARIO.get() {
         f(cosa);
     }
 }
 
-fn modello(
-    nome: &str,
-    pronto: &'static OnceLock<Option<Modello>>,
+/// A network of `modelli/`, for pictures of one size.
+pub(crate) struct Modello {
+    nome: &'static str,
     dati: &'static [u8],
-    ingresso: [usize; 4],
-) -> Option<&'static Modello> {
-    pronto
-        .get_or_init(|| {
-            annota(&format!("network {nome}: preparing"));
-            let m = tract_onnx::onnx()
-                .model_for_read(&mut &dati[..])
-                .and_then(|m| m.with_input_fact(0, f32::fact(ingresso).into()))
-                .and_then(|m| m.into_optimized())
-                .and_then(|m| m.into_runnable());
-            annota(&match &m {
-                Ok(_) => format!("network {nome}: ready"),
-                Err(e) => format!("network {nome}: {e}"),
-            });
-            m.ok()
-        })
-        .as_ref()
+    forma: [usize; 4],
+    rete: Arc<Rete>,
+    /// How it runs without ONNX Runtime.
+    tract: OnceLock<Option<Arc<TypedRunnableModel>>>,
 }
 
 macro_rules! modelli {
     ($($nome:ident, $file:literal, $forma:expr;)*) => {$(
-        pub(crate) fn $nome() -> Option<&'static Modello> {
-            static PRONTO: OnceLock<Option<Modello>> = OnceLock::new();
-            modello($file, &PRONTO, include_bytes!(concat!("../modelli/", $file, ".onnx")), $forma)
+        pub(crate) fn $nome() -> &'static Modello {
+            static M: OnceLock<Modello> = OnceLock::new();
+            M.get_or_init(|| {
+                Modello::nuovo(
+                    $file,
+                    include_bytes!(concat!("../modelli/", $file, ".onnx")),
+                    $forma,
+                )
+            })
         }
-    )*};
+    )*
+        /// All of them, to try them.
+        #[cfg(test)]
+        pub(crate) fn tutte() -> Vec<&'static Modello> {
+            vec![$($nome()),*]
+        }
+    };
 }
 modelli! {
     rete_soggetto, "soggetto", [1, 3, 320, 320];
@@ -164,22 +162,76 @@ modelli! {
     rete_oggetti, "oggetti", [1, 3, 416, 416];
 }
 
-pub(crate) fn esegui(m: &Modello, forma: [usize; 4], dati: &[f32]) -> Option<Vec<Vec<f32>>> {
-    let t = Tensor::from_shape(&forma, dati).ok()?;
-    annota(&format!("network on {forma:?}: runs"));
-    let out = m.run(tvec!(t.into())).ok()?;
-    annota("network: done");
-    out.iter()
-        .map(|t| {
-            Some(
-                t.to_plain_array_view::<f32>()
-                    .ok()?
-                    .iter()
-                    .copied()
-                    .collect(),
-            )
-        })
-        .collect()
+impl Modello {
+    fn nuovo(nome: &'static str, dati: &'static [u8], forma: [usize; 4]) -> Self {
+        Self {
+            nome,
+            dati,
+            forma,
+            rete: Arc::new(Rete::nuova(nome, forma.to_vec(), move || dati.into())),
+            tract: OnceLock::new(),
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn nome(&self) -> &'static str {
+        self.nome
+    }
+
+    #[cfg(test)]
+    pub(crate) fn forma(&self) -> &[usize] {
+        &self.forma
+    }
+
+    #[cfg(test)]
+    pub(crate) fn rete(&self) -> &Arc<Rete> {
+        &self.rete
+    }
+
+    /// What the network answers to `dati`: from the fastest there is that can be trusted.
+    pub(crate) fn esegui(&self, dati: &[f32]) -> Option<Vec<Vec<f32>>> {
+        annota(&format!("network {}: runs", self.nome));
+        let o = self.rete.esegui(dati, &|d| {
+            self.rete
+                .sul_processore(d)
+                .or_else(|| self.con_tract(d))
+                .ok_or_else(|| "it does not run".to_owned())
+        });
+        annota(&match &o {
+            Ok(_) => format!("network {}: done", self.nome),
+            Err(e) => format!("network {}: {e}", self.nome),
+        });
+        o.ok()
+    }
+
+    pub(crate) fn con_tract(&self, dati: &[f32]) -> Option<Vec<Vec<f32>>> {
+        let m = self
+            .tract
+            .get_or_init(|| {
+                annota(&format!("network {}: preparing", self.nome));
+                tract_onnx::onnx()
+                    .model_for_read(&mut &self.dati[..])
+                    .and_then(|m| m.with_input_fact(0, f32::fact(self.forma).into()))
+                    .and_then(|m| m.into_optimized())
+                    .and_then(|m| m.into_runnable())
+                    .inspect_err(|e| annota(&format!("network {}: {e}", self.nome)))
+                    .ok()
+            })
+            .as_ref()?;
+        let t = Tensor::from_shape(&self.forma, dati).ok()?;
+        let out = m.run(tvec!(t.into())).ok()?;
+        out.iter()
+            .map(|t| {
+                Some(
+                    t.to_plain_array_view::<f32>()
+                        .ok()?
+                        .iter()
+                        .copied()
+                        .collect(),
+                )
+            })
+            .collect()
+    }
 }
 
 /// A part of the photo, normalized: x0, y0, x1, y1.
@@ -425,7 +477,7 @@ fn soggetto(v: &Vista, z: Zona) -> Option<Griglia> {
     for k in 0..3 {
         dati.extend(img.iter().map(|p| (p[k] / massimo - media[k]) / scarto[k]));
     }
-    let out = esegui(rete_soggetto()?, [1, 3, N, N], &dati)?;
+    let out = rete_soggetto().esegui(&dati)?;
     let p = out.first()?;
     // As its authors do: what it is surest of counts as sure. Not when it is sure of nothing.
     let (a, b) = p
@@ -468,7 +520,7 @@ fn oggetto(v: &Vista, z: Zona, punti: &[Point]) -> Option<Griglia> {
     if !dentro {
         return None;
     }
-    let out = esegui(rete_tocco()?, [1, N, N, 4], &dati)?;
+    let out = rete_tocco().esegui(&dati)?;
     Some(Griglia {
         lato: N,
         zona: z,
@@ -650,7 +702,7 @@ impl Gente {
     fn guarda(v: &Vista, z: Zona) -> Option<Self> {
         let n = Self::N;
         let dati: Vec<f32> = v.ritaglia(z, n, n).into_iter().flatten().collect();
-        let mut out = esegui(rete_persone()?, [1, n, n, 3], &dati)?;
+        let mut out = rete_persone().esegui(&dati)?;
         Some(Self {
             zona: z,
             l: out.swap_remove(0),
@@ -762,7 +814,7 @@ const SOPRACCIGLIA: [&[usize]; 2] = [
 fn punti_volto(v: &Vista, z: Zona) -> Option<Vec<(f64, f64)>> {
     const N: usize = 256;
     let dati: Vec<f32> = v.ritaglia(z, N, N).into_iter().flatten().collect();
-    let out = esegui(rete_volto()?, [1, N, N, 3], &dati)?;
+    let out = rete_volto().esegui(&dati)?;
     // The second answer is how likely a face is there.
     if *out.get(1)?.first()? < 0.5 {
         return None;
@@ -986,7 +1038,7 @@ fn vicinanza(v: &Vista) -> Option<(usize, Vec<f32>)> {
     for k in 0..3 {
         dati.extend(img.iter().map(|p| p[k]));
     }
-    let d = esegui(rete_profondita()?, [1, 3, N, N], &dati)?.swap_remove(0);
+    let d = rete_profondita().esegui(&dati)?.swap_remove(0);
     if d.len() != N * N || d.iter().any(|x| !x.is_finite()) {
         return None;
     }

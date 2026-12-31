@@ -10,7 +10,7 @@ import { Tema, Aptica, TipoAptico } from "tema.slint";
 import { Cursore } from "componenti/cursore.slint";
 import { Marchio } from "componenti/marchio.slint";
 import { Chip } from "componenti/riga.slint";
-import { Archivio, Etichette, GruppoDati, Novita, Pannello, Schermo, Scorciatoie, TastoDati } from "dati.slint";
+import { Archivio, Etichette, GruppoDati, Novita, Pannello, Reti, Schermo, Scorciatoie, TastoDati } from "dati.slint";
 import { Tondo } from "gruppi/comune.slint";
 import { Vetro, Interruttore, IconaPulsante, Scorrimento, Pulsante } from "componenti/vetro.slint";
 
@@ -494,12 +494,22 @@ export component Impostazioni {
     callback scarica-obiettivi();
 
     in-out property <int> sezione: 0;
-    property <[string]> nomi: [@tr("Appearance"), @tr("Display"), @tr("Language"), @tr("Lens profiles"), @tr("Archive"), @tr("Diagnostics"), @tr("About"), @tr("Panel"), @tr("Shortcuts")];
+    property <[string]> nomi: [@tr("Appearance"), @tr("Display"), @tr("Language"), @tr("Lens profiles"), @tr("Archive"), @tr("Diagnostics"), @tr("About"), @tr("Panel"), @tr("Shortcuts"), @tr("Neural networks")];
     // The order they are shown in: a phone has no keys.
-    property <[int]> elenco: Tema.android ? [0, 7, 1, 2, 3, 4, 5, 6] : [0, 7, 8, 1, 2, 3, 4, 5, 6];
-    property <[string]> icone: [Icone.aspetto, Icone.schermo, Icone.lingua, Icone.obiettivo, Icone.cartella, Icone.diagnostica, Icone.info, Icone.strumenti, Icone.tastiera];
-    changed sezione => { Scorciatoie.in-ascolto = ""; }
+    property <[int]> elenco: Tema.android ? [0, 7, 1, 2, 3, 9, 4, 5, 6] : [0, 7, 8, 1, 2, 3, 9, 4, 5, 6];
+    property <[string]> icone: [Icone.aspetto, Icone.schermo, Icone.lingua, Icone.obiettivo, Icone.cartella, Icone.diagnostica, Icone.info, Icone.strumenti, Icone.tastiera, Icone.chip];
+    changed sezione => {
+        Scorciatoie.in-ascolto = "";
+        if (self.sezione == 9) { Reti.aggiorna(); }
+    }
     changed aperta => { Scorciatoie.in-ascolto = ""; }
+
+    // The trials end on their own.
+    Timer {
+        interval: 1s;
+        running: root.aperta && root.sezione == 9;
+        triggered => { Reti.aggiorna(); }
+    }
 
     // 0 closed … 1 open.
     property <float> p: root.aperta ? 1 : 0;
@@ -918,6 +928,136 @@ export component Impostazioni {
                             }
                             Nota {
                                 text: @tr("Distortion and vignetting corrections for lenses whose files carry none (most Canon and Nikon raws), from the lensfun database (CC BY-SA 3.0, by the lensfun contributors). Downloaded only if you ask.");
+                            }
+                        }
+
+                        // What the neural networks run on: chosen, tried and told.
+                        if root.sezione == 9: Riquadro {
+                            Titolo { text: @tr("Run them on"); }
+                            // More than a phone is wide.
+                            Flickable {
+                                height: scelte.preferred-height;
+                                content-width: max(self.width, scelte.preferred-width);
+                                scelte := HorizontalLayout {
+                                    spacing: 8px;
+                                    alignment: start;
+                                    Chip { testo: Reti.nome(""); scelta: Reti.scelta == ""; cliccato => { Reti.scegli(""); } doppio => { Reti.scegli(""); } }
+                                    for id in Reti.ci-sono: Chip { testo: Reti.nome(id); scelta: Reti.scelta == id; cliccato => { Reti.scegli(id); } doppio => { Reti.scegli(""); } }
+                                    Chip { testo: Reti.nome("cpu"); scelta: Reti.scelta == "cpu"; cliccato => { Reti.scegli("cpu"); } doppio => { Reti.scegli(""); } }
+                                }
+                            }
+                            Nota { text: @tr("The first time a network is used the CPU answers, while Kroma tries it on the faster chip. It is used from then on only if the answer is the same and comes sooner."); }
+                        }
+                        if root.sezione == 9 && (Reti.offerto != "" || Reti.quanto >= 0): Riquadro {
+                            HorizontalLayout {
+                                spacing: 12px;
+                                Titolo {
+                                    horizontal-stretch: 1;
+                                    min-width: 0px;
+                                    vertical-alignment: center;
+                                    font-size: 14px;
+                                    color: Reti.fallito ? Tema.rosso-testo : Tema.testo;
+                                    text: Reti.quanto >= 0 ? @tr("Downloading… {}%", floor(Reti.quanto * 100))
+                                        : Reti.fallito ? @tr("Download failed: check the connection and try again (details in the error log).")
+                                        : Reti.offerto == "nvidia" ? @tr("Use the CUDA and Tensor cores of this NVIDIA card ({} MB)", Reti.mb)
+                                        : @tr("Use this phone's NPU at its best ({} MB)", Reti.mb);
+                                }
+                                Pulsante {
+                                    testo: Reti.quanto >= 0 ? @tr("Stop") : @tr("Download");
+                                    tipo: Reti.quanto >= 0 ? "discreto" : "primario";
+                                    cliccato => { Reti.scarica(); }
+                                }
+                            }
+                            if Reti.quanto >= 0: Rectangle {
+                                height: 4px;
+                                border-radius: 2px;
+                                background: Tema.velo(0.11);
+                                Rectangle {
+                                    x: 0;
+                                    width: parent.width * Reti.quanto;
+                                    border-radius: 2px;
+                                    background: Tema.rosso;
+                                }
+                            }
+                            Nota {
+                                text: Reti.offerto == "nvidia" ? @tr("TensorRT for RTX, by NVIDIA under its own licence, from pypi.org. RTX 30 series and later, with a recent driver.")
+                                    : @tr("AI Engine Direct, by Qualcomm under its own licence, from Maven Central.");
+                            }
+                        }
+                        if root.sezione == 9 && Reti.scaricate != "" && Reti.quanto < 0: Riquadro {
+                            HorizontalLayout {
+                                spacing: 12px;
+                                Titolo {
+                                    horizontal-stretch: 1;
+                                    min-width: 0px;
+                                    vertical-alignment: center;
+                                    font-size: 14px;
+                                    text: @tr("Libraries for {}: downloaded.", Reti.nome(Reti.scaricate));
+                                }
+                                Pulsante { testo: @tr("Remove them"); tipo: "discreto"; cliccato => { Reti.togli(); } }
+                            }
+                        }
+                        // Each network: a bar for the CPU, and in it how little is left of it.
+                        if root.sezione == 9 && Reti.scelta != "cpu": Riquadro {
+                            HorizontalLayout {
+                                spacing: 12px;
+                                Titolo { text: @tr("On this device"); horizontal-stretch: 1; min-width: 0px; vertical-alignment: center; }
+                                if Reti.prove.length > 0: Pulsante { testo: @tr("Try them again"); tipo: "discreto"; cliccato => { Reti.riprova(); } }
+                            }
+                            if Reti.prove.length == 0: Nota { text: @tr("None was used yet: try a smart mask, or the eraser."); }
+                            for p in Reti.prove: VerticalLayout {
+                                spacing: 6px;
+                                padding-top: 4px;
+                                HorizontalLayout {
+                                    spacing: 10px;
+                                    Text {
+                                        text: p.quale == 0 ? @tr("Subject") : p.quale == 1 ? @tr("People") : p.quale == 2 ? @tr("Object") : p.quale == 3 ? @tr("Face") : p.quale == 4 ? @tr("Depth") : p.quale == 5 ? @tr("Passers-by") : p.quale == 6 ? @tr("Erase") : p.quale == 7 ? @tr("Noise") : @tr("Twice the size");
+                                        font-family: Tema.font-ui;
+                                        font-size: 14px;
+                                        font-weight: 600;
+                                        color: Tema.testo;
+                                        horizontal-stretch: 1;
+                                        min-width: 0px;
+                                        overflow: elide;
+                                    }
+                                    Text {
+                                        text: p.esito == 0 ? Reti.nome(p.su)
+                                            : p.esito == 1 ? @tr("{}: being tried", Reti.nome(p.su))
+                                            : p.esito == 2 ? @tr("CPU: faster than {}", Reti.nome(p.su))
+                                            : p.esito == 3 ? @tr("CPU: {} gave another answer", Reti.nome(p.su))
+                                            : p.esito == 5 ? @tr("CPU: {} closed the app", Reti.nome(p.su))
+                                            : @tr("CPU: {} cannot run it", Reti.nome(p.su));
+                                        font-family: Tema.font-ui;
+                                        font-size: 13px;
+                                        color: p.esito == 0 ? Tema.testo : Tema.testo-secondario;
+                                    }
+                                }
+                                if p.esito == 0: HorizontalLayout {
+                                    spacing: 10px;
+                                    VerticalLayout {
+                                        alignment: center;
+                                        horizontal-stretch: 1;
+                                        Rectangle {
+                                            height: 6px;
+                                            border-radius: 3px;
+                                            background: Tema.velo(0.11);
+                                            Rectangle {
+                                                x: 0;
+                                                width: max(6px, parent.width * clamp(p.ms / max(p.prima, 0.1), 0, 1));
+                                                border-radius: 3px;
+                                                background: Tema.rosso;
+                                            }
+                                        }
+                                    }
+                                    Text {
+                                        text: round(p.ms) + " / " + round(p.prima) + " ms";
+                                        min-width: 96px;
+                                        horizontal-alignment: right;
+                                        font-family: Tema.font-mono;
+                                        font-size: 12px;
+                                        color: Tema.testo-secondario;
+                                    }
+                                }
                             }
                         }
 

@@ -3083,3 +3083,69 @@ msgstr ""
 
 msgid "The report says where. It has the names of photos, never the photos."
 msgstr ""
+
+msgid "Automatic"
+msgstr ""
+
+msgid "Neural networks"
+msgstr ""
+
+msgid "Run them on"
+msgstr ""
+
+msgid "The first time a network is used the CPU answers, while Kroma tries it on the faster chip. It is used from then on only if the answer is the same and comes sooner."
+msgstr ""
+
+msgid "Use the CUDA and Tensor cores of this NVIDIA card ({} MB)"
+msgstr ""
+
+msgid "Use this phone's NPU at its best ({} MB)"
+msgstr ""
+
+msgid "TensorRT for RTX, by NVIDIA under its own licence, from pypi.org. RTX 30 series and later, with a recent driver."
+msgstr ""
+
+msgid "AI Engine Direct, by Qualcomm under its own licence, from Maven Central."
+msgstr ""
+
+msgid "Libraries for {}: downloaded."
+msgstr ""
+
+msgid "Remove them"
+msgstr ""
+
+msgid "On this device"
+msgstr ""
+
+msgid "Try them again"
+msgstr ""
+
+msgid "None was used yet: try a smart mask, or the eraser."
+msgstr ""
+
+msgid "Face"
+msgstr ""
+
+msgid "Depth"
+msgstr ""
+
+msgid "Passers-by"
+msgstr ""
+
+msgid "Twice the size"
+msgstr ""
+
+msgid "{}: being tried"
+msgstr ""
+
+msgid "CPU: faster than {}"
+msgstr ""
+
+msgid "CPU: {} gave another answer"
+msgstr ""
+
+msgid "CPU: {} closed the app"
+msgstr ""
+
+msgid "CPU: {} cannot run it"
+msgstr ""

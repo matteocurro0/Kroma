@@ -83,6 +83,17 @@ pub fn priorita_normale() {
     }
 }
 
+/// The name of the chip, as `SM8650`; empty where Android does not tell it (before 12).
+#[must_use]
+pub fn chip() -> String {
+    #[cfg(target_os = "android")]
+    {
+        android::con_env(|env, _| android::chip(env)).unwrap_or_default()
+    }
+    #[cfg(not(target_os = "android"))]
+    String::new()
+}
+
 /// Opens a web page in the user's browser.
 ///
 /// # Errors
@@ -294,6 +305,16 @@ mod android {
     fn sdk(env: &mut JNIEnv) -> jni::errors::Result<i32> {
         env.get_static_field("android/os/Build$VERSION", "SDK_INT", "I")?
             .i()
+    }
+
+    pub fn chip(env: &mut JNIEnv) -> jni::errors::Result<String> {
+        if sdk(env)? < 31 {
+            return Ok(String::new());
+        }
+        let v = env
+            .get_static_field("android/os/Build", "SOC_MODEL", "Ljava/lang/String;")?
+            .l()?;
+        Ok(String::from(env.get_string(&v.into())?))
     }
 
     pub fn ha_accesso(env: &mut JNIEnv, ctx: &JObject) -> jni::errors::Result<bool> {

@@ -83,8 +83,11 @@ neural noise reduction, a light theme and more. [Everything that changed](CHANGE
 - **Neural noise reduction, finer RAW detail, and twice the size on export.** Slow, for the photos that
   deserve it.
 
-Photos are never sent anywhere: the networks run on your device. The largest are downloaded once, when
-you ask for them.
+Photos are never sent anywhere: the networks run on your device, on the fastest part of it. That is the
+phone's NPU, the CUDA and Tensor cores of an NVIDIA RTX card (30 series and later), or any other graphics
+card through Direct3D 12 or Vulkan. Kroma checks each against the CPU before trusting it, and
+*Settings > Neural networks* shows how they did. The largest networks, and the libraries of Qualcomm and
+NVIDIA, are downloaded once, when you ask for them.
 
 ### Organise
 
@@ -128,8 +131,10 @@ Windows may warn you about an unknown publisher: the installer is not signed.
 
 Kroma is young. It is used and tested mostly on Linux and Android. What you should know today:
 
-- **On some Android phones the tools that use neural networks can close the app.** We are looking for the
-  cause: if it happens to you, open Kroma again, press *Share* in the notice and send the text in an
+- **NPUs and NVIDIA cards:** the NPU was tried on Qualcomm's simulator, not yet on a phone, and NVIDIA's
+  cards not at all. If they fail, Kroma goes back to the CPU.
+- **On some Android phones the tools that use neural networks closed the app** up to 0.3.0. They run on
+  another engine now, and we do not know yet whether that cured it: if it happens to you, open Kroma again, press *Share* in the notice and send the text in an
   [issue](https://github.com/matteocurro0/kroma/issues).
 - **Computer and phone together** was tried with two Kromas on one machine, not yet on a real Wi-Fi.
 - **Windows** has had little testing, and the neural noise reduction was never run on a whole photo with a
@@ -145,6 +150,17 @@ Requirements: Rust 1.95 or newer. On Linux, the libraries listed in
 
 ```bash
 cargo run --release -p kroma
+```
+
+To run the neural networks on the graphics card too, fetch their libraries first (`tools/librerie_reti.py`
+lists the platforms):
+
+```bash
+python3 tools/librerie_reti.py linux-x86_64 target/librerie
+```
+
+```bash
+KROMA_LIBRERIE=target/librerie cargo run --release -p kroma
 ```
 
 Environment knobs: `KROMA_LANG` (for example `hi` or `zh_CN`), `KROMA_PREVIEW=WxH`,

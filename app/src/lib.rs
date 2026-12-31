@@ -8,6 +8,7 @@ mod ui {
 
 #[macro_use]
 mod registro;
+mod acceleratori;
 mod aptica;
 mod archivio;
 mod armonia;

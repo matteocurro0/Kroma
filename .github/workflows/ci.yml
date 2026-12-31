@@ -97,6 +97,8 @@ jobs:
         run: |
           echo "CARGO_APK_RELEASE_KEYSTORE=$GITHUB_WORKSPACE/packaging/android/kroma.keystore" >> "$GITHUB_ENV"
           echo "CARGO_APK_RELEASE_KEYSTORE_PASSWORD=android" >> "$GITHUB_ENV"
+      - name: Libraries of the neural networks
+        run: python3 tools/librerie_reti.py android app/android/librerie
       - name: Build APK
         working-directory: app
         run: cargo apk2 build --release --lib

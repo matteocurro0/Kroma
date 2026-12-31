@@ -1,0 +1,2 @@
+# Filled by tools/librerie_reti.py. Without them the APK works, with the networks on the processor.
+*.so

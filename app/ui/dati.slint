@@ -700,6 +700,42 @@ export global Pulito {
     callback scarica();
 }
 
+// How a neural network did on what may run it faster than the processor.
+export struct ProvaRete {
+    // Which: subject, people, touch, face, depth, objects, erase, noise, twice the size.
+    quale: int,
+    // "nvidia", "qualcomm", "nnapi" or "gpu".
+    su: string,
+    // 0 used, 1 being tried, 2 slower, 3 other answers, 4 it would not run, 5 it closed the app.
+    esito: int,
+    ms: float,
+    prima: float,
+}
+
+// What the neural networks run on.
+export global Reti {
+    // "" the fastest, "cpu", or one of those there are.
+    in-out property <string> scelta;
+    in property <[string]> ci-sono;
+    in property <[ProvaRete]> prove;
+    // Libraries of the chip's maker that can be downloaded: whose, and how big.
+    in property <string> offerto;
+    in property <int> mb;
+    // Those that were.
+    in property <string> scaricate;
+    // The download: 0 to 1, or -1.
+    in property <float> quanto: -1;
+    in property <bool> fallito;
+    callback aggiorna();
+    callback scegli(string);
+    callback riprova();
+    callback scarica();
+    callback togli();
+    public pure function nome(id: string) -> string {
+        return id == "" ? @tr("Automatic") : id == "cpu" ? "CPU" : id == "nvidia" ? "NVIDIA RTX" : id == "qualcomm" ? "Qualcomm NPU" : id == "nnapi" ? "NPU" : "GPU";
+    }
+}
+
 // Where the sun is on the shown picture, in fractions of it.
 // One of the skies that can be put in the photo.
 export struct CieloDati {

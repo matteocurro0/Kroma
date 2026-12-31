@@ -263,6 +263,7 @@ pub fn run_with_config(config_dir: Option<std::path::PathBuf>) -> Result<(), sli
     let esito = app.run();
     // The last change is saved before the process ends.
     crate::modifiche::salva_ora();
+    kroma_motore::acceleratore::saluta();
     esito
 }
 
@@ -325,6 +326,7 @@ pub(crate) fn prepara(
     app.set_languages(std::rc::Rc::new(slint::VecModel::from(names)).into());
     // Saved preferences: language, background around the photo, diagnostics.
     let saved = Settings::load(config_dir.as_deref());
+    crate::acceleratori::avvia(app, config_dir.as_deref(), &saved.neural);
     let lang = i18n::LANGUAGES
         .iter()
         .position(|(code, _)| *code == saved.language)
@@ -424,6 +426,7 @@ pub(crate) fn prepara(
             updates_asked: crate::novita::chiesto(),
             update_seen: app.global::<crate::ui::Novita>().get_vista().into(),
             monitor_profile: crate::schermo::salvato(),
+            neural: app.global::<crate::ui::Reti>().get_scelta().into(),
             welcomed: !app.get_benvenuto(),
         };
         crate::modifiche::XMP.store(s.write_xmp, std::sync::atomic::Ordering::Relaxed);

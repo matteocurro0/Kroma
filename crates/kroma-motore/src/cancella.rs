@@ -2,7 +2,7 @@
 //! put in the photo before anything else is done to it, so every later edit treats it as its own.
 //! The fillings are made once, on a worker, and kept on the disk.
 
-use crate::intelligenti::{esegui, rete_cancella, tocca, vista};
+use crate::intelligenti::{rete_cancella, tocca, vista};
 use crate::{DevelopSettings, Foto};
 use lightcraft_geom::Point;
 use lightcraft_raster::Rgb32f;
@@ -520,7 +520,7 @@ fn riempi(img: &Rgb32f, e: &Erase) -> Option<Toppa> {
             }
         }
     }
-    let o = esegui(rete_cancella()?, [1, 4, N, N], &dati)?;
+    let o = rete_cancella().esegui(&dati)?;
     let o = o.first().filter(|o| o.len() == 3 * N * N)?;
     let mut px = vivo;
     for i in 0..N * N {

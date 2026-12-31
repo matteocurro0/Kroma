@@ -25,5 +25,29 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: python3 tools/librerie_reti.py linux-x86_64 "$RUNNER_TEMP/librerie"
       # mesa-vulkan-drivers provides lavapipe, so the GPU tests run on the CPU here.
       - run: cargo test --workspace --locked
+        env:
+          KROMA_LIBRERIE: ${{ runner.temp }}/librerie
+
+  # The neural networks on Windows, with the libraries of the packages.
+  reti:
+    name: Networks on Windows ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            os: windows-latest
+          - arch: arm64
+            os: windows-11-arm
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: python tools/librerie_reti.py windows-${{ matrix.arch }} librerie
+      - run: cargo test -p kroma-motore --lib --locked acceleratore -- --nocapture --test-threads=1
+        env:
+          KROMA_LIBRERIE: ${{ github.workspace }}/librerie

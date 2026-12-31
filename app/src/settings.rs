@@ -48,6 +48,8 @@ pub struct Settings {
     pub update_seen: String,
     /// The monitor's colour profile: empty the system's, "-" none, else a file kept beside this.
     pub monitor_profile: String,
+    /// What the neural networks run on: empty the fastest, `cpu`, or an accelerator.
+    pub neural: String,
     /// The first steps were shown.
     pub welcomed: bool,
 }
@@ -76,6 +78,7 @@ impl Default for Settings {
             updates_asked: 0,
             update_seen: String::new(),
             monitor_profile: String::new(),
+            neural: String::new(),
             welcomed: true,
         }
     }

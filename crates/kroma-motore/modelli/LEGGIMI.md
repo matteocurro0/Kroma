@@ -1,7 +1,13 @@
 # Models
 
 What `src/intelligenti.rs` runs, on the device: no photo leaves it. The weights are kept in half
-precision (`profondita.onnx`: in 8 bits, each filter with its own scale; `oggetti.onnx`: untouched); the networks are otherwise as published.
+precision (`profondita.onnx`: in 8 bits, each filter with its own scale; `oggetti.onnx`: as published); the
+networks calculate what the published ones do. Two are written differently, or NPUs got them wrong
+or needed over a minute to make them ready: `profondita.onnx` and `oggetti.onnx` went from ONNX
+opset 10 and 11 to 17, and `oggetti.onnx` shuffles its channels in four dimensions instead of five
+and no longer lists its weights as inputs.
+
+Where they run is in `src/acceleratore.rs`.
 
 | File | What it does | From | Licence |
 |---|---|---|---|

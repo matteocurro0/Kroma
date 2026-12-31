@@ -45,16 +45,32 @@ Models for the masks that find things by themselves (crates/kroma-motore/modelli
   U2-Net small (https://github.com/xuebinqin/U-2-Net) by Xuebin Qin and others, and MagicTouch,
   SelfieMulticlass and Face Mesh V2 of MediaPipe (https://github.com/google-ai-edge/mediapipe) by
   Google, all under the Apache License 2.0. Converted to ONNX with half-precision weights; where
-  each comes from is in LEGGIMI.md beside them. They run on the device through tract
-  (https://github.com/sonos/tract, MIT OR Apache-2.0).
+  each comes from is in LEGGIMI.md beside them. They run on the device through ONNX Runtime (below)
+  or, without it, tract (https://github.com/sonos/tract, MIT OR Apache-2.0).
   NanoDet-Plus-m (https://github.com/RangiLyu/nanodet), as given by OpenCV Zoo
-  (https://github.com/opencv/opencv_zoo), under the Apache License 2.0, unchanged.
+  (https://github.com/opencv/opencv_zoo), under the Apache License 2.0,
+  rewritten for a newer version of ONNX: the calculation is the same.
   MiDaS v2.1 small (https://github.com/isl-org/MiDaS), Copyright (c) 2019 Intel ISL (Intel
   Intelligent Systems Lab), and MI-GAN (https://github.com/Picsart-AI-Research/MI-GAN), Copyright
   (c) 2024 Picsart AI Research (PAIR), are under the MIT License; its text is in LICENSE-MIT.txt
   beside them. So are DPSR, which doubles pictures, and DRUNet, which cleans RAWs and is not part
   of Kroma but downloaded when the user asks: both from https://github.com/cszn/KAIR, Copyright
   (c) 2019 Kai Zhang.
+
+What runs the networks
+  In the packages, as published by who makes them: ONNX Runtime 1.32.0 and its WebGPU plugin 0.6.0
+  (https://github.com/microsoft/onnxruntime), Copyright (c) Microsoft Corporation, MIT License, with
+  the third-party notices beside them; on Windows also Microsoft's DirectX Shader Compiler
+  (dxcompiler.dll) and Direct3D 12 runtime (D3D12Core.dll, under the DirectX Agility SDK's licence);
+  on Android the Qualcomm plugin for ONNX Runtime 2.9.0
+  (https://github.com/onnxruntime/onnxruntime-qnn), MIT License. They are not in this repository:
+  tools/librerie_reti.py fetches them. The Rust bindings are ort (https://github.com/pykeio/ort,
+  MIT OR Apache-2.0).
+  Not in the packages, and not free software: when the user asks (Settings > Neural networks), Kroma
+  downloads from who publishes them the libraries of the chip's maker, each under its own licence.
+  They are the Qualcomm AI Engine Direct runtime 2.53.0 (Maven Central, com.qualcomm.qti:qnn-runtime)
+  and NVIDIA TensorRT for RTX with its ONNX Runtime plugin 0.5.1 (pypi.org,
+  onnxruntime-ep-nv-tensorrt-rtx-cu13; the plugin is under the Apache License 2.0).
 
 vendor/lightcraft-develop
   A copy of LightCraft's settings crate (MIT OR Apache-2.0, same revision as the dependency), with

@@ -3025,3 +3025,69 @@ msgstr "Kroma 意外关闭了"
 
 msgid "The report says where. It has the names of photos, never the photos."
 msgstr "报告会说明出错位置，含照片名称，但不含照片。"
+
+msgid "Automatic"
+msgstr "自动"
+
+msgid "Neural networks"
+msgstr "神经网络"
+
+msgid "Run them on"
+msgstr "运行于"
+
+msgid "The first time a network is used the CPU answers, while Kroma tries it on the faster chip. It is used from then on only if the answer is the same and comes sooner."
+msgstr "首次使用某个网络时由 CPU 给出结果，同时 Kroma 在更快的芯片上试运行。只有结果相同且更快时，之后才会使用该芯片。"
+
+msgid "Use the CUDA and Tensor cores of this NVIDIA card ({} MB)"
+msgstr "使用此 NVIDIA 显卡的 CUDA 和 Tensor 核心（{} MB）"
+
+msgid "Use this phone's NPU at its best ({} MB)"
+msgstr "充分发挥此手机 NPU 的性能（{} MB）"
+
+msgid "TensorRT for RTX, by NVIDIA under its own licence, from pypi.org. RTX 30 series and later, with a recent driver."
+msgstr "NVIDIA 的 TensorRT for RTX，采用其自有许可，来自 pypi.org。需要 RTX 30 系列或更新的显卡及较新的驱动程序。"
+
+msgid "AI Engine Direct, by Qualcomm under its own licence, from Maven Central."
+msgstr "Qualcomm 的 AI Engine Direct，采用其自有许可，来自 Maven Central。"
+
+msgid "Libraries for {}: downloaded."
+msgstr "{} 的库：已下载。"
+
+msgid "Remove them"
+msgstr "移除"
+
+msgid "On this device"
+msgstr "在此设备上"
+
+msgid "Try them again"
+msgstr "重新测试"
+
+msgid "None was used yet: try a smart mask, or the eraser."
+msgstr "尚未使用任何网络：试试智能蒙版或橡皮擦。"
+
+msgid "Face"
+msgstr "人脸"
+
+msgid "Depth"
+msgstr "深度"
+
+msgid "Passers-by"
+msgstr "路人"
+
+msgid "Twice the size"
+msgstr "放大两倍"
+
+msgid "{}: being tried"
+msgstr "{}：正在测试"
+
+msgid "CPU: faster than {}"
+msgstr "CPU：比 {} 更快"
+
+msgid "CPU: {} gave another answer"
+msgstr "CPU：{} 给出了不同结果"
+
+msgid "CPU: {} closed the app"
+msgstr "CPU：{} 导致应用关闭"
+
+msgid "CPU: {} cannot run it"
+msgstr "CPU：{} 无法运行"

@@ -1321,6 +1321,7 @@ fn esegui_con(
         .run_app(&mut app)
         .map_err(|e| slint::PlatformError::Other(e.to_string()))?;
     crate::modifiche::salva_ora();
+    kroma_motore::acceleratore::saluta();
     crate::sviluppo::HDR.store(false, Ordering::SeqCst);
     match app.errore {
         Some(e) => Err(slint::PlatformError::Other(format!("HDR window: {e}"))),

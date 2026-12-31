@@ -3065,3 +3065,69 @@ msgstr "Kroma अपने आप बंद हो गया"
 
 msgid "The report says where. It has the names of photos, never the photos."
 msgstr "रिपोर्ट बताती है कि कहाँ। इसमें फ़ोटो के नाम हैं, फ़ोटो नहीं।"
+
+msgid "Automatic"
+msgstr "स्वचालित"
+
+msgid "Neural networks"
+msgstr "न्यूरल नेटवर्क"
+
+msgid "Run them on"
+msgstr "इन पर चलाएँ"
+
+msgid "The first time a network is used the CPU answers, while Kroma tries it on the faster chip. It is used from then on only if the answer is the same and comes sooner."
+msgstr "किसी नेटवर्क के पहले उपयोग पर जवाब CPU देता है, और इस बीच Kroma उसे तेज़ चिप पर आज़माता है। आगे वह चिप तभी इस्तेमाल होती है जब जवाब वही हो और जल्दी आए।"
+
+msgid "Use the CUDA and Tensor cores of this NVIDIA card ({} MB)"
+msgstr "इस NVIDIA कार्ड के CUDA और Tensor कोर इस्तेमाल करें ({} MB)"
+
+msgid "Use this phone's NPU at its best ({} MB)"
+msgstr "इस फ़ोन के NPU का पूरा उपयोग करें ({} MB)"
+
+msgid "TensorRT for RTX, by NVIDIA under its own licence, from pypi.org. RTX 30 series and later, with a recent driver."
+msgstr "NVIDIA का TensorRT for RTX, उसके अपने लाइसेंस में, pypi.org से। RTX 30 सीरीज़ या नया कार्ड और हाल का ड्राइवर चाहिए।"
+
+msgid "AI Engine Direct, by Qualcomm under its own licence, from Maven Central."
+msgstr "Qualcomm का AI Engine Direct, उसके अपने लाइसेंस में, Maven Central से।"
+
+msgid "Libraries for {}: downloaded."
+msgstr "{} की लाइब्रेरी: डाउनलोड हो गई।"
+
+msgid "Remove them"
+msgstr "हटाएँ"
+
+msgid "On this device"
+msgstr "इस डिवाइस पर"
+
+msgid "Try them again"
+msgstr "फिर से आज़माएँ"
+
+msgid "None was used yet: try a smart mask, or the eraser."
+msgstr "अभी तक कोई इस्तेमाल नहीं हुआ: स्मार्ट मास्क या इरेज़र आज़माएँ।"
+
+msgid "Face"
+msgstr "चेहरा"
+
+msgid "Depth"
+msgstr "गहराई"
+
+msgid "Passers-by"
+msgstr "राहगीर"
+
+msgid "Twice the size"
+msgstr "दोगुना आकार"
+
+msgid "{}: being tried"
+msgstr "{}: आज़माया जा रहा है"
+
+msgid "CPU: faster than {}"
+msgstr "CPU: {} से तेज़"
+
+msgid "CPU: {} gave another answer"
+msgstr "CPU: {} ने अलग जवाब दिया"
+
+msgid "CPU: {} closed the app"
+msgstr "CPU: {} ने ऐप बंद कर दिया"
+
+msgid "CPU: {} cannot run it"
+msgstr "CPU: {} इसे नहीं चला सकता"

@@ -36,9 +36,23 @@ In `Cargo.toml` (la radice). Cargo accetta solo tre numeri, quindi il quarto sta
 `0.3.0+2` è la 0.3.0.2, e `0.3.0` è la 0.3.0.0. `tools/versione.sh` lo stampa intero, e così lo
 mostrano l'app, i nomi dei file, il tag (`v0.3.0.2`) e la release.
 
-Su Android il `versionCode` lo calcola `cargo apk2` dai primi tre numeri: due versioni che differiscono
-solo per il quarto hanno lo stesso, e Android installa la nuova sopra la vecchia senza problemi (rifiuta
-solo un codice più basso).
+Su Android sta anche in `app/android/AndroidManifest.xml`, con il `versionCode`, che cresce a ogni
+versione: 100000000 più due cifre per numero (la 0.3.1.0 è `100030100`). Li cambia
+`tools/nuova_versione.sh`. Il manifest è scritto per intero perché `cargo apk2` non sa chiedere ad
+Android le librerie dell'NPU.
+
+### Le librerie delle reti neurali
+
+ONNX Runtime e quello che gli fa usare schede grafiche e NPU non stanno nel repository:
+`tools/librerie_reti.py` li prende da PyPI e Maven, controlla la somma SHA-256 e li mette dove servono.
+Il workflow lo fa da sé. Per un pacchetto fatto in casa:
+
+```bash
+python3 tools/librerie_reti.py android app/android/librerie
+```
+
+Senza, l'app funziona lo stesso, con le reti sul processore. Quelle di Qualcomm e NVIDIA non sono
+libere: non le distribuiamo, le scarica l'app da chi le pubblica, se l'utente lo chiede.
 
 ## La chiave Android
 
@@ -46,7 +60,7 @@ Android installa un aggiornamento solo se è firmato con la stessa chiave dell'a
 
 Il rovescio: la firma non dice chi ha fatto un APK, perché chiunque può farne uno uguale. Scarica Kroma solo dalla pagina Releases di questo repository.
 
-Chi distribuisce una versione sua dovrebbe cambiare l'identificativo dell'app (`package` in `app/Cargo.toml`) e usare una chiave propria, che si crea con `tools/crea_chiave_android.sh`.
+Chi distribuisce una versione sua dovrebbe cambiare l'identificativo dell'app (`package` in `app/Cargo.toml` e `app/android/AndroidManifest.xml`) e usare una chiave propria, che si crea con `tools/crea_chiave_android.sh`.
 
 ## Registro degli errori
 

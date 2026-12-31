@@ -246,6 +246,9 @@ pub fn dispositivo_pronto(device: &wgpu::Device, queue: &wgpu::Queue) {
         .name("kroma-gpu".into())
         .spawn(move || {
             let info = device.adapter_info();
+            // Test hook: KROMA_SCHEDA gives the card another name, for what Settings offer.
+            let nome = std::env::var("KROMA_SCHEDA").unwrap_or_else(|_| info.name.clone());
+            kroma_motore::acceleratore::grafica(&nome);
             let inizio = Instant::now();
             if let Some(cartella) = crate::registro::cartella() {
                 kroma_gpu::programmi::apri(&device, &cartella.join("gpu"));

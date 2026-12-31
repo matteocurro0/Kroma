@@ -1,5 +1,5 @@
 ; Kroma's Windows installer (NSIS 3, Unicode).
-; Build: makensis -DVERSION=0.3.0.0 -DARCH=x64 -DEXE=path\to\kroma.exe -DOUT=Kroma-setup.exe kroma.nsi
+; Build: makensis -DVERSION=0.3.0.0 -DARCH=x64 -DEXE=path\to\kroma.exe -DLIB=libraries -DOUT=Kroma-setup.exe kroma.nsi
 ; Installs for the current user only, so no administrator prompt: into
 ; %LOCALAPPDATA%\Programs\Kroma, with a Start menu entry, an optional desktop shortcut and an
 ; entry in Settings > Apps for uninstalling. Settings and edits are never touched by the
@@ -16,6 +16,9 @@ Unicode true
 !endif
 !ifndef EXE
   !error "Pass -DEXE=path to kroma.exe"
+!endif
+!ifndef LIB
+  !error "Pass -DLIB=the folder tools/librerie_reti.py filled"
 !endif
 !ifndef OUT
   !define OUT "Kroma-${VERSION}-windows-${ARCH}-setup.exe"
@@ -109,6 +112,8 @@ Section "!$(SezApp)" SecApp
   File "..\..\LICENSE-MIT"
   File "..\..\LICENSE-APACHE"
   File "..\..\NOTICE"
+  ; What runs the neural networks, put there by tools/librerie_reti.py.
+  File /r "${LIB}\*.*"
   WriteUninstaller "$INSTDIR\uninstall.exe"
 
   CreateShortcut "$SMPROGRAMS\Kroma.lnk" "$INSTDIR\kroma.exe"
@@ -135,6 +140,14 @@ Section "Uninstall"
   Delete "$INSTDIR\LICENSE-MIT"
   Delete "$INSTDIR\LICENSE-APACHE"
   Delete "$INSTDIR\NOTICE"
+  Delete "$INSTDIR\onnxruntime.dll"
+  Delete "$INSTDIR\onnxruntime_providers_webgpu.dll"
+  Delete "$INSTDIR\dxcompiler.dll"
+  Delete "$INSTDIR\D3D12\D3D12Core.dll"
+  RMDir "$INSTDIR\D3D12"
+  Delete "$INSTDIR\LICENSE-onnxruntime.txt"
+  Delete "$INSTDIR\ThirdPartyNotices-onnxruntime.txt"
+  Delete "$INSTDIR\ThirdPartyNotices-webgpu.txt"
   Delete "$INSTDIR\uninstall.exe"
   RMDir "$INSTDIR"
   Delete "$SMPROGRAMS\Kroma.lnk"

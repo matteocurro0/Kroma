@@ -1,6 +1,6 @@
 //! Who is in the photo without being what it is about: passers-by, to be erased.
 
-use super::{Gente, Griglia, SICURO, TUTTA, Vista, Zona, esegui, rete_oggetti, soggetto};
+use super::{Gente, Griglia, SICURO, TUTTA, Vista, Zona, rete_oggetti, soggetto};
 use crate::cancella::Erase;
 
 /// Side of what the detector sees.
@@ -36,7 +36,7 @@ fn guarda(v: &Vista, x: f64, y: f64, lato: f64) -> Option<Vec<Uno>> {
     let dati: Vec<f32> = (0..3)
         .flat_map(|c| px.iter().map(move |p| (p[c] * 255.0 - MEDIA[c]) / PASSO[c]))
         .collect();
-    let out = esegui(rete_oggetti()?, [1, 3, N, N], &dati)?;
+    let out = rete_oggetti().esegui(&dati)?;
     let mut trovati = Vec::new();
     for (k, passo) in [8usize, 16, 32].into_iter().enumerate() {
         let (classi, lati) = (out.get(k)?, out.get(k + 3)?);

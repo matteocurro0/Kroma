@@ -84,13 +84,16 @@ jobs:
             if (-not (Test-Path "C:\Program Files (x86)\NSIS\makensis.exe")) { choco install nsis -y --no-progress }
             Add-Content $env:GITHUB_PATH "C:\Program Files (x86)\NSIS"
           }
+      - name: Libraries of the neural networks
+        shell: bash
+        run: python tools/librerie_reti.py windows-${{ matrix.arch }} librerie
       - name: Build installer
         shell: bash
         working-directory: packaging/windows
         run: |
           # Windows paths relative to the script: NSIS finds no file in a path mixing / and \.
           makensis -DVERSION="$VERSION" -DARCH=${{ matrix.arch }} \
-            -DEXE='..\..\target\release\kroma.exe' \
+            -DEXE='..\..\target\release\kroma.exe' -DLIB='..\..\librerie' \
             -DOUT="..\\..\\Kroma-$VERSION-windows-${{ matrix.arch }}-setup.exe" kroma.nsi
       - uses: actions/upload-artifact@v4
         with:
@@ -121,7 +124,8 @@ jobs:
       - name: Build AppImage
         run: |
           VERSION=$(tools/versione.sh)
-          packaging/linux/crea_appimage.sh target/release/kroma "Kroma-$VERSION-linux-${{ matrix.arch }}.AppImage" ${{ matrix.arch }}
+          python3 tools/librerie_reti.py linux-${{ matrix.arch }} librerie
+          packaging/linux/crea_appimage.sh target/release/kroma "Kroma-$VERSION-linux-${{ matrix.arch }}.AppImage" librerie ${{ matrix.arch }}
       - uses: actions/upload-artifact@v4
         with:
           name: linux-${{ matrix.arch }}
@@ -154,6 +158,8 @@ jobs:
         run: |
           echo "CARGO_APK_RELEASE_KEYSTORE=$GITHUB_WORKSPACE/packaging/android/kroma.keystore" >> "$GITHUB_ENV"
           echo "CARGO_APK_RELEASE_KEYSTORE_PASSWORD=android" >> "$GITHUB_ENV"
+      - name: Libraries of the neural networks
+        run: python3 tools/librerie_reti.py android app/android/librerie
       - name: Build APK
         working-directory: app
         run: cargo apk2 build --release --lib

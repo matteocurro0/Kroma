@@ -1,6 +1,6 @@
 # Kroma: roadmap
 
-Stato al 31 dicembre 2026, versione 0.3.0.0. Le feature e le loro versioni vengono da `docs/FEATURES.md` e dal
+Stato al 31 dicembre 2026, versione 0.3.1.0. Le feature e le loro versioni vengono da `docs/FEATURES.md` e dal
 catalogo condiviso ("Kroma – catalogo feature"); qui sono messe in ordine di lavoro, con lo
 stato vero del codice. Una voce è **fatta** solo se funziona nell'app ed è stata provata.
 
@@ -137,7 +137,7 @@ con quella da telefono. **Mai provato fra due dispositivi veri, su un Wi-Fi vero
 - ✅ RAW ridotti (2560 px, stessi colori; la riduzione del rumore con la rete vuole l'originale) · ✅ esportazione dagli originali, fatta dal computer
 - ✅ Modifica da remoto: la foto arriva quando la apri, l'anteprima la sviluppa il computer. Ricerca, mappa e persone vedono solo le foto già aperte
 - ✅ Conflitti: quello che è cambiato in punti diversi si unisce da solo; dove è cambiata la stessa cosa scegli tu, valore per valore, vedendo la foto, o tieni entrambe
-- 🔶 **Su alcuni telefoni Android le funzioni con le reti neurali fanno chiudere l'app** (causa non ancora trovata, mai riprodotta qui); al riavvio Kroma mostra il motivo e lo fa condividere
+- 🔶 **Su alcuni telefoni Android le funzioni con le reti neurali facevano chiudere l'app** (causa mai trovata, mai riprodotta qui). Dalla 0.3.1 le fa girare un altro motore: da confermare sul telefono se è guarito; al riavvio Kroma mostra il motivo e lo fa condividere
 - Il sync va avanti solo mentre Kroma è aperto su tutti e due i dispositivi
 
 ### Interfaccia
@@ -146,6 +146,11 @@ con quella da telefono. **Mai provato fra due dispositivi veri, su un Wi-Fi vero
 
 ### Prestazioni
 - ✅ Regolazioni sulla GPU, fluide in 4K HDR · 🔶 funzionamento senza GPU (provato solo nell'ambiente di sviluppo)
+- 🔶 **Reti neurali accelerate**, scelte da sole o in Impostazioni > Reti neurali, e usate solo se danno la stessa risposta del processore, prima:
+  - NPU dei telefoni: Qualcomm con le sue librerie (84 MB, a richiesta), le altre attraverso Android. Provata sul simulatore di Qualcomm, mai su un telefono
+  - NVIDIA RTX 30 e successive: CUDA e Tensor Core con TensorRT for RTX (90-152 MB, a richiesta). Mai provata: qui non c'è una scheda NVIDIA. RTX 20 e GTX usano Direct3D 12 o Vulkan
+  - Tutte le altre schede: Direct3D 12 su Windows, Vulkan su Linux. Provata su una scheda finta (Vulkan via software), mai su una vera
+  - ⬜ NPU dei computer (Snapdragon X, Intel, AMD)
 
 ### Idee tue
 - ✅ Migliora, con un cursore ciascuno: cielo, soggetto, sfondo, pelle, occhi, labbra, denti, capelli · ✅ sostituisci cielo: sei cieli pronti o i tuoi, con la luce della scena che si adatta · ✅ nebbia che cresce con la distanza · ⬜ sfocatura di tratto (significato da chiarire)

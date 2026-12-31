@@ -28,7 +28,12 @@ rayon = "1"
 serde.workspace = true
 serde_json.workspace = true
 unicode-normalization = "0.1"
-# Runs the models of `modelli/`, in Rust on every platform.
+# Runs the networks, on NPUs and graphics cards too: ONNX Runtime, from a library beside the app
+# (tools/librerie_reti.sh).
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "load-dynamic", "api-24", "nnapi", "webgpu"] }
+# Unpacks the libraries that are downloaded.
+zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
+# Runs the models of `modelli/` where that library is missing, in Rust on every platform.
 tract-onnx = "0.23.4"
 half = "2"
 
