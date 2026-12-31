@@ -151,7 +151,10 @@ fn mostra(app: &MainWindow) {
                     ms: p.ms,
                     prima: p.prima,
                 };
-                if riga.as_ref().is_none_or(|r| r.esito != 0) {
+                if riga
+                    .as_ref()
+                    .is_none_or(|r| r.esito != 0 || (nuova.esito == 0 && nuova.ms < r.ms))
+                {
                     riga = Some(nuova);
                 }
             }

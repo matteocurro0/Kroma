@@ -768,11 +768,12 @@ impl Rete {
 
     /// Ready on the accelerator that did well before, if any, with its first answer.
     fn gia_buona(&self, dati: &[f32]) -> Option<(Acceleratore, Session, Vec<Vec<f32>>)> {
-        let a = self
+        let (a, p) = self
             .candidati()
             .into_iter()
-            .find(|a| nota(*a, &self.nome).is_some_and(|p| p.esito == Esito::Buona))?;
-        let p = nota(a, &self.nome)?;
+            .filter_map(|a| Some((a, nota(a, &self.nome)?)))
+            .filter(|(_, p)| p.esito == Esito::Buona)
+            .min_by(|a, b| a.1.ms.total_cmp(&b.1.ms))?;
         let _una = prendi(&UNA);
         segna(
             a,
@@ -797,8 +798,9 @@ impl Rete {
             .map(|(s, o)| (a, s, o))
     }
 
-    /// Looks for an accelerator that gives `giusta` for `dati` in less than `prima` ms.
+    /// Looks for the accelerator that gives `giusta` for `dati` the soonest, in less than `prima` ms.
     fn prova(&self, dati: &[f32], giusta: &[Vec<f32>], prima: f32, giro: usize) {
+        let mut migliore: Option<(f32, Acceleratore, Session)> = None;
         for a in self.candidati() {
             if nota(a, &self.nome).is_some_and(|p| p.esito != Esito::Buona) {
                 continue;
@@ -834,10 +836,14 @@ impl Rete {
                 self.nome,
                 a.id()
             ));
-            if let Some(s) = s {
-                *prendi(&self.veloce) = Some((a, giro, s));
-                break;
+            if let Some(s) = s
+                && migliore.as_ref().is_none_or(|m| ms < m.0)
+            {
+                migliore = Some((ms, a, s));
             }
+        }
+        if let Some((_, a, s)) = migliore {
+            *prendi(&self.veloce) = Some((a, giro, s));
         }
         self.provata.store(giro + 1, Ordering::Relaxed);
     }
@@ -1176,6 +1182,8 @@ pub(crate) mod tests {
                 continue;
             }
             let dati = quadro(m.forma());
+            // The first times also make them ready.
+            m.con_tract(&dati).expect("tract runs");
             let t = Instant::now();
             let tract = m.con_tract(&dati).expect("tract runs");
             let vecchio = t.elapsed();
