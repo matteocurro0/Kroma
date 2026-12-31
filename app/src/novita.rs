@@ -46,7 +46,7 @@ fn chiedi(app: &MainWindow, subito: bool) {
     g.set_esito(0);
     let weak = app.as_weak();
     std::thread::spawn(move || {
-        let r = novita::piu_nuova(env!("CARGO_PKG_VERSION"));
+        let r = novita::piu_nuova(&novita::questa());
         let _ = weak.upgrade_in_event_loop(move |app| {
             let g = app.global::<Novita>();
             g.set_chiede(false);

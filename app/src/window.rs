@@ -304,7 +304,7 @@ pub(crate) fn prepara(
         app.set_stress(true);
     }
 
-    app.set_version(env!("CARGO_PKG_VERSION").into());
+    app.set_version(kroma_motore::novita::questa().into());
     if let Some(p) = crate::registro::percorso() {
         app.set_registro(p.display().to_string().into());
     }

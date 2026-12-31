@@ -1,11 +1,17 @@
 name: Release
 
-# A tag v* builds the installable packages and publishes them as a GitHub release (draft, so
-# it can be checked before it goes public). Run by hand, it builds them without releasing.
+# When the version in Cargo.toml is one with no release yet, a push to the default branch checks it,
+# builds every package and publishes it, all or nothing (see docs/RILASCIO.md). A failed attempt is
+# tried again at the next push. Run by hand, it builds the packages without releasing.
 on:
   push:
-    tags: ["v*"]
+    branches: ["**"]
   workflow_dispatch:
+
+# One at a time: the second finds the release of the first already there.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 env:
   CARGO_TERM_COLOR: always
@@ -14,7 +20,45 @@ env:
     libxi-dev libgl1-mesa-dev libvulkan-dev libfontconfig1-dev
 
 jobs:
+  versione:
+    name: Version
+    if: github.event_name == 'workflow_dispatch' || github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-24.04
+    outputs:
+      versione: ${{ steps.v.outputs.versione }}
+      compila: ${{ steps.v.outputs.compila }}
+      pubblica: ${{ steps.v.outputs.pubblica }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(tools/versione.sh)
+          echo "versione=$V" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            echo "compila=si" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Every release, so that a failed question is not taken for "not released yet".
+          if gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[].tag_name' > uscite; then
+            if grep -qxF "v$V" uscite; then echo "$V is out already"; exit 0; fi
+          else
+            exit 1
+          fi
+          tools/note_versione.sh "$V" > /dev/null
+          echo "compila=si" >> "$GITHUB_OUTPUT"
+          echo "pubblica=si" >> "$GITHUB_OUTPUT"
+
+  controlli:
+    name: Checks
+    needs: versione
+    if: needs.versione.outputs.compila == 'si'
+    uses: ./.github/workflows/controlli.yml
+
   windows:
+    needs: versione
+    if: needs.versione.outputs.compila == 'si'
     name: Windows ${{ matrix.arch }} installer
     strategy:
       fail-fast: false
@@ -32,7 +76,7 @@ jobs:
       - run: cargo build --release --locked -p kroma
       - name: Version
         shell: bash
-        run: echo "VERSION=$(cargo pkgid -p kroma | sed 's/.*[#@]//')" >> "$GITHUB_ENV"
+        run: echo "VERSION=$(tools/versione.sh)" >> "$GITHUB_ENV"
       - name: Install NSIS if missing
         shell: pwsh
         run: |
@@ -54,6 +98,8 @@ jobs:
           path: Kroma-*-setup.exe
 
   linux:
+    needs: versione
+    if: needs.versione.outputs.compila == 'si'
     name: Linux ${{ matrix.arch }} AppImage
     strategy:
       fail-fast: false
@@ -74,7 +120,7 @@ jobs:
       - run: cargo build --release --locked -p kroma
       - name: Build AppImage
         run: |
-          VERSION=$(cargo pkgid -p kroma | sed 's/.*[#@]//')
+          VERSION=$(tools/versione.sh)
           packaging/linux/crea_appimage.sh target/release/kroma "Kroma-$VERSION-linux-${{ matrix.arch }}.AppImage" ${{ matrix.arch }}
       - uses: actions/upload-artifact@v4
         with:
@@ -82,6 +128,8 @@ jobs:
           path: Kroma-*.AppImage
 
   android:
+    needs: versione
+    if: needs.versione.outputs.compila == 'si'
     name: Android APK
     runs-on: ubuntu-24.04
     env:
@@ -111,7 +159,7 @@ jobs:
         run: cargo apk2 build --release --lib
       - name: Rename
         run: |
-          VERSION=$(cargo pkgid -p kroma | sed 's/.*[#@]//')
+          VERSION=$(tools/versione.sh)
           cp target/release/apk/kroma.apk "Kroma-$VERSION-android-arm64.apk"
       - uses: actions/upload-artifact@v4
         with:
@@ -119,22 +167,34 @@ jobs:
           path: Kroma-*.apk
 
   release:
-    name: Draft GitHub release
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [windows, linux, android]
+    name: Publish the release
+    needs: [versione, controlli, windows, linux, android]
+    if: needs.versione.outputs.pubblica == 'si'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+    env:
+      VERSION: ${{ needs.versione.outputs.versione }}
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: pacchetti
           merge-multiple: true
-      - name: Checksums
+      - name: All the packages, and their checksums
         working-directory: pacchetti
-        run: sha256sum * > SHA256SUMS.txt
+        run: |
+          for f in windows-x64-setup.exe windows-arm64-setup.exe linux-x86_64.AppImage linux-aarch64.AppImage android-arm64.apk; do
+            test -s "Kroma-$VERSION-$f"
+          done
+          sha256sum Kroma-* > SHA256SUMS.txt
+      - run: tools/note_versione.sh "$VERSION" > note.md
       - uses: softprops/action-gh-release@v2
         with:
-          draft: true
-          generate_release_notes: true
+          tag_name: v${{ env.VERSION }}
+          target_commitish: ${{ github.sha }}
+          name: Kroma ${{ env.VERSION }}
+          body_path: note.md
           files: pacchetti/*
+          fail_on_unmatched_files: true
+          make_latest: true

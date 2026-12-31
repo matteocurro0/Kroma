@@ -5,53 +5,138 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/matteocurro0/Kroma/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/matteocurro0/kroma?label=release&labelColor=0B0B0C&color=E5483B"></a>
   <a href="https://github.com/matteocurro0/Kroma/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/matteocurro0/Kroma/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="Platforms: Windows, Linux, Android" src="https://img.shields.io/badge/platforms-Windows%20%C2%B7%20Linux%20%C2%B7%20Android-0B0B0C?labelColor=0B0B0C&color=E5483B">
   <img alt="Licence: MIT or Apache-2.0" src="https://img.shields.io/badge/licence-MIT%20%2F%20Apache--2.0-0B0B0C?labelColor=0B0B0C&color=E9E7E3">
 </p>
 
-Kroma is a fast, non-destructive RAW photo editor for **Windows** (x64 and ARM64), **Linux**
-(x64 and ARM64) and **Android**. Free and open source.
-
-> **Status: early development, version 0.3.** Kroma opens, develops and exports RAW files, with
-> smart masks, object removal and sky replacement that run on the device, and works on the same
-> photos from a computer and a phone. Much is still missing: see the [roadmap](docs/ROADMAP.md).
-> Packages are on the [releases page](https://github.com/matteocurro0/Kroma/releases).
+<h3 align="center">Develop your RAW photos on the computer, on the phone, or on both at once.</h3>
 
 <p align="center">
-  <img src="docs/screenshots/app-desktop.png" alt="Kroma on desktop: the photo in its own zone, a glass panel with dials, and the photo's light around it" width="860">
+  Free and open source, for <b>Windows</b>, <b>Linux</b> and <b>Android</b>.<br>
+  No account, no subscription, no catalog, no cloud.
 </p>
 
-## Design
+<p align="center">
+  <a href="https://github.com/matteocurro0/kroma/releases/latest"><b>Download</b></a> ·
+  <a href="#what-it-does">What it does</a> ·
+  <a href="CHANGELOG.md">What changed</a> ·
+  <a href="docs/ROADMAP.md">Roadmap</a> ·
+  <a href="#build">Build it</a>
+</p>
 
-Kroma follows its own design system, **Alone** ([docs/DESIGN.md](docs/DESIGN.md)):
+<p align="center">
+  <img src="docs/screenshots/hero.webp" alt="The same RAW photo in Kroma on a computer and on a phone, with the same adjustments" width="900">
+</p>
 
-- the photo sits in its own zone and no panel ever covers it;
-- the space around it takes the photo's light; key **N** switches to neutral grey for colour-critical work;
-- every numeric adjustment is a slider (*cursore*), with a coloured track where it helps;
-- one active colour, the darkroom safelight red, marks what you are using.
+## New in 0.3: computer and phone together
 
-Type is Manrope (UI), JetBrains Mono (numbers) and Krona One (the KROMA wordmark). Logo files
-and colours are in [`docs/brand`](docs/brand).
+<img src="docs/screenshots/devices.webp" alt="The Devices page on the phone: open a folder from the computer, keep it as reduced RAWs, or keep the originals" width="270" align="right">
 
-## Principles
+- **Pair once.** Point the phone at a QR code, or compare six digits. Kroma finds your devices on the
+  home network by itself.
+- **Edit from the phone, develop on the computer.** Open a computer's folder without copying it: the
+  computer does the work and the phone shows it live.
+- **Or keep folders in sync.** Choose which ones, as originals or as small RAWs you can still develop.
+  Work with the computer off: the edits travel when the two meet again.
+- **No edit is lost.** Changes to different things merge by themselves. If both devices changed the same
+  thing you choose, value by value, looking at the photo, or keep both.
+- **Between your devices only.** The line is end-to-end encrypted, on your home network, with no server.
 
-- **Your folders, no catalog.** Kroma opens folders as they are. Edits live in a small file
-  next to each photo (`IMG_0001.CR3.kroma`); the original is never modified.
-- **GPU first.** Every adjustment runs as a wgpu compute shader (Vulkan, DirectX 12, Metal),
-  for a live preview at 60+ fps.
-- **Same result everywhere.** A photo edited on the PC opens on the phone with identical
-  edits. Each sidecar records the pipeline version it was made with.
-- **Computer and phone together.** Pair them once, on the home network, with a code. Then keep a
-  folder on the phone, as originals or as small RAWs, or open it straight from the computer,
-  which develops the photos. Edits made on both sides merge; where both changed the same thing,
-  you choose. The line is end-to-end encrypted and nothing goes through a server.
+Also new: layers, your own style, dynamic range in three zones, a map, people, virtual copies,
+neural noise reduction, a light theme and more. [Everything that changed](CHANGELOG.md).
 
-## Languages
+<br clear="both">
 
-English, 中文（简体）, हिन्दी, Español, Français, বাংলা, Português, chosen to reach the most
-people (Ethnologue 2026), plus Italiano. Arabic and Urdu will follow once the UI toolkit supports
-right-to-left layouts. Translation help is very welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+## What it does
+
+### Develop
+
+- **RAW from most cameras** (CR2, CR3, NEF, ARW, RAF, DNG, ORF, RW2, PEF…), and JPEG, HEIC, AVIF,
+  JPEG XL, TIFF, PNG and WebP. Each adjustment runs on the graphics card, as you move it.
+- **Light, colour, curves, colour mixer, grading, harmony, calibration**, dynamic range in three zones,
+  22 colour profiles, and your own `.dcp` and `.cube`.
+- **HDR** on HDR screens, and HDR export.
+- **Detail:** sharpening without halos, noise reduction on the RAW itself, moiré, lens profiles,
+  perspective.
+- **Your style:** presets that adapt to each photo, Lightroom presets, the look of a reference photo, or
+  a style learnt from the photos you have already developed.
+
+### Smart tools, on your device
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/mask.webp" alt="A sky mask found by Kroma, shown in red"></td>
+    <td width="50%"><img src="docs/screenshots/sky.webp" alt="The same photo with a sunrise sky; the light on the road follows it"></td>
+  </tr>
+  <tr>
+    <td><b>Masks in one tap:</b> subject, sky, background, objects, people and their features, near and far. Or draw them.</td>
+    <td><b>A new sky,</b> and the light of the scene follows it. The road is lit by the sunrise too.</td>
+  </tr>
+</table>
+
+- **Erase** objects, passers-by, spots and dust.
+- **Enhance** sky, subject, skin, eyes, lips, teeth and hair, with one control each.
+- **Atmosphere:** fog that grows with distance, sun rays, golden hour, background blur, layers with
+  blending.
+- **Neural noise reduction, finer RAW detail, and twice the size on export.** Slow, for the photos that
+  deserve it.
+
+Photos are never sent anywhere: the networks run on your device. The largest are downloaded once, when
+you ask for them.
+
+### Organise
+
+- **Your folders, as they are.** Stars, flags, colours, collections, piles, virtual copies, search, and an
+  assistant that finds closed eyes and blurred shots in a series.
+- **A map without internet**, with GPS tracks, and **people** recognised on the device.
+- **Import** with a checked backup copy, watched folders, batch rename, keywords, and `.xmp` files shared
+  with Lightroom.
+
+### Combine and export
+
+- **HDR merge, panorama, focus stacking**, and passers-by removed from a series of shots.
+- **JPEG, PNG, TIFF, AVIF, JPEG XL, WebP, PSD, DNG**, with presets and a queue; contact sheets and prints
+  as PDF.
+
+### Made to be used
+
+- **The photo has its own place** and no panel ever covers it. The space around takes its light; press
+  **N** for neutral grey.
+- **Every group has the control that suits it**, and any control goes back to its default on a double
+  click or tap.
+- **The original is never touched.** Edits are in a small file beside each photo (`IMG_0001.CR3.kroma`),
+  with their whole history.
+- **Eight languages:** English, 中文（简体）, हिन्दी, Español, Français, বাংলা, Português, Italiano.
+
+## Download
+
+From the [latest release](https://github.com/matteocurro0/kroma/releases/latest):
+
+| Your device | File that ends with |
+|---|---|
+| Windows 64-bit | `windows-x64-setup.exe` |
+| Windows on ARM | `windows-arm64-setup.exe` |
+| Linux 64-bit | `linux-x86_64.AppImage` (`chmod +x`, then open it) |
+| Linux on ARM | `linux-aarch64.AppImage` |
+| Android 8 or later | `android-arm64.apk` |
+
+Windows may warn you about an unknown publisher: the installer is not signed.
+
+## How far along it is
+
+Kroma is young. It is used and tested mostly on Linux and Android. What you should know today:
+
+- **On some Android phones the tools that use neural networks can close the app.** We are looking for the
+  cause: if it happens to you, open Kroma again, press *Share* in the notice and send the text in an
+  [issue](https://github.com/matteocurro0/kroma/issues).
+- **Computer and phone together** was tried with two Kromas on one machine, not yet on a real Wi-Fi.
+- **Windows** has had little testing, and the neural noise reduction was never run on a whole photo with a
+  real graphics card.
+
+The [roadmap](docs/ROADMAP.md) (in Italian) goes line by line through what is there, what was tried, and
+what is missing.
 
 ## Build
 
@@ -78,29 +163,31 @@ export CARGO_APK_RELEASE_KEYSTORE_PASSWORD=android
 cd app && cargo apk2 build --release --lib
 ```
 
-Every push also builds all targets on GitHub Actions; the binaries and APK are attached to
-each run as artifacts.
+GitHub Actions builds every target at each push, and publishes a release by itself when the version
+changes ([how](docs/RILASCIO.md), in Italian).
 
-## Layout
+## Inside
 
 | Path | What |
 |---|---|
-| `crates/kroma-color` | Colour spaces, matrices, transfer functions |
-| `crates/kroma-edit` | Sidecar format: mergeable operation log, develop parameters |
-| `crates/kroma-raw` | Decoding into linear images (RAW decoders to come) |
-| `crates/kroma-gpu` | wgpu develop pipeline |
-| `app` | Slint UI, desktop and Android entry points, translations |
-| `prototype`, `prototype-hdr*` | Spikes that validated the stack (kept for reference) |
-| `docs/FEATURES.md` | Feature plan (Italian, translation pending) |
-| `docs/ROADMAP.md` | From foundations to 1.0 |
-| `docs/DESIGN.md` | The Alone design system, as built |
-| `docs/brand` | Logo, wordmark, banner (SVG) and social preview |
+| `app` | The interface (Slint), desktop and Android, and the translations |
+| `crates/kroma-motore` | The photo engine: opening, developing, masks, networks, export |
+| `crates/kroma-rete` | The encrypted line between devices |
+| `crates/kroma-gpu`, `crates/kroma-color` | Shaders and colour |
+| `crates/kroma-android`, `crates/kroma-aptica` | What only Android has; haptics |
+| `vendor` | LightCraft crates with Kroma's changes |
+| `docs` | [Design](docs/DESIGN.md), [roadmap](docs/ROADMAP.md), [releases](docs/RILASCIO.md), brand |
+
+Help is welcome, translations above all: see [CONTRIBUTING.md](CONTRIBUTING.md) and the
+[rules of the project](CLAUDE.md).
 
 ## Licence
 
 Kroma is dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
 
 The UI uses [Slint](https://slint.dev) under its Royalty-free licence; the About dialog
-carries the Slint attribution it requires. Parts of Kroma will build on
+carries the Slint attribution it requires. Photos are developed with
 [LightCraft](https://github.com/storytold/lightcraft) and its `craft-libs` (MIT OR Apache-2.0);
-their copyright notices are kept in the files that use them.
+see [NOTICE](NOTICE) for these and everything else Kroma uses.
+
+The photos in the screenshots are CC0, from [raw.pixls.us](https://raw.pixls.us) and scikit-image.

@@ -48,7 +48,7 @@ pub fn avvia(dir: Option<&Path>) {
     }
     aggiungi(&format!(
         "--- Kroma {} started ({} {}) ---",
-        env!("CARGO_PKG_VERSION"),
+        kroma_motore::novita::questa(),
         std::env::consts::OS,
         std::env::consts::ARCH
     ));

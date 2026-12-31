@@ -1,6 +1,6 @@
 # Kroma: roadmap
 
-Stato al 30 dicembre 2026. Le feature e le loro versioni vengono da `docs/FEATURES.md` e dal
+Stato al 31 dicembre 2026, versione 0.3.0.0. Le feature e le loro versioni vengono da `docs/FEATURES.md` e dal
 catalogo condiviso ("Kroma – catalogo feature"); qui sono messe in ordine di lavoro, con lo
 stato vero del codice. Una voce è **fatta** solo se funziona nell'app ed è stata provata.
 
@@ -51,7 +51,7 @@ libreria.
     - ✅ Desktop: finestra propria con superficie PQ o scRGB; la foto (sviluppata in virgola mobile quando ha l'HDR acceso, interruttore HDR nella sezione Luce) sta sotto l'interfaccia, che resta al bianco SDR. Si accende in Impostazioni > HDR display e vale dal riavvio. Provato sul tuo schermo HDR su Linux; Windows da provare.
     - ✅ Android: la stessa finestra, con l'interfaccia disegnata da Skia; margini di barre, notch e tastiera letti dal sistema. Provata sull'emulatore Android 15 in PQ (libreria, apertura del CR2, alone, mezzaluna, ritorno dall'app in pausa); da provare sul tuo telefono.
 11. **Rilascio**
-    - ✅ Workflow **Release** su tag `v*`: installer Windows x64 e ARM64, AppImage Linux x86_64 e aarch64, APK firmato, checksum, release in bozza. Vedi `docs/RILASCIO.md`.
+    - ✅ Workflow **Release** a ogni versione nuova, che la pubblica da solo: installer Windows x64 e ARM64, AppImage Linux x86_64 e aarch64, APK firmato, checksum. Vedi `docs/RILASCIO.md`.
     - ✅ APK firmato con una chiave stabile, pubblica nel repository: il rilascio non ha bisogno di segreti
     - ✅ Registro degli errori con i crash: `registro.txt` nella cartella delle impostazioni.
 
@@ -132,11 +132,12 @@ Ogni voce del catalogo condiviso, con lo stato vero del codice al 25 dicembre 20
 ### Più dispositivi (0.3)
 Provato con due Kroma aperti insieme sulla stessa macchina, uno con l'interfaccia da computer e uno
 con quella da telefono. **Mai provato fra due dispositivi veri, su un Wi-Fi vero.**
-- 🔶 Associazione con QR (codice disegnato e riletto dai test; la fotocamera del telefono è scritta, mai provata) · ✅ associazione confrontando sei cifre, senza fotocamera · ✅ ricerca automatica in rete · ✅ connessione cifrata
+- 🔶 Associazione con QR (codice disegnato e riletto dai test; la fotocamera provata sull'emulatore Android, mai su un telefono vero) · ✅ associazione confrontando sei cifre, senza fotocamera · ✅ ricerca automatica in rete · ✅ connessione cifrata
 - ✅ Sync delle cartelle scelte, originali o RAW ridotti: modifiche, foto nuove e copie virtuali nei due sensi, anche fatte a computer spento; alla fine le modifiche tornano al computer e le copie si cancellano
 - ✅ RAW ridotti (2560 px, stessi colori; la riduzione del rumore con la rete vuole l'originale) · ✅ esportazione dagli originali, fatta dal computer
 - ✅ Modifica da remoto: la foto arriva quando la apri, l'anteprima la sviluppa il computer. Ricerca, mappa e persone vedono solo le foto già aperte
 - ✅ Conflitti: quello che è cambiato in punti diversi si unisce da solo; dove è cambiata la stessa cosa scegli tu, valore per valore, vedendo la foto, o tieni entrambe
+- 🔶 **Su alcuni telefoni Android le funzioni con le reti neurali fanno chiudere l'app** (causa non ancora trovata, mai riprodotta qui); al riavvio Kroma mostra il motivo e lo fa condividere
 - Il sync va avanti solo mentre Kroma è aperto su tutti e due i dispositivi
 
 ### Interfaccia

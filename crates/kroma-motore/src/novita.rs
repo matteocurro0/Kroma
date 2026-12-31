@@ -11,7 +11,19 @@ const ULTIMA: &str = "https://api.github.com/repos/matteocurro0/kroma/releases/l
 /// Where the user gets it.
 pub const PAGINA: &str = "https://github.com/matteocurro0/kroma/releases/latest";
 
-/// Asks which release is the last; `None` when there is none newer than `questa` ("0.2.1").
+/// This Kroma's version, as people see it: stable, groups of features, single features, fixes
+/// ("0.3.0.1"). Cargo has room for three numbers, so the last is written after a `+` there.
+#[must_use]
+pub fn questa() -> String {
+    con_quattro(env!("CARGO_PKG_VERSION"))
+}
+
+fn con_quattro(v: &str) -> String {
+    let (tre, fissi) = v.split_once('+').unwrap_or((v, "0"));
+    format!("{tre}.{fissi}")
+}
+
+/// Asks which release is the last; `None` when there is none newer than `questa` ("0.3.0.1").
 /// Waits for the answer: not for the interface's thread.
 ///
 /// # Errors
@@ -64,11 +76,18 @@ fn versione(json: &[u8]) -> Result<Option<String>, String> {
     Ok(numeri(nome).map(|_| nome.to_string()))
 }
 
-/// "0.2.10" in numbers; `None` for anything else (a preview, "0.3.0-beta").
-fn numeri(v: &str) -> Option<[u32; 3]> {
-    let mut n = v.split('.').map(|p| p.parse::<u32>().ok());
-    let tre = [n.next()??, n.next()??, n.next()??];
-    n.next().is_none().then_some(tre)
+/// "0.3.0.1" in numbers, and "0.2.10" of the first releases, which had three; `None` for anything
+/// else (a preview, "0.3.0-beta").
+fn numeri(v: &str) -> Option<[u32; 4]> {
+    let n: Vec<u32> = v
+        .split('.')
+        .map(|p| p.parse().ok())
+        .collect::<Option<_>>()?;
+    match n[..] {
+        [a, b, c] => Some([a, b, c, 0]),
+        [a, b, c, d] => Some([a, b, c, d]),
+        _ => None,
+    }
 }
 
 /// Whether version `a` comes after `b`.
@@ -85,7 +104,16 @@ mod tests {
     fn versions_are_numbers() {
         assert!(dopo("0.2.10", "0.2.9") && dopo("1.0.0", "0.9.9"));
         assert!(!dopo("0.2.1", "0.2.1") && !dopo("0.2.0", "0.2.1"));
+        assert!(dopo("0.3.0.1", "0.3.0.0") && dopo("0.3.0.0", "0.2.1"));
+        assert!(dopo("0.3.1.0", "0.3.0.12") && !dopo("0.3.0.0", "0.3.0"));
         assert!(!dopo("0.3.0-beta", "0.2.1") && !dopo("nightly", "0.2.1"));
+    }
+
+    #[test]
+    fn this_version_has_four_numbers() {
+        assert_eq!(con_quattro("0.3.0"), "0.3.0.0");
+        assert_eq!(con_quattro("0.3.0+12"), "0.3.0.12");
+        assert!(numeri(&questa()).is_some());
     }
 
     #[test]

@@ -32,20 +32,8 @@ env:
 
 jobs:
   check:
-    name: Format, lint, test
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install system libraries
-        run: sudo apt-get update && sudo apt-get install -y $LINUX_DEPS
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy, rustfmt
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo fmt --all --check
-      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      # mesa-vulkan-drivers provides lavapipe, so the GPU tests run on the CPU here.
-      - run: cargo test --workspace --locked
+    name: Checks
+    uses: ./.github/workflows/controlli.yml
 
   desktop:
     name: Build ${{ matrix.name }}

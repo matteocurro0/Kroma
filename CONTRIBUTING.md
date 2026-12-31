@@ -15,6 +15,11 @@ LGPL (for example darktable, RawTherapee, LibRaw, rawler/dnglab or rawloader), a
 files produced with proprietary SDKs or Adobe products. Code reused
 from MIT/Apache projects such as LightCraft and craft-libs must keep its copyright notice.
 
+## Versions
+
+Versions have four numbers, and whoever finishes the work raises the right one: see
+[CLAUDE.md](CLAUDE.md#versions).
+
 ## Before opening a pull request
 
 ```bash

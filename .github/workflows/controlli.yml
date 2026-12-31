@@ -1,0 +1,29 @@
+name: Checks
+
+# What every change and every release has to pass; called by the other workflows.
+on:
+  workflow_call:
+
+env:
+  CARGO_TERM_COLOR: always
+  LINUX_DEPS: >-
+    pkg-config libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev libxcursor-dev
+    libxrandr-dev libxi-dev libgl1-mesa-dev libvulkan-dev libfontconfig1-dev
+    mesa-vulkan-drivers
+
+jobs:
+  check:
+    name: Format, lint, test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install system libraries
+        run: sudo apt-get update && sudo apt-get install -y $LINUX_DEPS
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      # mesa-vulkan-drivers provides lavapipe, so the GPU tests run on the CPU here.
+      - run: cargo test --workspace --locked
