@@ -21,7 +21,8 @@ reduction and twice the size no longer run only on the CPU.
 
 **Known problems**
 
-- The NPU was tried on Qualcomm's simulator, not on a phone, and NVIDIA's cards were not tried at all.
+- The NPU was tried on Qualcomm's simulator, not on a phone. NVIDIA's cards, and Direct3D 12 on a
+  Windows computer with a graphics card, were not tried at all.
   If something goes wrong Kroma goes back to the CPU; if the app closes, the next start leaves that
   chip alone for that network.
 - **Some Android phones closed the app when a neural network was used.** The networks now run on
