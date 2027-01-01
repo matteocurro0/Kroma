@@ -227,23 +227,24 @@ component Ghiere inherits VerticalLayout {
 component Pulizia inherits VerticalLayout {
     in property <Controllo> c;
     spacing: 4px;
-    Regolazione { c: root.c; nome: Etichette.controllo(root.c.id); }
-    if root.c.valore > 0: HorizontalLayout {
+    Regolazione { c: root.c; nome: Pulito.colori ? @tr("Noise in the photo") : Etichette.controllo(root.c.id); }
+    if root.c.valore > 0 && !Pulito.colori: HorizontalLayout {
         spacing: 6px;
         alignment: start;
         Chip { testo: @tr("Fast"); scelta: Pulito.modo == 0; cliccato => { Pulito.scegli(0); } doppio => { Pulito.scegli(0); } }
         Chip { testo: @tr("Neural network"); scelta: Pulito.modo == 1; cliccato => { Pulito.scegli(1); } doppio => { Pulito.scegli(0); } }
     }
     // (three do not fit beside each other)
-    if root.c.valore > 0: HorizontalLayout {
+    if root.c.valore > 0 && !Pulito.colori: HorizontalLayout {
         alignment: start;
         Chip { testo: @tr("Finest detail"); scelta: Pulito.modo == 2; cliccato => { Pulito.scegli(2); } doppio => { Pulito.scegli(0); } }
     }
-    if root.c.valore > 0 && Pulito.modo > 0 && !Pulito.rete-pronta: HorizontalLayout {
+    if root.c.valore > 0 && (Pulito.modo > 0 || Pulito.colori) && !Pulito.rete-pronta: HorizontalLayout {
         spacing: 8px;
         Nome {
             text: Pulito.scarico-fallito ? @tr("Download failed: check the connection and try again (details in the error log).")
                 : Pulito.scarico >= 0 ? @tr("Downloading… {}%", floor(Pulito.scarico * 100))
+                : Pulito.colori ? @tr("A neural network takes the noise out of this photo. It has to be downloaded once: {} MB.", Pulito.mega)
                 : @tr("Cleans better and takes longer. It has to be downloaded once: 131 MB. Until then the fast one is used.");
             font-size: 11.5px;
             wrap: word-wrap;
@@ -258,7 +259,7 @@ component Pulizia inherits VerticalLayout {
             }
         }
     }
-    if root.c.valore > 0 && Pulito.modo == 2 && Pulito.rete-pronta: Nome {
+    if root.c.valore > 0 && Pulito.modo == 2 && !Pulito.colori && Pulito.rete-pronta: Nome {
         text: @tr("The network works out every colour again: cleaner textures, fewer false colours. Very slow, once per photo.");
         font-size: 11.5px;
         wrap: word-wrap;
@@ -266,7 +267,7 @@ component Pulizia inherits VerticalLayout {
     if Pulito.lavora: Rectangle {
         height: 34px;
         accessible-role: progress-indicator;
-        accessible-label: @tr("Cleaning the RAW…");
+        accessible-label: @tr("Cleaning the photo…");
         accessible-value: round(Pulito.quanto * 100) + "%";
         property <length> larga: self.width - 46px;
         property <float> q: Pulito.quanto;
@@ -274,7 +275,10 @@ component Pulizia inherits VerticalLayout {
         Text {
             x: 0;
             y: 0;
-            text: @tr("Cleaning the RAW…") + " " + round(Pulito.quanto * 100) + "%";
+            width: parent.larga;
+            overflow: elide;
+            text: (Pulito.quanto > 0 ? round(Pulito.quanto * 100) + "%" : @tr("Cleaning the photo…"))
+                + (Pulito.manca > 90 ? " · " + @tr("about {} minutes left", round(Pulito.manca / 60)) : Pulito.manca > 0 ? " · " + @tr("about {} seconds left", Pulito.manca) : "");
             font-family: Tema.font-ui;
             font-size: 11.5px;
             color: Tema.testo-secondario;
@@ -299,9 +303,14 @@ component Pulizia inherits VerticalLayout {
             cliccato => { Pulito.ferma(); }
         }
     }
+    if Pulito.lavora && Pulito.parte: Nome {
+        text: @tr("What you are looking at is clean already. The rest follows.");
+        font-size: 11.5px;
+        wrap: word-wrap;
+    }
     if Pulito.guasto > 0: Nome {
-        text: Pulito.guasto == 1 ? @tr("This sensor's RAW cannot be cleaned this way.")
-            : Pulito.guasto == 3 ? @tr("The neural network needs a graphics card, and here there is none that can run it.") : @tr("The RAW could not be cleaned.");
+        text: Pulito.guasto == 1 ? @tr("This photo cannot be cleaned on this device.")
+            : Pulito.guasto == 3 ? @tr("The neural network needs a graphics card, and here there is none that can run it.") : @tr("The photo could not be cleaned.");
         font-size: 11.5px;
         wrap: word-wrap;
     }
@@ -316,19 +325,16 @@ export component Dettaglio inherits VerticalLayout {
 
     if Pannello.compatto: pag := Pagine {
         spazio: root.spazio;
-        nomi: Pulito.adatta ? [@tr("Loupe"), Etichette.controllo("detail.sharpenAmount"), Etichette.controllo("detail.nrLuminance"), Etichette.controllo("detail.nrColor"), "RAW"]
-            : [@tr("Loupe"), Etichette.controllo("detail.sharpenAmount"), Etichette.controllo("detail.nrLuminance"), Etichette.controllo("detail.nrColor")];
+        nomi: [@tr("Loupe"), Etichette.controllo("detail.sharpenAmount"), Etichette.controllo("detail.nrLuminance"), Etichette.controllo("detail.nrColor"), Pulito.colori ? @tr("Neural network") : "RAW"];
         valori: ["", root.s.controlli[0].testo, root.s.controlli[4].testo, root.s.controlli[7].testo, root.s.controlli[10].testo];
         vivo: root.preso > 0 ? root.preso : -1;
-        property <bool> raw: Pulito.adatta;
-        changed raw => { if (!self.raw && self.pagina == 4) { self.pagina = 0; } }
         // The loupe is developed only while it shows.
         changed pagina => { Pannello.lente-aperta = self.pagina == 0; }
         if pag.pagina == 0: Ghiere { s: root.s; massimo: pag.area-h; preso <=> root.preso; }
         for i in pag.pagina == 0 ? [] : pag.pagina == 1 ? [0, 1, 2, 3, 11] : pag.pagina == 2 ? [4, 5, 6] : pag.pagina == 3 ? [7, 8, 9, 12] : []: Regolazione {
             c: root.s.controlli[i];
         }
-        if pag.pagina == 4 && Pulito.adatta: Pulizia { c: root.s.controlli[10]; }
+        if pag.pagina == 4: Pulizia { c: root.s.controlli[10]; }
     }
     if !Pannello.compatto: Ghiere { s: root.s; preso <=> root.preso; }
     if !Pannello.compatto: HorizontalLayout {
@@ -342,7 +348,7 @@ export component Dettaglio inherits VerticalLayout {
             Valore { c: c; nome: Etichette.controllo(c.id); corpo: 14px; attivo: root.preso == i + 1; }
         }
     }
-    if !Pannello.compatto && Pulito.adatta: Pulizia { c: root.s.controlli[10]; }
+    if !Pannello.compatto: Pulizia { c: root.s.controlli[10]; }
     if !Pannello.compatto: Fini {
         controlli: root.s.controlli;
         quali: [1, 2, 3, 11, 5, 6, 7, 8, 9, 12];

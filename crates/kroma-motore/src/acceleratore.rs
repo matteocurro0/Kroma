@@ -85,7 +85,8 @@ pub struct Dove {
     pub librerie: Vec<PathBuf>,
     /// Where to keep what is learnt, what is downloaded and the networks made ready.
     pub cartella: Option<PathBuf>,
-    /// The name of the chip, as Android tells it: `SM8650`.
+    /// The name of the chip, as Android tells it, `SM8650`, or Windows on ARM: `Snapdragon(R) X
+    /// Elite - X1E80100 - Qualcomm(R) Oryon(TM) CPU`.
     pub chip: String,
 }
 
@@ -160,7 +161,11 @@ const GRAFICA: &str = if cfg!(windows) {
 } else {
     "libonnxruntime_providers_webgpu.so"
 };
-const QUALCOMM: &str = "libonnxruntime_providers_qnn.so";
+const QUALCOMM: &str = if cfg!(windows) {
+    "onnxruntime_providers_qnn.dll"
+} else {
+    "libonnxruntime_providers_qnn.so"
+};
 #[cfg(not(target_os = "android"))]
 const NVIDIA: &str = if cfg!(windows) {
     "onnxruntime_providers_nv_tensorrt_rtx.dll"
@@ -224,8 +229,12 @@ impl Motore {
             Acceleratore::Nvidia => scaricata(a),
             Acceleratore::Qualcomm => scaricata(a).and_then(|d| {
                 // They look for each other by name, where Android would not look.
-                precarica(d.parent()?);
-                libreria(QUALCOMM)
+                let d = d.parent()?;
+                precarica(d);
+                // On Windows it comes with them.
+                Some(d.join(QUALCOMM))
+                    .filter(|f| f.is_file())
+                    .or_else(|| libreria(QUALCOMM))
             }),
             Acceleratore::Grafica if !cfg!(target_os = "android") => libreria(GRAFICA),
             // Part of ONNX Runtime itself there.
@@ -315,7 +324,7 @@ impl Motore {
                 }
                 // Only the simulator of the tests has to be told.
                 if let Some(c) = DOVE.get().map(|d| &d.chip).filter(|c| !c.is_empty())
-                    && cfg!(not(target_os = "android"))
+                    && cfg!(target_os = "linux")
                 {
                     v.push(("soc_model".to_owned(), c.clone()));
                 }
@@ -896,6 +905,16 @@ const SCARICHI: &[Scarico] = &[
         dentro: "jni/arm64-v8a/",
         prima: "libQnnHtp.so",
     },
+    #[cfg(all(target_os = "windows", target_arch = "aarch64"))]
+    Scarico {
+        a: Acceleratore::Qualcomm,
+        da: "https://files.pythonhosted.org/packages/58/e1/11928f69b03bac2cfd912e1f2e8e387d1c6aa9a6c7e4410eab095fdc10f3/",
+        nome: "onnxruntime_qnn-2.9.0-cp312-cp312-win_arm64.whl",
+        lungo: 65_043_497,
+        sha256: "3ee077a1a873cd5b2752b9f08845883c9fcc2ac6b1f44d593dd4d8e68470281c",
+        dentro: "onnxruntime_qnn/",
+        prima: "QnnHtp.dll",
+    },
     #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
     Scarico {
         a: Acceleratore::Nvidia,
@@ -961,7 +980,7 @@ fn cartella_scarico(s: &Scarico) -> Option<PathBuf> {
 /// The library to start from, once downloaded.
 fn scaricata(a: Acceleratore) -> Option<PathBuf> {
     // For the tests, which have them elsewhere.
-    #[cfg(not(target_os = "android"))]
+    #[cfg(target_os = "linux")]
     if a == Acceleratore::Qualcomm {
         return libreria("libQnnHtp.so");
     }
@@ -1001,6 +1020,16 @@ fn rtx(nome: &str) -> bool {
 /// chip not known by name, which may be newer.
 fn generazione(chip: &str) -> Option<&'static str> {
     let n = chip.trim().to_uppercase();
+    // Computers: X1E80100, X1P42100, X126100, X2E88100.
+    if let Some(x) = n.split(|c: char| !c.is_ascii_alphanumeric()).find(|p| {
+        p.len() > 5 && p.starts_with('X') && p[1..].starts_with(|c: char| c.is_ascii_digit())
+    }) {
+        return Some(match &x[1..2] {
+            "1" => "V73",
+            "2" => "V81",
+            _ => "",
+        });
+    }
     let numero: u32 = n.strip_prefix("SM")?.get(..4)?.parse().ok()?;
     Some(match numero {
         8450 | 8475 | 7475 => "V69",
@@ -1072,7 +1101,8 @@ fn estrai(archivio: &Path, s: &Scarico, dove: &Path, npu: &str) -> Result<(), St
         };
         if nome.is_empty()
             || nome.contains(['/', '\\'])
-            || !(nome.contains(".so") || nome.ends_with(".dll"))
+            // (the last are the signatures Windows wants for what runs on the NPU)
+            || !(nome.contains(".so") || nome.ends_with(".dll") || nome.ends_with(".cat"))
             || (s.a == Acceleratore::Qualcomm && !serve(nome, npu))
         {
             continue;
@@ -1090,13 +1120,13 @@ fn estrai(archivio: &Path, s: &Scarico, dove: &Path, npu: &str) -> Result<(), St
 
 /// Whether a library of Qualcomm's is of use with the NPU of version `npu`.
 fn serve(nome: &str, npu: &str) -> bool {
-    let versione = nome
-        .strip_prefix("libQnnHtpV")
-        .map(|r| &r[..r.len().min(2)]);
+    let n = nome.to_lowercase();
+    let n = n.strip_prefix("lib").unwrap_or(&n);
+    let versione = n.strip_prefix("qnnhtpv").map(|r| &r[..r.len().min(2)]);
     match versione {
         Some("68") => false,
         Some(v) => npu.is_empty() || npu.ends_with(v),
-        None => nome.starts_with("libQnnHtp") || nome == "libQnnSystem.so",
+        None => n.starts_with("qnnhtp") || n.starts_with("qnnsystem.") || nome == QUALCOMM,
     }
 }
 
@@ -1364,6 +1394,18 @@ pub(crate) mod tests {
         }
         assert!(serve("libQnnHtpV75Skel.so", "V75") && serve("libQnnHtpPrepare.so", "V75"));
         assert!(!serve("libQnnHtpV73Skel.so", "V75") && !serve("libQnnGpu.so", ""));
+        assert!(serve("QnnHtpV73Stub.dll", "V73") && serve("libqnnhtpv73.cat", "V73"));
+        assert!(!serve("libqnnhtpv81.cat", "V73") && !serve("QnnGpu.dll", "V73"));
+        assert!(serve("QnnSystem.dll", "V73") && serve(QUALCOMM, "V73") && !serve("Genie.dll", ""));
+        let pc = |n: &str| format!("Snapdragon(R) X Elite - {n} - Qualcomm(R) Oryon(TM) CPU");
+        assert_eq!(generazione(&pc("X1E80100")), Some("V73"));
+        assert_eq!(generazione(&pc("X126100")), Some("V73"));
+        assert_eq!(generazione(&pc("X2E88100")), Some("V81"));
+        assert_eq!(generazione("Snapdragon (TM) 8cx Gen 3 @ 3.0 GHz"), None);
+        assert_eq!(
+            generazione("Intel(R) Xeon(R) CPU E5-2680 v4 @ 2.40GHz"),
+            None
+        );
         assert!(serve("libQnnHtpV81Stub.so", "") && !serve("libQnnHtpV68Stub.so", ""));
     }
 

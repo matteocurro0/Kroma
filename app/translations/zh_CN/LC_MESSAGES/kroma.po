@@ -3047,8 +3047,8 @@ msgstr "充分发挥此手机 NPU 的性能（{} MB）"
 msgid "TensorRT for RTX, by NVIDIA under its own licence, from pypi.org. RTX 30 series and later, with a recent driver."
 msgstr "NVIDIA 的 TensorRT for RTX，采用其自有许可，来自 pypi.org。需要 RTX 30 系列或更新的显卡及较新的驱动程序。"
 
-msgid "AI Engine Direct, by Qualcomm under its own licence, from Maven Central."
-msgstr "Qualcomm 的 AI Engine Direct，采用其自有许可，来自 Maven Central。"
+msgid "AI Engine Direct, by Qualcomm under its own licence, from Maven Central or pypi.org."
+msgstr "Qualcomm 的 AI Engine Direct，采用其自有许可，来自 Maven Central 或 pypi.org。"
 
 msgid "Libraries for {}: downloaded."
 msgstr "{} 的库：已下载。"
@@ -3157,3 +3157,30 @@ msgstr "从远到近。轻触照片，选取该距离处的内容。"
 
 msgid "Everything is at the same distance in this photo."
 msgstr "这张照片中的一切都在同一距离。"
+
+msgid "Noise in the photo"
+msgstr "照片中的噪点"
+
+msgid "A neural network takes the noise out of this photo. It has to be downloaded once: {} MB."
+msgstr "由神经网络去除这张照片的噪点。只需下载一次：{} MB。"
+
+msgid "Cleaning the photo…"
+msgstr "正在清理照片…"
+
+msgid "about {} minutes left"
+msgstr "约剩 {} 分钟"
+
+msgid "about {} seconds left"
+msgstr "约剩 {} 秒"
+
+msgid "What you are looking at is clean already. The rest follows."
+msgstr "您正在看的部分已经清理完毕，其余部分随后完成。"
+
+msgid "This photo cannot be cleaned on this device."
+msgstr "无法在此设备上清理这张照片。"
+
+msgid "The photo could not be cleaned."
+msgstr "无法清理照片。"
+
+msgid "With their shadow"
+msgstr "连同影子"

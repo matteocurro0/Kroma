@@ -688,19 +688,25 @@ export global Migliora {
     callback lascia();
 }
 
-// Noise taken out of the RAW: made once per photo, in the background.
+// Noise taken out of the photo: made once, in the background.
 export global Pulito {
-    // The photo is a RAW.
-    in property <bool> adatta;
+    // The photo's colours are there already (a JPEG, a sensor without a Bayer mosaic): there is
+    // only the network to clean it.
+    in property <bool> colori;
     in property <bool> lavora;
     in property <float> quanto;
+    // Seconds to go, 0 if it cannot be told; what is being looked at shows clean already.
+    in property <int> manca;
+    in property <bool> parte;
     // 0 nothing, 1 not a sensor it knows, 2 it failed, 3 the network needs a graphics card.
     in property <int> guasto;
     callback ferma();
     // What cleans it: 0 the filter, 1 the neural network, which is downloaded once, 2 the network
     // working out the colours too.
     in property <int> modo;
+    // The network this photo needs is here; its size in MB.
     in property <bool> rete-pronta;
+    in property <int> mega;
     // Its download: 0 to 1, or -1.
     in property <float> scarico: -1;
     in property <bool> scarico-fallito;

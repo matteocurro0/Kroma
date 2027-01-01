@@ -4654,6 +4654,7 @@ dependencies = [
  "slint",
  "slint-build",
  "sys-locale",
+ "windows-registry",
  "winit",
  "x11rb",
 ]

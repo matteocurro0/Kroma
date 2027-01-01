@@ -1,10 +1,10 @@
-//! Noise taken out of the RAW: made once per photo, in the background, the first time it is
+//! Noise taken out of the photo: made once per photo, in the background, the first time it is
 //! asked for. The photo is then read again with it.
 
 use crate::sviluppo::STATO;
 use crate::ui::{MainWindow, Pulito};
 use kroma_motore::pulito::{self, Avanzamento, Errore, Metodo};
-use kroma_motore::reti;
+use kroma_motore::{DevelopSettings, grana, reti};
 use slint::{ComponentHandle, Timer, TimerMode};
 use std::cell::RefCell;
 use std::path::PathBuf;
@@ -64,11 +64,17 @@ pub fn avvia(app: &MainWindow, config: Option<&std::path::Path>) {
             scarica(&app);
         }
     });
-    app.global::<Pulito>()
-        .set_rete_pronta(reti::rumore_pronta());
 }
 
-/// Downloads the network, or stops doing it.
+/// Whether the network that `metodo` may ask for is here, and how many MB it is.
+fn rete(metodo: Metodo) -> (bool, i32) {
+    match metodo {
+        Metodo::Foto => (grana::pronta(), 72),
+        _ => (reti::rumore_pronta(), 131),
+    }
+}
+
+/// Downloads the network the open photo needs, or stops doing it.
 fn scarica(app: &MainWindow) {
     let g = app.global::<Pulito>();
     if let Some(f) = LAVORO.with_borrow_mut(|l| l.scarico.take()) {
@@ -76,6 +82,7 @@ fn scarica(app: &MainWindow) {
         g.set_scarico(-1.0);
         return;
     }
+    let colori = g.get_colori();
     let ferma = Arc::new(AtomicBool::new(false));
     LAVORO.with_borrow_mut(|l| l.scarico = Some(ferma.clone()));
     g.set_scarico_fallito(false);
@@ -83,7 +90,7 @@ fn scarica(app: &MainWindow) {
     let weak = app.as_weak();
     std::thread::spawn(move || {
         let mut detto = 0;
-        let r = reti::scarica_rumore(&ferma, &mut |a| {
+        let mut avanza = |a: f32| {
             let cento = (a * 100.0) as i32;
             if cento != detto {
                 detto = cento;
@@ -94,7 +101,12 @@ fn scarica(app: &MainWindow) {
                     }
                 });
             }
-        });
+        };
+        let r = if colori {
+            grana::scarica(&ferma, &mut avanza)
+        } else {
+            reti::scarica_rumore(&ferma, &mut avanza)
+        };
         let _ = weak.upgrade_in_event_loop(move |app| {
             if ferma.load(Ordering::Relaxed) {
                 return;
@@ -102,7 +114,6 @@ fn scarica(app: &MainWindow) {
             LAVORO.with_borrow_mut(|l| l.scarico = None);
             let g = app.global::<Pulito>();
             g.set_scarico(-1.0);
-            g.set_rete_pronta(reti::rumore_pronta());
             if let Err(e) = r {
                 avviso!("cannot download the network: {e}");
                 g.set_scarico_fallito(true);
@@ -116,19 +127,22 @@ fn scarica(app: &MainWindow) {
 /// Starts what the open photo needs, and shows how it is going.
 pub fn aggiorna(app: &MainWindow) {
     let g = app.global::<Pulito>();
-    let Some((foto, raw, voluta, modo, metodo, fatta)) = STATO.with_borrow(|s| {
+    let Some((foto, s, guardata, fatta)) = STATO.with_borrow(|s| {
         let f = s.foto.as_ref()?;
         Some((
             f.percorso.clone(),
-            f.info.raw,
-            pulito::quanto(&s.impostazioni) > 0.0,
-            pulito::voluto(&s.impostazioni),
-            pulito::metodo(&s.impostazioni),
-            f.pulita.as_ref().map(|p| p.metodo),
+            s.impostazioni.clone(),
+            guardata(s, f),
+            f.pulita.as_ref().filter(|p| !p.parte).map(|p| p.metodo),
         ))
     }) else {
         return;
     };
+    let (voluta, modo, metodo) = (
+        pulito::quanto(&s) > 0.0,
+        pulito::voluto(&s),
+        pulito::per(&foto, &s),
+    );
     let fatta = fatta == Some(metodo);
     LAVORO.with_borrow_mut(|l| {
         if l.guasta
@@ -144,9 +158,12 @@ pub fn aggiorna(app: &MainWindow) {
             a.ferma();
         }
     });
-    g.set_adatta(raw);
+    let (qui, mega) = rete(metodo);
+    g.set_colori(metodo == Metodo::Foto);
+    g.set_rete_pronta(qui);
+    g.set_mega(mega);
     g.set_modo(MODI.iter().position(|m| *m == modo).unwrap_or(0) as i32);
-    let serve = raw && voluta && !fatta && !pulito::pronta(&foto, metodo);
+    let serve = voluta && !fatta && (qui || metodo != Metodo::Foto) && !pulito::pronta(&foto, &s);
     let guasto = LAVORO.with_borrow(|l| match l.guasta.as_ref().map(|(_, _, e)| e) {
         None => 0,
         Some(Errore::NonAdatta) => 1,
@@ -156,15 +173,29 @@ pub fn aggiorna(app: &MainWindow) {
     g.set_guasto(guasto);
     let libero = LAVORO.with_borrow(|l| l.ora.is_none());
     if serve && guasto == 0 && libero {
-        inizia(app, foto.clone(), metodo);
+        inizia(app, foto.clone(), s, metodo, guardata);
     }
     let sua = LAVORO.with_borrow(|l| l.ora.as_ref().is_some_and(|(p, ..)| *p == foto));
     g.set_lavora(sua && serve);
 }
 
-fn inizia(app: &MainWindow, foto: PathBuf, metodo: Metodo) {
-    let a = Arc::new(Avanzamento::default());
-    app.global::<Pulito>().set_quanto(0.0);
+/// What of `foto` is being looked at, in parts of its sides: the middle of the view when it is
+/// zoomed, what the loupe shows otherwise.
+fn guardata(s: &crate::sviluppo::Stato, foto: &kroma_motore::Foto) -> (f64, f64) {
+    let (x, y) = s
+        .vista
+        .as_ref()
+        .map_or_else(|| s.lente.centro(), |v| (v.cx, v.cy));
+    let p = kroma_motore::inquadratura::Inquadratura::nuova(foto, &s.impostazioni).a_sorgente(x, y);
+    (p.x, p.y)
+}
+
+fn inizia(app: &MainWindow, foto: PathBuf, s: DevelopSettings, metodo: Metodo, (x, y): (f64, f64)) {
+    let a = Arc::new(Avanzamento::da(x, y));
+    let g = app.global::<Pulito>();
+    g.set_quanto(0.0);
+    g.set_manca(0);
+    g.set_parte(false);
     let weak = app.as_weak();
     LAVORO.with_borrow_mut(|l| {
         l.ora = Some((foto.clone(), metodo, a.clone()));
@@ -173,14 +204,21 @@ fn inizia(app: &MainWindow, foto: PathBuf, metodo: Metodo) {
             TimerMode::Repeated,
             std::time::Duration::from_millis(120),
             move || {
-                if let Some(app) = w.upgrade() {
-                    app.global::<Pulito>().set_quanto(a.quanto());
+                let Some(app) = w.upgrade() else { return };
+                let g = app.global::<Pulito>();
+                g.set_quanto(a.quanto());
+                g.set_manca(a.manca().map_or(0, |t| t.as_secs() as i32));
+                if a.parte() && !g.get_parte() {
+                    // The part being looked at shows now.
+                    g.set_parte(true);
+                    let s = STATO.with_borrow(|s| s.impostazioni.clone());
+                    crate::sviluppo::ridecodifica(&app, &s);
                 }
             },
         );
     });
     std::thread::spawn(move || {
-        let esito = pulito::fai(&foto, metodo, &a);
+        let esito = pulito::fai(&foto, &s, &a);
         let _ = weak.upgrade_in_event_loop(move |app| {
             LAVORO.with_borrow_mut(|l| {
                 l.orologio.stop();

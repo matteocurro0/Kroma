@@ -2,6 +2,10 @@
 //! measured and its mosaic cleaned block by block (LightCraft's own block-matching filter, on
 //! the GPU when it does it right and faster). The cleaned picture is kept in a cache folder,
 //! made once per photo; how much of it is used is an ordinary setting (`enhance.denoise`).
+//!
+//! What has no Bayer mosaic (a JPEG, a Fujifilm RAW) is cleaned by a network of its own
+//! ([`crate::grana`]) once its colours are there. When it takes long, the part being looked at is
+//! done first, and shown while the rest follows.
 
 use crate::{DevelopSettings, Foto};
 use lightcraft_denoise_core::builtin::{self, Builtin};
@@ -11,6 +15,7 @@ use lightcraft_denoise_core::{Error, bayer::Layout, product};
 use lightcraft_engine::media::DenoiseSpec;
 use lightcraft_gpu::bm3d::{Bm3dGpu, BuiltinRunner};
 use lightcraft_raster::Rgb32f;
+use std::collections::BTreeSet;
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -41,6 +46,12 @@ pub struct Avanzamento {
     fatti: AtomicUsize,
     tutti: AtomicUsize,
     basta: AtomicBool,
+    /// When the whole photo was begun.
+    inizio: Mutex<Option<Instant>>,
+    /// What is being looked at, in parts of the photo's sides: done first.
+    guardata: Mutex<Option<(f64, f64)>>,
+    /// That part can be seen.
+    parte: AtomicBool,
 }
 
 impl Avanzamento {
@@ -54,16 +65,50 @@ impl Avanzamento {
         self.fatti.load(Ordering::Relaxed) as f32 / t as f32
     }
 
+    /// For a photo of which `x`, `y` is being looked at, in parts of its sides.
+    #[must_use]
+    pub fn da(x: f64, y: f64) -> Self {
+        Self {
+            guardata: Mutex::new(Some((x, y))),
+            ..Self::default()
+        }
+    }
+
+    /// Whether the part being looked at is ready, and the rest is not.
+    #[must_use]
+    pub fn parte(&self) -> bool {
+        self.parte.load(Ordering::Relaxed)
+    }
+
+    /// How long the rest will take, once it can be told.
+    #[must_use]
+    pub fn manca(&self) -> Option<Duration> {
+        let da = (*prendi(&self.inizio))?.elapsed();
+        let q = self.quanto();
+        (q > 0.0 && da > Duration::from_secs(2)).then(|| da.mul_f32((1.0 - q) / q))
+    }
+
+    fn segna(&self, fatti: usize, tutti: usize) {
+        prendi(&self.inizio).get_or_insert_with(Instant::now);
+        self.tutti.store(tutti, Ordering::Relaxed);
+        self.fatti.store(fatti, Ordering::Relaxed);
+    }
+
     /// Asks it to stop.
     pub fn ferma(&self) {
         self.basta.store(true, Ordering::Relaxed);
     }
 }
 
+fn prendi<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
 /// Why a photo was not cleaned.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Errore {
-    /// Its colours do not come from a Bayer mosaic: a JPEG, or another kind of sensor.
+    /// Its colours do not come from a Bayer mosaic (then [`per`] says what cleans it), or it is
+    /// a RAW made smaller for a phone.
     NonAdatta,
     /// The neural network was asked for, and there is no graphics card that runs it.
     SenzaScheda,
@@ -112,6 +157,8 @@ pub enum Metodo {
     Rete,
     /// The same network, which works out the colours and the finest detail too.
     Dettagli,
+    /// The network for what has no Bayer mosaic ([`crate::grana`]).
+    Foto,
 }
 
 impl Metodo {
@@ -121,6 +168,7 @@ impl Metodo {
             Self::Filtro => None,
             Self::Rete => Some(crate::reti::RUMORE),
             Self::Dettagli => Some(crate::reti::DETTAGLI),
+            Self::Foto => Some("scunet-real"),
         }
     }
 }
@@ -144,9 +192,35 @@ pub fn scegli(s: &mut DevelopSettings, metodo: Metodo) {
     });
 }
 
-/// What cleans a photo with `s`: the network only once it was downloaded.
+/// What the engine reads that is not a RAW.
+const NON_RAW: [&str; 10] = [
+    "jpg", "jpeg", "png", "tif", "tiff", "heic", "heif", "avif", "jxl", "webp",
+];
+
+/// The RAWs found without a Bayer mosaic.
+static ALTRI: Mutex<BTreeSet<PathBuf>> = Mutex::new(BTreeSet::new());
+
+/// What cleans `foto` with `s`: what is asked for, if it has a Bayer mosaic. Of a RAW it is known
+/// once it was tried.
 #[must_use]
-pub fn metodo(s: &DevelopSettings) -> Metodo {
+pub fn per(foto: &Path, s: &DevelopSettings) -> Metodo {
+    let vero = &*crate::copie::vero(foto);
+    let est = vero
+        .extension()
+        .map(|e| e.to_string_lossy().to_lowercase())
+        .unwrap_or_default();
+    if NON_RAW.contains(&&*est)
+        || prendi(&ALTRI).contains(vero)
+        || dove(foto, Metodo::Foto, s).is_some_and(|d| product::is_current(&d.product, &d.key))
+    {
+        Metodo::Foto
+    } else {
+        metodo(s)
+    }
+}
+
+/// What cleans a RAW with a Bayer mosaic with `s`: the network only once it was downloaded.
+fn metodo(s: &DevelopSettings) -> Metodo {
     if crate::reti::rumore_pronta() {
         voluto(s)
     } else {
@@ -156,7 +230,7 @@ pub fn metodo(s: &DevelopSettings) -> Metodo {
 
 /// The file of `foto`'s cleaned picture and what it must say: another version of the photo, or
 /// of the filter, makes another.
-pub(crate) fn dove(foto: &Path, metodo: Metodo) -> Option<DenoiseSpec> {
+fn dove(foto: &Path, metodo: Metodo, s: &DevelopSettings) -> Option<DenoiseSpec> {
     let dir = CARTELLA.get()?;
     // A virtual copy has the same pixels, cleaned once.
     let foto = &*crate::copie::vero(foto);
@@ -167,6 +241,10 @@ pub(crate) fn dove(foto: &Path, metodo: Metodo) -> Option<DenoiseSpec> {
     if let Some(nome) = metodo.nome() {
         (nome, crate::reti::RUMORE_VERSIONE).hash(&mut h);
     }
+    if metodo == Metodo::Foto {
+        // Cleaned after its colours, which are the profile's.
+        crate::profilo_di(s).hash(&mut h);
+    }
     let key = format!("{:016x}", h.finish());
     Some(DenoiseSpec {
         product: dir.join(format!("{key}.lcdn")),
@@ -175,29 +253,180 @@ pub(crate) fn dove(foto: &Path, metodo: Metodo) -> Option<DenoiseSpec> {
     })
 }
 
-/// Whether `foto`'s cleaned picture is there already.
-#[must_use]
-pub fn pronta(foto: &Path, metodo: Metodo) -> bool {
-    dove(foto, metodo).is_some_and(|d| product::is_current(&d.product, &d.key))
+/// The same for the part that is done first.
+fn prima_parte(d: &DenoiseSpec) -> DenoiseSpec {
+    DenoiseSpec {
+        product: d.product.with_extension("parte"),
+        key: format!("{}-parte", d.key),
+        make: None,
+    }
 }
 
-/// Makes `foto`'s cleaned picture, unless it is there. It takes a while: call it on a worker.
-pub fn fai(foto: &Path, metodo: Metodo, a: &Avanzamento) -> Result<(), Errore> {
+/// What there is of `foto` cleaned as `s` asks: the whole, or the part that is done first.
+pub(crate) fn fatta(foto: &Path, s: &DevelopSettings) -> Option<Fatta> {
+    if quanto(s) <= 0.0 {
+        return None;
+    }
+    let metodo = per(foto, s);
+    let tutta = dove(foto, metodo, s)?;
+    let parte = prima_parte(&tutta);
+    [(tutta, false), (parte, true)]
+        .into_iter()
+        .find(|(d, _)| product::is_current(&d.product, &d.key))
+        .map(|(file, parte)| Fatta {
+            file,
+            metodo,
+            parte,
+        })
+}
+
+/// See [`fatta`].
+pub(crate) struct Fatta {
+    pub(crate) file: DenoiseSpec,
+    pub(crate) metodo: Metodo,
+    pub(crate) parte: bool,
+}
+
+impl Fatta {
+    /// What cleaned it and how much there is of it, for a [`Pulita`].
+    pub(crate) fn pulita(&self, quadro: Rgb32f) -> Arc<Pulita> {
+        Arc::new(Pulita {
+            metodo: self.metodo,
+            parte: self.parte,
+            quadro: Arc::new(quadro),
+            mista: Mutex::default(),
+        })
+    }
+
+    /// The cleaned picture as large as `come`, when it was cleaned after its colours.
+    pub(crate) fn leggi(&self, come: &Rgb32f) -> Option<Rgb32f> {
+        let i = product::read(&self.file.product, &self.file.key, 1).ok()?;
+        Some(lightcraft_raster::resample::resize(
+            &i,
+            come.width,
+            come.height,
+            lightcraft_raster::resample::Filter::Box,
+        ))
+    }
+}
+
+/// Whether `foto` is cleaned already as `s` asks.
+#[must_use]
+pub fn pronta(foto: &Path, s: &DevelopSettings) -> bool {
+    dove(foto, per(foto, s), s).is_some_and(|d| product::is_current(&d.product, &d.key))
+}
+
+/// Cleaned in less than this, the photo is not shown in part.
+const LUNGA: Duration = Duration::from_secs(12);
+
+/// Makes `foto`'s cleaned picture as `s` asks, unless it is there. It takes a while: call it on
+/// a worker.
+pub fn fai(foto: &Path, s: &DevelopSettings, a: &Avanzamento) -> Result<(), Errore> {
     static UNA: Mutex<()> = Mutex::new(());
     let altro = |e: &dyn std::fmt::Display| Errore::Altro(e.to_string());
-    let _una = UNA
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    let d = dove(foto, metodo).ok_or_else(|| altro(&"no folder for the cleaned pictures"))?;
+    let _una = prendi(&UNA);
+    let metodo = per(foto, s);
+    let d = dove(foto, metodo, s).ok_or_else(|| altro(&"no folder for the cleaned pictures"))?;
     if product::is_current(&d.product, &d.key) {
         return Ok(());
     }
-    let mosaico = {
-        let bytes = crate::copie::byte(foto).map_err(|e| altro(&e))?;
-        if lightcraft_raw::probe(&bytes).is_none() {
-            return Err(Errore::NonAdatta);
+    let parte = prima_parte(&d);
+    let scrivi = |d: &DenoiseSpec, i: &Rgb32f| {
+        if let Some(dir) = d.product.parent() {
+            std::fs::create_dir_all(dir).map_err(|e| altro(&e))?;
+            sfoltisci(dir, SPAZIO);
         }
-        let raw = match lightcraft_raw::decode(&bytes) {
+        product::write(&d.product, i, &d.key).map_err(|e| altro(&e))
+    };
+    // Shown only if the rest takes long: what it says to do with the part done in `t`, which is
+    // one of `n`.
+    let mostra = |i: &Rgb32f, t: Duration, n: usize| {
+        if t * n as u32 > LUNGA && scrivi(&parte, i).is_ok() {
+            a.parte.store(true, Ordering::Relaxed);
+        }
+    };
+    let bytes = crate::copie::byte(foto).map_err(|e| altro(&e))?;
+    let r = if metodo == Metodo::Foto {
+        colori(foto, &bytes, s, a, &mostra)
+    } else {
+        mosaico(&bytes, metodo, a, &mostra).inspect_err(|e| {
+            if *e == Errore::NonAdatta && lightcraft_raw::probe(&bytes).is_some() {
+                prendi(&ALTRI).insert(crate::copie::vero(foto).into_owned());
+            }
+        })
+    };
+    let r = r.and_then(|i| scrivi(&d, &i));
+    a.parte.store(false, Ordering::Relaxed);
+    let _ = std::fs::remove_file(&parte.product);
+    r
+}
+
+/// What is told a part done first: the photo with it, how long it took, how many of it make the
+/// photo.
+type Mostra<'a> = &'a dyn Fn(&Rgb32f, Duration, usize);
+
+/// `n` out of `tutto`, around `centro` (a part of it).
+fn intorno(centro: f64, n: usize, tutto: usize) -> (usize, usize) {
+    let n = n.min(tutto);
+    let da = (centro.clamp(0.0, 1.0) * tutto as f64) as usize;
+    (da.saturating_sub(n / 2).min(tutto - n), n)
+}
+
+/// Cleans a photo that has its colours already.
+fn colori(
+    foto: &Path,
+    bytes: &[u8],
+    s: &DevelopSettings,
+    a: &Avanzamento,
+    mostra: Mostra,
+) -> Result<Rgb32f, Errore> {
+    if crate::ridotta::e_ridotta(bytes) {
+        return Err(Errore::NonAdatta);
+    }
+    if !crate::grana::pronta() {
+        return Err(Errore::Altro("the network was not downloaded".into()));
+    }
+    let f = crate::carica_byte_con(foto, bytes, usize::MAX, &s.profile.id, None)
+        .map_err(|e| Errore::Altro(e.to_string()))?;
+    let img = &f.sorgente;
+    let scala = if f.info.raw {
+        crate::grana::scala(img)
+    } else {
+        1.0
+    };
+    let va = |_: usize, _: usize| !a.basta.load(Ordering::Relaxed);
+    let guasta = |e: String| {
+        eprintln!("the network does not run here: {e}");
+        Errore::Altro(e)
+    };
+    if let Some((x, y)) = *prendi(&a.guardata) {
+        let ((x, w), (y, h)) = (intorno(x, 672, img.width), intorno(y, 672, img.height));
+        let t = Instant::now();
+        let parte = crate::grana::pulisci(img, Some((x, y, w, h)), scala, &va).map_err(guasta)?;
+        let n = (img.width * img.height).div_ceil(w * h);
+        mostra(&parte.ok_or(Errore::Fermata)?, t.elapsed(), n);
+    }
+    crate::grana::pulisci(img, None, scala, &|fatti, tutti| {
+        a.segna(fatti, tutti);
+        va(0, 0)
+    })
+    .map_err(guasta)?
+    .ok_or(Errore::Fermata)
+}
+
+/// Cleans a RAW before its colours are worked out.
+fn mosaico(
+    bytes: &[u8],
+    metodo: Metodo,
+    a: &Avanzamento,
+    mostra: Mostra,
+) -> Result<Rgb32f, Errore> {
+    let altro = |e: &dyn std::fmt::Display| Errore::Altro(e.to_string());
+    if lightcraft_raw::probe(bytes).is_none() {
+        return Err(Errore::NonAdatta);
+    }
+    let (mosaico, ritaglio, verso) = {
+        let raw = match lightcraft_raw::decode(bytes) {
             Ok(r) => r,
             Err(lightcraft_raw::RawError::Unsupported(_)) => return Err(Errore::NonAdatta),
             Err(e) => return Err(altro(&e)),
@@ -205,7 +434,9 @@ pub fn fai(foto: &Path, metodo: Metodo, a: &Avanzamento) -> Result<(), Errore> {
         if raw.cpp != 1 || !raw.cfa.as_ref().is_some_and(lightcraft_raw::Cfa::is_bayer) {
             return Err(Errore::NonAdatta);
         }
-        raw.normalized().map_err(|e| altro(&e))?
+        let m = raw.normalized().map_err(|e| altro(&e))?;
+        let c = raw.develop_crop(m.width, m.height);
+        (m, c, raw.orientation)
     };
     let disposizione = mosaico
         .cfa
@@ -234,6 +465,7 @@ pub fn fai(foto: &Path, metodo: Metodo, a: &Avanzamento) -> Result<(), Errore> {
         parallel: insieme,
     };
     let motore: Box<dyn TileRunner> = match metodo {
+        Metodo::Foto => return Err(Errore::NonAdatta),
         Metodo::Filtro => Box::new(Doppio {
             scheda: scheda(insieme).and_then(|g| BuiltinRunner::new(g, filtro).ok()),
             filtro,
@@ -259,29 +491,73 @@ pub fn fai(foto: &Path, metodo: Metodo, a: &Avanzamento) -> Result<(), Errore> {
             })?)
         }
     };
-    let progresso = |fatti: usize, tutti: usize| {
-        a.tutti.store(tutti, Ordering::Relaxed);
-        a.fatti.store(fatti, Ordering::Relaxed);
+    let (w, h) = (mosaico.width, mosaico.height);
+    let zitto = Control {
+        cancel: Some(&a.basta),
+        progress: None,
     };
+    if metodo != Metodo::Filtro
+        && let Some((x, y)) = *prendi(&a.guardata)
+    {
+        // Where that is on the sensor.
+        let (x, y) = verso.inverse().map(x, y, 1.0, 1.0);
+        let x = (ritaglio.x as f64 + x * ritaglio.width as f64) / w as f64;
+        let y = (ritaglio.y as f64 + y * ritaglio.height as f64) / h as f64;
+        // Two tiles a side; whole cells of the mosaic.
+        let lato = 2 * (2 * p.tile - p.overlap);
+        let ((x, pw), (y, ph)) = (intorno(x, lato, w), intorno(y, lato, h));
+        let (x, y) = (x & !1, y & !1);
+        let righe = (y..y + ph).flat_map(|r| &mosaico.data[r * w + x..][..pw]);
+        let pezzo: Vec<f32> = righe.copied().collect();
+        let t = Instant::now();
+        let pulito = denoise_bayer(&pezzo, pw, ph, disposizione, &*motore, &p, &zitto)?;
+        let t = t.elapsed();
+        // The rest as it is, its colours worked out the same way.
+        let q = Params {
+            tile: builtin::TILE as usize,
+            overlap: builtin::OVERLAP as usize,
+            ..p
+        };
+        let n = (w * h).div_ceil(pw * ph);
+        if t * n as u32 > LUNGA {
+            let mut tutto = denoise_bayer(
+                &mosaico.data,
+                w,
+                h,
+                disposizione,
+                &Comera(filtro),
+                &q,
+                &zitto,
+            )?;
+            for r in 0..ph {
+                tutto.data[(y + r) * w + x..][..pw].copy_from_slice(&pulito.data[r * pw..][..pw]);
+            }
+            mostra(&tutto, t, n);
+        }
+    }
+    let progresso = |fatti: usize, tutti: usize| a.segna(fatti, tutti);
     let c = Control {
         cancel: Some(&a.basta),
         progress: Some(&progresso),
     };
-    let rgb = denoise_bayer(
+    Ok(denoise_bayer(
         &mosaico.data,
-        mosaico.width,
-        mosaico.height,
+        w,
+        h,
         disposizione,
         &*motore,
         &p,
         &c,
-    )?;
-    drop(mosaico);
-    if let Some(dir) = d.product.parent() {
-        std::fs::create_dir_all(dir).map_err(|e| altro(&e))?;
-        sfoltisci(dir, SPAZIO);
+    )?)
+}
+
+/// Works out the colours and leaves the noise.
+struct Comera(Builtin);
+
+impl TileRunner for Comera {
+    fn run(&self, input: &[f32]) -> Result<Vec<f32>, Error> {
+        self.0.run_with(input, &|piani, _, _| Ok(piani.to_vec()))
     }
-    product::write(&d.product, &rgb, &d.key).map_err(|e| altro(&e))
 }
 
 /// Cleans `foto` when `s` asks for it and it was not done: an export waits for it. A photo that
@@ -290,9 +566,21 @@ pub fn assicura(foto: &Path, s: &DevelopSettings) -> Result<(), Errore> {
     if quanto(s) <= 0.0 {
         return Ok(());
     }
-    match fai(foto, metodo(s), &Avanzamento::default()) {
+    let prima = per(foto, s);
+    let mut r = fai(foto, s, &Avanzamento::default());
+    if r == Err(Errore::NonAdatta) && per(foto, s) != prima {
+        // Now it is known what it takes.
+        r = fai(foto, s, &Avanzamento::default());
+    }
+    match r {
         Err(Errore::NonAdatta) => Ok(()),
-        Err(Errore::SenzaScheda) => fai(foto, Metodo::Filtro, &Avanzamento::default()),
+        // Without the network it stays as it is, as the window says.
+        Err(_) if per(foto, s) == Metodo::Foto && !crate::grana::pronta() => Ok(()),
+        Err(Errore::SenzaScheda) => {
+            let mut s = s.clone();
+            scegli(&mut s, Metodo::Filtro);
+            fai(foto, &s, &Avanzamento::default())
+        }
         r => r,
     }
 }
@@ -415,19 +703,11 @@ pub struct Pulita {
     pub(crate) quadro: Arc<Rgb32f>,
     /// What cleaned it.
     pub metodo: Metodo,
+    /// Only what was being looked at is cleaned, for now.
+    pub parte: bool,
     /// The last mix made, and of how much (thousandths): the stages after it are kept while it
     /// does not change.
     mista: Mutex<Option<(u32, Arc<Rgb32f>)>>,
-}
-
-impl Pulita {
-    pub(crate) fn nuova(quadro: Rgb32f, metodo: Metodo) -> Arc<Self> {
-        Arc::new(Self {
-            metodo,
-            quadro: Arc::new(quadro),
-            mista: Mutex::default(),
-        })
-    }
 }
 
 impl Foto {
@@ -474,10 +754,11 @@ impl Foto {
     /// Whether it has to be read again for `s`: the cleaned picture is there, and is not in it.
     #[must_use]
     pub fn da_pulire(&self, s: &DevelopSettings) -> bool {
-        let m = metodo(s);
-        quanto(s) > 0.0
-            && self.pulita.as_ref().is_none_or(|p| p.metodo != m)
-            && pronta(&self.percorso, m)
+        fatta(&self.percorso, s).is_some_and(|f| {
+            self.pulita
+                .as_ref()
+                .is_none_or(|p| p.metodo != f.metodo || (p.parte && !f.parte))
+        })
     }
 }
 
@@ -506,13 +787,99 @@ mod tests {
     }
 
     #[test]
-    fn a_raw_comes_out_cleaner_and_a_jpeg_is_left_alone() {
+    fn a_part_stays_inside() {
+        assert_eq!(intorno(0.0, 10, 100), (0, 10));
+        assert_eq!(intorno(1.0, 10, 100), (90, 10));
+        assert_eq!(intorno(0.5, 200, 100), (0, 100));
+    }
+
+    /// The photo of `KROMA_INTERA`, all of it, cleaned by `KROMA_METODO`: to be looked at, and
+    /// timed, in `KROMA_VEDI`.
+    #[test]
+    fn a_whole_photo_for_the_eye() {
+        let (Some(foto), Some(v)) = (
+            std::env::var_os("KROMA_INTERA"),
+            std::env::var_os("KROMA_VEDI"),
+        ) else {
+            return;
+        };
+        let (foto, v) = (PathBuf::from(foto), PathBuf::from(v));
+        cartella(v.join("puliti"));
+        if let Some(d) = std::env::var_os("KROMA_RETI") {
+            crate::reti::cartella(d.into());
+        }
+        crate::acceleratore::tests::pronto();
+        let nome = std::env::var("KROMA_METODO").unwrap_or_default();
+        let mut s = DevelopSettings::default();
+        s.enhance.denoise = 100.0;
+        for m in [Metodo::Rete, Metodo::Dettagli] {
+            if m.nome() == Some(&nome) {
+                scegli(&mut s, m);
+            }
+        }
+        let t = Instant::now();
+        let a = Avanzamento::da(0.5, 0.5);
+        std::thread::scope(|f| {
+            let fatto = f.spawn(|| {
+                let prima = fai(&foto, &s, &a);
+                if prima == Err(Errore::NonAdatta) {
+                    eprintln!("MIS no Bayer mosaic, known in {:?}", t.elapsed());
+                    return fai(&foto, &s, &a);
+                }
+                prima
+            });
+            let mut vista = false;
+            while !fatto.is_finished() {
+                if a.parte() && !vista {
+                    vista = true;
+                    eprintln!("MIS the part looked at after {:?}", t.elapsed());
+                }
+                std::thread::sleep(Duration::from_millis(50));
+            }
+            fatto.join().expect("no panic").expect("cleans");
+        });
+        eprintln!("MIS all of it in {:?} by {:?}", t.elapsed(), per(&foto, &s));
+        let f = crate::carica_per(&foto, usize::MAX, &s).expect("opens");
+        assert!(f.pulita.is_some());
+        let (w, h) = (f.sorgente.width, f.sorgente.height);
+        for (i, q) in [0.0, 100.0].into_iter().enumerate() {
+            s.enhance.denoise = q;
+            let quadro = f.quadro(&s);
+            let salva = |n: &str, req: &crate::RenderRequest| {
+                let i = crate::immagine(&quadro, &f.info, &s, req);
+                let px: Vec<u8> = i.data.iter().flat_map(|p| [p[0], p[1], p[2]]).collect();
+                let o = std::fs::File::create(v.join(n)).expect("file");
+                let mut e = png::Encoder::new(o, i.width as u32, i.height as u32);
+                e.set_color(png::ColorType::Rgb);
+                let mut e = e.write_header().expect("header");
+                e.write_image_data(&px).expect("pixels");
+            };
+            salva(
+                &format!("{nome}-{i}.png"),
+                &crate::RenderRequest::fit(1600, 1600),
+            );
+            for (k, (x, y)) in [(0.5, 0.5), (0.25, 0.7)].into_iter().enumerate() {
+                let mut req = crate::RenderRequest::exact(w, h);
+                req.window = Some(lightcraft_pipeline::PixelWindow {
+                    x: (w as f64 * x) as usize - 350,
+                    y: (h as f64 * y) as usize - 350,
+                    w: 700,
+                    h: 700,
+                });
+                salva(&format!("{nome}-{i}-{k}.png"), &req);
+            }
+        }
+    }
+
+    #[test]
+    fn a_raw_comes_out_cleaner() {
         let dir = std::env::temp_dir().join(format!("kroma-puliti-{}", std::process::id()));
         cartella(dir.clone());
         let jpeg = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/foto/razzo.jpg");
         assert_eq!(
-            fai(&jpeg, Metodo::Filtro, &Avanzamento::default()),
-            Err(Errore::NonAdatta)
+            per(&jpeg, &DevelopSettings::default()),
+            Metodo::Foto,
+            "a JPEG has a network of its own"
         );
         let Some(campioni) = std::env::var_os("KROMA_RAW_SAMPLES") else {
             return;
@@ -520,11 +887,11 @@ mod tests {
         let raw = PathBuf::from(campioni).join("IMG_1813.CR2");
         let a = Avanzamento::default();
         let t = Instant::now();
-        fai(&raw, Metodo::Filtro, &a).expect("cleans");
-        eprintln!("MIS made in {:.1} s", t.elapsed().as_secs_f32());
-        assert!((a.quanto() - 1.0).abs() < 1e-6 && pronta(&raw, Metodo::Filtro));
         let mut s = DevelopSettings::default();
         s.enhance.denoise = 100.0;
+        fai(&raw, &s, &a).expect("cleans");
+        eprintln!("MIS made in {:.1} s", t.elapsed().as_secs_f32());
+        assert!((a.quanto() - 1.0).abs() < 1e-6 && pronta(&raw, &s));
         let f = crate::carica_per(&raw, usize::MAX, &s).expect("opens");
         let (prima, dopo) = (rumore(&f.sorgente), rumore(&f.quadro(&s)));
         eprintln!("MIS noise {prima} to {dopo}");

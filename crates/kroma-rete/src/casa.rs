@@ -600,8 +600,8 @@ impl Servizio {
         let p = self.foto(&s.cartella, &s.foto)?;
         let i = &s.impostazioni;
         let voluta = || {
-            let pulita = kroma_motore::pulito::quanto(i) > 0.0
-                && kroma_motore::pulito::pronta(&p, kroma_motore::pulito::metodo(i));
+            let pulita =
+                kroma_motore::pulito::quanto(i) > 0.0 && kroma_motore::pulito::pronta(&p, i);
             (kroma_motore::profilo_di(i).to_owned(), pulita)
         };
         let apri = |lato: usize| {

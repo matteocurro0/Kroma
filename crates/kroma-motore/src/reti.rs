@@ -19,7 +19,7 @@ use lightcraft_denoise_core::run::{Error, TileRunner};
 use lightcraft_fetch::{FileSpec, download};
 use lightcraft_gpu::rete::{Esecutore, Misura, Rete, Strato};
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
@@ -130,30 +130,57 @@ pub fn rumore_pronta() -> bool {
 /// Why it could not.
 pub fn scarica_rumore(ferma: &AtomicBool, avanza: &mut dyn FnMut(f32)) -> Result<(), String> {
     let f = file().ok_or("no folder for the networks")?;
+    scarica_file((DA, FILE, LUNGO, SHA256), &f, &converti, ferma, avanza)
+}
+
+/// Where the downloaded networks are kept.
+pub(crate) fn dove() -> Option<&'static Path> {
+    CARTELLA.get().map(PathBuf::as_path)
+}
+
+/// What is made of the bytes of a published file.
+type Lavorazione<'a> = &'a dyn Fn(&[u8]) -> Result<Vec<u8>, String>;
+
+/// Downloads a published file (the folder it is in, its name, length and SHA-256) and keeps in
+/// `f` what `fa` makes of it.
+pub(crate) fn scarica_file(
+    (da, nome, lungo, sha256): (&str, &'static str, u64, &'static str),
+    f: &Path,
+    fa: Lavorazione,
+    ferma: &AtomicBool,
+    avanza: &mut dyn FnMut(f32),
+) -> Result<(), String> {
     let d = f.parent().ok_or("no folder for the networks")?;
     std::fs::create_dir_all(d).map_err(|e| e.to_string())?;
     download(
         &[FileSpec {
-            name: FILE,
-            size: Some(LUNGO),
-            sha256: Some(SHA256),
-            max: LUNGO,
+            name: nome,
+            size: Some(lungo),
+            sha256: Some(sha256),
+            max: lungo,
         }],
-        &[DA.to_owned()],
+        &[da.to_owned()],
         d,
         &lightcraft_fetch::Options::default(),
         ferma,
-        &mut |p| avanza(p.done as f32 / LUNGO as f32),
+        &mut |p| avanza(p.done as f32 / lungo as f32),
     )
     .map_err(|e| e.to_string())?;
-    let scaricato = d.join(FILE);
+    let scaricato = d.join(nome);
     let b = std::fs::read(&scaricato).map_err(|e| e.to_string())?;
-    let mezzi = converti(&b)?;
+    let fatto = fa(&b)?;
     let tmp = f.with_extension("tmp");
-    std::fs::write(&tmp, mezzi).map_err(|e| e.to_string())?;
-    std::fs::rename(&tmp, &f).map_err(|e| e.to_string())?;
+    std::fs::write(&tmp, fatto).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, f).map_err(|e| e.to_string())?;
     let _ = std::fs::remove_file(scaricato);
     Ok(())
+}
+
+/// Adds the numbers of `v`, a published file's, to `o` in half precision.
+pub(crate) fn in_mezzi(v: &[u8], o: &mut Vec<u8>) {
+    for x in v.as_chunks::<4>().0 {
+        o.extend(f16::from_f32(f32::from_le_bytes(*x)).to_le_bytes());
+    }
 }
 
 /// The weights in the published file, layer after layer in half floats.
@@ -162,9 +189,7 @@ fn converti(b: &[u8]) -> Result<Vec<u8>, String> {
     for (s, da) in forma().iter().zip(INIZI) {
         let n = s.lato * s.lato * s.entrano * s.escono;
         let v = b.get(da..da + n * 4).ok_or("the file is too short")?;
-        for x in v.as_chunks::<4>().0 {
-            mezzi.extend(f16::from_f32(f32::from_le_bytes(*x)).to_le_bytes());
-        }
+        in_mezzi(v, &mut mezzi);
     }
     Ok(mezzi)
 }
@@ -562,7 +587,6 @@ pub fn raddoppia(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::path::Path;
 
     #[test]
     fn the_layers_hold_the_weights() {

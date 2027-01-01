@@ -298,13 +298,18 @@ impl Vista {
         Self { w, h, dati }
     }
 
+    /// Its sides, in pixels.
+    pub(crate) fn lati(&self) -> (usize, usize) {
+        (self.w, self.h)
+    }
+
     /// The whole photo on `n × n`.
     pub(crate) fn piccola(&self, n: usize) -> Vec<[f32; 3]> {
         self.ritaglia(TUTTA, n, n)
     }
 
     /// `z` stretched to `lw × lh`, averaged when it shrinks.
-    fn ritaglia(&self, z: Zona, lw: usize, lh: usize) -> Vec<[f32; 3]> {
+    pub(crate) fn ritaglia(&self, z: Zona, lw: usize, lh: usize) -> Vec<[f32; 3]> {
         let (x0, y0) = (z[0] * self.w as f64, z[1] * self.h as f64);
         let (kx, ky) = (
             (z[2] - z[0]) * self.w as f64 / lw as f64,

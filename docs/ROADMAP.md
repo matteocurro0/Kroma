@@ -95,7 +95,7 @@ Ogni voce del catalogo condiviso, con lo stato vero del codice al 25 dicembre 20
 ### Dettaglio
 - ✅ Nitidezza, riduzione rumore classica
 - 🔶 Frange viola e verdi su tutta la foto
-- 🔶 **Riduzione rumore sul RAW** (BM3D sui dati del sensore, sulla GPU; solo sensori Bayer, non i Fujifilm X-Trans) · 🔶 riduzione rumore con una rete, a scelta (DRUNet, 131 MB da scaricare una volta: nei test lascia un terzo di rumore in meno del filtro; lenta, mai provata su una scheda grafica vera né su una foto RAW intera) · 🔶 super risoluzione 2× all'esportazione (DPSR; provata su una foto piccola, mai su una scheda grafica vera; non scrive in HDR) · 🔶 dettagli RAW migliorati («Dettaglio massimo»: la stessa rete ricostruisce i colori mancanti; in quattro ritagli di prova smontati e rimontati, da pari a 7 dB meglio del metodo migliore fra quelli classici; su un RAW vero toglie quadratini e colori falsi, non aggiunge nitidezza. Molto lenta: mai fatta su una foto intera né su una scheda grafica vera) · ✅ moiré su tutta la foto
+- 🔶 **Riduzione rumore sul RAW** (BM3D sui dati del sensore, sulla GPU; solo sensori Bayer) · 🔶 riduzione rumore con una rete per tutto il resto: JPEG, TIFF, Fujifilm X-Trans (SCUNet, 72 MB da scaricare una volta; la parte guardata arriva subito, il resto segue. Provata su un JPEG di 1,7 MP e su un RAW Fujifilm intero di 26 MP: 22 secondi per la parte guardata e 16 minuti per tutta, su un computer senza scheda grafica; mai su una scheda vera) · 🔶 riduzione rumore con una rete, a scelta (DRUNet, 131 MB da scaricare una volta: nei test lascia un terzo di rumore in meno del filtro; lenta: su un RAW Canon di 24 MP, senza scheda grafica, quasi tre minuti per la sola parte guardata; mai provata su una scheda grafica vera né su una foto RAW intera) · 🔶 super risoluzione 2× all'esportazione (DPSR; provata su una foto piccola, mai su una scheda grafica vera; non scrive in HDR) · 🔶 dettagli RAW migliorati («Dettaglio massimo»: la stessa rete ricostruisce i colori mancanti; in quattro ritagli di prova smontati e rimontati, da pari a 7 dB meglio del metodo migliore fra quelli classici; su un RAW vero toglie quadratini e colori falsi, non aggiunge nitidezza. Molto lenta: mai fatta su una foto intera né su una scheda grafica vera) · ✅ moiré su tutta la foto
 
 ### Geometria
 - ✅ Ritaglio, profili obiettivo, distorsione e vignettatura a mano
@@ -103,7 +103,7 @@ Ogni voce del catalogo condiviso, con lo stato vero del codice al 25 dicembre 20
 
 ### Ritocco
 - ✅ Macchie e polvere, con ricerca automatica
-- 🔶 **Rimozione di oggetti con l'AI**: un tocco toglie la cosa intera, una passata quello che copre, quattro versioni · ✅ polvere sul sensore, 🔶 passanti tolti con un tocco (rilevatore NanoDet: provato su sei foto, chi è il soggetto resta; ombre e folle fitte no) · ⬜ riflessi · ✅ occhi rossi · 🔶 occhi degli animali (non provati)
+- 🔶 **Rimozione di oggetti con l'AI**: un tocco toglie la cosa intera, una passata quello che copre, quattro versioni · ✅ polvere sul sensore, 🔶 passanti tolti con un tocco (rilevatore NanoDet: provato su nove foto, chi è il soggetto resta; se sono tutti piccoli e sparsi se ne vanno tutti; folle fitte mai provate) · 🔶 la cosa tolta si porta via la sua ombra (trovata per calcolo, si può spegnere; provata su sei foto: non prende quelle che toccano un'altra cosa scura). Dietro le cose grandi davanti a un muro o a un marciapiede quello che la rete inventa si vede ancora · ⬜ riflessi · ✅ occhi rossi · 🔶 occhi degli animali (non provati)
 
 ### Maschere
 - ✅ Pennello, lineare, radiale, luminanza, colore, combinazioni
@@ -150,7 +150,8 @@ con quella da telefono. **Mai provato fra due dispositivi veri, su un Wi-Fi vero
   - NPU dei telefoni: Qualcomm con le sue librerie (84 MB, a richiesta), le altre attraverso Android. Provata sul simulatore di Qualcomm, mai su un telefono
   - NVIDIA RTX 30 e successive: CUDA e Tensor Core con TensorRT for RTX (90-152 MB, a richiesta). Mai provata: qui non c'è una scheda NVIDIA. RTX 20 e GTX usano Direct3D 12 o Vulkan
   - Tutte le altre schede: Direct3D 12 su Windows, Vulkan su Linux. Provata su una scheda finta (Vulkan via software), mai su una vera
-  - ⬜ NPU dei computer (Snapdragon X, Intel, AMD)
+  - 🔶 NPU dei portatili Snapdragon X con Windows: con le librerie di Qualcomm (62 MB, a richiesta). Scritta, mai provata su un portatile vero
+  - ⬜ NPU di Intel e AMD
 
 ### Idee tue
 - ✅ Migliora, con un cursore ciascuno: cielo, soggetto, sfondo, pelle, occhi, labbra, denti, capelli · ✅ sostituisci cielo: sei cieli pronti o i tuoi, con la luce della scena che si adatta · ✅ nebbia che cresce con la distanza · ⬜ sfocatura di tratto (significato da chiarire)

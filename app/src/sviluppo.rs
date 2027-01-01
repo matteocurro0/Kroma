@@ -334,7 +334,7 @@ pub fn ridecodifica(app: &MainWindow, impostazioni: &DevelopSettings) {
         let foto = s.foto.as_ref()?;
         if s.ridecodifica
             || (foto.profilo == kroma_motore::profilo_di(impostazioni)
-                && !(foto.info.raw && foto.da_pulire(impostazioni)))
+                && !foto.da_pulire(impostazioni))
         {
             return None;
         }

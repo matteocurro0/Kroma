@@ -26,6 +26,8 @@ export global Macchie {
     // one is being made up.
     in-out property <bool> cancella: true;
     in property <int> cancellate;
+    // A thing goes with its shadow.
+    in-out property <bool> ombre: true;
     in property <int> cancellata: -1;
     in property <bool> riempie;
     callback altra-versione();
@@ -166,6 +168,15 @@ component Cancellate inherits VerticalLayout {
             horizontal-stretch: 1;
             overflow: elide;
             text: Macchie.passanti == 0 ? @tr("Nobody passing by") : "";
+        }
+    }
+    if !Macchie.riempie && Macchie.cancellata < 0: HorizontalLayout {
+        alignment: start;
+        Chip {
+            testo: @tr("With their shadow");
+            scelta: Macchie.ombre;
+            cliccato => { Aptica.vibra(TipoAptico.tocco); Macchie.ombre = !Macchie.ombre; }
+            doppio => { Macchie.ombre = true; }
         }
     }
 }

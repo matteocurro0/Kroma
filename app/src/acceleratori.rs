@@ -49,7 +49,9 @@ fn librerie() -> Vec<PathBuf> {
 pub fn avvia(app: &MainWindow, config: Option<&Path>, scelta: &str) {
     #[cfg(target_os = "android")]
     let chip = kroma_android::chip();
-    #[cfg(not(target_os = "android"))]
+    #[cfg(windows)]
+    let chip = processore();
+    #[cfg(not(any(target_os = "android", windows)))]
     let chip = String::new();
     if !chip.is_empty() {
         crate::registro::annota(&format!("chip: {chip}"));
@@ -93,6 +95,18 @@ pub fn avvia(app: &MainWindow, config: Option<&Path>, scelta: &str) {
         mostra(&app);
     });
     mostra(app);
+}
+
+/// The name of the processor of a computer that may have Qualcomm's NPU.
+#[cfg(windows)]
+fn processore() -> String {
+    if cfg!(not(target_arch = "aarch64")) {
+        return String::new();
+    }
+    windows_registry::LOCAL_MACHINE
+        .open("HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0")
+        .and_then(|k| k.get_string("ProcessorNameString"))
+        .unwrap_or_default()
 }
 
 /// What the settings keep, as the engine wants it.

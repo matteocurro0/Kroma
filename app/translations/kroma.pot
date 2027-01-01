@@ -3105,7 +3105,7 @@ msgstr ""
 msgid "TensorRT for RTX, by NVIDIA under its own licence, from pypi.org. RTX 30 series and later, with a recent driver."
 msgstr ""
 
-msgid "AI Engine Direct, by Qualcomm under its own licence, from Maven Central."
+msgid "AI Engine Direct, by Qualcomm under its own licence, from Maven Central or pypi.org."
 msgstr ""
 
 msgid "Libraries for {}: downloaded."
@@ -3214,4 +3214,31 @@ msgid "From far to near. Touch the photo to take what is at that distance."
 msgstr ""
 
 msgid "Everything is at the same distance in this photo."
+msgstr ""
+
+msgid "Noise in the photo"
+msgstr ""
+
+msgid "A neural network takes the noise out of this photo. It has to be downloaded once: {} MB."
+msgstr ""
+
+msgid "Cleaning the photo…"
+msgstr ""
+
+msgid "about {} minutes left"
+msgstr ""
+
+msgid "about {} seconds left"
+msgstr ""
+
+msgid "What you are looking at is clean already. The rest follows."
+msgstr ""
+
+msgid "This photo cannot be cleaned on this device."
+msgstr ""
+
+msgid "The photo could not be cleaned."
+msgstr ""
+
+msgid "With their shadow"
 msgstr ""

@@ -3087,8 +3087,8 @@ msgstr "Usar a NPU deste celular ao máximo ({} MB)"
 msgid "TensorRT for RTX, by NVIDIA under its own licence, from pypi.org. RTX 30 series and later, with a recent driver."
 msgstr "TensorRT for RTX, da NVIDIA sob licença própria, do pypi.org. Série RTX 30 ou posterior, com driver recente."
 
-msgid "AI Engine Direct, by Qualcomm under its own licence, from Maven Central."
-msgstr "AI Engine Direct, da Qualcomm sob licença própria, do Maven Central."
+msgid "AI Engine Direct, by Qualcomm under its own licence, from Maven Central or pypi.org."
+msgstr "AI Engine Direct, da Qualcomm sob licença própria, do Maven Central ou do pypi.org."
 
 msgid "Libraries for {}: downloaded."
 msgstr "Bibliotecas para {}: baixadas."
@@ -3197,3 +3197,30 @@ msgstr "De longe para perto. Toque na foto para pegar o que está a essa distân
 
 msgid "Everything is at the same distance in this photo."
 msgstr "Nesta foto tudo está à mesma distância."
+
+msgid "Noise in the photo"
+msgstr "Ruído da foto"
+
+msgid "A neural network takes the noise out of this photo. It has to be downloaded once: {} MB."
+msgstr "Uma rede neural tira o ruído desta foto. É preciso baixá-la uma vez: {} MB."
+
+msgid "Cleaning the photo…"
+msgstr "Limpando a foto…"
+
+msgid "about {} minutes left"
+msgstr "cerca de {} minutos restantes"
+
+msgid "about {} seconds left"
+msgstr "cerca de {} segundos restantes"
+
+msgid "What you are looking at is clean already. The rest follows."
+msgstr "O que você está vendo já está limpo. O resto vem em seguida."
+
+msgid "This photo cannot be cleaned on this device."
+msgstr "Esta foto não pode ser limpa neste dispositivo."
+
+msgid "The photo could not be cleaned."
+msgstr "Não foi possível limpar a foto."
+
+msgid "With their shadow"
+msgstr "Com a sombra"

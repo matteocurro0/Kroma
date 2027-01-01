@@ -57,6 +57,9 @@ Models for the masks that find things by themselves (crates/kroma-motore/modelli
   (PAIR), is under the MIT License; its text is in LICENSE-MIT.txt beside them. So are DPSR, which doubles pictures, and DRUNet, which cleans RAWs and is not part
   of Kroma but downloaded when the user asks: both from https://github.com/cszn/KAIR, Copyright
   (c) 2019 Kai Zhang.
+  SCUNet (https://github.com/cszn/SCUNet) by Kai Zhang and others, which cleans the other photos,
+  under the Apache License 2.0: rewritten for ONNX, in tiles, the calculation is the same. Its
+  weights are not part of Kroma either, but downloaded from its authors when the user asks.
 
 What runs the networks
   In the packages, as published by who makes them: ONNX Runtime 1.32.0 and its WebGPU plugin 0.6.0
@@ -69,7 +72,8 @@ What runs the networks
   MIT OR Apache-2.0).
   Not in the packages, and not free software: when the user asks (Settings > Neural networks), Kroma
   downloads from who publishes them the libraries of the chip's maker, each under its own licence.
-  They are the Qualcomm AI Engine Direct runtime 2.53.0 (Maven Central, com.qualcomm.qti:qnn-runtime)
+  They are the Qualcomm AI Engine Direct runtime 2.53.0 (Maven Central, com.qualcomm.qti:qnn-runtime;
+  on Windows for ARM the one in pypi.org, onnxruntime-qnn 2.9.0, with its MIT-licensed plugin)
   and NVIDIA TensorRT for RTX with its ONNX Runtime plugin 0.5.1 (pypi.org,
   onnxruntime-ep-nv-tensorrt-rtx-cu13; the plugin is under the Apache License 2.0).
 

@@ -271,9 +271,10 @@ fn cerca(app: &MainWindow, tocco: Erase) {
     }
     aggiorna(app);
     let weak = app.as_weak();
+    let ombra = app.global::<Macchie>().get_ombre();
     crate::lavoro::rete("erase-touch", move || {
         let p = tocco.strokes[0].points[0];
-        let e = cancella::al_tocco(&foto, p).unwrap_or(tocco);
+        let e = cancella::al_tocco(&foto, p, ombra).unwrap_or(tocco);
         let _ = weak.upgrade_in_event_loop(move |app| {
             LAVORO.with_borrow_mut(|l| l.cerca = false);
             let ancora =
@@ -298,9 +299,16 @@ fn passanti(app: &MainWindow) {
     app.global::<Macchie>().set_passanti(-1);
     aggiorna(app);
     let weak = app.as_weak();
+    let ombra = app.global::<Macchie>().get_ombre();
     crate::lavoro::rete("passers-by", move || {
         let s = kroma_motore::DevelopSettings::default();
-        let trovati = intelligenti::passanti(&intelligenti::vista(&foto, &s));
+        let v = intelligenti::vista(&foto, &s);
+        let mut trovati = intelligenti::passanti(&v);
+        if ombra {
+            for e in &mut trovati {
+                cancella::con_ombra(&v, e);
+            }
+        }
         let _ = weak.upgrade_in_event_loop(move |app| {
             LAVORO.with_borrow_mut(|l| l.cerca = false);
             let ancora =

@@ -18,6 +18,7 @@ Where they run is in `src/acceleratore.rs`.
 | `cancella.onnx` | what was behind something erased | MI-GAN 512 (Places2), Picsart AI Research, <https://github.com/Picsart-AI-Research/MI-GAN>, from the traced model of <https://github.com/Sanster/models/releases/tag/migan> | MIT |
 | `oggetti.onnx` | people passing by (`src/intelligenti/passanti.rs`) | NanoDet-Plus-m 416, RangiLyu, <https://github.com/RangiLyu/nanodet>, from OpenCV Zoo, <https://github.com/opencv/opencv_zoo> | Apache-2.0 |
 | `volto.onnx` | the points of a face | MediaPipe Face Mesh V2, Google | Apache-2.0 |
+| `grana.senza` | a noisy picture cleaned (`src/grana.rs`; without its weights, which the app downloads from the authors' release; made by `tools/grana_onnx.py`) | SCUNet (real, PSNR), Kai Zhang and others, <https://github.com/cszn/SCUNet> | Apache-2.0 |
 | `doppia.f16` | a picture twice as large (`src/reti.rs`; only the weights, layer after layer) | DPSR ×2, Kai Zhang and others, <https://github.com/cszn/KAIR> | MIT |
 
 The sky has no model: it is found by calculation.

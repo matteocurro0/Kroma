@@ -981,7 +981,7 @@ export component Impostazioni {
                             }
                             Nota {
                                 text: Reti.offerto == "nvidia" ? @tr("TensorRT for RTX, by NVIDIA under its own licence, from pypi.org. RTX 30 series and later, with a recent driver.")
-                                    : @tr("AI Engine Direct, by Qualcomm under its own licence, from Maven Central.");
+                                    : @tr("AI Engine Direct, by Qualcomm under its own licence, from Maven Central or pypi.org.");
                             }
                         }
                         if root.sezione == 9 && Reti.scaricate != "" && Reti.quanto < 0: Riquadro {

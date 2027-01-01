@@ -7,8 +7,11 @@ use crate::cancella::Erase;
 const N: usize = 416;
 /// Below this it is not sure enough.
 const FIDUCIA: f32 = 0.42;
+/// The same for who is small, [`PICCOLO`] of the photo: a cone or a sign looks like someone.
+const FIDUCIA_PICCOLO: f32 = 0.56;
+const PICCOLO: f64 = 0.08;
 /// Erased in one go, at most.
-const QUANTI: usize = 12;
+const QUANTI: usize = 40;
 
 /// Someone found: where, and how surely.
 type Uno = (Zona, f32);
@@ -75,7 +78,7 @@ fn guarda(v: &Vista, x: f64, y: f64, lato: f64) -> Option<Vec<Uno>> {
                 ((x + r[2] * k) / w).min(1.0),
                 ((y + r[3] * k) / h).min(1.0),
             ];
-            if area(&z) > 0.0 {
+            if area(&z) > 0.0 && (sicuro > FIDUCIA_PICCOLO || z[3] - z[1] > PICCOLO) {
                 trovati.push((z, sicuro));
             }
         }
@@ -88,15 +91,22 @@ fn tutti(v: &Vista) -> Option<Vec<Uno>> {
     let (w, h) = (v.w as f64, v.h as f64);
     // The whole photo, then closer, in squares that share a third of their side.
     let mut t = guarda(v, (w - w.max(h)) / 2.0, (h - w.max(h)) / 2.0, w.max(h))?;
-    let lato = w.min(h) * 0.6;
-    let passi = |l: f64| ((l - lato) / (lato * 0.66)).ceil().max(1.0) as usize;
-    let (nx, ny) = (passi(w), passi(h));
-    for j in 0..=ny {
-        for i in 0..=nx {
-            let x = (w - lato) * i as f64 / nx as f64;
-            let y = (h - lato) * j as f64 / ny as f64;
-            t.extend(guarda(v, x, y, lato)?);
+    let mut da_vicino = |parte: f64| {
+        let lato = w.min(h) * parte;
+        let passi = |l: f64| ((l - lato) / (lato * 0.66)).ceil().max(1.0) as usize;
+        let (nx, ny) = (passi(w), passi(h));
+        for j in 0..=ny {
+            for i in 0..=nx {
+                let x = (w - lato) * i as f64 / nx as f64;
+                let y = (h - lato) * j as f64 / ny as f64;
+                t.extend(guarda(v, x, y, lato)?);
+            }
         }
+        // Where there are small ones there may be smaller ones.
+        Some(t.iter().filter(|(z, _)| z[3] - z[1] < 0.2).count() > 2)
+    };
+    if da_vicino(0.6)? {
+        da_vicino(0.33)?;
     }
     t.sort_by(|a, b| b.1.total_cmp(&a.1));
     let mut unici: Vec<Uno> = Vec::new();
@@ -136,9 +146,23 @@ fn punto(g: &Griglia, x: usize, y: usize) -> (f64, f64) {
     )
 }
 
+/// Whether those in `t` are not one group: further from each other than they are tall.
+fn sparsi(v: &Vista, t: &[Uno]) -> bool {
+    let k = v.h as f64 / v.w as f64;
+    let larghi = t.iter().map(|(z, _)| {
+        let a = (z[3] - z[1]) / 2.0;
+        [z[0] - a * k, z[1] - a, z[2] + a * k, z[3] + a]
+    });
+    gruppi(larghi.collect()).len() > 1
+}
+
 /// Splits who is in the photo into who it is about, and the others.
 fn dividi(v: &Vista, t: &[Uno]) -> (Vec<Zona>, Vec<Zona>) {
     let grande = t.iter().map(|(z, _)| area(z)).fold(0.0, f64::max);
+    // All small and many, or here and there: it is about the place. A few together are a family.
+    if t.len() > 2 && t.iter().all(|(z, _)| z[3] - z[1] < 0.25) && (t.len() > 4 || sparsi(v, t)) {
+        return (Vec::new(), t.iter().map(|t| t.0).collect());
+    }
     let tema = soggetto(v, TUTTA);
     let nel_tema: Vec<bool> = t
         .iter()
@@ -254,6 +278,19 @@ pub fn passanti(v: &Vista) -> Vec<Erase> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn a_family_stays_and_a_square_empties() {
+        let v = Vista::nuova(300, 200, &vec![[90, 120, 90, 255]; 300 * 200]);
+        let uno = |x: f64, y: f64| ([x, y, x + 0.03, y + 0.15], 0.9);
+        assert!(!sparsi(
+            &v,
+            &[uno(0.4, 0.5), uno(0.45, 0.5), uno(0.52, 0.52)]
+        ));
+        let piazza = [uno(0.1, 0.5), uno(0.45, 0.2), uno(0.8, 0.7)];
+        assert!(sparsi(&v, &piazza));
+        assert_eq!(dividi(&v, &piazza).1.len(), 3);
+    }
+
     /// Draws what was found on the photos of `KROMA_PASSANTI`, to be looked at in `KROMA_VEDI`.
     #[test]
     fn passers_by_on_real_photos() {
@@ -274,8 +311,19 @@ mod tests {
             let t = std::time::Instant::now();
             let tutti = tutti(&v).expect("the model");
             let cerca = t.elapsed();
+            for (z, s) in &tutti {
+                eprintln!(
+                    "MIS   {s:.2} at {:.2} {:.2}, {:.2} high",
+                    z[0],
+                    z[1],
+                    z[3] - z[1]
+                );
+            }
             let (suoi, altri) = dividi(&v, &tutti);
-            let e = passanti(&v);
+            let mut e = passanti(&v);
+            for e in &mut e {
+                crate::cancella::con_ombra(&v, e);
+            }
             eprintln!(
                 "MIS {}: {} its own, {} others, {} erased, looked in {cerca:.0?}",
                 p.file_name().unwrap_or_default().display(),

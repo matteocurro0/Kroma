@@ -3087,8 +3087,8 @@ msgstr "এই ফোনের NPU পুরোপুরি ব্যবহা�
 msgid "TensorRT for RTX, by NVIDIA under its own licence, from pypi.org. RTX 30 series and later, with a recent driver."
 msgstr "NVIDIA-র TensorRT for RTX, তাদের নিজস্ব লাইসেন্সে, pypi.org থেকে। RTX 30 সিরিজ বা নতুন কার্ড ও সাম্প্রতিক ড্রাইভার লাগবে।"
 
-msgid "AI Engine Direct, by Qualcomm under its own licence, from Maven Central."
-msgstr "Qualcomm-এর AI Engine Direct, তাদের নিজস্ব লাইসেন্সে, Maven Central থেকে।"
+msgid "AI Engine Direct, by Qualcomm under its own licence, from Maven Central or pypi.org."
+msgstr "Qualcomm-এর AI Engine Direct, তাদের নিজস্ব লাইসেন্সে, Maven Central বা pypi.org থেকে।"
 
 msgid "Libraries for {}: downloaded."
 msgstr "{}-এর লাইব্রেরি: ডাউনলোড হয়েছে।"
@@ -3197,3 +3197,30 @@ msgstr "দূর থেকে কাছে। সেই দূরত্বে �
 
 msgid "Everything is at the same distance in this photo."
 msgstr "এই ছবিতে সবকিছু একই দূরত্বে।"
+
+msgid "Noise in the photo"
+msgstr "ছবির নয়েজ"
+
+msgid "A neural network takes the noise out of this photo. It has to be downloaded once: {} MB."
+msgstr "একটি নিউরাল নেটওয়ার্ক এই ছবির নয়েজ সরায়। এটি একবার ডাউনলোড করতে হবে: {} MB।"
+
+msgid "Cleaning the photo…"
+msgstr "ছবি পরিষ্কার করা হচ্ছে…"
+
+msgid "about {} minutes left"
+msgstr "প্রায় {} মিনিট বাকি"
+
+msgid "about {} seconds left"
+msgstr "প্রায় {} সেকেন্ড বাকি"
+
+msgid "What you are looking at is clean already. The rest follows."
+msgstr "আপনি যা দেখছেন তা ইতিমধ্যে পরিষ্কার। বাকিটা পরে হচ্ছে।"
+
+msgid "This photo cannot be cleaned on this device."
+msgstr "এই ডিভাইসে এই ছবি পরিষ্কার করা যাবে না।"
+
+msgid "The photo could not be cleaned."
+msgstr "ছবিটি পরিষ্কার করা যায়নি।"
+
+msgid "With their shadow"
+msgstr "ছায়াসহ"

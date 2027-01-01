@@ -17,6 +17,13 @@ pub struct Lente {
     inviato: Option<(DevelopSettings, Finestra)>,
 }
 
+impl Lente {
+    /// What it looks at, in parts of the developed photo's sides.
+    pub fn centro(&self) -> (f64, f64) {
+        (self.cx, self.cy)
+    }
+}
+
 impl Default for Lente {
     fn default() -> Self {
         Self {

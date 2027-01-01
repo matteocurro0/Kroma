@@ -17,6 +17,7 @@ pub mod cronologia;
 pub mod curva;
 pub mod esporta;
 pub mod file;
+pub mod grana;
 pub mod impila;
 pub mod importa;
 pub mod inquadratura;
@@ -172,11 +173,7 @@ pub fn carica(path: &Path, lato_max: usize) -> Result<Foto, ErroreCarica> {
 /// [`carica`] for a photo with settings `s`: a camera profile of the user's is part of decoding.
 pub fn carica_per(path: &Path, lato_max: usize, s: &DevelopSettings) -> Result<Foto, ErroreCarica> {
     let bytes = copie::byte(path).map_err(ErroreCarica::Lettura)?;
-    let metodo = pulito::metodo(s);
-    let pulita = (pulito::quanto(s) > 0.0 && pulito::pronta(path, metodo))
-        .then(|| pulito::dove(path, metodo))
-        .flatten()
-        .map(|d| (d, metodo));
+    let pulita = pulito::fatta(path, s);
     carica_byte_con(path, &bytes, lato_max, &s.profile.id, pulita.as_ref())
 }
 
@@ -201,7 +198,7 @@ fn carica_byte_con(
     bytes: &[u8],
     lato_max: usize,
     profilo: &str,
-    pulita: Option<&(lightcraft_engine::media::DenoiseSpec, pulito::Metodo)>,
+    pulita: Option<&pulito::Fatta>,
 ) -> Result<Foto, ErroreCarica> {
     let dcp = miei_profili::dcp(profilo);
     if !e_foto(bytes) {
@@ -222,16 +219,20 @@ fn carica_byte_con(
     }
     let meta = lightcraft_meta::extract(bytes);
     let (img, pulita, mut info) = match pulita {
-        Some((d, metodo)) => {
+        Some(f) if f.metodo != pulito::Metodo::Foto => {
             let con = lightcraft_engine::media::RawDecode {
                 dcp: dcp.as_deref(),
                 ..Default::default()
             };
-            lightcraft_engine::files::load_vec_pair(bytes.to_vec(), lato_max, d, con)
-                .map(|(img, p, info)| (img, p.map(|p| pulito::Pulita::nuova(p, *metodo)), info))
+            lightcraft_engine::files::load_vec_pair(bytes.to_vec(), lato_max, &f.file, con)
+                .map(|(img, p, info)| (img, p.map(|p| f.pulita(p)), info))
         }
-        None => lightcraft_engine::files::load_bytes_with(bytes, lato_max, dcp.as_deref())
-            .map(|(img, info)| (img, None, info)),
+        f => lightcraft_engine::files::load_bytes_with(bytes, lato_max, dcp.as_deref()).map(
+            |(img, info)| {
+                let p = f.and_then(|f| Some(f.pulita(f.leggi(&img)?)));
+                (img, p, info)
+            },
+        ),
     }
     .map_err(ErroreCarica::Danneggiato)?;
     // A reduced source still knows the photo's real size: 100 % zoom and the preview's

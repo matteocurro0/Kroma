@@ -2,7 +2,9 @@
 //! put in the photo before anything else is done to it, so every later edit treats it as its own.
 //! The fillings are made once, on a worker, and kept on the disk.
 
-use crate::intelligenti::{rete_cancella, tocca, vista};
+mod ombra;
+
+use crate::intelligenti::{Vista, rete_cancella, tocca, vista};
 use crate::{DevelopSettings, Foto};
 use lightcraft_geom::Point;
 use lightcraft_raster::Rgb32f;
@@ -20,7 +22,7 @@ const N: usize = 512;
 pub const VERSIONI: u32 = 4;
 /// Room for the fillings on the disk.
 const SPAZIO: u64 = 400 << 20;
-const FIRMA: &[u8; 8] = b"KRTOPPA1";
+const FIRMA: &[u8; 8] = b"KRTOPPA2";
 
 static CARTELLA: OnceLock<PathBuf> = OnceLock::new();
 
@@ -204,18 +206,98 @@ pub(crate) fn senza(foto: &Path, img: Arc<Rgb32f>, v: &[Erase]) -> Arc<Rgb32f> {
     nuova
 }
 
-/// What is under the touch `p` (normalized on the photo as shot), ready to be erased.
+/// What is under the touch `p` (normalized on the photo as shot), ready to be erased; with its
+/// shadow, if it has one and `ombra` asks for it.
 #[must_use]
-pub fn al_tocco(foto: &Foto, p: Point) -> Option<Erase> {
+pub fn al_tocco(foto: &Foto, p: Point, ombra: bool) -> Option<Erase> {
     let v = vista(foto, &DevelopSettings::default());
     let crate::maschere::MaskShape::Object { seg, detail, .. } = tocca(&v, &[p], &[])? else {
         return None;
     };
-    Some(Erase {
+    let mut e = Erase {
         strokes: Vec::new(),
         seg: seg.into_iter().chain(detail).collect(),
         variant: 0,
-    })
+    };
+    if ombra {
+        con_ombra(&v, &mut e);
+    }
+    Some(e)
+}
+
+/// Adds its shadow to `e`, a thing found on `v`, when there is one.
+pub fn con_ombra(v: &Vista, e: &mut Erase) {
+    use lightcraft_develop::SegMask;
+    const K: usize = ombra::K;
+    let (w, h) = v.lati();
+    let (w, h) = (w as f64, h as f64);
+    let Some([x0, y0, x1, y1]) = estensione(e, w, h) else {
+        return;
+    };
+    // Around it, more to the sides and below.
+    let (lx, ly) = (x1 - x0, y1 - y0);
+    let largo = (lx * w).max(ly * h * 0.7) / w;
+    let z = [
+        (x0 - largo * 0.9).max(0.0),
+        (y0 - ly * 0.15).max(0.0),
+        (x1 + largo * 0.9).min(1.0),
+        (y1 + (ly * 0.6).max(lx * w / h * 0.5)).min(1.0),
+    ];
+    let px: Vec<[f32; 3]> = v
+        .ritaglia(z, K, K)
+        .into_iter()
+        .map(|p| p.map(|v| v.max(0.0).powf(2.2)))
+        .collect();
+    let Some(o) = ombra::ombra(&px, &copre(e, z, K, w, h)) else {
+        return;
+    };
+    let in_ombra = |x: f64, y: f64| {
+        let (a, b) = ((x - z[0]) / (z[2] - z[0]), (y - z[1]) / (z[3] - z[1]));
+        (0.0..1.0).contains(&a)
+            && (0.0..1.0).contains(&b)
+            && o[(b * K as f64) as usize * K + (a * K as f64) as usize]
+    };
+    // The closest look at a place decides: it goes in all of them. The first has to hold it.
+    let n = 256usize;
+    let cella = |z: [f64; 4], n: usize, i: usize| {
+        (
+            z[0] + (z[2] - z[0]) * ((i % n) as f64 + 0.5) / n as f64,
+            z[1] + (z[3] - z[1]) * ((i / n) as f64 + 0.5) / n as f64,
+        )
+    };
+    let tutto = copre(e, z, n, w, h);
+    let base: Vec<f32> = (0..n * n)
+        .map(|i| {
+            let (x, y) = cella(z, n, i);
+            if tutto[i] || in_ombra(x, y) {
+                8.0
+            } else {
+                -8.0
+            }
+        })
+        .collect();
+    let mut nuove = vec![SegMask::from_logits_in(n, &base, z)];
+    for s in e.seg.drain(..) {
+        let (Some(r), Some(mut l)) = (s.bounds(), s.logits()) else {
+            continue;
+        };
+        let n = s.side as usize;
+        // What looked at more than this place would hide it.
+        let piccola = (r[2] - r[0]) * (r[3] - r[1]) < (z[2] - z[0]) * (z[3] - z[1]);
+        for (i, v) in l.iter_mut().enumerate() {
+            let (x, y) = cella(r, n, i);
+            if in_ombra(x, y) {
+                *v = v.max(8.0);
+            }
+        }
+        let m = SegMask::from_logits_in(n, &l, r);
+        if piccola {
+            nuove.push(m);
+        } else {
+            nuove.insert(nuove.len() - 1, m);
+        }
+    }
+    e.seg = nuove;
 }
 
 /// The outline of what `e` takes, in pieces, and its middle, on the photo as the camera turned
@@ -522,15 +604,87 @@ fn riempi(img: &Rgb32f, e: &Erase) -> Option<Toppa> {
     }
     let o = rete_cancella().esegui(&dati)?;
     let o = o.first().filter(|o| o.len() == 3 * N * N)?;
+    let visto = |p: [f32; 3]| p.map(|v| (codifica(v) + 1.0) / 2.0);
+    let vivi = Vivezza::di(
+        srgb.iter()
+            .zip(&buco)
+            .filter(|(_, b)| !**b)
+            .map(|(p, _)| visto(*p)),
+    );
     let mut px = vivo;
     for i in 0..N * N {
         let k = gira(i);
         if buco[k] {
-            let p = [0, 1, 2].map(|c| decodifica(o[c * N * N + i]));
+            let p =
+                vivi.limita([0, 1, 2].map(|c| ((o[c * N * N + i] + 1.0) / 2.0).clamp(0.0, 1.0)));
+            let p = p.map(|v| decodifica(v * 2.0 - 1.0));
             px[k] = per(&DA_SRGB, p).map(|v| v.max(0.0));
         }
     }
     Some(Toppa { zona: z, px, peso })
+}
+
+/// How vivid each tint is around what is erased. The model at times makes up spots of a colour
+/// nothing there has.
+struct Vivezza([f32; Self::TINTE]);
+
+impl Vivezza {
+    const TINTE: usize = 12;
+
+    /// Where `p` is around the wheel, 0…[`Self::TINTE`], and how far it is from grey.
+    fn tinta(p: [f32; 3]) -> (f32, f32) {
+        let (a, b) = (p[0].max(p[1]).max(p[2]), p[0].min(p[1]).min(p[2]));
+        let c = a - b;
+        let t = if c <= 0.0 {
+            0.0
+        } else if a == p[0] {
+            ((p[1] - p[2]) / c).rem_euclid(6.0)
+        } else if a == p[1] {
+            (p[2] - p[0]) / c + 2.0
+        } else {
+            (p[0] - p[1]) / c + 4.0
+        };
+        (t * Self::TINTE as f32 / 6.0, c)
+    }
+
+    fn di(px: impl Iterator<Item = [f32; 3]>) -> Self {
+        const PASSI: usize = 64;
+        let mut conta = vec![[0usize; PASSI]; Self::TINTE];
+        let mut tutti = 0;
+        for p in px {
+            let (t, c) = Self::tinta(p);
+            conta[t as usize % Self::TINTE][((c * PASSI as f32) as usize).min(PASSI - 1)] += 1;
+            tutti += 1;
+        }
+        // What only a few dots have does not count.
+        let pochi = tutti / 2000 + 1;
+        let max: [f32; Self::TINTE] = std::array::from_fn(|t| {
+            let mut n = 0;
+            (0..PASSI)
+                .rev()
+                .find(|c| {
+                    n += conta[t][*c];
+                    n > pochi
+                })
+                .map_or(0.0, |c| (c + 1) as f32 / PASSI as f32)
+        });
+        // A tint close to one that is there may be there too, but less.
+        Self(std::array::from_fn(|t| {
+            let n = Self::TINTE;
+            max[t].max(max[(t + 1) % n].max(max[(t + n - 1) % n]) * 0.4)
+        }))
+    }
+
+    /// `p`, no more vivid than what is around.
+    fn limita(&self, p: [f32; 3]) -> [f32; 3] {
+        let (t, c) = Self::tinta(p);
+        let m = self.0[t as usize % Self::TINTE] + 0.06;
+        if c <= m {
+            return p;
+        }
+        let y = 0.3 * p[0] + 0.59 * p[1] + 0.11 * p[2];
+        p.map(|v| y + (v - y) * m / c)
+    }
 }
 
 /// The part `z` of `img` on `N × N`, averaged when it shrinks.
@@ -819,7 +973,7 @@ mod prove {
         assert!(d(p, cielo) < 0.2 * d(razzo, cielo), "{p:?}");
 
         // The whole thing at a touch.
-        let e = al_tocco(&f, Point::new(0.505, 0.5)).expect("something is there");
+        let e = al_tocco(&f, Point::new(0.505, 0.5), true).expect("something is there");
         assert!(prende(&e, Point::new(0.505, 0.5), w as f64 / h as f64));
         assert!(!prende(&e, Point::new(0.2, 0.2), w as f64 / h as f64));
         let (pezzi, centro) = bordo(&e, w as f64 / h as f64);
@@ -828,5 +982,70 @@ mod prove {
         s.erase = vec![e];
         assicura(&f, &s).expect("filled");
         salva("cancella-3.png", &f.quadro(&s));
+    }
+
+    #[test]
+    fn no_colour_that_is_not_around() {
+        let prato = (0..4000).map(|i| [0.5, 0.42, 0.3 + (i % 10) as f32 * 0.01]);
+        let v = Vivezza::di(prato);
+        let bruno = [0.45, 0.38, 0.27];
+        assert_eq!(v.limita(bruno), bruno);
+        let p = v.limita([0.9, 0.05, 0.1]);
+        assert!(p[0] - p[1] < 0.3, "{p:?}");
+        let v = Vivezza::di((0..4000).map(|i| [0.9, 0.05, 0.1 + (i % 3) as f32 * 0.01]));
+        assert_eq!(v.limita([0.9, 0.05, 0.1]), [0.9, 0.05, 0.1]);
+    }
+
+    /// Things erased with their shadow from the photos of `KROMA_OMBRE` (`file@x,y`, one after
+    /// another with `;`): to be looked at, in `KROMA_VEDI`.
+    #[test]
+    fn shadows_for_the_eye() {
+        let (Ok(foto), Some(v)) = (std::env::var("KROMA_OMBRE"), std::env::var_os("KROMA_VEDI"))
+        else {
+            return;
+        };
+        let _ = crate::acceleratore::tests::pronto();
+        for (n, f) in foto.split(';').enumerate() {
+            let (f, p) = f.split_once('@').expect("file@x,y");
+            let (x, y) = p.split_once(',').expect("x,y");
+            let p = Point::new(x.parse().expect("x"), y.parse().expect("y"));
+            let f = crate::carica(Path::new(f), usize::MAX).expect("opens");
+            let (w, h) = (f.sorgente.width, f.sorgente.height);
+            let salva = |nome: &str, i: &Rgb32f| {
+                let req = crate::RenderRequest::fit(w.min(900), h.min(900));
+                let i = crate::immagine(
+                    &Arc::new(i.clone()),
+                    &f.info,
+                    &DevelopSettings::default(),
+                    &req,
+                );
+                let px: Vec<u8> = i.data.iter().flat_map(|p| [p[0], p[1], p[2]]).collect();
+                let o = std::fs::File::create(Path::new(&v).join(nome)).expect("file");
+                let mut e = png::Encoder::new(o, i.width as u32, i.height as u32);
+                e.set_color(png::ColorType::Rgb);
+                let mut e = e.write_header().expect("header");
+                e.write_image_data(&px).expect("pixels");
+            };
+            for ombra in [false, true] {
+                let Some(e) = al_tocco(&f, p, ombra) else {
+                    eprintln!("MIS {n}: nothing there");
+                    continue;
+                };
+                let c = copre(&e, [0.0, 0.0, 1.0, 1.0], 400, w as f64, h as f64);
+                let mut presa = (*f.sorgente).clone();
+                for (i, q) in presa.data.iter_mut().enumerate() {
+                    if c[(i / w * 400 / h) * 400 + i % w * 400 / w] {
+                        *q = [q[0] * 0.5 + 0.5, q[1] * 0.5, q[2] * 0.5];
+                    }
+                }
+                let quante = c.iter().filter(|c| **c).count();
+                eprintln!("MIS {n} shadow {ombra}: {quante} cells");
+                salva(&format!("ombra-{n}-{}-presa.png", u8::from(ombra)), &presa);
+                let t = riempi(&f.sorgente, &e).expect("fills");
+                let mut i = (*f.sorgente).clone();
+                t.metti(&mut i);
+                salva(&format!("ombra-{n}-{}-via.png", u8::from(ombra)), &i);
+            }
+        }
     }
 }
