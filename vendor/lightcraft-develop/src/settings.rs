@@ -1451,10 +1451,16 @@ pub enum MaskShape {
         lo_feather: f64,
         hi_feather: f64,
     },
+    /// Kroma: a range of distances, 0 the farthest and 1 the nearest, by the map in `depth`
+    /// (logits as [`LensBlur::depth`]); `feather` fades below `lo`, `hi_feather` above `hi`.
     DepthRange {
         lo: f64,
         hi: f64,
         feather: f64,
+        #[serde(default)]
+        hi_feather: f64,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        depth: Option<crate::SegMask>,
     },
     /// AI / automatic selections, evaluated by a segmenter.
     Subject,
@@ -1593,6 +1599,7 @@ fn visit_shape(shape: &MaskShape, f: &mut impl FnMut(&crate::SegMask)) {
                 f(d);
             }
         }
+        MaskShape::DepthRange { depth: Some(d), .. } => f(d),
         _ => {}
     }
 }
@@ -1615,6 +1622,7 @@ fn visit_shape_mut(shape: &mut MaskShape, f: &mut impl FnMut(&mut crate::SegMask
                 f(d);
             }
         }
+        MaskShape::DepthRange { depth: Some(d), .. } => f(d),
         _ => {}
     }
 }

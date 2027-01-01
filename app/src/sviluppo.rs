@@ -6,7 +6,7 @@
 
 use crate::trattenute::Posto;
 use crate::ui::{MainWindow, Pannello};
-use kroma_gpu::{HaloMode, HaloPipeline, PolverePipeline, TagliPipeline};
+use kroma_gpu::{HaloMode, HaloPipeline, PolverePipeline, TagliPipeline, VettoriPipeline};
 use kroma_motore::{DevelopSettings, Foto, Risultato, Sopra, StageCache};
 use slint::ComponentHandle;
 use slint::wgpu_30::wgpu;
@@ -120,6 +120,9 @@ pub struct Stato {
     pub nitida_hdr: Option<(wgpu::Texture, bool)>,
     tagli: Option<TagliPipeline>,
     polvere: Option<PolverePipeline>,
+    vettori: Option<VettoriPipeline>,
+    /// The whole photo as last developed, for the vectorscope.
+    intera: Option<wgpu::Texture>,
     scelta_halo: Option<(HaloMode, f32, bool)>,
     /// The last developed picture on the GPU, for re-running the halo.
     ultima: Option<wgpu::Texture>,
@@ -276,6 +279,8 @@ pub fn dispositivo_perso() {
         s.halo = None;
         s.tagli = None;
         s.polvere = None;
+        s.vettori = None;
+        s.intera = None;
         s.ultima = None;
     });
 }
@@ -776,6 +781,8 @@ fn consegna(app: &MainWindow, arrivo: Arrivo) {
             mostra_polvere(app, s);
             return;
         }
+        s.intera = Some(texture.clone());
+        mostra_vettori(app, s);
         let altra = s.halo_di != s.generazione;
         s.halo_di = s.generazione;
         if altra {
@@ -925,6 +932,35 @@ fn mostra_polvere(app: &MainWindow, s: &mut Stato) {
         }
         Err(e) => avviso!("dust view import failed: {e:?}"),
     }
+}
+
+/// Draws the vectorscope of the whole photo, when it is in view.
+fn mostra_vettori(app: &MainWindow, s: &mut Stato) {
+    let g = app.global::<crate::ui::Vettori>();
+    if !g.get_attivi() {
+        return;
+    }
+    let (Some(texture), Some((device, queue))) = (s.intera.clone(), s.gpu.clone()) else {
+        return;
+    };
+    let pass = s
+        .vettori
+        .get_or_insert_with(|| VettoriPipeline::new(&device));
+    let scala = if g.get_vicino() { 2.0 } else { 1.0 };
+    let chiaro = app.global::<crate::ui::Tema>().get_chiaro();
+    let disegno = pass.run(&device, &queue, &texture, scala, chiaro);
+    match slint::Image::try_from(disegno.clone()) {
+        Ok(img) => {
+            crate::trattenute::posa(&queue, Posto::Vettori, Some(&disegno));
+            g.set_immagine(img);
+        }
+        Err(e) => avviso!("vectorscope import failed: {e:?}"),
+    }
+}
+
+/// The vectorscope was shown, or looked at from nearer or farther.
+pub fn vettori_cambiati(app: &MainWindow) {
+    STATO.with_borrow_mut(|s| mostra_vettori(app, s));
 }
 
 /// The dust view was turned on or off, or its threshold moved.

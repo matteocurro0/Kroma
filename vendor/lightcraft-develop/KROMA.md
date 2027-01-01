@@ -22,3 +22,6 @@ Source: https://github.com/storytold/lightcraft, `crates/develop`, rev
 6. **`LensBlur::depth`, `iris`, `rim`, `cat_eye`** (`settings.rs`): a map of how near everything is,
    and the shape of the out-of-focus lights. With a map, `focal_distance` and `focal_range` (which
    upstream keeps for later) say what is sharp. Left out of the JSON at rest.
+7. **`MaskShape::DepthRange`** (`settings.rs`): a mask that takes what is between two distances, on the
+   same kind of map as the blur.
+8. **`Atmosphere::stars`** and how they look (`atmosphere.rs`, `controls.rs`): stars on the lights.

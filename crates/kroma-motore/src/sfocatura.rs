@@ -125,10 +125,17 @@ pub fn a_fuoco(s: &mut DevelopSettings, foto: &Foto, x: f64, y: f64) -> bool {
     true
 }
 
+/// How near what is at (`x`, `y`) of the shown picture is, 0…1, by the map `d`.
+#[must_use]
+pub fn vicinanza_qui(s: &DevelopSettings, d: &SegMask, foto: &Foto, x: f64, y: f64) -> Option<f64> {
+    let p = Inquadratura::nuova(foto, s).a_maschere(x, y);
+    Some(Mappa::di(d)?.qui(p) / 100.0)
+}
+
 /// How much of the photo is at each of `n` distances, from the farthest: 1 the most there is.
 #[must_use]
-pub fn distanze(s: &DevelopSettings, n: usize) -> Vec<f32> {
-    let Some(m) = s.lens_blur.depth.as_ref().and_then(Mappa::di) else {
+pub fn distanze(d: Option<&SegMask>, n: usize) -> Vec<f32> {
+    let Some(m) = d.and_then(Mappa::di) else {
         return Vec::new();
     };
     let mut c = vec![0f32; n];

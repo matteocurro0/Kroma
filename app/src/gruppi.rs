@@ -232,7 +232,7 @@ fn profondita(app: &MainWindow, g: &Gruppi<'_>, s: &DevelopSettings, foto: &Foto
     CAMPO.with_borrow_mut(|c| {
         if c != mappa {
             c.clone_from(mappa);
-            let b = kroma_motore::sfocatura::distanze(s, BARRE);
+            let b = kroma_motore::sfocatura::distanze(s.lens_blur.depth.as_ref(), BARRE);
             g.set_campo(ModelRc::new(VecModel::from(b)));
         }
     });

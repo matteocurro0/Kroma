@@ -1,6 +1,6 @@
 //! Kroma's own GPU passes, beside LightCraft's develop pipeline: the soft halo the UI shows
 //! around the photo ([`HaloPipeline`]), the clipping warning ([`TagliPipeline`]) and the dust view
-//! ([`PolverePipeline`]), all computed from the developed preview texture.
+//! ([`PolverePipeline`]), the vectorscope ([`VettoriPipeline`]), all computed from the developed preview texture.
 
 #[cfg(any(target_os = "android", target_os = "linux"))]
 mod coda;
@@ -8,12 +8,14 @@ mod halo;
 mod polvere;
 pub mod programmi;
 mod tagli;
+mod vettori;
 
 #[cfg(any(target_os = "android", target_os = "linux"))]
 pub use coda::istanza_ordinata;
 pub use halo::{HALO_WIDTH, HaloMode, HaloPipeline};
 pub use polvere::PolverePipeline;
 pub use tagli::TagliPipeline;
+pub use vettori::{VETTORI_LATO, VettoriPipeline};
 
 pub use wgpu;
 

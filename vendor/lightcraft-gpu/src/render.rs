@@ -44,15 +44,21 @@ struct Entry {
     air: Air,
 }
 
+type Far = Arc<std::sync::Mutex<Option<(u64, Arc<Buf>)>>>;
+
 /// Kroma: what [`atmosphere`] keeps between renders, each with its key.
 #[derive(Clone, Default)]
 struct Air {
     small: Option<(u64, Arc<Buf>, usize, usize)>,
     lit: Option<(u64, Arc<Buf>)>,
+    /// Its lights ([`lights`]), which the stars stand on.
+    lights: Option<(u64, Arc<Vec<Light>>)>,
     /// The photo blurred by depth ([`bokeh`]).
     bokeh: Option<(u64, Arc<Buf>)>,
     /// Its depth map on this frame: the same while the blur's other settings move.
     near: Option<(u64, Arc<(lightcraft_pipeline::bokeh::Near, Buf)>)>,
+    /// How near each pixel is, for the masks by distance: the same while their range moves.
+    far: Far,
 }
 
 /// Spatial planes of one linear image (`key` = its `lin_key`), each tagged with its radius.
@@ -925,7 +931,7 @@ pub fn render(
     let (lin, planes_key) = if s.atmosphere.renders() {
         atmosphere(&mut cx, src, info, &plan, stages, &lin, lin_key, &mut air)
     } else {
-        air = Air { small: None, lit: None, ..air };
+        air = Air { small: None, lit: None, lights: None, ..air };
         (lin, lin_key)
     };
     lap("atmosphere", &mut t, &mut cx);
@@ -942,6 +948,7 @@ pub fn render(
     }
     lap("planes", &mut t, &mut cx);
     // A concurrent view must not reuse these stages before finish verifies their workgroup count.
+    let far = (planes_key, air.far.clone());
     let entry = stages.map(|c| {
         (c, Entry { src: Arc::downgrade(src), geo: plan.geo, sampled, lin: Some((plan.lin_key, plain)), colour_noise, black_noise, planes, air })
     });
@@ -953,7 +960,7 @@ pub fn render(
     };
 
     // 4. masks
-    let (masks, terms) = masks(&mut cx, &lin, &prep, &plan, &mut host);
+    let (masks, terms) = masks(&mut cx, &lin, &prep, &plan, &mut host, &far);
     lap("masks", &mut t, &mut cx);
 
     // 5. per-pixel stage
@@ -1417,7 +1424,7 @@ fn atmosphere(
     if let Some((_, b)) = air.lit.as_ref().filter(|(k, _)| *k == key) {
         return (b.clone(), key);
     }
-    let [glow, size, golden, rays, reach, sun_x, sun_y] = v;
+    let [glow, size, golden, rays, reach, sun_x, sun_y, stars, stars_size, points, turn] = v;
     // what the small copy needs of the settings: what light there is, and where
     let mut s = plan.settings.clone().into_owned();
     let rest = DevelopSettings::default();
@@ -1458,6 +1465,11 @@ fn atmosphere(
     let long = sw.max(sh) as f32;
     let bright = cx.gpu.buffer(m * 3);
     map(cx, "aria_bright", m, &[], [Some(&whole), None, None], &bright);
+    let found = (stars > 0.0).then(|| match air.lights.take().filter(|(k, _)| *k == small_key) {
+        Some((_, l)) => l,
+        None => Arc::new(lights(&cx.read_rgb(&bright, sw, sh))),
+    });
+    air.lights = found.clone().map(|l| (small_key, l));
     let spread = (glow > 0.0).then(|| {
         let tight = gaussian(cx, &bright, sw, sh, 3, long * (0.004 + 0.012 * size));
         let wide = gaussian(cx, &bright, sw, sh, 3, long * (0.02 + 0.075 * size));
@@ -1475,10 +1487,128 @@ fn atmosphere(
     let mut p = vec![w as u32, h as u32, sw as u32, sh as u32];
     p.extend(affine_bits(&plan.frame.out_to_norm(w, h)));
     p.extend([glow, golden, rays, sun_x, sun_y].map(f32::to_bits));
-    let out = Arc::new(cx.gpu.buffer(w * h * 3));
-    cx.run("aria_lay", &p, &[Some(lin), spread.as_ref(), beams.as_ref(), Some(&*out)], groups2(w, h, [16, 16]));
+    let mut out = lin.clone();
+    if glow > 0.0 || golden > 0.0 || rays > 0.0 {
+        out = Arc::new(cx.gpu.buffer(w * h * 3));
+        cx.run("aria_lay", &p, &[Some(lin), spread.as_ref(), beams.as_ref(), Some(&*out)], groups2(w, h, [16, 16]));
+    }
+    if let Some(l) = found.filter(|l| !l.is_empty()) {
+        // (in long sides of the photo: a star is as round as it is)
+        let (kx, ky) = (sw as f32 / long, sh as f32 / long);
+        let words: Vec<f32> = l
+            .iter()
+            .flat_map(|l| {
+                let reach = (0.03 + 0.25 * stars_size) * (0.3 + 0.7 * l.strength);
+                let [r, g, b] = l.colour;
+                [l.x / long, l.y / long, l.strength, r, g, b, reach]
+            })
+            .collect();
+        let m = plan.frame.out_to_norm(w, h).0.map(|v| v as f32);
+        let to = [m[0] * kx, m[1] * ky, m[2] * kx, m[3] * ky, m[4] * kx, m[5] * ky];
+        let mut p = vec![w as u32, h as u32];
+        p.extend(to.map(f32::to_bits));
+        p.extend([l.len() as u32, points as u32]);
+        p.extend([turn, 1.5 * stars, to[0].hypot(to[1])].map(f32::to_bits));
+        let words = cx.gpu.upload(&words);
+        let star = Arc::new(cx.gpu.buffer(w * h * 3));
+        cx.run("aria_stars", &p, &[Some(&*out), Some(&words), None, Some(&*star)], groups2(w, h, [16, 16]));
+        out = star;
+    }
     air.lit = Some((key, out.clone()));
     (out, key)
+}
+
+/// A light of the photo: where it is on its small copy, how strong (0..1) and its colour.
+struct Light {
+    x: f32,
+    y: f32,
+    strength: f32,
+    colour: [f32; 3],
+}
+
+/// Most lights that get a star.
+const LIGHTS: usize = 48;
+
+/// The lights a star can stand on: small, and much brighter than what is around them. `img` is
+/// what shines on the small copy (`aria_bright`), the strongest come first.
+fn lights(img: &Rgb32f) -> Vec<Light> {
+    let lum = |c: [f32; 3]| 0.2627 * c[0] + 0.678 * c[1] + 0.0593 * c[2];
+    let (w, h) = (img.width, img.height);
+    let y: Vec<f32> = img.data.iter().map(|c| lum(*c)).collect();
+    let largest = w * h / 300;
+    let mut seen = vec![false; w * h];
+    let mut found: Vec<(f32, Light)> = Vec::new();
+    // Clipped ones first, then the far ones, which the small copy dims.
+    for (least, around) in [(1.5f32, 0.45f32), (0.3, 0.12)] {
+        for i in 0..w * h {
+            if seen[i] || y[i] < least {
+                continue;
+            }
+            let (mut stack, mut area) = (vec![i], 0);
+            let (mut sum, mut peak, mut c) = ([0f32; 3], 0f32, [0f32; 3]);
+            let mut edge = [w, h, 0, 0];
+            seen[i] = true;
+            while let Some(k) = stack.pop() {
+                area += 1;
+                let (px, py) = (k % w, k / w);
+                let v = y[k];
+                peak = peak.max(v);
+                edge = [edge[0].min(px), edge[1].min(py), edge[2].max(px), edge[3].max(py)];
+                sum = [sum[0] + v, sum[1] + v * px as f32, sum[2] + v * py as f32];
+                // (a clipped light is white in the photo, whatever its colour: its edge tells it)
+                let tells = if v > 1.2 { 0.05 } else { 1.0 };
+                for (a, b) in c.iter_mut().zip(img.data[k]) {
+                    *a += tells * b;
+                }
+                let next = [(px > 0).then(|| k - 1), (px + 1 < w).then(|| k + 1), (py > 0).then(|| k - w), (py + 1 < h).then(|| k + w)];
+                for n in next.into_iter().flatten() {
+                    if !seen[n] && y[n] >= least {
+                        seen[n] = true;
+                        stack.push(n);
+                    }
+                }
+            }
+            let (bw, bh) = (edge[2] - edge[0] + 1, edge[3] - edge[1] + 1);
+            // (a window or a wall in the sun is no star, nor is a line)
+            if area > largest || bw.max(bh) > 4 * bw.min(bh) + 2 {
+                continue;
+            }
+            let (x, cy) = (sum[1] / sum[0], sum[2] / sum[0]);
+            let r = 0.9 * bw.max(bh) as f32 + 4.0;
+            let ring: Vec<usize> = (0..24)
+                .filter_map(|k| {
+                    let (s, co) = (k as f32 * std::f32::consts::TAU / 24.0).sin_cos();
+                    let (a, b) = (x + r * co, cy + r * s);
+                    (a >= 0.0 && b >= 0.0 && a < w as f32 && b < h as f32).then(|| b as usize * w + a as usize)
+                })
+                .collect();
+            if ring.iter().map(|k| y[*k]).sum::<f32>() > around * peak * ring.len() as f32 {
+                continue;
+            }
+            for k in &ring {
+                for (a, b) in c.iter_mut().zip(img.data[*k]) {
+                    *a += 2.0 * b;
+                }
+            }
+            let grey = lum(c).max(1e-6);
+            let strength = (sum[0] / (0.0009 * (w * h) as f32)).sqrt().min(1.0);
+            found.push((sum[0], Light { x: x + 0.5, y: cy + 0.5, strength, colour: c.map(|v| (v / grey).max(0.0).powf(1.6)) }));
+        }
+    }
+    found.sort_by(|a, b| b.0.total_cmp(&a.0));
+    let apart = 0.012 * w.max(h) as f32;
+    let mut out: Vec<Light> = Vec::new();
+    let least = 0.04 * found.first().map_or(0.0, |f| f.0);
+    for (sum, l) in found {
+        // (a glint beside a lamp is no light)
+        if out.len() == LIGHTS || sum < least {
+            break;
+        }
+        if out.iter().all(|o| (o.x - l.x).hypot(o.y - l.y) > apart) {
+            out.push(l);
+        }
+    }
+    out
 }
 
 /// Defringe (`optics::defringe`) of the white-balanced image.
@@ -2003,7 +2133,7 @@ fn guided_cross(cx: &mut Cx<'_>, guide: &Buf, p: &Buf, w: usize, h: usize, sigma
 /// Evaluate the masks (`lightcraft_pipeline::masks::evaluate`): their alpha planes (concatenated,
 /// followed by the blurred chromaticity when local Moiré / Noise need it) and their adjustment
 /// terms. Shapes without a kernel (Sky, Subject, …) run on the CPU.
-fn masks(cx: &mut Cx<'_>, lin: &Buf, prep: &Prep, plan: &Plan<'_>, host: &mut Host) -> (Option<Buf>, Vec<[f32; MASK_TERMS]>) {
+fn masks(cx: &mut Cx<'_>, lin: &Buf, prep: &Prep, plan: &Plan<'_>, host: &mut Host, far: &(u64, Far)) -> (Option<Buf>, Vec<[f32; MASK_TERMS]>) {
     use lightcraft_develop::{MaskOp, MaskShape};
     let s = &*plan.settings;
     let list: Vec<_> = lightcraft_pipeline::masks::evaluated(&s.masks, &plan.frame, plan.w, plan.h).collect();
@@ -2045,7 +2175,23 @@ fn masks(cx: &mut Cx<'_>, lin: &Buf, prep: &Prep, plan: &Plan<'_>, host: &mut Ho
             let mut aux: Vec<f32> = Vec::new();
             let mut own: Option<Buf> = None;
             let mut painted = false;
+            let mut near: Option<Arc<Buf>> = None;
             let kind = match &comp.shape {
+                MaskShape::DepthRange { lo, hi, feather, hi_feather, depth: Some(d) } => {
+                    use std::hash::{Hash, Hasher};
+                    let mut k = std::hash::DefaultHasher::new();
+                    (plan.geo, far.0, w, h, m.on_photo, d.side, &d.data).hash(&mut k);
+                    let key = k.finish();
+                    let mut kept = far.1.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+                    near = kept.as_ref().filter(|(k, _)| *k == key).map(|(_, b)| b.clone());
+                    if near.is_none() {
+                        let l = host.log_l.get_or_insert_with(|| Arc::new(cx.read_plane(&prep.log_l, w, h))).clone();
+                        near = lightcraft_pipeline::masks::nearness(d, frame, w, h, &l).map(|p| Arc::new(cx.gpu.upload(&p.data)));
+                        *kept = near.clone().map(|b| (key, b));
+                    }
+                    p.extend(f32s(&[*lo, *hi, feather.max(1e-3), hi_feather.max(1e-3)]));
+                    near.is_some().then_some(4)
+                }
                 MaskShape::Linear { .. } | MaskShape::Radial { .. } if warped => None,
                 MaskShape::Linear { start, end } => {
                     let (a, b) = (frame.norm_to_long(*start), frame.norm_to_long(*end));
@@ -2132,7 +2278,8 @@ fn masks(cx: &mut Cx<'_>, lin: &Buf, prep: &Prep, plan: &Plan<'_>, host: &mut Ho
                 Some(k) => {
                     p[2] = k;
                     let aux = (!aux.is_empty()).then(|| cx.gpu.upload(&aux));
-                    cx.run("shape", &p, &[Some(lin), Some(&prep.log_l), aux.as_ref(), Some(&comp_plane), Some(&alpha)], groups2(w, h, [16, 16]));
+                    let aux = near.as_deref().or(aux.as_ref());
+                    cx.run("shape", &p, &[Some(lin), Some(&prep.log_l), aux, Some(&comp_plane), Some(&alpha)], groups2(w, h, [16, 16]));
                     None
                 }
                 None => {

@@ -16,7 +16,8 @@ export struct MascheraDati {
     // Empty for the ones named by their number.
     nome: string,
     numero: int,
-    // 0 brush, 1 linear, 2 radial, 3 colour, 4 brightness, 5 an object, 6 anything else; from 10
+    // 0 brush, 1 linear, 2 radial, 3 colour, 4 brightness, 5 an object, 6 anything else,
+    // 7 a range of distances; from 10
     // what is found by itself: subject, background, sky, people, face skin, body skin, hair,
     // clothes, eyes, lips, teeth, eyebrows.
     tipo: int,
@@ -72,6 +73,8 @@ export global Maschere {
     in property <int> colore-velo;
     in property <[color]> colori;
     in property <image> velo-immagine;
+    // How much of the photo is at each distance, from the farthest, 0…1.
+    in property <[float]> distanze;
     in property <bool> velo-pronto;
 
     callback nuova(int);
@@ -99,16 +102,16 @@ export global Maschere {
     callback cambia-colore-velo(int);
 
     public pure function icona(tipo: int) -> string {
-        return tipo == 0 ? Icone.pennello : tipo == 1 ? Icone.lineare : tipo == 2 ? Icone.radiale : tipo == 3 ? Icone.contagocce : tipo == 4 ? Icone.luminanza : tipo == 5 ? Icone.oggetto : tipo == 10 ? Icone.soggetto : tipo == 11 ? Icone.sfondo : tipo == 12 ? Icone.cielo : tipo == 13 ? Icone.persone : tipo == 14 ? Icone.viso : tipo == 15 ? Icone.corpo : tipo == 16 ? Icone.capelli : tipo == 17 ? Icone.vestiti : tipo == 18 ? Icone.occhio : tipo == 19 ? Icone.labbra : tipo == 20 ? Icone.denti : tipo == 21 ? Icone.sopracciglia : tipo == 22 ? Icone.vicino : tipo == 23 ? Icone.lontano : Icone.maschere;
+        return tipo == 0 ? Icone.pennello : tipo == 1 ? Icone.lineare : tipo == 2 ? Icone.radiale : tipo == 3 ? Icone.contagocce : tipo == 4 ? Icone.luminanza : tipo == 5 ? Icone.oggetto : tipo == 7 ? Icone.distanza : tipo == 10 ? Icone.soggetto : tipo == 11 ? Icone.sfondo : tipo == 12 ? Icone.cielo : tipo == 13 ? Icone.persone : tipo == 14 ? Icone.viso : tipo == 15 ? Icone.corpo : tipo == 16 ? Icone.capelli : tipo == 17 ? Icone.vestiti : tipo == 18 ? Icone.occhio : tipo == 19 ? Icone.labbra : tipo == 20 ? Icone.denti : tipo == 21 ? Icone.sopracciglia : tipo == 22 ? Icone.vicino : tipo == 23 ? Icone.lontano : Icone.maschere;
     }
     public pure function nome-tipo(tipo: int) -> string {
-        return tipo == 0 ? @tr("Brush") : tipo == 1 ? @tr("Linear") : tipo == 2 ? @tr("Radial") : tipo == 3 ? @tr("Colour") : tipo == 4 ? @tr("Luminance") : tipo == 5 ? @tr("Object") : tipo == 10 ? @tr("Subject") : tipo == 11 ? @tr("Background") : tipo == 12 ? @tr("Sky") : tipo == 13 ? @tr("People") : tipo == 14 ? @tr("Face skin") : tipo == 15 ? @tr("Body skin") : tipo == 16 ? @tr("Hair") : tipo == 17 ? @tr("Clothes") : tipo == 18 ? @tr("Eyes") : tipo == 19 ? @tr("Lips") : tipo == 20 ? @tr("Teeth") : tipo == 21 ? @tr("Eyebrows") : tipo == 22 ? @tr("Near") : tipo == 23 ? @tr("Far") : @tr("Selection");
+        return tipo == 0 ? @tr("Brush") : tipo == 1 ? @tr("Linear") : tipo == 2 ? @tr("Radial") : tipo == 3 ? @tr("Colour") : tipo == 4 ? @tr("Luminance") : tipo == 5 ? @tr("Object") : tipo == 7 ? @tr("Distance") : tipo == 10 ? @tr("Subject") : tipo == 11 ? @tr("Background") : tipo == 12 ? @tr("Sky") : tipo == 13 ? @tr("People") : tipo == 14 ? @tr("Face skin") : tipo == 15 ? @tr("Body skin") : tipo == 16 ? @tr("Hair") : tipo == 17 ? @tr("Clothes") : tipo == 18 ? @tr("Eyes") : tipo == 19 ? @tr("Lips") : tipo == 20 ? @tr("Teeth") : tipo == 21 ? @tr("Eyebrows") : tipo == 22 ? @tr("Near") : tipo == 23 ? @tr("Far") : @tr("Selection");
     }
     public pure function nome(m: MascheraDati) -> string {
         return m.nome == "@nebbia" ? @tr("Fog") : m.nome == "@vicino" ? @tr("Light on what is near") : m.nome == "@lontano" ? @tr("Light on what is far") : m.nome == "@migliora" ? @tr("Improved: {}", self.nome-tipo(m.tipo)) : m.nome != "" ? m.nome : @tr("Mask {}", m.numero);
     }
     public pure function aiuto(tipo: int) -> string {
-        return tipo == 0 ? @tr("Paint on the photo.") : tipo == 1 ? @tr("Drag on the photo, from where the effect is full to where it ends.") : tipo == 2 ? @tr("Drag on the photo, from the middle of the ellipse outwards.") : tipo == 5 ? @tr("Touch an object in the photo, or draw a line around it.") : tipo >= 10 ? @tr("Looking in the photo…") : @tr("Touch a colour in the photo.");
+        return tipo == 0 ? @tr("Paint on the photo.") : tipo == 1 ? @tr("Drag on the photo, from where the effect is full to where it ends.") : tipo == 2 ? @tr("Drag on the photo, from the middle of the ellipse outwards.") : tipo == 5 ? @tr("Touch an object in the photo, or draw a line around it.") : tipo == 7 ? @tr("Measuring how far everything is…") : tipo >= 10 ? @tr("Looking in the photo…") : @tr("Touch a colour in the photo.");
     }
 }
 
@@ -215,9 +218,9 @@ component Forme inherits VerticalLayout {
             }
         }
     }
-    Tessere { alta: root.alta; tipi: [0, 1, 2, 3, 4]; }
+    Tessere { alta: root.alta; tipi: [0, 1, 2, 3, 4, 7]; }
     if Maschere.niente >= 0: Nome {
-        text: Maschere.niente == 12 ? @tr("There is no sky in this photo.") : Maschere.niente >= 13 ? @tr("Not found: nobody shows it in this photo.") : @tr("Nothing stands out in this photo.");
+        text: Maschere.niente == 7 ? @tr("Everything is at the same distance in this photo.") : Maschere.niente == 12 ? @tr("There is no sky in this photo.") : Maschere.niente >= 13 ? @tr("Not found: nobody shows it in this photo.") : @tr("Nothing stands out in this photo.");
         wrap: word-wrap;
         color: Tema.rosso-testo;
     }
@@ -390,6 +393,8 @@ component Cento inherits Cursore {
 // Brightness from black to white, and what of it is taken: whole between the upper corners, fading
 // to the lower ones. The nearest corner follows; between them the whole range moves.
 component Fascia inherits Rectangle {
+    // Of distances, far to near, in place of brightness.
+    in property <bool> distanze;
     property <float> a: Maschere.basso - Maschere.sfuma-basso;
     property <float> b: Maschere.basso;
     property <float> c: Maschere.alto;
@@ -401,7 +406,7 @@ component Fascia inherits Rectangle {
     // What is held: 0…3 the corners, 4 everything.
     property <int> presa: -1;
     accessible-role: slider;
-    accessible-label: @tr("Luminance range");
+    accessible-label: root.distanze ? @tr("Distance") : @tr("Luminance range");
     accessible-value: round(root.b * 100) + "–" + round(root.c * 100);
 
     Rectangle {
@@ -411,6 +416,21 @@ component Fascia inherits Rectangle {
         height: root.fondo - root.cima;
         border-radius: 6px;
         background: @linear-gradient(90deg, #050505 0%, #3a3a3a 35%, #8c8c8c 65%, #f4f4f4 100%);
+        // How much of the photo is there.
+        if root.distanze: Rectangle {
+            border-radius: 6px;
+            background: #1b1a19;
+            for q[i] in Maschere.distanze: Rectangle {
+                property <length> passo: root.largo / max(1, Maschere.distanze.length);
+                x: i * self.passo + 1px;
+                y: parent.height - self.height;
+                width: max(1px, self.passo - 2px);
+                height: max(2px, q * (parent.height - 6px));
+                border-radius: 1px;
+                background: #c9c4bc;
+                animate height { duration: Tema.d-media; easing: ease-out; }
+            }
+        }
     }
     for sotto in [true, false]: Path {
         x: root.m;
@@ -495,7 +515,7 @@ component Fascia inherits Rectangle {
         // The bright part, as when the mask was made.
         doppio => {
             Aptica.vibra(TipoAptico.conferma);
-            Maschere.cambia-fascia(0.53, 0.65, 1, 1);
+            Maschere.cambia-fascia(root.distanze ? 0.5 : 0.53, 0.65, 1, 1);
         }
     }
 }
@@ -616,7 +636,7 @@ component Forma inherits VerticalLayout {
         value: Maschere.affina;
         cambia(v) => { Maschere.cambia-affina(v); }
     }
-    if root.tipo >= 5 && root.tipo != 6 && !root.attesa: Cento {
+    if (root.tipo == 5 || root.tipo >= 10) && !root.attesa: Cento {
         nome: @tr("Edge");
         minimo: -100;
         partenza: 0;
@@ -625,7 +645,8 @@ component Forma inherits VerticalLayout {
         cambia(v) => { Maschere.cambia-bordo(v); }
     }
     if root.tipo == 5 && !root.attesa: Nome { text: @tr("Touch other parts to add them. A touch on a dot takes it back."); wrap: word-wrap; }
-    if root.tipo == 4: Fascia { height: root.telefono ? 96px : 86px; }
+    if root.tipo == 4 || (root.tipo == 7 && !root.attesa): Fascia { height: root.telefono ? 96px : 86px; distanze: root.tipo == 7; }
+    if root.tipo == 7 && !root.attesa: Nome { text: @tr("From far to near. Touch the photo to take what is at that distance."); wrap: word-wrap; }
     if root.tipo == 4: Nome { text: @tr("Touch the photo to take the brightness of that point."); wrap: word-wrap; }
     if root.tipo == 1 && !root.attesa: Nome { text: @tr("Full before the first line, nothing after the last. Drag the dots to move and turn it."); wrap: word-wrap; }
     HorizontalLayout {

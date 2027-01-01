@@ -84,7 +84,7 @@ Ogni voce del catalogo condiviso, con lo stato vero del codice al 25 dicembre 20
 - ✅ Suggerimenti di parole chiave, dalle foto vicine nel tempo e nella cartella · ✅ mappa senza internet (coste, strade e 7300 città nelle otto lingue), foto messe a mano o con una traccia GPS, ricerca per città · ✅ luogo scritto nel file `.xmp` e letto da lì · ✅ correzione di data e ora · ✅ volti: la libreria riunisce le foto della stessa persona e le dai un nome (tutto sul dispositivo; il riconoscimento, 39 MB, si scarica quando lo chiedi; provato su poche foto)
 
 ### Colore
-- ✅ 22 profili, avviso di luci e ombre tagliate, istogramma
+- ✅ 22 profili, avviso di luci e ombre tagliate, istogramma, vettorscopio (sul telefono no: non c'è ancora posto)
 - 🔶 Import di profili `.dcp` e LUT `.cube` (test passati, finestra di importazione da provare)
 - ✅ Profilo del monitor: quello del sistema o un file · 🔶 su Windows e con due monitor (mai provato) · ✅ prova colore su sRGB, Display P3 e Adobe RGB, con avviso dei colori che non ci stanno · 🔶 su carta, col profilo della stampante (mai provata con un profilo vero)
 
@@ -109,7 +109,7 @@ Ogni voce del catalogo condiviso, con lo stato vero del codice al 25 dicembre 20
 - ✅ Pennello, lineare, radiale, luminanza, colore, combinazioni
 - ✅ **Intelligenti, sul dispositivo:** soggetto, cielo, sfondo, oggetti al tocco, persone e loro parti (viso, pelle, capelli, vestiti, occhi, labbra, denti, sopracciglia)
 - 🔶 Ricalcolate su ogni foto quando si copiano
-- 🔶 Per profondità (vicino, lontano) · ✅ contornando l'oggetto
+- ✅ Per profondità: vicino, lontano, o da una distanza a un'altra toccando la foto · ✅ contornando l'oggetto
 
 ### HDR e unioni
 - ✅ Sviluppo HDR · 🔶 esportazione HDR (JPEG con gain map, AVIF, JPEG XL, PNG: file creati e controllati dai test, non guardati su uno schermo HDR)
@@ -117,7 +117,7 @@ Ogni voce del catalogo condiviso, con lo stato vero del codice al 25 dicembre 20
 - ✅ Unione HDR · ✅ panorama · 🔶 panorama HDR (solo nei test del motore) · ✅ fuoco composto · ✅ via i passanti (mediana) · 🔶 meno rumore (media) · 🔶 scie di luce
 
 ### Effetti
-- ✅ Vignettatura, grana · 🔶 sfocatura dello sfondo · ✅ bagliore
+- ✅ Vignettatura, grana · ✅ sfocatura per profondità (rete Depth Anything V2: messa a fuoco col tocco, forma delle luci; veloce solo con la GPU, mai provata su una scheda vera) · ✅ bagliore · ✅ stelle sulle luci
 
 ### Flusso di lavoro
 - ✅ Annulla, cronologia salvata con la foto, copia e incolla, preset (anche di Lightroom), salvataggio continuo
@@ -126,7 +126,7 @@ Ogni voce del catalogo condiviso, con lo stato vero del codice al 25 dicembre 20
 
 ### Esportazione
 - ✅ JPEG, PNG, TIFF 16 bit, ridimensionamento, coda, preset
-- 🔶 AVIF, JPEG XL, WebP, PSD, DNG; nitidezza di uscita, peso massimo, filigrana, nome dal modello, scelta di metadati e luogo (motore provato, finestra da provare). Il DNG porta il RAW con titolo, stelle e parole chiave, non le regolazioni
+- 🔶 AVIF, JPEG XL, WebP, PSD, DNG; solo il soggetto su sfondo trasparente (PNG, TIFF, WebP); nitidezza di uscita, peso massimo, filigrana, nome dal modello, scelta di metadati e luogo (motore provato, finestra da provare). Il DNG porta il RAW con titolo, stelle e parole chiave, non le regolazioni
 - ⬜ HEIF · 🔶 condividi da Android (scritto, mai provato su un telefono) · ✅ stampa e provini in PDF (i nomi dei file in cinese, hindi e bengalese non si scrivono ancora sul foglio) · ✅ presentazione
 
 ### Più dispositivi (0.3)
@@ -159,7 +159,7 @@ con quella da telefono. **Mai provato fra due dispositivi veri, su un Wi-Fi vero
 
 ### Ispirate a Luminar
 - 🔶 Rilluminazione per profondità (luce vicina e lontana) · ✅ ritocco di viso e pelle (in Migliora) · ✅ raggi di sole · 🔶 ora d'oro · ✅ armonia dei colori (cinque schemi, o quello più vicino alla foto) · ✅ livelli e fusione (sei pronti o le tue immagini, sei modi, posizione e rotazione sulla foto; stanno sempre davanti a tutto)
-- 🔶 Sfocatura dello sfondo (vedi Effetti)
+- ✅ Sfocatura per profondità (vedi Effetti)
 
 ### Dopo la 1.0
 Scatto collegato, video, consumo della batteria, controllo da un assistente AI, riga di comando,

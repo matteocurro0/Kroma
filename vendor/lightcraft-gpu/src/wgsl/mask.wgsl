@@ -11,6 +11,7 @@ fn pos(x: u32, y: u32) -> vec2<f32> {
 // P: w, h, kind, invert, affine[6], then per kind:
 //   0 linear: a.xy, d.xy, |d|²         1 radial: centre.xy, cos, sin, rx, ry, feather, invert
 //   2 luminance range: lo, hi, lo feather, hi feather, ev
+//   4 distance range (Kroma): lo, hi, lo feather, hi feather (nearness per pixel in aux)
 //   3 colour range: tol, gain, sample count (OkLab triples in aux)
 // `masks::chromaticity` of pixel i.
 fn chroma_at(i: u32) -> vec3<f32> {
@@ -61,6 +62,10 @@ fn shape(@builtin(global_invocation_id) g: vec3<u32>) {
         let hi = pf(11u);
         let y = clamp((log_l[i] + pf(14u) + 8.0) / 12.0, 0.0, 1.0);
         v = sstep(lo - pf(12u), lo, y) * (1.0 - sstep(hi, hi + pf(13u), y));
+    } else if (kind == 4u) {
+        let lo = pf(10u);
+        let hi = pf(11u);
+        v = sstep(lo - pf(12u), lo, aux[i]) * (1.0 - sstep(hi, hi + pf(13u), aux[i]));
     } else if (kind == 3u) {
         let tol = pf(10u);
         let gain = pf(11u);

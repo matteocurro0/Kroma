@@ -3170,3 +3170,30 @@ msgstr "দূরত্ব দেখান"
 
 msgid "Touch the photo to focus"
 msgstr "ফোকাস করতে ছবিতে স্পর্শ করুন"
+
+msgid "Starbursts"
+msgstr "তারার ঝলক"
+
+msgid "Starburst length"
+msgstr "তারার ঝলকের দৈর্ঘ্য"
+
+msgid "Starburst points"
+msgstr "তারার ঝলকের সংখ্যা"
+
+msgid "Starburst angle"
+msgstr "তারার ঝলকের কোণ"
+
+msgid "Vectorscope"
+msgstr "ভেক্টরস্কোপ"
+
+msgid "The thin line is where skin tones fall."
+msgstr "সরু রেখাটি ত্বকের রঙের অবস্থান দেখায়।"
+
+msgid "Only the subject, on a transparent background"
+msgstr "শুধু বিষয়, স্বচ্ছ পটভূমিতে"
+
+msgid "From far to near. Touch the photo to take what is at that distance."
+msgstr "দূর থেকে কাছে। সেই দূরত্বে যা আছে তা নিতে ছবিতে স্পর্শ করুন।"
+
+msgid "Everything is at the same distance in this photo."
+msgstr "এই ছবিতে সবকিছু একই দূরত্বে।"

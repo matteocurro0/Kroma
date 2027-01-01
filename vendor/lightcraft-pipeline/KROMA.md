@@ -15,3 +15,5 @@ Source: https://github.com/storytold/lightcraft, `crates/pipeline`, rev
    far from the focus; what is behind never leaks on what is sharp, what is in front spreads over
    it. Runs after noise reduction, cached apart. `lens_blur.rs` leaves those edits alone.
    `mask_space::turn_grid` turns the map with the photo.
+4. **Masks by distance** (`masks.rs`: `nearness` and its case in `shape_alpha`; `mask_space.rs` turns
+   their map with the photo).

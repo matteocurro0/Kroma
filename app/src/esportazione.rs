@@ -184,6 +184,7 @@ fn mostra_opzioni(app: &MainWindow, o: &Opzioni) {
         Nitidezza::Opaca => 2,
         Nitidezza::Lucida => 3,
     });
+    g.set_scontorna(o.scontorna);
     g.set_nome(o.nome.as_str().into());
     g.set_metadati(o.metadati);
     g.set_luogo(o.luogo);
@@ -239,6 +240,7 @@ fn opzioni(app: &MainWindow) -> Opzioni {
             3 => Nitidezza::Lucida,
             _ => Nitidezza::No,
         },
+        scontorna: g.get_scontorna() && g.get_porta_alfa(),
         limite_kb: scelto(LIMITI, g.get_limite()),
         nome: g.get_nome().trim().to_owned(),
         autore: g.get_autore().trim().to_owned(),

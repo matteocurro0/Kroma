@@ -23,6 +23,8 @@ pub enum Tipo {
     Colore,
     /// A range of brightness.
     Luminanza,
+    /// A range of distances.
+    Distanza,
     /// The object under some touches.
     Oggetto,
     /// Something found by itself.
@@ -48,6 +50,7 @@ impl Tipo {
             MaskShape::Radial { .. } => Self::Radiale,
             MaskShape::ColorRange { .. } => Self::Colore,
             MaskShape::LuminanceRange { .. } => Self::Luminanza,
+            MaskShape::DepthRange { .. } => Self::Distanza,
             MaskShape::Object { .. } => Self::Oggetto,
             f => Self::Trovata(Cosa::di(f)?),
         })
@@ -336,6 +339,19 @@ pub fn attorno(luminanza: f64) -> MaskShape {
         hi,
         lo_feather: 0.08_f64.min(lo),
         hi_feather: 0.08_f64.min(1.0 - hi),
+    }
+}
+
+/// The distances around `vicinanza` (0 the farthest, 1 the nearest), by the map `mappa`.
+#[must_use]
+pub fn a_distanza(vicinanza: f64, mappa: Option<lightcraft_develop::SegMask>) -> MaskShape {
+    let (lo, hi) = ((vicinanza - 0.08).max(0.0), (vicinanza + 0.08).min(1.0));
+    MaskShape::DepthRange {
+        lo,
+        hi,
+        feather: 0.1_f64.min(lo),
+        hi_feather: 0.1_f64.min(1.0 - hi),
+        depth: mappa,
     }
 }
 

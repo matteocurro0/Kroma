@@ -3170,3 +3170,30 @@ msgstr "दूरियाँ दिखाएँ"
 
 msgid "Touch the photo to focus"
 msgstr "फ़ोकस के लिए फ़ोटो को छुएँ"
+
+msgid "Starbursts"
+msgstr "तारा किरणें"
+
+msgid "Starburst length"
+msgstr "तारा किरणों की लंबाई"
+
+msgid "Starburst points"
+msgstr "तारा किरणों की संख्या"
+
+msgid "Starburst angle"
+msgstr "तारा किरणों का कोण"
+
+msgid "Vectorscope"
+msgstr "वेक्टरस्कोप"
+
+msgid "The thin line is where skin tones fall."
+msgstr "पतली रेखा वह जगह है जहाँ त्वचा के रंग आते हैं।"
+
+msgid "Only the subject, on a transparent background"
+msgstr "केवल विषय, पारदर्शी पृष्ठभूमि पर"
+
+msgid "From far to near. Touch the photo to take what is at that distance."
+msgstr "दूर से पास तक। उस दूरी की चीज़ें चुनने के लिए फ़ोटो को छुएँ।"
+
+msgid "Everything is at the same distance in this photo."
+msgstr "इस फ़ोटो में सब कुछ एक ही दूरी पर है।"

@@ -2,7 +2,8 @@
 // desktop shows them one under the other, the phone one at a time.
 
 import { Tema, Aptica, TipoAptico } from "tema.slint";
-import { SezioneDati, Etichette, Pannello, Importa, Stile, Prova } from "dati.slint";
+import { Tocco } from "componenti/tocco.slint";
+import { SezioneDati, Etichette, Pannello, Importa, Stile, Prova, Vettori } from "dati.slint";
 import { IconaPulsante, Moto, Scorrimento, Campo } from "componenti/vetro.slint";
 import { Simbolo } from "componenti/simbolo.slint";
 import { Icone } from "componenti/icone.slint";
@@ -526,6 +527,82 @@ component Istogramma inherits Rectangle {
     }
 }
 
+// The vectorscope: each colour of the photo at its hue, farther from the middle the more vivid it
+// is. The thin line is where any skin falls. Tapped, it is looked at from nearer or farther.
+component Vettorscopio inherits Rectangle {
+    border-radius: Tema.raggio-m;
+    background: Tema.chiaro ? Tema.campo : #0000002e;
+    clip: true;
+    accessible-role: button;
+    accessible-label: @tr("Vectorscope");
+    accessible-description: @tr("The thin line is where skin tones fall.");
+    accessible-action-default => { Vettori.vicino = !Vettori.vicino; Vettori.cambiati(); }
+    property <length> lato: min(root.width, root.height) - 8px;
+    disco := Rectangle {
+        width: root.lato;
+        height: root.lato;
+        border-radius: self.width / 2;
+        border-width: 1px;
+        border-color: Tema.velo(0.16);
+        Rectangle {
+            width: parent.width / 2;
+            height: self.width;
+            border-radius: self.width / 2;
+            border-width: 1px;
+            border-color: Tema.velo(0.09);
+        }
+        // The six hues, where the most vivid ones stand: red, yellow, green, cyan, blue, magenta.
+        for c in [
+            { a: 103deg, t: #ff4a3d }, { a: 175deg, t: #ffd23d }, { a: 230deg, t: #43d65a },
+            { a: 283deg, t: #3dd5e6 }, { a: 355deg, t: #4d7dff }, { a: 50deg, t: #f45ae0 },
+        ]: Rectangle {
+            x: disco.width / 2 * (1 + 0.95 * cos(c.a)) - 2.5px;
+            y: disco.width / 2 * (1 - 0.95 * sin(c.a)) - 2.5px;
+            width: 5px;
+            height: 5px;
+            border-radius: 2.5px;
+            background: c.t;
+        }
+        Path {
+            width: parent.width;
+            height: parent.height;
+            viewbox-width: 200;
+            viewbox-height: 200;
+            stroke: Tema.chiaro ? #a8541f : #ffbf94;
+            stroke-width: 1px;
+            opacity: 0.75;
+            // (123 degrees, counted from blue towards red)
+            commands: "M100 100L50.7 24";
+        }
+        Image {
+            width: parent.width;
+            height: parent.height;
+            source: Vettori.immagine;
+            image-fit: fill;
+        }
+    }
+    Text {
+        x: 7px;
+        y: 4px;
+        text: Vettori.vicino ? "2×" : "1×";
+        font-family: Tema.font-mono;
+        font-size: 10px;
+        color: ta-v.has-hover ? Tema.testo : Tema.testo-terziario;
+    }
+    ta-v := Tocco {
+        mouse-cursor: pointer;
+        tocco => {
+            Aptica.vibra(TipoAptico.tocco);
+            Vettori.vicino = !Vettori.vicino;
+            Vettori.cambiati();
+        }
+        doppio => {
+            Vettori.vicino = true;
+            Vettori.cambiati();
+        }
+    }
+}
+
 // The develop tools as cards: one column beside the photo, two under it on an upright tablet.
 export component Strumenti {
     in property <[SezioneDati]> sezioni;
@@ -592,6 +669,13 @@ export component Strumenti {
                 }
             }
             IconaPulsante {
+                descrizione: @tr("Vectorscope");
+                icona: Icone.vettori;
+                quieto: true;
+                premuto: Vettori.attivi;
+                cliccato => { Vettori.attivi = !Vettori.attivi; Vettori.cambiati(); }
+            }
+            IconaPulsante {
                 descrizione: @tr("Soft proof");
                 icona: Icone.stampa;
                 premuto: Prova.attiva;
@@ -607,14 +691,21 @@ export component Strumenti {
 
         if !root.due-colonne: HorizontalLayout {
             padding-right: 12px;
+            spacing: 8px;
             Istogramma {
-                height: 72px;
+                height: Vettori.attivi ? 148px : 72px;
+                animate height { duration: Tema.d-media; easing: ease-out; }
                 immagine: root.istogramma;
                 luci: root.taglio-luci;
                 ombre: root.taglio-ombre;
                 mostra: root.mostra-tagli;
                 premuto => { root.tagli-premuto(); }
             }
+            if Vettori.attivi: Vettorscopio { width: 148px; height: 148px; }
+        }
+        if root.due-colonne && Vettori.attivi: HorizontalLayout {
+            padding-right: 12px;
+            Vettorscopio { height: 168px; }
         }
 
         if Prova.attiva: HorizontalLayout {

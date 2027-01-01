@@ -356,6 +356,10 @@ controls! {
     "atmosphere.golden" => atmosphere.golden, "Golden Hour", Effects, 0, 100, 0, 1, 0, Plain;
     "atmosphere.rays" => atmosphere.rays, "Sun Rays", Effects, 0, 100, 0, 1, 0, Plain;
     "atmosphere.raysLength" => atmosphere.rays_length, "Rays Length", Effects, 0, 100, 50, 1, 0, Plain;
+    "atmosphere.stars" => atmosphere.stars, "Stars", Effects, 0, 100, 0, 1, 0, Plain;
+    "atmosphere.starsSize" => atmosphere.stars_size, "Stars Size", Effects, 0, 100, 50, 1, 0, Plain;
+    "atmosphere.starsPoints" => atmosphere.stars_points, "Stars Points", Effects, 4, 18, 8, 2, 0, Plain;
+    "atmosphere.starsTurn" => atmosphere.stars_turn, "Stars Turn", Effects, 0, 90, 15, 1, 0, Plain;
     "atmosphere.sunX" => atmosphere.sun_x, "Sun X", Effects, -0.5, 1.5, 0.5, 0.01, 2, Plain;
     "sky.shift" => sky.shift, "Sky Position", Effects, -100, 100, 0, 1, 0, Plain;
     "sky.scale" => sky.scale, "Sky Size", Effects, 0, 100, 0, 1, 0, Plain;

@@ -153,11 +153,24 @@ export component DialogoEsporta {
                         tacca: 5;
                         scala: 1;
                     }
-                    if Esporto.c-e-hdr && root.porta-hdr: RigaOpzione {
+                    if Esporto.c-e-hdr && root.porta-hdr && !Esporto.sola: RigaOpzione {
                         testo: Esporto.formato == 0 ? @tr("HDR, with a normal photo for other screens") : @tr("HDR");
                         attiva: Esporto.hdr;
                         partenza: true;
                         cambia(v) => { Esporto.hdr = v; }
+                    }
+                    if Esporto.formato != 7: RigaOpzione {
+                        testo: @tr("Only the subject, on a transparent background");
+                        attiva: Esporto.sola;
+                        partenza: false;
+                        cambia(v) => {
+                            // A format that cannot be transparent leaves its place to PNG.
+                            if (v && !Esporto.porta-alfa) {
+                                Esporto.formato = 1;
+                                Esporto.nome-cambiato();
+                            }
+                            Esporto.scontorna = v;
+                        }
                     }
                     if Esporto.formato == 7: Text {
                         text: @tr("The RAW as it is, without the edits, with title, keywords and stars. Photos that are not RAW are skipped.");
@@ -178,7 +191,7 @@ export component DialogoEsporta {
                     }
 
                     // An HDR file other than JPEG has its own space, AVIF is sRGB.
-                    if Esporto.formato != 7 && Esporto.formato != 3 && !(Esporto.c-e-hdr && Esporto.hdr && (Esporto.formato == 1 || Esporto.formato == 4)): VerticalLayout {
+                    if Esporto.formato != 7 && Esporto.formato != 3 && !(Esporto.c-e-hdr && Esporto.hdr && !Esporto.sola && (Esporto.formato == 1 || Esporto.formato == 4)): VerticalLayout {
                         spacing: 10px;
                         Etichetta { text: @tr("Colour space"); }
                         Scelta {
@@ -250,7 +263,7 @@ export component DialogoEsporta {
                         overflow: elide;
                     }
 
-                    if Esporto.formato != 7: VerticalLayout {
+                    if Esporto.formato != 7 && !Esporto.sola: VerticalLayout {
                         spacing: 10px;
                         Etichetta { text: @tr("Watermark"); }
                         Campo {

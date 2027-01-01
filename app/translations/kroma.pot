@@ -3188,3 +3188,30 @@ msgstr ""
 
 msgid "Touch the photo to focus"
 msgstr ""
+
+msgid "Starbursts"
+msgstr ""
+
+msgid "Starburst length"
+msgstr ""
+
+msgid "Starburst points"
+msgstr ""
+
+msgid "Starburst angle"
+msgstr ""
+
+msgid "Vectorscope"
+msgstr ""
+
+msgid "The thin line is where skin tones fall."
+msgstr ""
+
+msgid "Only the subject, on a transparent background"
+msgstr ""
+
+msgid "From far to near. Touch the photo to take what is at that distance."
+msgstr ""
+
+msgid "Everything is at the same distance in this photo."
+msgstr ""

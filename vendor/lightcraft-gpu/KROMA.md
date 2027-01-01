@@ -31,3 +31,8 @@ Source: https://github.com/storytold/lightcraft, `crates/gpu`, rev
     allowed, as the renderer does.
 11. **Blur by depth** (`render.rs`: `bokeh`; `wgsl/bokeh.wgsl`), as `bokeh.rs` of Kroma's
     `lightcraft-pipeline`: the two must stay in step.
+12. **Masks by distance** (`wgsl/mask.wgsl`, kind 4), as in Kroma's `lightcraft-pipeline`: the two
+    must stay in step.
+13. **Stars on the lights** (`render.rs`: `lights`; `wgsl/aria.wgsl`: `aria_stars`): the small bright
+    lights are found on the small copy of the whole photo, the stars drawn at the size asked for. The
+    CPU renderer leaves them out, like the rest of the light in the air.

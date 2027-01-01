@@ -4,6 +4,7 @@
 use crate::sviluppo::STATO;
 use crate::tela::{self, Colpo, Disegno, Puntatore, Tratto};
 use crate::ui::{Controllo, MainWindow, MascheraDati, Maschere, ParteDati, TipoAptico};
+use kroma_motore::develop::SegMask;
 use kroma_motore::inquadratura::Inquadratura;
 use kroma_motore::intelligenti::{self, Cosa, Vista};
 use kroma_motore::maschere::{self, MISURA, Mask, MaskOp, MaskShape, Point, Punta, Tipo};
@@ -82,6 +83,8 @@ thread_local! {
     static CERCA: Cell<u32> = const { Cell::new(0) };
     /// The line being drawn around an object, and the press it began with.
     static LINEA: RefCell<(Vec<Point>, Option<Colpo>)> = const { RefCell::new((Vec::new(), None)) };
+    /// The map whose distances the panel shows.
+    static CAMPO: RefCell<Option<SegMask>> = const { RefCell::new(None) };
     /// The touches being looked at, shown before the answer.
     static PUNTI: RefCell<(Vec<Point>, Vec<Point>)> =
         const { RefCell::new((Vec::new(), Vec::new())) };
@@ -201,6 +204,7 @@ fn da_cursore(v: f64) -> f64 {
 fn numero(t: Option<Tipo>) -> i32 {
     match t {
         Some(Tipo::Oggetto) => 5,
+        Some(Tipo::Distanza) => 7,
         Some(Tipo::Trovata(c)) => 10 + Cosa::TUTTE.iter().position(|u| *u == c).unwrap_or(0) as i32,
         t => t
             .and_then(|t| Tipo::TUTTI.iter().position(|u| *u == t))
@@ -214,6 +218,7 @@ fn da_numero(t: i32) -> Tipo {
     match i {
         0..=4 => Tipo::TUTTI[i],
         5 => Tipo::Oggetto,
+        7 => Tipo::Distanza,
         _ => Tipo::Trovata(Cosa::TUTTE[(i.max(10) - 10).min(Cosa::TUTTE.len() - 1)]),
     }
 }
@@ -413,6 +418,25 @@ pub fn aggiorna(app: &MainWindow) {
                 .collect();
             mostra!(g, get_campioni, set_campioni, v);
         }
+        Some(MaskShape::DepthRange {
+            lo,
+            hi,
+            feather: lo_feather,
+            hi_feather,
+            depth,
+        }) => {
+            CAMPO.with_borrow_mut(|c| {
+                if c != depth {
+                    c.clone_from(depth);
+                    let b = kroma_motore::sfocatura::distanze(depth.as_ref(), 44);
+                    g.set_distanze(ModelRc::new(VecModel::from(b)));
+                }
+            });
+            g.set_basso(*lo as f32);
+            g.set_alto(*hi as f32);
+            g.set_sfuma_basso(*lo_feather as f32);
+            g.set_sfuma_alto(*hi_feather as f32);
+        }
         Some(MaskShape::LuminanceRange {
             lo,
             hi,
@@ -479,6 +503,22 @@ fn nuova(app: &MainWindow, tipo: Tipo, dove: Dove) {
             },
         );
         aggiorna(app);
+    } else if tipo == Tipo::Distanza {
+        // The map is the same for the whole photo: the one the blur or another mask has will do.
+        let gia = mappa_nota();
+        cerca(
+            app,
+            7,
+            move |v| gia.or_else(|| intelligenti::profondita(v)),
+            |app, d| match d {
+                Some(d) => metti(app, vicine(Some(d))),
+                None => {
+                    LAVORO.with_borrow_mut(|l| l.attesa = None);
+                    aggiorna(app);
+                }
+            },
+        );
+        aggiorna(app);
     } else if tipo == Tipo::Luminanza {
         metti(
             app,
@@ -492,6 +532,34 @@ fn nuova(app: &MainWindow, tipo: Tipo, dove: Dove) {
     } else {
         aggiorna(app);
     }
+}
+
+/// What a new mask by distance takes: the nearer things.
+fn vicine(depth: Option<SegMask>) -> MaskShape {
+    MaskShape::DepthRange {
+        lo: 0.65,
+        hi: 1.0,
+        feather: 0.15,
+        hi_feather: 0.0,
+        depth,
+    }
+}
+
+/// The open photo's map of distances, if something measured it already.
+fn mappa_nota() -> Option<SegMask> {
+    STATO.with_borrow(|s| {
+        let s = &s.impostazioni;
+        let maschera = |c: &maschere::MaskComponent| match &c.shape {
+            MaskShape::DepthRange { depth, .. } => depth.clone(),
+            _ => None,
+        };
+        s.lens_blur.depth.clone().or_else(|| {
+            s.masks
+                .iter()
+                .flat_map(|m| &m.components)
+                .find_map(maschera)
+        })
+    })
 }
 
 /// Puts the awaited shape in its place and chooses it.
@@ -728,6 +796,21 @@ pub fn premi(app: &MainWindow, c: &Colpo) {
             }
         }
         Some(t @ (Tipo::Colore | Tipo::Luminanza)) => campiona(app, t, c.x, c.y),
+        Some(Tipo::Distanza) => {
+            let qui = STATO.with_borrow(|s| match (&forma, &s.foto) {
+                (Some(MaskShape::DepthRange { depth: Some(d), .. }), Some(f)) => {
+                    kroma_motore::sfocatura::vicinanza_qui(&s.impostazioni, d, f, c.x, c.y)
+                }
+                _ => None,
+            });
+            if let Some(v) = qui {
+                alla_forma(app, |f| {
+                    if let MaskShape::DepthRange { depth, .. } = f {
+                        *f = maschere::a_distanza(v, depth.take());
+                    }
+                });
+            }
+        }
         Some(Tipo::Oggetto) => {
             LAVORO.with_borrow_mut(|l| l.presa = Some(Presa::Contorna));
             LINEA.set((vec![p], Some(*c)));
@@ -1176,7 +1259,17 @@ pub fn avvia(app: &MainWindow) {
         }
     }));
     collega!(on_cambia_fascia, |app, a, b, c, d| alla_forma(&app, |f| {
-        if let MaskShape::LuminanceRange { .. } = f {
+        if let MaskShape::DepthRange {
+            lo,
+            hi,
+            feather,
+            hi_feather,
+            ..
+        } = f
+        {
+            let v = [a, b, c, d].map(f64::from);
+            (*lo, *hi, *feather, *hi_feather) = (v[1], v[2], v[1] - v[0], v[3] - v[2]);
+        } else if let MaskShape::LuminanceRange { .. } = f {
             // The four corners, left to right.
             let v = [a, b, c, d].map(f64::from);
             *f = MaskShape::LuminanceRange {

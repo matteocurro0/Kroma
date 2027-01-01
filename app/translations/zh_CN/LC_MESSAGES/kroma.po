@@ -3130,3 +3130,30 @@ msgstr "显示远近"
 
 msgid "Touch the photo to focus"
 msgstr "轻触照片以对焦"
+
+msgid "Starbursts"
+msgstr "星芒"
+
+msgid "Starburst length"
+msgstr "星芒长度"
+
+msgid "Starburst points"
+msgstr "星芒数量"
+
+msgid "Starburst angle"
+msgstr "星芒角度"
+
+msgid "Vectorscope"
+msgstr "矢量示波器"
+
+msgid "The thin line is where skin tones fall."
+msgstr "细线是肤色所在的位置。"
+
+msgid "Only the subject, on a transparent background"
+msgstr "仅保留主体，背景透明"
+
+msgid "From far to near. Touch the photo to take what is at that distance."
+msgstr "从远到近。轻触照片，选取该距离处的内容。"
+
+msgid "Everything is at the same distance in this photo."
+msgstr "这张照片中的一切都在同一距离。"

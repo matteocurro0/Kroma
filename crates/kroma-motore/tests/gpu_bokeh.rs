@@ -202,6 +202,66 @@ fn the_shapes_are_different_and_keep_the_light() {
     }
 }
 
+#[test]
+fn a_mask_by_distance_takes_what_is_there() {
+    use lightcraft_develop::{LocalAdjustments, Mask, MaskComponent, MaskOp, MaskShape};
+    let f = scena(W, H);
+    let fatta = |lo: f64, hi: f64| DevelopSettings {
+        masks: vec![Mask {
+            id: 1,
+            on_photo: true,
+            components: vec![MaskComponent {
+                name: None,
+                op: MaskOp::Add,
+                invert: false,
+                shape: MaskShape::DepthRange {
+                    lo,
+                    hi,
+                    feather: 0.1,
+                    hi_feather: 0.1,
+                    depth: Some(mappa()),
+                },
+            }],
+            adjust: LocalAdjustments {
+                exposure: 2.0,
+                ..LocalAdjustments::default()
+            },
+            ..Mask::default()
+        }],
+        ..DevelopSettings::default()
+    };
+    let prima = sulla_cpu(&f, &DevelopSettings::default(), &tutta());
+    // The pole in front, the disc in the middle, the wall behind.
+    let punti = [(20, 120), (208, 120), (340, 80)];
+    let scheda = scheda_pronta();
+    for (k, (lo, hi)) in [(0.8, 1.0), (0.4, 0.6), (0.0, 0.2)].into_iter().enumerate() {
+        let s = fatta(lo, hi);
+        let a = sulla_cpu(&f, &s, &tutta());
+        for (j, (x, y)) in punti.into_iter().enumerate() {
+            let somma = |i: &kroma_motore::Rgba8| {
+                i.data[y * W + x][..3]
+                    .iter()
+                    .map(|v| i32::from(*v))
+                    .sum::<i32>()
+            };
+            let piu = somma(&a) - somma(&prima);
+            assert_eq!(piu > 20, j == k, "{lo}-{hi} at {j}: {piu}");
+        }
+        if scheda {
+            let b = gpu::try_render(&f.sorgente, &f.info, &s, &tutta(), None)
+                .expect("the GPU renders it")
+                .image;
+            let d = a
+                .data
+                .iter()
+                .zip(&b.data)
+                .flat_map(|(a, b)| (0..3).map(|c| a[c].abs_diff(b[c])))
+                .max();
+            assert!(d <= Some(3), "{lo}-{hi}: {d:?} levels apart");
+        }
+    }
+}
+
 /// A zoomed view renders only what is on the screen: it must be the same blur.
 #[test]
 fn a_window_shows_what_the_whole_photo_shows() {

@@ -1144,7 +1144,7 @@ fn mappa_altrui(s: &DevelopSettings, prima: &DevelopSettings) -> bool {
 }
 
 fn trovata(f: &MaskShape) -> bool {
-    matches!(f, MaskShape::Object { .. }) || Cosa::di(f).is_some()
+    matches!(f, MaskShape::Object { .. } | MaskShape::DepthRange { .. }) || Cosa::di(f).is_some()
 }
 
 fn nota(c: &MaskComponent, gia: &[Mask]) -> bool {
@@ -1169,6 +1169,10 @@ pub fn ritrova(foto: &Foto, s: &mut DevelopSettings, prima: &DevelopSettings) {
             continue;
         }
         let v = occhio.get_or_insert_with(|| vista(foto, s));
+        if let MaskShape::DepthRange { depth, .. } = &mut c.shape {
+            *depth = profondita(v);
+            continue;
+        }
         let cosa = Cosa::di(&c.shape);
         let nuova = match (&c.shape, cosa) {
             (MaskShape::Object { hint, exclude, .. }, _) => tocca(v, hint, exclude),

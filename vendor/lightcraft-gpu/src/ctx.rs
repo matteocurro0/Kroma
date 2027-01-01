@@ -69,7 +69,7 @@ const MODULES: &[Module] = &[
     Module {
         src: include_str!("wgsl/aria.wgsl"),
         bindings: &[("a", false, "f32"), ("b", false, "f32"), ("c", false, "f32"), ("dst", true, "f32")],
-        entries: &["aria_bright", "aria_join", "aria_rays", "aria_lay"],
+        entries: &["aria_bright", "aria_join", "aria_rays", "aria_lay", "aria_stars"],
     },
     Module {
         src: include_str!("wgsl/bokeh.wgsl"),

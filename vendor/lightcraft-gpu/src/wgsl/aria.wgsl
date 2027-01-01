@@ -132,6 +132,44 @@ fn small(k: u32, p: vec2<f32>, w: u32, h: u32) -> vec3<f32> {
     return mix(mix(v[0], v[1], f.x), mix(v[2], v[3], f.x), f.y);
 }
 
+// Stars on the lights. a: the photo, b: the lights, seven numbers each: where (long sides), how
+// strong, their colour, how far their points reach (long sides).
+// P: w, h, output pixel -> long sides (6), lights, pairs of points, turn, amount, a pixel (long sides).
+@compute @workgroup_size(16, 16)
+fn aria_stars(@builtin(global_invocation_id) g: vec3<u32>) {
+    let w = pu(0u);
+    if (g.x >= w || g.y >= pu(1u)) {
+        return;
+    }
+    let o = vec2<f32>(g.xy) + 0.5;
+    let p = vec2<f32>(pf(2u) * o.x + pf(4u) * o.y + pf(6u), pf(3u) * o.x + pf(5u) * o.y + pf(7u));
+    let lines = pu(9u);
+    var sum = vec3<f32>(0.0);
+    for (var k = 0u; k < pu(8u); k++) {
+        let e = 7u * k;
+        let d = p - vec2<f32>(b[e], b[e + 1u]);
+        let reach = b[e + 6u];
+        let r = length(d);
+        if (r >= reach) {
+            continue;
+        }
+        var v = 0.3 * exp(-pow(r / (0.045 * reach), 2.0));
+        for (var j = 0u; j < lines; j++) {
+            let turn = pf(10u) + f32(j) * 3.14159265 / f32(lines);
+            let u = vec2<f32>(sin(turn), -cos(turn));
+            let t = abs(dot(d, u)) / reach;
+            let off = abs(d.x * u.y - d.y * u.x);
+            // As thin as a hair at its end, never thinner than a pixel: then it is fainter.
+            let thin = reach * 0.011 * (1.0 - t) + 1e-7;
+            let wide = max(thin, 0.6 * pf(12u));
+            v += (thin / wide) * exp(-pow(off / wide, 2.0)) * (1.0 - t) * (1.0 - t) / (1.0 + 7.0 * t);
+        }
+        sum += v * b[e + 2u] * vec3<f32>(b[e + 3u], b[e + 4u], b[e + 5u]);
+    }
+    let i = g.y * w + g.x;
+    put_rgb(i, rgb_a(i) + sum * pf(11u));
+}
+
 // The photo with it all. b: the spread light, c: the rays.
 // P: w, h, small w, small h, output pixel -> normalized photo (6), glow, golden, rays, sun x, sun y.
 @compute @workgroup_size(16, 16)

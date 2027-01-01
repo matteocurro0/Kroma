@@ -16,6 +16,9 @@ pub struct Settings {
     pub halo_intensity: f32,
     /// Show the frame rate and preview size in the top bar.
     pub show_performance: bool,
+    /// The vectorscope beside the histogram, and how close it is looked at.
+    pub vectorscope: bool,
+    pub vectorscope_zoom: bool,
     /// Turn animations into instant changes.
     pub reduce_motion: bool,
     /// Haptic feedback on Android (also subject to the system's touch feedback setting).
@@ -61,6 +64,8 @@ impl Default for Settings {
             halo_mode: 0,
             halo_intensity: 0.5,
             show_performance: false,
+            vectorscope: false,
+            vectorscope_zoom: true,
             reduce_motion: false,
             haptics: true,
             hdr_display: false,
@@ -147,6 +152,8 @@ mod tests {
             halo_mode: 1,
             halo_intensity: 0.3,
             show_performance: true,
+            vectorscope: true,
+            vectorscope_zoom: false,
             reduce_motion: true,
             haptics: false,
             hdr_display: true,

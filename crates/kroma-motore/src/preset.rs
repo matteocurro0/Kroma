@@ -101,11 +101,19 @@ pub fn predefiniti() -> Vec<Preset> {
 /// The masks of `s` that can be found on another photo, without where they are on this one.
 fn trovabili(s: &DevelopSettings) -> Vec<Mask> {
     let mut v = s.masks.clone();
-    v.retain(|m| m.components.iter().all(|c| Cosa::di(&c.shape).is_some()));
+    v.retain(|m| {
+        m.components.iter().all(|c| {
+            matches!(c.shape, MaskShape::DepthRange { .. }) || Cosa::di(&c.shape).is_some()
+        })
+    });
     for c in v.iter_mut().flat_map(|m| &mut m.components) {
-        if let MaskShape::Prompt { seg, detail, .. } = &mut c.shape {
-            *seg = None;
-            detail.clear();
+        match &mut c.shape {
+            MaskShape::Prompt { seg, detail, .. } => {
+                *seg = None;
+                detail.clear();
+            }
+            MaskShape::DepthRange { depth, .. } => *depth = None,
+            _ => {}
         }
     }
     v
@@ -177,6 +185,21 @@ pub fn completa(nuove: &mut DevelopSettings, prima: &DevelopSettings, foto: &Fot
 /// `trovate` found on it.
 pub fn riporta(nuove: &mut DevelopSettings, trovate: &DevelopSettings) {
     for c in nuove.masks.iter_mut().flat_map(|m| &mut m.components) {
+        if let MaskShape::DepthRange {
+            depth: d @ None, ..
+        } = &mut c.shape
+        {
+            // (a photo has one map, whatever asked for it)
+            *d = trovate
+                .masks
+                .iter()
+                .flat_map(|m| &m.components)
+                .find_map(|t| match &t.shape {
+                    MaskShape::DepthRange { depth, .. } => depth.clone(),
+                    _ => None,
+                });
+            continue;
+        }
         let vuota =
             matches!(&c.shape, MaskShape::Prompt { seg: None, detail, .. } if detail.is_empty());
         let cosa = Cosa::di(&c.shape);

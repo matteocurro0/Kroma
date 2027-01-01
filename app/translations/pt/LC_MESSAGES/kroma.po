@@ -3170,3 +3170,30 @@ msgstr "Mostrar as distâncias"
 
 msgid "Touch the photo to focus"
 msgstr "Toque na foto para focar"
+
+msgid "Starbursts"
+msgstr "Estrelas de luz"
+
+msgid "Starburst length"
+msgstr "Comprimento das estrelas"
+
+msgid "Starburst points"
+msgstr "Pontas das estrelas"
+
+msgid "Starburst angle"
+msgstr "Ângulo das estrelas"
+
+msgid "Vectorscope"
+msgstr "Vetorscópio"
+
+msgid "The thin line is where skin tones fall."
+msgstr "A linha fina mostra onde ficam os tons de pele."
+
+msgid "Only the subject, on a transparent background"
+msgstr "Só o sujeito, com fundo transparente"
+
+msgid "From far to near. Touch the photo to take what is at that distance."
+msgstr "De longe para perto. Toque na foto para pegar o que está a essa distância."
+
+msgid "Everything is at the same distance in this photo."
+msgstr "Nesta foto tudo está à mesma distância."

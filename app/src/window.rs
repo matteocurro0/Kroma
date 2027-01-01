@@ -6,7 +6,7 @@
 use crate::i18n;
 use crate::settings::{self, Settings};
 use crate::sviluppo::{self, STATO};
-use crate::ui::{Aptica, ErroreApertura, MainWindow, Tema};
+use crate::ui::{Aptica, ErroreApertura, MainWindow, Tema, Vettori};
 use kroma_motore::{ErroreCarica, Foto};
 use slint::{ComponentHandle, Model};
 use std::path::PathBuf;
@@ -339,6 +339,16 @@ pub(crate) fn prepara(
     app.set_modo_alone(saved.halo_mode.clamp(0, 2));
     app.set_intensita_alone(saved.halo_intensity.clamp(0.0, 1.0));
     app.set_mostra_prestazioni(saved.show_performance);
+    let vettori = app.global::<Vettori>();
+    vettori.set_attivi(saved.vectorscope);
+    vettori.set_vicino(saved.vectorscope_zoom);
+    let weak = app.as_weak();
+    vettori.on_cambiati(move || {
+        if let Some(app) = weak.upgrade() {
+            crate::sviluppo::vettori_cambiati(&app);
+            app.invoke_impostazioni_cambiate();
+        }
+    });
     app.set_aptica_attiva(saved.haptics);
     app.set_schermo_hdr(saved.hdr_display);
     app.set_scrive_xmp(saved.write_xmp);
@@ -410,6 +420,8 @@ pub(crate) fn prepara(
             halo_mode: app.get_modo_alone(),
             halo_intensity: app.get_intensita_alone(),
             show_performance: app.get_mostra_prestazioni(),
+            vectorscope: app.global::<Vettori>().get_attivi(),
+            vectorscope_zoom: app.global::<Vettori>().get_vicino(),
             reduce_motion: app.global::<Tema>().get_movimento_ridotto(),
             haptics: app.get_aptica_attiva(),
             hdr_display: app.get_schermo_hdr(),

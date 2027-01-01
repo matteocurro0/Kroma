@@ -349,9 +349,40 @@ pub fn shape_alpha(shape: &MaskShape, frame: &Frame, w: usize, h: usize, img: &R
             s.data.iter_mut().for_each(|v| *v = 1.0 - *v);
             out = s;
         }
-        MaskShape::DepthRange { .. } | MaskShape::Landscape { .. } => {}
+        MaskShape::DepthRange { lo, hi, feather, hi_feather, depth } => {
+            let Some(near) = depth.as_ref().and_then(|d| nearness(d, frame, w, h, log_l)) else {
+                return out;
+            };
+            let (lo, hi, lf, hf) = (*lo as f32, *hi as f32, (*feather as f32).max(1e-3), (*hi_feather as f32).max(1e-3));
+            for (v, d) in out.data.iter_mut().zip(&near.data) {
+                *v = smooth(lo - lf, lo, *d) * (1.0 - smooth(hi, hi + hf, *d));
+            }
+        }
+        MaskShape::Landscape { .. } => {}
     }
     out
+}
+
+/// Kroma: how near every output pixel is, 0 the farthest … 1 the nearest, by a depth map (logits
+/// as [`lightcraft_develop::LensBlur::depth`]), with its steps on the photo's edges; `None` when
+/// the map is damaged.
+pub fn nearness(depth: &SegMask, frame: &Frame, w: usize, h: usize, log_l: &Plane) -> Option<Plane> {
+    let map = SegGrid::new(depth)?;
+    let m = frame.out_to_mask(w, h);
+    let mut out = Plane::new(w, h);
+    for_rows(&mut out.data, w, |y, row| {
+        for (x, v) in row.iter_mut().enumerate() {
+            let n = m.apply(Point::new(x as f64 + 0.5, y as f64 + 0.5));
+            let n = Point::new(n.x.clamp(0.0, 1.0), n.y.clamp(0.0, 1.0));
+            *v = map.logit(n) / lightcraft_develop::LensBlur::NEAR * 0.5 + 0.5;
+        }
+    });
+    let cell = map.cell_px(frame, w);
+    if cell >= 1.0 {
+        guided_cross_fast(log_l, &mut out, (SEG_WINDOW * cell) as f32, SEG_EPS, |_| 1.0);
+    }
+    out.map_in_place(|v| v.clamp(0.0, 1.0));
+    Some(out)
 }
 
 /// A decoded [`SegMask`]: its logits and the normalized rectangle they cover.

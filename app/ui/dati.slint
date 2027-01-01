@@ -197,6 +197,10 @@ export global Etichette {
         if (id == "atmosphere.golden") { return @tr("Golden hour"); }
         if (id == "atmosphere.rays") { return @tr("Sun rays"); }
         if (id == "atmosphere.raysLength") { return @tr("Rays length"); }
+        if (id == "atmosphere.stars") { return @tr("Starbursts"); }
+        if (id == "atmosphere.starsSize") { return @tr("Starburst length"); }
+        if (id == "atmosphere.starsPoints") { return @tr("Starburst points"); }
+        if (id == "atmosphere.starsTurn") { return @tr("Starburst angle"); }
         if (id == "atmosphere.sunX" || id == "atmosphere.sunY") { return @tr("Sun position"); }
         if (id == "hdr.sdrBrightness") { return @tr("Brightness"); }
         if (id == "hdr.sdrContrast") { return @tr("Contrast"); }
@@ -819,6 +823,15 @@ export global Atmosfera {
     callback cerca-sole(bool);
 }
 
+// The vectorscope beside the histogram: which colours the photo has, by hue and saturation.
+export global Vettori {
+    in-out property <bool> attivi;
+    // Twice as near: most photos keep close to the middle.
+    in-out property <bool> vicino: true;
+    in property <image> immagine;
+    callback cambiati();
+}
+
 // Soft proofing: the photo as it will be elsewhere.
 export global Prova {
     in-out property <bool> attiva;
@@ -1129,6 +1142,10 @@ export global Esporto {
     in-out property <int> posto;
     in-out property <float> opacita: 70;
     in-out property <float> misura: 4;
+    // The subject alone, the rest transparent; which formats can.
+    in-out property <bool> scontorna;
+    out property <bool> porta-alfa: self.formato == 1 || self.formato == 2 || self.formato == 5;
+    out property <bool> sola: self.scontorna && self.porta-alfa;
     // Some of the photos are developed in HDR.
     in property <bool> c-e-hdr;
     callback nome-cambiato();

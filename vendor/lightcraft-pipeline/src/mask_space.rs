@@ -265,8 +265,9 @@ fn remap(m: &mut Mask, fwd: &dyn Fn(Point) -> Point, back: &dyn Fn(Point) -> Poi
             | MaskShape::People { .. }
             | MaskShape::Landscape { .. }
             | MaskShape::ColorRange { .. }
-            | MaskShape::LuminanceRange { .. }
-            | MaskShape::DepthRange { .. } => {}
+            | MaskShape::LuminanceRange { .. } => {}
+            // (Kroma: its map does have a place)
+            MaskShape::DepthRange { depth, .. } => remap_segs(depth, &mut [], fwd, back),
         }
     }
 }

@@ -45,6 +45,7 @@ pub mod ritaglio;
 pub mod scelta;
 pub mod scheda;
 pub mod schermo;
+mod scontorno;
 pub mod segni;
 pub mod sfocatura;
 pub mod sidecar;

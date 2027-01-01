@@ -28,9 +28,11 @@ pub enum Posto {
     Polvere,
     /// The shown mask's colour.
     Velo,
+    /// The vectorscope.
+    Vettori,
 }
 
-const POSTI: usize = 7;
+const POSTI: usize = 8;
 
 #[derive(Default)]
 struct Tenute {

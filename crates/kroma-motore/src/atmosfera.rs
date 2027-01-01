@@ -134,11 +134,13 @@ mod tests {
             s.atmosphere.rays = 80.0;
             (s.atmosphere.sun_x, s.atmosphere.sun_y) = (0.2, 0.15);
         });
+        let stelle = con(&|s| s.atmosphere.stars = 100.0);
         for (nome, s) in [
             ("bagliore", &bagliore),
             ("oro", &oro),
             ("raggi", &raggi),
             ("messo", &messo),
+            ("stelle", &stelle),
         ] {
             let i = rendi(&foto, s, &intera);
             salva(&format!("aria-{nome}.png"), &i);
@@ -172,6 +174,71 @@ mod tests {
         assert!(!base.to_json().to_string().contains("atmosphere"));
         let letta = DevelopSettings::from_json(&raggi.to_json());
         assert_eq!(letta.map(|s| s.atmosphere).ok(), Some(raggi.atmosphere));
+    }
+
+    #[test]
+    fn a_star_stands_on_each_lamp_and_not_on_a_bright_wall() {
+        const W: usize = 900;
+        const H: usize = 600;
+        // Night: three lamps, and a lit window as large as a wall.
+        let lampade = [
+            (200.0, 150.0, 6.0),
+            (520.0, 300.0, 9.0),
+            (700.0, 120.0, 3.5),
+        ];
+        let data = (0..W * H)
+            .map(|i| {
+                let (x, y) = ((i % W) as f32, (i / W) as f32);
+                if lampade.iter().any(|(a, b, r)| (x - a).hypot(y - b) < *r) {
+                    [1.0, 0.85, 0.6]
+                } else if x < 160.0 && y > 400.0 {
+                    [1.0; 3]
+                } else {
+                    [0.01, 0.012, 0.02]
+                }
+            })
+            .collect();
+        let foto = crate::Foto {
+            percorso: "x.jpg".into(),
+            nome: "x.jpg".into(),
+            sorgente: std::sync::Arc::new(crate::Rgb32f {
+                width: W,
+                height: H,
+                data,
+            }),
+            info: crate::SourceInfo::default(),
+            meta: Default::default(),
+            profilo: String::new(),
+            pulita: None,
+        };
+        let req = RenderRequest::fit(W, H);
+        let prima = rendi(&foto, &DevelopSettings::default(), &req);
+        let mut s = DevelopSettings::default();
+        s.atmosphere.stars = 100.0;
+        // Points straight up, down and to the sides.
+        (s.atmosphere.stars_points, s.atmosphere.stars_turn) = (4.0, 0.0);
+        let dopo = rendi(&foto, &s, &req);
+        salva("stelle-4.png", &dopo);
+        if dopo.data == prima.data {
+            eprintln!("no GPU here");
+            return;
+        }
+        let piu = |x: f32, y: f32| {
+            let i = y as usize * W + x as usize;
+            i32::from(dopo.data[i][1]) - i32::from(prima.data[i][1])
+        };
+        for (x, y, r) in lampade {
+            let d = 2.5 * r + 6.0;
+            assert!(piu(x + d, y) > 30 && piu(x, y - d) > 30, "{x}: no points");
+            assert!(
+                piu(x + d, y) > 2 * piu(x + 0.7 * d, y + 0.7 * d),
+                "{x}: no star"
+            );
+        }
+        assert!(piu(190.0, 500.0) < 3, "a star on the wall");
+        s.atmosphere.stars_points = 14.0;
+        s.atmosphere.stars_turn = 20.0;
+        salva("stelle-14.png", &rendi(&foto, &s, &req));
     }
 
     #[test]

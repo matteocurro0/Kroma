@@ -208,6 +208,10 @@ pub const SEZIONI: &[(&str, &[&str], &[&str])] = &[
             "atmosphere.golden",
             "atmosphere.rays",
             "atmosphere.raysLength",
+            "atmosphere.stars",
+            "atmosphere.starsSize",
+            "atmosphere.starsPoints",
+            "atmosphere.starsTurn",
         ],
         &[],
     ),
@@ -276,6 +280,9 @@ fn inerte(s: &DevelopSettings, id: &str) -> bool {
         "grain.size" | "grain.roughness" => "grain.amount",
         "atmosphere.glowSize" => "atmosphere.glow",
         "atmosphere.raysLength" => "atmosphere.rays",
+        "atmosphere.starsSize" | "atmosphere.starsPoints" | "atmosphere.starsTurn" => {
+            "atmosphere.stars"
+        }
         // The plain look has no strength.
         "profile.amount" => return s.profile.id == "lc.color",
         "grading.blending" | "grading.balance" => return s.grading.is_neutral(),

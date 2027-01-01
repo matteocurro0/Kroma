@@ -54,6 +54,13 @@ impl Formato {
             Self::Jpeg(_) | Self::Png | Self::Avif(_) | Self::Jxl(_)
         )
     }
+
+    /// Whether it can be transparent here. (JPEG XL can too, but such a file is not read back by
+    /// Kroma's own decoder.)
+    #[must_use]
+    pub fn porta_alfa(self) -> bool {
+        matches!(self, Self::Png | Self::Tiff16 | Self::Webp)
+    }
 }
 
 /// The colour space written.
@@ -137,6 +144,9 @@ pub struct Opzioni {
     pub diritti: String,
     /// Words over the picture.
     pub filigrana: Option<Filigrana>,
+    /// The subject alone, the rest transparent, where the format can ([`Formato::porta_alfa`]).
+    /// Not in HDR, and without words.
+    pub scontorna: bool,
 }
 
 impl Default for Opzioni {
@@ -155,6 +165,7 @@ impl Default for Opzioni {
             autore: String::new(),
             diritti: String::new(),
             filigrana: None,
+            scontorna: false,
         }
     }
 }
@@ -221,6 +232,11 @@ impl Opzioni {
         self.formato.motore().extension()
     }
 
+    /// Whether the file holds the subject alone.
+    fn scontornata(&self) -> bool {
+        self.scontorna && self.formato.porta_alfa()
+    }
+
     /// The engine's options for a photo developed in HDR or not.
     fn motore(&self, hdr: bool) -> ExportOptions {
         let qualita = match self.formato {
@@ -247,12 +263,12 @@ impl Opzioni {
                 Formato::Jxl(_) | Formato::Tiff16 | Formato::Psd => Some(16),
                 _ => None,
             },
-            hdr: hdr && self.hdr && !self.doppia && self.formato.porta_hdr(),
+            hdr: hdr && self.hdr && !self.doppia && !self.scontornata() && self.formato.porta_hdr(),
             jxl_lossless: matches!(self.formato, Formato::Jxl(100)),
             watermark: self
                 .filigrana
                 .as_ref()
-                .filter(|f| !f.testo.trim().is_empty())
+                .filter(|f| !f.testo.trim().is_empty() && !self.scontornata())
                 .map(|f| Watermark {
                     text: f.testo.clone(),
                     size: f.misura.clamp(0.01, 0.3),
@@ -403,7 +419,10 @@ pub fn esporta_con(
         if o.doppia {
             raddoppia(&mut r, avanza)?;
         }
-        let bytes = if m.hdr && matches!(o.formato, Formato::Jpeg(_)) {
+        let lati = (r.image.width as u32, r.image.height as u32);
+        let bytes = if o.scontornata() {
+            scontornato(foto, s, r, &m, meta.as_ref())?
+        } else if m.hdr && matches!(o.formato, Formato::Jpeg(_)) {
             // Two renditions: the SDR one everyone sees, and the map that lights it up.
             let hdr = sviluppa(OutputDepth::F32Hdr)
                 .deep
@@ -412,7 +431,7 @@ pub fn esporta_con(
         } else {
             export::encode_rendered(&r, &m, meta.as_ref())?
         };
-        (bytes, (r.image.width as u32, r.image.height as u32))
+        (bytes, lati)
     };
     if let Some(d) = destinazione.parent() {
         std::fs::create_dir_all(d).map_err(|e| e.to_string())?;
@@ -422,6 +441,48 @@ pub fn esporta_con(
     std::fs::write(&tmp, bytes).map_err(|e| e.to_string())?;
     std::fs::rename(&tmp, destinazione).map_err(|e| e.to_string())?;
     Ok(lati)
+}
+
+/// The file of the subject of `r` alone, on nothing.
+fn scontornato(
+    foto: &Foto,
+    s: &DevelopSettings,
+    mut r: lightcraft_pipeline::Rendered,
+    m: &ExportOptions,
+    meta: Option<&lightcraft_meta::Metadata>,
+) -> Result<Vec<u8>, String> {
+    use crate::scontorno::Scontornata;
+    use lightcraft_codecs::{EncodeImage, EncodeMeta, Samples, encode, icc};
+    let (w, h) = (r.image.width, r.image.height);
+    let alfa = crate::scontorno::soggetto(foto, s, w, h)?;
+    match &mut r.deep {
+        Some(d) => export::output_sharpen_deep(d, m.sharpen, m.sharpen_amount),
+        None => export::output_sharpen(&mut r.image, m.sharpen, m.sharpen_amount),
+    }
+    let sola = crate::scontorno::applica(&r, &alfa);
+    drop(r);
+    let campioni = match &sola {
+        Scontornata::Otto(v) => Samples::U8(v),
+        Scontornata::Sedici(v) => Samples::U16(v),
+    };
+    let e = EncodeImage::new(w as u32, h as u32, 4, campioni);
+    let spazio = m.effective_space();
+    let profilo = icc::write_named(export::named_space(spazio));
+    let exif = meta.map(lightcraft_meta::write_exif);
+    let xmp = meta.map(|m| lightcraft_meta::write_xmp(m, None));
+    let dati = EncodeMeta {
+        icc: Some(&profilo),
+        exif: exif.as_deref(),
+        xmp: xmp.as_deref(),
+        ppi: Some(m.ppi),
+    };
+    match m.format {
+        ExportFormat::Png => encode::encode_png_with(&e, &dati, m.png_compression),
+        ExportFormat::Tiff => encode::encode_tiff(&e, m.tiff_compression, &dati),
+        ExportFormat::Webp => encode::encode_webp_lossless(&e, &dati),
+        f => return Err(format!("{f:?} has no transparency")),
+    }
+    .map_err(|e| e.to_string())
 }
 
 /// Makes a developed picture twice as large.
@@ -554,6 +615,53 @@ mod prove {
                 assert!((g.latitude - 41.9).abs() < 1e-4 && (g.longitude + 12.5).abs() < 1e-4);
             }
         }
+    }
+
+    /// The subject alone, in every format that can be transparent.
+    #[test]
+    fn the_background_is_left_out() {
+        let p = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/foto/astronauta.jpg");
+        let foto = crate::carica(&p, 512).unwrap();
+        let s = foto.impostazioni_iniziali();
+        for formato in [Formato::Png, Formato::Tiff16, Formato::Webp] {
+            let o = Opzioni {
+                formato,
+                scontorna: true,
+                ..Default::default()
+            };
+            let dir = std::env::var_os("KROMA_VEDI").map_or_else(std::env::temp_dir, PathBuf::from);
+            let d = dir.join(format!("sola-{}.{}", std::process::id(), o.estensione()));
+            let (w, h) = esporta(&foto, &s, None, &o, &d).unwrap();
+            let i =
+                lightcraft_codecs::decode(&std::fs::read(&d).unwrap(), Default::default()).unwrap();
+            if std::env::var_os("KROMA_VEDI").is_none() {
+                std::fs::remove_file(&d).unwrap();
+            }
+            assert_eq!(
+                (i.image.width as u32, i.image.height as u32),
+                (w, h),
+                "{formato:?}"
+            );
+            let alfa = |x: f64, y: f64| {
+                let k = (y * f64::from(h)) as usize * w as usize + (x * f64::from(w)) as usize;
+                i.alpha.as_ref().expect("transparent").data[k]
+            };
+            // The face and the suit stay, what hangs behind goes.
+            assert!(
+                alfa(0.44, 0.22) > 0.98 && alfa(0.4, 0.8) > 0.98,
+                "{formato:?}"
+            );
+            assert!(
+                alfa(0.03, 0.1) < 0.02 && alfa(0.97, 0.3) < 0.02,
+                "{formato:?}"
+            );
+        }
+        // A format without transparency keeps the whole photo.
+        let o = Opzioni {
+            scontorna: true,
+            ..Default::default()
+        };
+        assert!(!o.scontornata());
     }
 
     #[test]
