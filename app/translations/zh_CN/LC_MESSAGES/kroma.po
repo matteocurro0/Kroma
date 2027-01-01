@@ -3091,3 +3091,42 @@ msgstr "CPU：{} 导致应用关闭"
 
 msgid "CPU: {} cannot run it"
 msgstr "CPU：{} 无法运行"
+
+msgid "Cat's eye"
+msgstr "猫眼"
+
+msgid "Depth in focus"
+msgstr "清晰范围"
+
+msgid "Edge of the lights"
+msgstr "光斑边缘"
+
+msgid "Five blades"
+msgstr "五片光圈"
+
+msgid "Six blades"
+msgstr "六片光圈"
+
+msgid "Eight blades"
+msgstr "八片光圈"
+
+msgid "In focus"
+msgstr "焦点"
+
+msgid "Measuring how far everything is…"
+msgstr "正在测量各处的远近…"
+
+msgid "Oval"
+msgstr "椭圆"
+
+msgid "Ring"
+msgstr "圆环"
+
+msgid "Shape of the lights"
+msgstr "光斑形状"
+
+msgid "Show the distances"
+msgstr "显示远近"
+
+msgid "Touch the photo to focus"
+msgstr "轻触照片以对焦"

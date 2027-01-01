@@ -11,3 +11,7 @@ Source: https://github.com/storytold/lightcraft, `crates/pipeline`, rev
 2. **Finer controls** (`refine.rs`): moiré of the whole photo, sharpening kept from drawing halos,
    dynamic range in three zones, colour harmony. Called from `finish.rs`; `local.rs` asks for the
    planes they read. The same operators are in `finish.wgsl`.
+3. **Blur by depth** (`bokeh.rs`): when the lens blur has a map, each pixel is as blurred as it is
+   far from the focus; what is behind never leaks on what is sharp, what is in front spreads over
+   it. Runs after noise reduction, cached apart. `lens_blur.rs` leaves those edits alone.
+   `mask_space::turn_grid` turns the map with the photo.

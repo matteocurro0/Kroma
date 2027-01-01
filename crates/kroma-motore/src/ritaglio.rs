@@ -2,6 +2,7 @@
 //! aspect, the straighten angle, quarter turns and flips, as LightCraft keeps them, with its
 //! rule that a crop always stays inside the rotated photo.
 
+use crate::develop::FocusShape;
 use crate::intelligenti::{Cosa, Vista, trova};
 use crate::maschere::MaskShape;
 use crate::{DevelopSettings, Foto};
@@ -105,11 +106,45 @@ pub fn raddrizza_auto(s: &mut DevelopSettings, foto: &Foto) -> Option<f64> {
     Some(angolo)
 }
 
-/// A quarter turn clockwise (`oraria`) or counter-clockwise: the crop starts over.
-pub fn ruota(s: &mut DevelopSettings, oraria: bool) {
+/// A quarter turn clockwise (`oraria`) or counter-clockwise: the crop starts over, and what was
+/// put on the photo turns with it.
+pub fn ruota(s: &mut DevelopSettings, foto: &Foto, oraria: bool) {
+    use lightcraft_pipeline::{frame_for, mask_space};
+    let prima = frame_for(&foto.sorgente, &foto.info, s, false);
     s.orientation = s.orientation.rotated(oraria);
     s.crop.geometry = CropGeometry::default();
     s.crop.aspect = s.crop.aspect.map(|(a, b)| (b, a));
+    let dopo = frame_for(&foto.sorgente, &foto.info, s, false);
+    let giro = lightcraft_geom::Orientation::Normal.rotated(oraria);
+    for m in &mut s.masks {
+        mask_space::attach(m, &prima);
+        mask_space::turn(m, giro);
+    }
+    for t in &mut s.spots {
+        mask_space::turn_spot(t, giro, &prima, &dopo);
+    }
+    for o in &mut s.red_eye {
+        mask_space::turn_red_eye(o, giro, &prima, &dopo);
+    }
+    let gira = |x: &mut f64, y: &mut f64| (*x, *y) = giro.map(*x, *y, 1.0, 1.0);
+    gira(&mut s.atmosphere.sun_x, &mut s.atmosphere.sun_y);
+    for l in &mut s.layers {
+        gira(&mut l.x, &mut l.y);
+        l.angle = (l.angle + if oraria { 270.0 } else { 90.0 }).rem_euclid(360.0) - 180.0;
+    }
+    let b = &mut s.lens_blur;
+    if let Some(a) = &mut b.area {
+        mask_space::turn_focus_area(a, giro, &prima, &dopo);
+    } else {
+        b.shape = match b.shape {
+            FocusShape::Wide => FocusShape::Tall,
+            FocusShape::Tall => FocusShape::Wide,
+            f => f,
+        };
+    }
+    if let Some(d) = &mut b.depth {
+        mask_space::turn_grid(d, giro);
+    }
 }
 
 /// Mirrors the photo left to right.
@@ -319,7 +354,77 @@ pub fn trascina(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use lightcraft_geom::Point;
     use std::sync::Arc;
+
+    /// What was put on the photo stays where it was on it, a quarter turn at a time.
+    #[test]
+    fn a_turned_photo_keeps_what_was_put_on_it() {
+        use crate::develop::SegMask;
+        let mut f = foto(120, 80);
+        let data = (0..120 * 80)
+            .map(|i| {
+                if (i % 120 / 5 + i / 120 / 5) % 2 == 0 {
+                    [0.4, 0.3, 0.2]
+                } else {
+                    [0.05; 3]
+                }
+            })
+            .collect();
+        f.sorgente = Arc::new(lightcraft_raster::Rgb32f {
+            width: 120,
+            height: 80,
+            data,
+        });
+        let mut s = DevelopSettings::default();
+        let n = 32;
+        let l: Vec<f32> = (0..n * n)
+            .map(|i| (i % n) as f32 / 31.0 * 30.0 - 15.0)
+            .collect();
+        crate::maschere::aggiungi(
+            &mut s,
+            MaskShape::Radial {
+                center: Point::new(0.2, 0.3),
+                rx: 0.1,
+                ry: 0.2,
+                angle: 20.0,
+                feather: 50.0,
+                invert: false,
+            },
+        );
+        s.masks[0].adjust.exposure = 2.0;
+        s.lens_blur.enabled = true;
+        s.lens_blur.amount = 80.0;
+        s.lens_blur.focal_distance = 100.0;
+        s.lens_blur.depth = Some(SegMask::from_logits(n, &l));
+        let prova = |s: &DevelopSettings| {
+            let prima = crate::sulla_cpu(&f, s, &crate::RenderRequest::fit(120, 120));
+            let mut g = s.clone();
+            ruota(&mut g, &f, true);
+            let dopo = crate::sulla_cpu(&f, &g, &crate::RenderRequest::fit(120, 120));
+            assert_eq!((dopo.width, dopo.height), (80, 120));
+            let (mut peggio, mut somma) = (0, 0);
+            for y in 0..80 {
+                for x in 0..120 {
+                    let (a, b) = (prima.data[y * 120 + x], dopo.data[x * 80 + 79 - y]);
+                    let d = (0..3).map(|c| a[c].abs_diff(b[c])).max().unwrap_or(0);
+                    peggio = peggio.max(d);
+                    somma += usize::from(d);
+                }
+            }
+            let mut q = g;
+            for _ in 0..3 {
+                ruota(&mut q, &f, true);
+            }
+            assert_eq!(q.orientation, s.orientation);
+            (peggio, somma / (120 * 80))
+        };
+        assert!(prova(&s).0 < 8, "{:?}", prova(&s));
+        s.lens_blur.depth = None;
+        s.lens_blur.shape = FocusShape::Wide;
+        // (that blur works on squares laid from a corner: near edges it is not quite the same)
+        assert!(prova(&s).1 < 4, "{:?}", prova(&s));
+    }
 
     fn foto(w: usize, h: usize) -> Foto {
         Foto {
@@ -384,7 +489,7 @@ mod tests {
         raddrizza(&mut t, &f, 10.0);
         let (_, _, w, h) = rettangolo(&t);
         assert!(w < 1.0 && h < 1.0 && (t.crop.geometry.angle - 10.0).abs() < 1e-9);
-        ruota(&mut t, true);
+        ruota(&mut t, &f, true);
         assert_eq!(cornice(&f, &t), (200.0, 300.0));
         assert!(t.crop.geometry.is_identity());
     }

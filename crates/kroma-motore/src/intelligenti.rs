@@ -157,7 +157,7 @@ modelli! {
     rete_tocco, "tocco", [1, 512, 512, 4];
     rete_persone, "persone", [1, 256, 256, 3];
     rete_volto, "volto", [1, 256, 256, 3];
-    rete_profondita, "profondita", [1, 3, 256, 256];
+    rete_profondita, "profondita", [1, 3, 518, 518];
     rete_cancella, "cancella", [1, 4, 512, 512];
     rete_oggetti, "oggetti", [1, 3, 416, 416];
 }
@@ -1029,19 +1029,26 @@ fn persone(v: &Vista, cosa: Cosa) -> Option<(Option<Griglia>, Vec<Griglia>)> {
     Some((None, parti))
 }
 
-/// How near everything is, from the farthest (0) to the nearest (1): the model's answer, spread so
-/// that near and far each have their share of the photo, with the sky behind everything.
-fn vicinanza(v: &Vista) -> Option<(usize, Vec<f32>)> {
-    const N: usize = 256;
+/// Cells of the depth network's answer, on a side.
+const LATO_PROFONDITA: usize = 518;
+
+/// How near everything is, as the model says it: the larger the nearer, on no scale.
+fn distanze(v: &Vista) -> Option<Vec<f32>> {
+    const N: usize = LATO_PROFONDITA;
     let img = v.ritaglia(TUTTA, N, N);
     let mut dati = Vec::with_capacity(3 * N * N);
     for k in 0..3 {
         dati.extend(img.iter().map(|p| p[k]));
     }
     let d = rete_profondita().esegui(&dati)?.swap_remove(0);
-    if d.len() != N * N || d.iter().any(|x| !x.is_finite()) {
-        return None;
-    }
+    (d.len() == N * N && d.iter().all(|x| x.is_finite())).then_some(d)
+}
+
+/// How near everything is, 0 the farthest … 1 the nearest, spread so that near and far each have
+/// their share of the photo.
+fn vicinanza(v: &Vista) -> Option<(usize, Vec<f32>)> {
+    const N: usize = LATO_PROFONDITA;
+    let d = distanze(v)?;
     let mut ordine: Vec<usize> = (0..d.len()).collect();
     ordine.sort_unstable_by(|a, b| d[*a].total_cmp(&d[*b]));
     let ultimo = (d.len() - 1) as f32;
@@ -1053,15 +1060,26 @@ fn vicinanza(v: &Vista) -> Option<(usize, Vec<f32>)> {
     for (r, i) in ordine.iter().enumerate() {
         t[*i] = 0.65 * ((d[*i] - a) / (b - a)).clamp(0.0, 1.0) + 0.35 * r as f32 / ultimo;
     }
-    if let Some(c) = cielo(v) {
-        for (i, t) in t.iter_mut().enumerate() {
-            let k = c.lato as f64 / N as f64;
-            let (x, y) = ((i % N) as f64 * k, (i / N) as f64 * k);
-            let l = c.l[(y as usize).min(c.lato - 1) * c.lato + (x as usize).min(c.lato - 1)];
-            *t *= 1.0 - 1.0 / (1.0 + (-l).exp());
-        }
-    }
     Some((N, t))
+}
+
+/// The map a blur by depth follows ([`crate::develop::LensBlur::depth`]): nearness as a lens sees
+/// it, the inverse of distance. `None` when everything is as far.
+#[must_use]
+pub fn profondita(v: &Vista) -> Option<SegMask> {
+    const N: usize = LATO_PROFONDITA;
+    let d = distanze(v)?;
+    let mut ordine = d.clone();
+    ordine.sort_unstable_by(f32::total_cmp);
+    let (a, b) = (ordine[d.len() / 200], ordine[d.len() * 199 / 200]);
+    if b - a < 1e-3 {
+        return None;
+    }
+    let t: Vec<f32> = d
+        .iter()
+        .map(|d| (((d - a) / (b - a)).clamp(0.0, 1.0) * 2.0 - 1.0) * crate::develop::LensBlur::NEAR)
+        .collect();
+    Some(SegMask::from_logits(N, &t))
 }
 
 /// A mask that grows with how near (`vicino`) or far things are.
@@ -1108,14 +1126,21 @@ pub fn trova(v: &Vista, cosa: Cosa) -> Option<MaskShape> {
     })
 }
 
-/// Whether some mask of `s` that is not among `gia` was found on a photo: on another photo it has
-/// to be found again.
+/// Whether something in `s` that is not in `prima` was found on a photo (a mask, the depth a blur
+/// follows): on another photo it has to be found again.
 #[must_use]
-pub fn da_ritrovare(s: &DevelopSettings, gia: &[Mask]) -> bool {
-    s.masks
-        .iter()
-        .flat_map(|m| &m.components)
-        .any(|c| trovata(&c.shape) && !nota(c, gia))
+pub fn da_ritrovare(s: &DevelopSettings, prima: &DevelopSettings) -> bool {
+    let gia = &prima.masks;
+    mappa_altrui(s, prima)
+        || s.masks
+            .iter()
+            .flat_map(|m| &m.components)
+            .any(|c| trovata(&c.shape) && !nota(c, gia))
+}
+
+/// Whether the blur of `s` follows the depth of a photo that is not the one `prima` was made on.
+fn mappa_altrui(s: &DevelopSettings, prima: &DevelopSettings) -> bool {
+    s.lens_blur.depth.is_some() && s.lens_blur.depth != prima.lens_blur.depth
 }
 
 fn trovata(f: &MaskShape) -> bool {
@@ -1128,10 +1153,16 @@ fn nota(c: &MaskComponent, gia: &[Mask]) -> bool {
         .any(|g| g.shape == c.shape)
 }
 
-/// Finds again, on `foto`, what the masks of `s` that are not among `gia` were found as: a copied
-/// mask follows the new photo. A part that is not there takes nothing.
-pub fn ritrova(foto: &Foto, s: &mut DevelopSettings, gia: &[Mask]) {
+/// Finds again, on `foto`, what the masks of `s` that are not in `prima` were found as: a copied
+/// mask follows the new photo. A part that is not there takes nothing. A copied blur follows the
+/// new photo's depth, with its subject in focus.
+pub fn ritrova(foto: &Foto, s: &mut DevelopSettings, prima: &DevelopSettings) {
+    let gia = &prima.masks;
     let mut occhio: Option<Vista> = None;
+    if mappa_altrui(s, prima) {
+        let v = occhio.insert(vista(foto, s));
+        crate::sfocatura::per_profondita(s, v, profondita(v));
+    }
     let mut masks = std::mem::take(&mut s.masks);
     for c in masks.iter_mut().flat_map(|m| &mut m.components) {
         if !trovata(&c.shape) || nota(c, gia) {

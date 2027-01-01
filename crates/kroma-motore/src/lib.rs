@@ -46,6 +46,7 @@ pub mod scelta;
 pub mod scheda;
 pub mod schermo;
 pub mod segni;
+pub mod sfocatura;
 pub mod sidecar;
 pub mod stampa;
 pub mod stile;

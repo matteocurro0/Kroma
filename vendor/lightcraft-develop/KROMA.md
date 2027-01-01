@@ -19,3 +19,6 @@ Source: https://github.com/storytold/lightcraft, `crates/develop`, rev
 5. **`DevelopSettings::layers`** (`layer.rs`): pictures laid over the photo by Kroma's engine before
    anything is rendered (`crates/kroma-motore/src/livelli.rs`). Left out of the JSON while there are
    none, and part of the `Effects` settings group.
+6. **`LensBlur::depth`, `iris`, `rim`, `cat_eye`** (`settings.rs`): a map of how near everything is,
+   and the shape of the out-of-focus lights. With a map, `focal_distance` and `focal_range` (which
+   upstream keeps for later) say what is sharp. Left out of the JSON at rest.

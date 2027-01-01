@@ -257,6 +257,7 @@ fn metti_preset(app: &MainWindow, nota: &str, p: Preset) {
                     let mut n = preset::applica(&p, s, f);
                     if *s == prima {
                         n.masks = trovate.masks;
+                        n.lens_blur = trovate.lens_blur;
                     } else {
                         preset::riporta(&mut n, &trovate);
                     }

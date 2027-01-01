@@ -29,3 +29,5 @@ Source: https://github.com/storytold/lightcraft, `crates/gpu`, rev
     Kroma's own networks. `nn.rs` lends it how large layers are split between submissions
     (`conv_pieces`, `submissions`, `WORK_PER_SUBMIT`), and takes a software adapter when it is
     allowed, as the renderer does.
+11. **Blur by depth** (`render.rs`: `bokeh`; `wgsl/bokeh.wgsl`), as `bokeh.rs` of Kroma's
+    `lightcraft-pipeline`: the two must stay in step.

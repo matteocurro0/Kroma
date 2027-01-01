@@ -72,6 +72,19 @@ const MODULES: &[Module] = &[
         entries: &["aria_bright", "aria_join", "aria_rays", "aria_lay"],
     },
     Module {
+        src: include_str!("wgsl/bokeh.wgsl"),
+        bindings: &[
+            ("a", false, "f32"),
+            ("b", false, "f32"),
+            ("l1", false, "vec4<f32>"),
+            ("l2", false, "vec4<f32>"),
+            ("l3", false, "vec4<f32>"),
+            ("l4", false, "vec4<f32>"),
+            ("dst", true, "f32"),
+        ],
+        entries: &["bokeh_circles", "bokeh_cells", "bokeh_disc", "bokeh_mix"],
+    },
+    Module {
         src: include_str!("wgsl/nrcj.wgsl"),
         bindings: &[("a", false, "f32"), ("b", false, "f32"), ("dst", true, "f32")],
         entries: &[

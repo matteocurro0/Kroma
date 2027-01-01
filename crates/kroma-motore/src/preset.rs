@@ -5,6 +5,7 @@
 use crate::intelligenti::{self, Cosa};
 use crate::maschere::{Mask, MaskShape};
 use crate::{DevelopSettings, Foto, migliora};
+use lightcraft_develop::SegMask;
 pub use lightcraft_develop::presets::{Preset, SettingsGroup};
 
 /// What a preset made from a photo, and a copy, carry: everything but what belongs to that
@@ -110,6 +111,11 @@ fn trovabili(s: &DevelopSettings) -> Vec<Mask> {
     v
 }
 
+/// The map of a blur that has yet to look at the photo: everything at the same distance.
+fn da_misurare() -> SegMask {
+    SegMask::from_logits(2, &[0.0; 4])
+}
+
 /// The part of `s` a preset or a copy takes, and the groups it is made of.
 fn parte(s: &DevelopSettings) -> (DevelopSettings, Vec<SettingsGroup>) {
     let mut groups = GRUPPI.to_vec();
@@ -117,6 +123,12 @@ fn parte(s: &DevelopSettings) -> (DevelopSettings, Vec<SettingsGroup>) {
     s.masks = trovabili(&s);
     if !s.masks.is_empty() {
         groups.push(SettingsGroup::Masks);
+    }
+    // A blur by distance comes along, to measure the distances of the other photo: those of this
+    // one stay here.
+    if s.lens_blur.depth.is_some() {
+        s.lens_blur.depth = Some(da_misurare());
+        groups.push(SettingsGroup::LensBlur);
     }
     (s, groups)
 }
@@ -153,12 +165,12 @@ pub fn applica(p: &Preset, s: &DevelopSettings, foto: &Foto) -> DevelopSettings 
 /// Whether [`applica`] left masks that have to look at the photo.
 #[must_use]
 pub fn da_completare(nuove: &DevelopSettings, prima: &DevelopSettings) -> bool {
-    intelligenti::da_ritrovare(nuove, &prima.masks)
+    intelligenti::da_ritrovare(nuove, prima)
 }
 
 /// Finds on `foto` what the masks that came with a preset cover. Slow: call it on a worker.
 pub fn completa(nuove: &mut DevelopSettings, prima: &DevelopSettings, foto: &Foto) {
-    intelligenti::ritrova(foto, nuove, &prima.masks);
+    intelligenti::ritrova(foto, nuove, prima);
 }
 
 /// Gives the masks of `nuove` that have yet to look at the photo what those of the same name in
@@ -177,6 +189,9 @@ pub fn riporta(nuove: &mut DevelopSettings, trovate: &DevelopSettings) {
             c.shape.clone_from(&t.shape);
         }
     }
+    if nuove.lens_blur.depth == Some(da_misurare()) {
+        nuove.lens_blur.clone_from(&trovate.lens_blur);
+    }
 }
 
 /// `nuove` without the masks that have yet to look at the photo: what can be shown at once.
@@ -184,6 +199,9 @@ pub fn riporta(nuove: &mut DevelopSettings, trovate: &DevelopSettings) {
 pub fn subito(nuove: &DevelopSettings, prima: &DevelopSettings) -> DevelopSettings {
     let mut s = nuove.clone();
     s.masks.retain(|m| prima.masks.contains(m));
+    if s.lens_blur.depth == Some(da_misurare()) {
+        s.lens_blur.clone_from(&prima.lens_blur);
+    }
     s
 }
 
@@ -197,7 +215,30 @@ pub fn copia(s: &DevelopSettings) -> Preset {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use lightcraft_develop::LensBlur;
     use std::sync::Arc;
+
+    #[test]
+    fn a_copied_blur_leaves_its_distances_behind() {
+        let base = DevelopSettings::default();
+        let mut s = base.clone();
+        s.lens_blur = LensBlur {
+            enabled: true,
+            amount: 70.0,
+            depth: Some(SegMask::from_logits(4, &[9.0; 16])),
+            ..Default::default()
+        };
+        let foto = foto();
+        let n = applica(&copia(&s), &base, &foto);
+        assert_eq!(n.lens_blur.amount, 70.0);
+        assert!(da_completare(&n, &base));
+        assert_ne!(n.lens_blur.depth, s.lens_blur.depth);
+        assert_eq!(subito(&n, &base).lens_blur, base.lens_blur);
+        let (mut fatte, mut m) = (n.clone(), n);
+        fatte.lens_blur.depth = s.lens_blur.depth;
+        riporta(&mut m, &fatte);
+        assert_eq!(m.lens_blur, fatte.lens_blur);
+    }
 
     fn foto() -> Foto {
         Foto {

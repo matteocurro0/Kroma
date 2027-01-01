@@ -270,6 +270,10 @@ export global Etichette {
         if (id == "lensBlur.amount") { return @tr("Blur"); }
         if (id == "lensBlur.boost") { return @tr("Brighter lights"); }
         if (id == "lensBlur.transition") { return @tr("Transition"); }
+        if (id == "lensBlur.focus") { return @tr("In focus"); }
+        if (id == "lensBlur.range") { return @tr("Depth in focus"); }
+        if (id == "lensBlur.rim") { return @tr("Edge of the lights"); }
+        if (id == "lensBlur.catEye") { return @tr("Cat's eye"); }
         if (id == "fuoco.misura") { return @tr("Focus size"); }
         if (id == "vignette.amount") { return @tr("Vignette"); }
         if (id == "vignette.midpoint") { return @tr("Midpoint"); }
@@ -1234,15 +1238,24 @@ export global Gruppi {
     in property <bool> vedi-sdr;
     callback mostra-sdr(bool);
 
-    // What stays sharp: 0 the subject, 1 a circle, 2 a wide oval, 3 a tall one.
+    // What stays sharp: 0 what is at a distance, 1 the subject, 2 a circle, 3 a wide oval, 4 a tall one.
     in-out property <int> fuoco;
     // Its middle in fractions of the photo shown, its radii in fractions of its width.
     in property <float> fuoco-x;
     in property <float> fuoco-y;
     in property <float> fuoco-rx;
     in property <float> fuoco-ry;
-    // 1 looking for the subject, 2 there is none.
+    // 1 looking for the subject, 2 there is none, 3 measuring the distances.
     in property <int> soggetto;
+    // How much of the photo is at each distance, from the farthest, 0…1.
+    in property <[float]> campo;
+    // The distances in place of the small photo.
+    in property <bool> mappa-aperta;
+    in property <image> mappa;
+    callback mostra-mappa(bool);
+    // The shape of the lights: 0 circle, 1 five blades, 2 six, 3 eight, 4 ring, 5 oval.
+    in-out property <int> iride;
+    callback scegli-iride(int);
     callback metti-fuoco(int);
     callback sposta-fuoco(float, float);
 }
@@ -1275,7 +1288,7 @@ export global Pannello {
     // Opens the settings where lens profiles are downloaded.
     callback apri-profili();
     // The eyedropper: 0 off, 1 what is neutral, 2 which colour the mixer works on, 3 a colour to
-    // change on its own.
+    // change on its own, 4 what has to be in focus.
     in-out property <int> contagocce;
     callback preleva(float, float);
     // The mixer's colour, 0 red … 7 magenta.

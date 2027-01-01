@@ -3131,3 +3131,42 @@ msgstr "CPU: {} ने ऐप बंद कर दिया"
 
 msgid "CPU: {} cannot run it"
 msgstr "CPU: {} इसे नहीं चला सकता"
+
+msgid "Cat's eye"
+msgstr "बिल्ली की आँख"
+
+msgid "Depth in focus"
+msgstr "फ़ोकस की गहराई"
+
+msgid "Edge of the lights"
+msgstr "रोशनियों का किनारा"
+
+msgid "Five blades"
+msgstr "पाँच ब्लेड"
+
+msgid "Six blades"
+msgstr "छह ब्लेड"
+
+msgid "Eight blades"
+msgstr "आठ ब्लेड"
+
+msgid "In focus"
+msgstr "फ़ोकस में"
+
+msgid "Measuring how far everything is…"
+msgstr "हर चीज़ की दूरी मापी जा रही है…"
+
+msgid "Oval"
+msgstr "अंडाकार"
+
+msgid "Ring"
+msgstr "छल्ला"
+
+msgid "Shape of the lights"
+msgstr "रोशनियों का आकार"
+
+msgid "Show the distances"
+msgstr "दूरियाँ दिखाएँ"
+
+msgid "Touch the photo to focus"
+msgstr "फ़ोकस के लिए फ़ोटो को छुएँ"

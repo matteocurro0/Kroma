@@ -3149,3 +3149,42 @@ msgstr ""
 
 msgid "CPU: {} cannot run it"
 msgstr ""
+
+msgid "Cat's eye"
+msgstr ""
+
+msgid "Depth in focus"
+msgstr ""
+
+msgid "Edge of the lights"
+msgstr ""
+
+msgid "Five blades"
+msgstr ""
+
+msgid "Six blades"
+msgstr ""
+
+msgid "Eight blades"
+msgstr ""
+
+msgid "In focus"
+msgstr ""
+
+msgid "Measuring how far everything is…"
+msgstr ""
+
+msgid "Oval"
+msgstr ""
+
+msgid "Ring"
+msgstr ""
+
+msgid "Shape of the lights"
+msgstr ""
+
+msgid "Show the distances"
+msgstr ""
+
+msgid "Touch the photo to focus"
+msgstr ""

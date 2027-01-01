@@ -1,13 +1,17 @@
 // Lens blur: a diaphragm that opens as the background melts, beside the photo with what stays
 // sharp drawn on it, to be put elsewhere.
-// Controls: 0 amount, 1 boost, 2 transition, 3 the focus's size.
+// It follows how far things are: a touch puts something in focus, and the distances of the photo
+// stand in a row, from far to near, with a window over what is sharp.
+// Controls: 0 amount, 1 boost, 2 transition, 3 the focus's size, 4 the distance in focus, 5 how
+// much around it is, 6 the edge of the lights, 7 cat's eye.
 
 import { Tocco } from "../componenti/tocco.slint";
 import { Tema, Aptica, TipoAptico } from "../tema.slint";
 import { Controllo, Etichette, Gruppi, Pannello, SezioneDati } from "../dati.slint";
 import { Valore } from "../componenti/valore.slint";
 import { Scelta } from "../componenti/vetro.slint";
-import { Nome, Pagine, Regolazione } from "comune.slint";
+import { Icone } from "../componenti/icone.slint";
+import { Nome, Pagine, Regolazione, Tondo, Fini } from "comune.slint";
 
 component Diaframma inherits VerticalLayout {
     in property <Controllo> c;
@@ -81,6 +85,8 @@ component Diaframma inherits VerticalLayout {
 // The photo, small, with what stays sharp.
 component Dove inherits Rectangle {
     property <float> rapporto: Pannello.anteprima.width > 0 ? Pannello.anteprima.width / Pannello.anteprima.height : 1.5;
+    property <length> toccato-x;
+    property <length> toccato-y;
     foto := Rectangle {
         width: min(root.width, root.height * root.rapporto);
         height: self.width / root.rapporto;
@@ -89,10 +95,24 @@ component Dove inherits Rectangle {
         Image {
             width: parent.width;
             height: parent.height;
-            source: Pannello.anteprima;
-            opacity: Gruppi.fuoco == 0 ? 1 : 0.75;
+            source: Gruppi.mappa-aperta && Gruppi.fuoco == 0 && Gruppi.campo.length > 0 ? Gruppi.mappa : Pannello.anteprima;
+            image-fit: fill;
+            opacity: Gruppi.fuoco < 2 ? 1 : 0.75;
         }
-        if Gruppi.fuoco > 0: Rectangle {
+        // Where the focus was last put, for a moment.
+        if Gruppi.fuoco == 0: Rectangle {
+            x: root.toccato-x - self.width / 2;
+            y: root.toccato-y - self.height / 2;
+            width: tf.pressed ? 34px : 24px;
+            height: self.width;
+            border-radius: self.width / 2;
+            border-width: 2px;
+            border-color: tf.pressed ? Tema.rosso : white;
+            opacity: tf.pressed ? 1 : 0;
+            animate width { duration: Tema.d-rapida; easing: ease-out; }
+            animate opacity { duration: tf.pressed ? 0ms : 900ms; easing: ease-in; }
+        }
+        if Gruppi.fuoco > 1: Rectangle {
             x: Gruppi.fuoco-x * parent.width - self.width / 2;
             y: Gruppi.fuoco-y * parent.height - self.height / 2;
             width: 2 * Gruppi.fuoco-rx * parent.width;
@@ -116,11 +136,15 @@ component Dove inherits Rectangle {
                 Tema.presa = e.kind == PointerEventKind.down || (e.kind == PointerEventKind.move && Tema.presa);
                 if (e.kind == PointerEventKind.down) {
                     Aptica.vibra(TipoAptico.tocco);
+                    root.toccato-x = self.mouse-x;
+                    root.toccato-y = self.mouse-y;
                     Gruppi.sposta-fuoco(self.mouse-x / self.width, self.mouse-y / self.height);
                 }
             }
             moved => {
                 if (self.pressed) {
+                    root.toccato-x = max(0px, min(self.width, self.mouse-x));
+                    root.toccato-y = max(0px, min(self.height, self.mouse-y));
                     Gruppi.sposta-fuoco(max(0, min(1, self.mouse-x / self.width)), max(0, min(1, self.mouse-y / self.height)));
                 }
             }
@@ -130,6 +154,208 @@ component Dove inherits Rectangle {
                 Gruppi.metti-fuoco(0);
             }
         }
+        if Gruppi.fuoco == 0 && Gruppi.campo.length > 0: Rectangle {
+            x: parent.width - self.width - 4px;
+            y: parent.height - self.height - 4px;
+            width: Tema.android ? 40px : 32px;
+            height: self.width;
+            border-radius: self.width / 2;
+            background: Gruppi.mappa-aperta ? transparent : #00000080;
+            Tondo {
+                icona: Icone.lontano;
+                descrizione: @tr("Show the distances");
+                acceso: Gruppi.mappa-aperta;
+                cliccato => { Gruppi.mostra-mappa(!Gruppi.mappa-aperta); }
+                doppio => { Gruppi.mostra-mappa(false); }
+            }
+        }
+    }
+}
+
+// The distances of the photo in a row, far on the left and near on the right, and a window over
+// the ones in focus: dragged it moves, by a side it grows.
+component Campo inherits Rectangle {
+    in property <Controllo> fuoco;
+    in property <Controllo> intorno;
+    property <bool> pronto: Gruppi.campo.length > 0;
+    property <length> largo: max(14px, root.intorno.valore / 100 * root.width);
+    property <length> mezzo: root.fuoco.valore / 100 * root.width;
+    height: Tema.android ? 52px : 44px;
+    opacity: root.pronto ? 1 : 0.45;
+    animate opacity { duration: Tema.d-media; }
+    accessible-role: slider;
+    accessible-label: Etichette.controllo("lensBlur.focus");
+    accessible-value: root.fuoco.testo;
+    accessible-value-minimum: 0;
+    accessible-value-maximum: 100;
+    accessible-action-increment => { Pannello.muovi(root.fuoco, root.fuoco.valore + 1, 0); }
+    accessible-action-decrement => { Pannello.muovi(root.fuoco, root.fuoco.valore - 1, 0); }
+    Rectangle {
+        border-radius: 10px;
+        background: Tema.vetro-tasto;
+        clip: true;
+        finestra := Rectangle {
+            x: root.mezzo - self.width / 2;
+            visible: root.pronto;
+            width: root.largo;
+            background: Tema.rosso.with-alpha(tc.pressed ? 0.42 : 0.28);
+            animate background { duration: Tema.d-rapida; }
+        }
+        for q[i] in Gruppi.campo: Rectangle {
+            property <length> passo: root.width / max(1, Gruppi.campo.length);
+            property <bool> dentro: abs((i + 0.5) * self.passo - root.mezzo) <= root.largo / 2;
+            x: i * self.passo + 1px;
+            y: parent.height - self.height - 5px;
+            width: max(1px, self.passo - 2px);
+            height: max(2px, q * (parent.height - 12px));
+            border-radius: 1px;
+            background: self.dentro ? Tema.rosso-testo : Tema.testo-terziario;
+            animate background { duration: Tema.d-rapida; }
+            animate height { duration: Tema.d-media; easing: ease-out; }
+        }
+        // Its sides, to be taken.
+        for lato in [-1, 1]: Rectangle {
+            visible: root.pronto;
+            x: root.mezzo + lato * root.largo / 2 - self.width / 2;
+            width: tc.lato != 0 && tc.pressed ? 4px : 2px;
+            height: 60%;
+            border-radius: self.width / 2;
+            background: white;
+            animate width { duration: Tema.d-rapida; }
+        }
+    }
+    tc := Tocco {
+        enabled: root.pronto;
+        property <length> da;
+        property <float> v0;
+        property <int> lato;
+        property <length> presa: Tema.android ? 18px : 9px;
+        mouse-cursor: ew-resize;
+        pointer-event(e) => {
+            Tema.presa = e.kind == PointerEventKind.down || (e.kind == PointerEventKind.move && Tema.presa);
+            if (e.kind == PointerEventKind.down) {
+                self.da = self.mouse-x;
+                let d = self.mouse-x - root.mezzo;
+                // Outside the window, or on its side: the nearer half of it is for moving.
+                self.lato = abs(abs(d) - root.largo / 2) < self.presa && abs(d) > root.largo / 4 ? (d > 0px ? 1 : -1) : 0;
+                if (self.lato == 0 && abs(d) > root.largo / 2) {
+                    Pannello.muovi(root.fuoco, self.mouse-x / root.width * 100, 0);
+                    self.v0 = self.mouse-x / root.width * 100;
+                } else {
+                    self.v0 = self.lato == 0 ? root.fuoco.valore : root.intorno.valore;
+                }
+            }
+        }
+        moved => {
+            if (self.pressed) {
+                let d = (self.mouse-x - self.da) / root.width * 100;
+                if (self.lato == 0) {
+                    Pannello.muovi(root.fuoco, self.v0 + d, 0);
+                } else {
+                    Pannello.muovi(root.intorno, self.v0 + 2 * self.lato * d, 0);
+                }
+            }
+        }
+        // The subject again.
+        doppio => {
+            Aptica.vibra(TipoAptico.conferma);
+            Gruppi.metti-fuoco(0);
+        }
+    }
+}
+
+// What the distances say, and the two ways to choose on the photo itself.
+component Distanza inherits VerticalLayout {
+    in property <SezioneDati> s;
+    spacing: 6px;
+    Campo { fuoco: root.s.controlli[4]; intorno: root.s.controlli[5]; }
+    HorizontalLayout {
+        spacing: 8px;
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            HorizontalLayout {
+                alignment: start;
+                spacing: 6px;
+                Nome { text: Etichette.controllo("lensBlur.focus"); }
+                Valore { c: root.s.controlli[4]; nome: Etichette.controllo("lensBlur.focus"); corpo: 12px; }
+            }
+            HorizontalLayout {
+                alignment: start;
+                spacing: 6px;
+                Nome { text: Etichette.controllo("lensBlur.range"); }
+                Valore { c: root.s.controlli[5]; nome: Etichette.controllo("lensBlur.range"); corpo: 12px; }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Tondo {
+                icona: Icone.mirino;
+                descrizione: @tr("Touch the photo to focus");
+                acceso: Pannello.contagocce == 4;
+                cliccato => { Pannello.contagocce = Pannello.contagocce == 4 ? 0 : 4; }
+            }
+        }
+    }
+}
+
+// The shapes the lights melt into.
+component Iridi inherits Rectangle {
+    property <[string]> forme: [
+        "M128,40a88,88,0,1,0,88,88A88,88,0,0,0,128,40Z",
+        "M128,34L217,99L183,204L73,204L39,99Z",
+        "M128,34L209,81L209,175L128,222L47,175L47,81Z",
+        "M92,42L164,42L214,92L214,164L164,214L92,214L42,164L42,92Z",
+        "M128,40a88,88,0,1,0,88,88A88,88,0,0,0,128,40ZM128,90a38,38,0,1,1,-38,38A38,38,0,0,1,128,90Z",
+        "M128,34c-32,0,-56,42,-56,94s24,94,56,94s56,-42,56,-94S160,34,128,34Z",
+    ];
+    property <[string]> nomi: [@tr("Circle"), @tr("Five blades"), @tr("Six blades"), @tr("Eight blades"), @tr("Ring"), @tr("Oval")];
+    property <length> passo: root.width / 6;
+    height: Tema.android ? 44px : 36px;
+    Rectangle {
+        border-radius: Tema.raggio-m;
+        background: Tema.vetro-tasto;
+        border-width: 1px;
+        border-color: Tema.bordo;
+    }
+    Rectangle {
+        x: 2px + Gruppi.iride * (root.width - 4px) / 6;
+        y: 2px;
+        width: (root.width - 4px) / 6;
+        height: root.height - 4px;
+        border-radius: Tema.raggio-m - 2px;
+        background: Tema.vetro-divisore;
+        animate x { duration: Tema.d-rapida; easing: ease-out; }
+    }
+    for f[i] in root.forme: Rectangle {
+        x: i * root.passo;
+        width: root.passo;
+        accessible-role: button;
+        accessible-label: root.nomi[i];
+        accessible-checked: Gruppi.iride == i;
+        accessible-action-default => { Gruppi.scegli-iride(i); }
+        Path {
+            width: 20px;
+            height: 20px;
+            viewbox-width: 256;
+            viewbox-height: 256;
+            commands: f;
+            fill: Gruppi.iride == i ? #f0c98a : Tema.testo-secondario;
+            transform-scale-x: ti.pressed ? 88% : Gruppi.iride == i ? 112% : 100%;
+            transform-scale-y: self.transform-scale-x;
+            animate fill, transform-scale-x { duration: Tema.d-rapida; easing: ease-out; }
+        }
+        ti := Tocco {
+            mouse-cursor: pointer;
+            tocco => {
+                Aptica.vibra(TipoAptico.tocco);
+                Gruppi.scegli-iride(i);
+            }
+            doppio => {
+                Aptica.vibra(TipoAptico.conferma);
+                Gruppi.scegli-iride(0);
+            }
+        }
     }
 }
 
@@ -137,12 +363,12 @@ component Fuochi inherits VerticalLayout {
     spacing: 4px;
     Scelta {
         descrizione: @tr("What stays sharp");
-        opzioni: [@tr("Subject"), @tr("Circle"), @tr("Wide"), @tr("Tall")];
+        opzioni: [@tr("Depth"), @tr("Subject"), @tr("Circle"), @tr("Wide"), @tr("Tall")];
         scelta <=> Gruppi.fuoco;
         scelto(i) => { Gruppi.metti-fuoco(i); }
     }
     if Gruppi.soggetto > 0: Nome {
-        text: Gruppi.soggetto == 1 ? @tr("Looking for the subject…") : @tr("No subject found: touch what has to stay sharp.");
+        text: Gruppi.soggetto == 1 ? @tr("Looking for the subject…") : Gruppi.soggetto == 3 ? @tr("Measuring how far everything is…") : @tr("No subject found: touch what has to stay sharp.");
         font-size: 11.5px;
         wrap: word-wrap;
     }
@@ -155,8 +381,8 @@ export component Sfocatura inherits VerticalLayout {
     if Pannello.compatto: pag := Pagine {
         spazio: root.spazio;
         sopra: true;
-        nomi: [@tr("Blur"), @tr("Focus")];
-        valori: [root.s.controlli[0].testo, ""];
+        nomi: Gruppi.fuoco == 0 ? [@tr("Blur"), @tr("Focus"), @tr("Lights")] : [@tr("Blur"), @tr("Focus")];
+        valori: [root.s.controlli[0].testo, "", ""];
         if pag.pagina == 0: HorizontalLayout {
             height: pag.area-h;
             spacing: 12px;
@@ -164,9 +390,15 @@ export component Sfocatura inherits VerticalLayout {
             Dove { }
         }
         if pag.pagina == 1: Fuochi { }
-        if pag.pagina == 1: Regolazione { c: root.s.controlli[3]; }
-        if pag.pagina == 1: Regolazione { c: root.s.controlli[2]; }
-        if pag.pagina == 1 && pag.area-h > 200px: Regolazione { c: root.s.controlli[1]; }
+        if pag.pagina == 1 && Gruppi.fuoco == 0: Rectangle { height: 8px; }
+        if pag.pagina == 1 && Gruppi.fuoco == 0: Distanza { s: root.s; }
+        if pag.pagina == 1 && Gruppi.fuoco > 0: Regolazione { c: root.s.controlli[3]; }
+        if pag.pagina == 1 && Gruppi.fuoco > 0: Regolazione { c: root.s.controlli[2]; }
+        if pag.pagina == 1 && Gruppi.fuoco > 0 && pag.area-h > 200px: Regolazione { c: root.s.controlli[1]; }
+        if pag.pagina == 2: Iridi { }
+        if pag.pagina == 2: Regolazione { c: root.s.controlli[1]; }
+        if pag.pagina == 2: Regolazione { c: root.s.controlli[6]; }
+        if pag.pagina == 2 && pag.area-h > 170px: Regolazione { c: root.s.controlli[7]; }
     }
     if !Pannello.compatto: HorizontalLayout {
         height: 138px;
@@ -175,7 +407,14 @@ export component Sfocatura inherits VerticalLayout {
         Dove { }
     }
     if !Pannello.compatto: Fuochi { }
-    if !Pannello.compatto: Regolazione { c: root.s.controlli[3]; }
-    if !Pannello.compatto: Regolazione { c: root.s.controlli[2]; }
+    if !Pannello.compatto && Gruppi.fuoco == 0: Distanza { s: root.s; }
+    if !Pannello.compatto && Gruppi.fuoco == 0: VerticalLayout {
+        spacing: 4px;
+        Nome { text: @tr("Shape of the lights"); }
+        Iridi { }
+    }
+    if !Pannello.compatto && Gruppi.fuoco > 0: Regolazione { c: root.s.controlli[3]; }
+    if !Pannello.compatto && Gruppi.fuoco > 0: Regolazione { c: root.s.controlli[2]; }
     if !Pannello.compatto: Regolazione { c: root.s.controlli[1]; }
+    if !Pannello.compatto && Gruppi.fuoco == 0: Fini { controlli: root.s.controlli; quali: [6, 7]; }
 }

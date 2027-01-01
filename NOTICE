@@ -50,10 +50,11 @@ Models for the masks that find things by themselves (crates/kroma-motore/modelli
   NanoDet-Plus-m (https://github.com/RangiLyu/nanodet), as given by OpenCV Zoo
   (https://github.com/opencv/opencv_zoo), under the Apache License 2.0,
   rewritten for a newer version of ONNX: the calculation is the same.
-  MiDaS v2.1 small (https://github.com/isl-org/MiDaS), Copyright (c) 2019 Intel ISL (Intel
-  Intelligent Systems Lab), and MI-GAN (https://github.com/Picsart-AI-Research/MI-GAN), Copyright
-  (c) 2024 Picsart AI Research (PAIR), are under the MIT License; its text is in LICENSE-MIT.txt
-  beside them. So are DPSR, which doubles pictures, and DRUNet, which cleans RAWs and is not part
+  Depth Anything V2 Small (https://github.com/DepthAnything/Depth-Anything-V2) by Lihe Yang and
+  others, as exported by Qualcomm AI Hub Models, under the Apache License 2.0, with its weights in
+  8 bits and rewritten for an older version of ONNX: the calculation is the same.
+  MI-GAN (https://github.com/Picsart-AI-Research/MI-GAN), Copyright (c) 2024 Picsart AI Research
+  (PAIR), is under the MIT License; its text is in LICENSE-MIT.txt beside them. So are DPSR, which doubles pictures, and DRUNet, which cleans RAWs and is not part
   of Kroma but downloaded when the user asks: both from https://github.com/cszn/KAIR, Copyright
   (c) 2019 Kai Zhang.
 

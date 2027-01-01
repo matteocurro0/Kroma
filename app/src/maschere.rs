@@ -105,11 +105,11 @@ pub fn occhio(foto: &Arc<Foto>, s: &DevelopSettings) -> Arc<Vista> {
 
 /// Runs `f` on the open photo off the UI thread, then `poi` with what it found, unless another
 /// search or another photo came in between. `tipo` is what the panel shows as being looked for.
-pub fn cerca(
+pub fn cerca<T: Send + 'static>(
     app: &MainWindow,
     tipo: i32,
-    f: impl FnOnce(&Vista) -> Option<MaskShape> + Send + 'static,
-    poi: impl FnOnce(&MainWindow, Option<MaskShape>) + Send + 'static,
+    f: impl FnOnce(&Vista) -> Option<T> + Send + 'static,
+    poi: impl FnOnce(&MainWindow, Option<T>) + Send + 'static,
 ) {
     let Some((foto, s)) =
         STATO.with_borrow(|s| s.foto.clone().map(|f| (f, s.impostazioni.clone())))

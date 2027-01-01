@@ -49,6 +49,10 @@ struct Entry {
 struct Air {
     small: Option<(u64, Arc<Buf>, usize, usize)>,
     lit: Option<(u64, Arc<Buf>)>,
+    /// The photo blurred by depth ([`bokeh`]).
+    bokeh: Option<(u64, Arc<Buf>)>,
+    /// Its depth map on this frame: the same while the blur's other settings move.
+    near: Option<(u64, Arc<(lightcraft_pipeline::bokeh::Near, Buf)>)>,
 }
 
 /// Spatial planes of one linear image (`key` = its `lin_key`), each tagged with its radius.
@@ -916,11 +920,13 @@ pub fn render(
     // Kroma: the light in the air, on what every later stage reads
     let mut air = cached.as_ref().map(|e| e.air.clone()).unwrap_or_default();
     let plain = lin.clone();
+    let (lin, lin_key) = bokeh(&mut cx, &plan, lin, &mut air);
+    lap("bokeh", &mut t, &mut cx);
     let (lin, planes_key) = if s.atmosphere.renders() {
-        atmosphere(&mut cx, src, info, &plan, stages, &lin, &mut air)
+        atmosphere(&mut cx, src, info, &plan, stages, &lin, lin_key, &mut air)
     } else {
-        air = Air::default();
-        (lin, plan.lin_key)
+        air = Air { small: None, lit: None, ..air };
+        (lin, lin_key)
     };
     lap("atmosphere", &mut t, &mut cx);
 
@@ -1312,6 +1318,78 @@ fn linear(
     cx.gpu.upload(rgb_words(&host_img))
 }
 
+/// Kroma: `lin` blurred by depth (`lightcraft_pipeline::bokeh`, whose twin `bokeh.wgsl` is) and the
+/// key of what is computed from it; `lin` itself when there is nothing to blur.
+fn bokeh(cx: &mut Cx<'_>, plan: &Plan<'_>, lin: Arc<Buf>, air: &mut Air) -> (Arc<Buf>, u64) {
+    use lightcraft_pipeline::bokeh::{self, LEVELS};
+    if plan.bokeh_key == 0 {
+        (air.bokeh, air.near) = (None, None);
+        return (lin, plan.lin_key);
+    }
+    if let Some((_, b)) = air.bokeh.as_ref().filter(|(k, _)| *k == plan.bokeh_key) {
+        return (b.clone(), plan.bokeh_key);
+    }
+    let (s, w, h) = (&*plan.settings, plan.w, plan.h);
+    let Some(p) = bokeh::params(s, &plan.frame, w, h, plan.px_per_long) else {
+        return (lin, plan.lin_key);
+    };
+    let near_key = {
+        use std::hash::{Hash, Hasher};
+        let mut k = std::hash::DefaultHasher::new();
+        (plan.geo, w, h, p.origin, s.lens_blur.depth.as_ref().map(|d| (d.side, &d.data))).hash(&mut k);
+        k.finish()
+    };
+    let near = match air.near.take().filter(|(k, _)| *k == near_key) {
+        Some((_, n)) => n,
+        None => {
+            let Some(n) = bokeh::near_plane(s, &plan.frame, w, h, plan.px_per_long, p.origin) else {
+                return (lin, plan.lin_key);
+            };
+            let map = cx.gpu.upload(&n.data);
+            Arc::new((n, map))
+        }
+    };
+    air.near = Some((near_key, near.clone()));
+    let (near, map) = (&near.0, &near.1);
+    let size = [w as u32, h as u32];
+    let coc = cx.gpu.buffer(w * h);
+    let mut words = size.to_vec();
+    words.extend([near.w, near.h, near.step, near.shift.0, near.shift.1].map(|v| v as u32));
+    words.extend([p.gap, p.focus, p.range].map(f32::to_bits));
+    cx.run("bokeh_circles", &words, &[Some(&lin), Some(map), None, None, None, None, Some(&coc)], groups2(w, h, [16, 16]));
+    let mut joined = size.to_vec();
+    let mut levels = Vec::with_capacity(LEVELS);
+    for k in 1..=LEVELS {
+        let g = bokeh::grid(k, w, h, &p);
+        let grid = [g.w, g.h, g.f, g.shift.0, g.shift.1].map(|v| v as u32);
+        joined.extend(grid);
+        let cells = cx.gpu.buffer(12 * g.w * g.h);
+        let mut words = size.to_vec();
+        words.extend(grid);
+        words.extend([k as u32, p.boost.to_bits()]);
+        cx.run("bokeh_cells", &words, &[Some(&lin), Some(&coc), None, None, None, None, Some(&cells)], groups2(g.w, g.h, [8, 8]));
+        let taps = bokeh::taps(s.lens_blur.iris, s.lens_blur.rim, g.rho);
+        let opening = cx.gpu.upload(&taps);
+        let blurred = cx.gpu.buffer(12 * g.w * g.h);
+        // how far from the middle the first cell is, and each further one
+        let k = 0.6 * p.cat_eye / p.half;
+        let at = |shift: usize, c: f32| (0.5 * g.f as f32 - shift as f32 - c) * k;
+        let mut words = vec![g.w as u32, g.h as u32, taps.len() as u32];
+        words.extend([g.rho, at(g.shift.0, p.centre.0), at(g.shift.1, p.centre.1), g.f as f32 * k].map(f32::to_bits));
+        cx.run("bokeh_disc", &words, &[None, Some(&opening), Some(&cells), None, None, None, Some(&blurred)], groups2(g.w, g.h, [8, 8]));
+        // (a submission for each: none is long on a slow GPU)
+        cx.flush();
+        levels.push(blurred);
+    }
+    let out = Arc::new(cx.gpu.buffer(w * h * 3));
+    let mut bufs = vec![Some(&*lin), Some(&coc)];
+    bufs.extend(levels.iter().map(Some));
+    bufs.push(Some(&*out));
+    cx.run("bokeh_mix", &joined, &bufs, groups2(w, h, [16, 16]));
+    air.bokeh = Some((plan.bokeh_key, out.clone()));
+    (out, plan.bokeh_key)
+}
+
 /// Long side of the small copy of the photo its light spreads from.
 const AIR_EDGE: usize = 720;
 
@@ -1325,6 +1403,7 @@ fn atmosphere(
     plan: &Plan<'_>,
     stages: Option<&GpuStages>,
     lin: &Arc<Buf>,
+    lin_key: u64,
     air: &mut Air,
 ) -> (Arc<Buf>, u64) {
     use std::hash::{Hash, Hasher};
@@ -1334,7 +1413,7 @@ fn atmosphere(
         h.finish()
     };
     let v = plan.settings.atmosphere.sane();
-    let key = key_of(&|h| (plan.geo, plan.lin_key, v.map(f32::to_bits)).hash(h));
+    let key = key_of(&|h| (plan.geo, lin_key, v.map(f32::to_bits)).hash(h));
     if let Some((_, b)) = air.lit.as_ref().filter(|(k, _)| *k == key) {
         return (b.clone(), key);
     }

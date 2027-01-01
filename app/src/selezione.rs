@@ -228,11 +228,11 @@ pub fn propaga(prima: &DevelopSettings, dopo: &DevelopSettings, nota: &str) {
         nota.to_owned(),
         Arc::new(move |p, s| {
             let mut n = kroma_motore::cronologia::trasferisci(&prima, &dopo, s);
-            let maschere = kroma_motore::intelligenti::da_ritrovare(&n, &s.masks);
+            let maschere = kroma_motore::intelligenti::da_ritrovare(&n, s);
             let linee = kroma_motore::automatico::da_raddrizzare(&n);
             if maschere || linee {
                 let f = kroma_motore::carica(p, 1600).map_err(|e| e.to_string())?;
-                kroma_motore::intelligenti::ritrova(&f, &mut n, &s.masks);
+                kroma_motore::intelligenti::ritrova(&f, &mut n, s);
                 if linee {
                     let modo = kroma_motore::automatico::raddrizzata(&n);
                     kroma_motore::automatico::raddrizza(&mut n, &f, modo);

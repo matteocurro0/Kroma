@@ -255,7 +255,7 @@ pub fn auto(app: &MainWindow) {
 
 pub fn ruota(app: &MainWindow, oraria: bool) {
     modifica(app, |s, f| {
-        ritaglio::ruota(s, oraria);
+        ritaglio::ruota(s, f, oraria);
         // A locked aspect stays locked, turned with the photo.
         if s.crop.aspect.is_some() {
             ritaglio::proporzione(s, f, s.crop.aspect);

@@ -206,28 +206,33 @@ pub fn tinta(p: &PointColor, mosso: bool) -> [u8; 3] {
     })
 }
 
-/// What stays sharp: 0 the subject (or a mask), 1 a circle, 2 a wide oval, 3 a tall one.
+/// What stays sharp: 0 what is at a distance, 1 the subject (or a mask), 2 a circle, 3 a wide
+/// oval, 4 a tall one.
 #[must_use]
 pub fn fuoco(s: &DevelopSettings) -> usize {
-    match s.lens_blur.shape {
-        _ if s.lens_blur.focus_mask.is_some() => 0,
-        FocusShape::Auto => 0,
-        FocusShape::Round => 1,
-        FocusShape::Wide => 2,
-        FocusShape::Tall => 3,
+    let b = &s.lens_blur;
+    match b.shape {
+        _ if b.depth.is_some() => 0,
+        _ if b.focus_mask.is_some() => 1,
+        // (a blur made before there were distances follows the subject)
+        FocusShape::Auto => usize::from(b.amount > 0.0),
+        FocusShape::Round => 2,
+        FocusShape::Wide => 3,
+        FocusShape::Tall => 4,
     }
 }
 
-/// Keeps a shape sharp (see [`fuoco`]) where it was; 0 leaves the choice to the subject.
+/// Keeps a shape sharp (see [`fuoco`]) where it was; 0 and 1 leave the choice to what is found.
 pub fn metti_fuoco(s: &mut DevelopSettings, su: usize) {
     let misura = misura(s);
     let centro = s.lens_blur.area.map(|a| a.center);
     lascia(s);
     s.lens_blur.area = None;
+    s.lens_blur.depth = None;
     s.lens_blur.shape = match su {
-        1 => FocusShape::Round,
-        2 => FocusShape::Wide,
-        3 => FocusShape::Tall,
+        2 => FocusShape::Round,
+        3 => FocusShape::Wide,
+        4 => FocusShape::Tall,
         _ => FocusShape::Auto,
     };
     if let Some(c) = centro {
@@ -236,7 +241,7 @@ pub fn metti_fuoco(s: &mut DevelopSettings, su: usize) {
 }
 
 /// Lets go of the mask kept sharp: it goes too, unless it was given something else to do.
-fn lascia(s: &mut DevelopSettings) {
+pub fn lascia(s: &mut DevelopSettings) {
     if let Some(id) = s.lens_blur.focus_mask.take() {
         s.masks
             .retain(|m| m.id != id || !crate::maschere::neutra(m));
@@ -248,6 +253,7 @@ pub fn fuoco_su(s: &mut DevelopSettings, forma: crate::maschere::MaskShape) {
     lascia(s);
     s.lens_blur.shape = FocusShape::Auto;
     s.lens_blur.area = None;
+    s.lens_blur.depth = None;
     let i = crate::maschere::aggiungi(s, forma);
     s.lens_blur.focus_mask = Some(s.masks[i].id);
 }
@@ -306,8 +312,8 @@ pub fn imposta_misura(s: &mut DevelopSettings, v: f64) {
 /// Puts the focus shape around (`x`, `y`) of the shown picture; a circle, when there was none.
 pub fn fuoco_qui(s: &mut DevelopSettings, foto: &Foto, x: f64, y: f64) {
     let p = Inquadratura::nuova(foto, s).a_maschere(x, y);
-    if fuoco(s) == 0 {
-        metti_fuoco(s, 1);
+    if fuoco(s) < 2 {
+        metti_fuoco(s, 2);
     }
     let m = misura(s);
     area(s, Some(p), m);
@@ -372,12 +378,12 @@ mod prove {
         let f = foto(|_, _| [0.2; 3]);
         let mut s = DevelopSettings::default();
         fuoco_qui(&mut s, &f, 0.25, 0.75);
-        assert_eq!(fuoco(&s), 1);
+        assert_eq!(fuoco(&s), 2);
         imposta_misura(&mut s, 150.0);
         let a = s.lens_blur.area.expect("placed");
         assert!((a.center.x - 0.25).abs() < 0.01 && (a.center.y - 0.75).abs() < 0.01);
-        metti_fuoco(&mut s, 3);
-        assert_eq!((fuoco(&s), misura(&s)), (3, 150.0));
+        metti_fuoco(&mut s, 4);
+        assert_eq!((fuoco(&s), misura(&s)), (4, 150.0));
         metti_fuoco(&mut s, 0);
         assert_eq!((fuoco(&s), s.lens_blur.area), (0, None));
     }

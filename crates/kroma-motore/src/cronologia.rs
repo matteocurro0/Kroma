@@ -459,8 +459,11 @@ mod tests {
             &dopo,
             &DevelopSettings::default(),
         );
-        assert!(crate::intelligenti::da_ritrovare(&r, &[]));
-        assert!(!crate::intelligenti::da_ritrovare(&r, &dopo.masks));
+        assert!(crate::intelligenti::da_ritrovare(
+            &r,
+            &DevelopSettings::default()
+        ));
+        assert!(!crate::intelligenti::da_ritrovare(&r, &dopo));
     }
 
     #[test]

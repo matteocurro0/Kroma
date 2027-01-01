@@ -81,6 +81,10 @@ impl DevelopSettings {
             lens_blur.insert("blur_strokes".into(), serde_json::json!(b.blur_strokes));
             lens_blur.insert("shape".into(), serde_json::json!(b.shape));
             lens_blur.insert("area".into(), serde_json::json!(b.area));
+            lens_blur.insert("depth".into(), serde_json::json!(b.depth));
+            lens_blur.insert("iris".into(), serde_json::json!(b.iris));
+            lens_blur.insert("rim".into(), Value::from(b.rim));
+            lens_blur.insert("cat_eye".into(), Value::from(b.cat_eye));
         }
         if let (Some(o), Ok(m)) = (v.as_object_mut(), serde_json::to_value(self.channel_mixer)) {
             o.entry("channel_mixer").or_insert(m);

@@ -174,6 +174,10 @@ pub const SEZIONI: &[(&str, &[&str], &[&str])] = &[
             "lensBlur.boost",
             "lensBlur.transition",
             "fuoco.misura",
+            "lensBlur.focus",
+            "lensBlur.range",
+            "lensBlur.rim",
+            "lensBlur.catEye",
         ],
         &[],
     ),
@@ -259,8 +263,13 @@ fn inerte(s: &DevelopSettings, id: &str) -> bool {
         "optics.vignettingMidpoint" => "optics.vignetting",
         "optics.defringePurpleHueLo" | "optics.defringePurpleHueHi" => "optics.defringePurple",
         "optics.defringeGreenHueLo" | "optics.defringeGreenHueHi" => "optics.defringeGreen",
-        "lensBlur.boost" | "lensBlur.transition" => "lensBlur.amount",
-        "fuoco.misura" => return kroma_motore::automatico::fuoco(s) == 0,
+        "lensBlur.boost"
+        | "lensBlur.transition"
+        | "lensBlur.focus"
+        | "lensBlur.range"
+        | "lensBlur.rim"
+        | "lensBlur.catEye" => "lensBlur.amount",
+        "fuoco.misura" => return kroma_motore::automatico::fuoco(s) < 2,
         "vignette.midpoint" | "vignette.roundness" | "vignette.feather" | "vignette.highlights" => {
             "vignette.amount"
         }
@@ -552,9 +561,10 @@ pub fn cambia(app: &MainWindow, id: &str, valore: f32) {
         && prima.amount <= 0.0
         && valore > 0.0
         && prima.focus_mask.is_none()
-        && STATO.with_borrow(|st| kroma_motore::automatico::fuoco(&st.impostazioni) == 0)
+        && prima.depth.is_none()
+        && STATO.with_borrow(|st| kroma_motore::automatico::fuoco(&st.impostazioni) < 2)
     {
-        crate::gruppi::soggetto(app);
+        crate::gruppi::distanza(app, None);
     }
     cambiate(app);
 }
@@ -611,6 +621,13 @@ pub fn azzera(app: &MainWindow, id: &str) {
             }
         });
         cambiate(app);
+        return;
+    }
+    // Where the focus starts from is the subject.
+    if matches!(id, "lensBlur.focus" | "lensBlur.range")
+        && STATO.with_borrow(|st| st.impostazioni.lens_blur.depth.is_some())
+    {
+        crate::gruppi::distanza(app, None);
         return;
     }
     STATO.with_borrow_mut(|st| {
@@ -670,6 +687,13 @@ pub fn preleva(app: &MainWindow, x: f32, y: f32) {
         let (x, y) = STATO.with_borrow(|st| st.sulla_foto(f64::from(x), f64::from(y)));
         g.set_contagocce(0);
         crate::gruppi::pizzica(app, x, y);
+        crate::aptica::vibra(TipoAptico::Conferma);
+        return;
+    }
+    if g.get_contagocce() == 4 {
+        // Stays on: a focus is found by trying.
+        let (x, y) = STATO.with_borrow(|st| st.sulla_foto(f64::from(x), f64::from(y)));
+        crate::gruppi::sposta(app, x as f32, y as f32);
         crate::aptica::vibra(TipoAptico::Conferma);
         return;
     }

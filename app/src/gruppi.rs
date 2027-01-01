@@ -4,9 +4,12 @@
 use crate::pannello::{cambiate, come_controllo};
 use crate::sviluppo::STATO;
 use crate::ui::{Controllo, Gruppi, MainWindow, Pannello, TintaDati, TipoAptico};
-use kroma_motore::{DevelopSettings, Foto, automatico, develop::PointColor};
+use kroma_motore::{
+    DevelopSettings, Foto, automatico,
+    develop::{Iris, PointColor, SegMask},
+};
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -24,6 +27,8 @@ thread_local! {
     static SCELTA: Cell<usize> = const { Cell::new(0) };
     /// The colour the field was painted for.
     static PIANO: Cell<Option<[f64; 3]>> = const { Cell::new(None) };
+    /// The map whose distances the panel shows.
+    static CAMPO: RefCell<Option<SegMask>> = const { RefCell::new(None) };
 }
 
 /// The engine's name of a control of the chosen colour; `None` for any other control.
@@ -62,6 +67,17 @@ pub fn avvia(app: &MainWindow) {
     });
     collega!(on_metti_fuoco, |app, i| fuoco(&app, i.max(0) as usize));
     collega!(on_sposta_fuoco, |app, x, y| sposta(&app, x, y));
+    collega!(on_scegli_iride, |app, i| {
+        let iride = Iris::ALL.get(i.max(0) as usize).copied();
+        STATO.with_borrow_mut(|st| {
+            st.impostazioni.lens_blur.iris = iride.unwrap_or_default();
+        });
+        cambiate(&app);
+    });
+    collega!(on_mostra_mappa, |app, v| {
+        app.global::<Gruppi>().set_mappa_aperta(v);
+        aggiorna(&app);
+    });
     let weak = app.as_weak();
     app.global::<Pannello>().on_tono_auto(move || {
         if let Some(app) = weak.upgrade() {
@@ -187,7 +203,16 @@ pub fn aggiorna(app: &MainWindow) {
         g.set_guide(automatico::quante_guide(s) as i32);
         g.set_schermo_hdr(crate::sviluppo::HDR.load(std::sync::atomic::Ordering::Relaxed));
         g.set_raddrizza(automatico::raddrizzata(s) as i32);
-        g.set_fuoco(automatico::fuoco(s) as i32);
+        let fuoco = automatico::fuoco(s);
+        // (while the distances are being measured the choice is made already)
+        g.set_fuoco(if g.get_soggetto() == 3 {
+            0
+        } else {
+            fuoco as i32
+        });
+        let iride = Iris::ALL.iter().position(|i| *i == s.lens_blur.iris);
+        g.set_iride(iride.unwrap_or(0) as i32);
+        profondita(app, &g, s, foto);
         if let Some((x, y, rx, ry)) = automatico::dove_fuoco(s, foto) {
             // In the zoomed view too: the small photo shows the whole of it.
             g.set_fuoco_x(x as f32);
@@ -196,6 +221,32 @@ pub fn aggiorna(app: &MainWindow) {
             g.set_fuoco_ry(ry as f32);
         }
     });
+}
+
+/// Bars the distances are shown with.
+const BARRE: usize = 44;
+
+/// The distances of the photo, and their map when it is looked at.
+fn profondita(app: &MainWindow, g: &Gruppi<'_>, s: &DevelopSettings, foto: &Foto) {
+    let mappa = &s.lens_blur.depth;
+    CAMPO.with_borrow_mut(|c| {
+        if c != mappa {
+            c.clone_from(mappa);
+            let b = kroma_motore::sfocatura::distanze(s, BARRE);
+            g.set_campo(ModelRc::new(VecModel::from(b)));
+        }
+    });
+    if !g.get_mappa_aperta() || mappa.is_none() {
+        return;
+    }
+    let p = app.global::<Pannello>().get_anteprima().size();
+    let (w, h) = (p.width.max(1) as usize, p.height.max(1) as usize);
+    let (w, h) = (320, (320 * h / w).clamp(1, 960));
+    if let Some(i) = kroma_motore::sfocatura::veduta(s, foto, w, h) {
+        g.set_mappa(slint::Image::from_rgba8(
+            slint::SharedPixelBuffer::clone_from_slice(i.data.as_flattened(), w as u32, h as u32),
+        ));
+    }
 }
 
 fn colore([r, g, b]: [u8; 3]) -> slint::Color {
@@ -277,10 +328,10 @@ fn raddrizza(app: &MainWindow, modo: usize) {
 fn fuoco(app: &MainWindow, su: usize) {
     STATO.with_borrow_mut(|st| automatico::metti_fuoco(&mut st.impostazioni, su));
     accendi();
-    if su == 0 {
-        soggetto(app);
-    } else {
-        crate::maschere::smetti(app);
+    match su {
+        0 => distanza(app, None),
+        1 => soggetto(app),
+        _ => crate::maschere::smetti(app),
     }
     cambiate(app);
 }
@@ -294,6 +345,51 @@ fn accendi() {
         }
         b.enabled = true;
     });
+}
+
+/// Measures how far everything is, and puts in focus the subject, or what is at `dove` of the shown
+/// picture.
+pub fn distanza(app: &MainWindow, dove: Option<(f32, f32)>) {
+    // Measured once for each photo, as long as it stays as it is turned.
+    let gia = STATO.with_borrow(|st| st.impostazioni.lens_blur.depth.clone());
+    let prova = STATO.with_borrow(|st| st.impostazioni.clone());
+    crate::maschere::cerca(
+        app,
+        11,
+        move |v| {
+            let mut s = prova;
+            let m = gia.or_else(|| kroma_motore::intelligenti::profondita(v));
+            kroma_motore::sfocatura::per_profondita(&mut s, v, m);
+            Some(s)
+        },
+        move |app, s| {
+            let Some(n) = s else { return };
+            let misurata = n.lens_blur.depth.is_some();
+            let trovato = misurata || n.lens_blur.focus_mask.is_some();
+            app.global::<Gruppi>()
+                .set_soggetto(if trovato { 0 } else { 2 });
+            STATO.with_borrow_mut(|st| {
+                let s = &mut st.impostazioni;
+                if misurata {
+                    automatico::lascia(s);
+                    let (b, n) = (&mut s.lens_blur, n.lens_blur);
+                    (b.depth, b.shape, b.area) = (n.depth, n.shape, n.area);
+                    (b.focal_distance, b.focal_range) = (n.focal_distance, n.focal_range);
+                    if let (Some((x, y)), Some(foto)) = (dove, &st.foto) {
+                        kroma_motore::sfocatura::a_fuoco(s, foto, f64::from(x), f64::from(y));
+                    }
+                } else if let Some(c) = n.lens_blur.focus_mask.and_then(|id| {
+                    let m = n.masks.iter().find(|m| m.id == id)?;
+                    m.components.first().map(|c| c.shape.clone())
+                }) {
+                    // As flat as a wall: what is in front of it is cut out.
+                    automatico::fuoco_su(s, c);
+                }
+            });
+            cambiate(app);
+        },
+    );
+    app.global::<Gruppi>().set_soggetto(3);
 }
 
 /// Looks for the subject and keeps it sharp. It becomes one of the photo's masks: there it can
@@ -315,7 +411,23 @@ pub fn soggetto(app: &MainWindow) {
     app.global::<Gruppi>().set_soggetto(1);
 }
 
-fn sposta(app: &MainWindow, x: f32, y: f32) {
+/// Puts in focus what is at (`x`, `y`) of the shown picture.
+pub fn sposta(app: &MainWindow, x: f32, y: f32) {
+    if app.global::<Gruppi>().get_fuoco() == 0 {
+        accendi();
+        let fatto = STATO.with_borrow_mut(|st| {
+            let Some(foto) = st.foto.clone() else {
+                return true;
+            };
+            let (x, y) = (f64::from(x), f64::from(y));
+            kroma_motore::sfocatura::a_fuoco(&mut st.impostazioni, &foto, x, y)
+        });
+        if !fatto {
+            distanza(app, Some((x, y)));
+        }
+        cambiate(app);
+        return;
+    }
     STATO.with_borrow_mut(|st| {
         if let Some(foto) = st.foto.clone() {
             automatico::fuoco_qui(&mut st.impostazioni, &foto, f64::from(x), f64::from(y));

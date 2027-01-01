@@ -58,10 +58,11 @@ const FOCUS_WEIGHT: f32 = 1e-4;
 /// The brightest highlights grow this much brighter at Boost 100 before they are spread.
 const BOOST_GAIN: f32 = 4.0;
 
-/// Whether `s` renders a lens blur (switched on, with some amount, and its section's eye open).
+/// Whether `s` renders a lens blur (switched on, with some amount, and its section's eye open)
+/// without a depth map (Kroma: with one, [`crate::bokeh`] does).
 pub fn active(s: &DevelopSettings) -> bool {
     let b = &s.lens_blur;
-    b.enabled && b.amount.is_finite() && b.amount > 0.0 && s.section_enabled("lensBlur")
+    b.depth.is_none() && b.enabled && b.amount.is_finite() && b.amount > 0.0 && s.section_enabled("lensBlur")
 }
 
 /// Whether the global blur or a mask within [`masks::max_masks`] needs the blur pass.
@@ -120,7 +121,7 @@ pub fn reach_px(s: &DevelopSettings, limit: usize, px_per_long: f64) -> f32 {
     let global = radius_px(s, px_per_long) + transition_px(s, px_per_long);
     blurring_masks(s, limit)
         .map(|m| mask_radius_px(m, px_per_long) + transition_of(m.adjust.lens_blur_transition, px_per_long))
-        .fold(global, f32::max)
+        .fold(global.max(crate::bokeh::reach_px(s, px_per_long)), f32::max)
 }
 
 /// `win` (a window of the `full_w × full_h` output) grown by the blur's reach, so a zoomed view
@@ -182,7 +183,7 @@ pub fn awaiting_ai(m: &Mask) -> bool {
 
 /// Smoothstep: 0 below `e0`, 1 above `e1`, a smooth S-curve between.
 #[inline]
-fn smooth(e0: f32, e1: f32, x: f32) -> f32 {
+pub(crate) fn smooth(e0: f32, e1: f32, x: f32) -> f32 {
     let t = ((x - e0) / (e1 - e0)).clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
 }
@@ -656,7 +657,7 @@ fn levels_banded(img: &Rgb32f, coc: &[f32], r: f32, gain: &(impl Fn([f32; 3]) ->
 }
 
 /// Grid scale and dimensions for one disc level, bounded even when a window's grid is offset.
-fn level_grid(w: usize, h: usize, radius: f32, origin: (usize, usize)) -> (usize, (usize, usize), usize, usize) {
+pub(crate) fn level_grid(w: usize, h: usize, radius: f32, origin: (usize, usize)) -> (usize, (usize, usize), usize, usize) {
     let at_least = ((w as f64 * h as f64) / MAX_CELLS as f64).sqrt().ceil() as usize;
     let max_edge = w.max(h).max(1);
     let mut f = ((radius / DISC_CELLS).ceil() as usize).max(at_least).clamp(1, max_edge);

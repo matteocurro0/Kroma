@@ -364,6 +364,10 @@ controls! {
     "atmosphere.sunY" => atmosphere.sun_y, "Sun Y", Effects, -0.5, 1.5, 0.15, 0.01, 2, Plain;
     "lensBlur.amount" => lens_blur.amount, "Blur Amount", LensBlur, 0, 100, 0, 1, 0, Plain;
     "lensBlur.boost" => lens_blur.boost, "Boost", LensBlur, 0, 100, 0, 1, 0, Plain;
+    "lensBlur.focus" => lens_blur.focal_distance, "Focus Distance", LensBlur, 0, 100, 0, 1, 0, Plain;
+    "lensBlur.range" => lens_blur.focal_range, "Focal Range", LensBlur, 0, 100, 0, 1, 0, Plain;
+    "lensBlur.rim" => lens_blur.rim, "Bubbles", LensBlur, -100, 100, 0, 1, 0, Plain;
+    "lensBlur.catEye" => lens_blur.cat_eye, "Cat Eye", LensBlur, 0, 100, 0, 1, 0, Plain;
     "lensBlur.transition" => lens_blur.transition, "Transition", LensBlur, 0, 100, 50, 1, 0, Plain;
     "calibration.shadowsTint" => calibration.shadows_tint, "Shadows Tint", Calibration, -100, 100, 0, 1, 0, Tint;
     "calibration.redHue" => calibration.red_hue, "Red Hue", Calibration, -100, 100, 0, 1, 0, Gradient { from: "#e0306a", to: "#e08a30" };

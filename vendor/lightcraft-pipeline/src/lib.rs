@@ -32,6 +32,7 @@ pub mod colorops;
 pub mod crystal;
 pub mod cull;
 pub mod curve;
+pub mod bokeh;
 pub mod curve_input;
 pub mod curve_stage;
 #[rustfmt::skip]
@@ -524,6 +525,8 @@ struct CacheEntry {
     /// The noise at black the signed spot heal works in ([`black_noise`]), keyed by [`Plan::black_key`].
     black_noise: Option<(u64, Option<f32>)>,
     planes: local::Planes,
+    /// Kroma: `lin` blurred by depth ([`bokeh`]).
+    bokeh: Option<(u64, Arc<Rgb32f>)>,
 }
 
 fn hash_of(parts: impl std::hash::Hash) -> u64 {
@@ -554,6 +557,8 @@ pub struct Plan<'a> {
     pub geo: u64,
     /// Key of the white-balanced, retouched, denoised image (and of the planes computed from it).
     pub lin_key: u64,
+    /// Kroma: key of what the blur by depth makes of it ([`bokeh`]; 0: nothing).
+    pub bokeh_key: u64,
     /// [`Self::lin_key`] without the noise-reduction settings: draft renders reuse the smooth
     /// planes of an image that differs from this one only in its noise reduction.
     pub pre_nr_key: u64,
@@ -705,6 +710,7 @@ pub fn plan<'a>(src: &Rgb32f, info: &SourceInfo, s: &'a DevelopSettings, req: &R
         // the process picks the colour filter (Update to Current Process, undo)
         local::joint_colour_nr(s),
     ));
+    let bokeh_key = if bokeh::active(s) { hash_of((lin_key, bokeh::key(s))).max(1) } else { 0 };
     let lens_subject = lens_blur::subject_estimate(src, s, info.mattes.as_deref()).map(Arc::new);
     let noise_key = hash_of((pre_nr_key, [d.nr_luminance, d.nr_detail, d.nr_contrast].map(f64::to_bits), detail_scale.to_bits()));
     let black_key = hash_of((pre_nr_key, detail_scale.to_bits()));
@@ -720,6 +726,7 @@ pub fn plan<'a>(src: &Rgb32f, info: &SourceInfo, s: &'a DevelopSettings, req: &R
         signed_nr,
         geo,
         lin_key,
+        bokeh_key,
         pre_nr_key,
         noise_key,
         black_key,
@@ -1010,6 +1017,24 @@ fn prepare_cpu(
         }
     };
     lap("wb/spots/nr", t);
+    // Kroma: the blur by depth, on what every later stage reads
+    let plain = lin.clone();
+    let mut blurred = None;
+    let (lin, lin_key) = if plan.bokeh_key == 0 {
+        (lin, lin_key)
+    } else {
+        let b = match cached.as_ref().and_then(|e| e.bokeh.clone()).filter(|(k, _)| *k == plan.bokeh_key) {
+            Some((_, b)) => b,
+            None => {
+                let mut img = (*lin).clone();
+                bokeh::apply(&mut img, s, frame, px_per_long);
+                Arc::new(img)
+            }
+        };
+        blurred = Some((plan.bokeh_key, b.clone()));
+        (b, plan.bokeh_key)
+    };
+    lap("bokeh", t);
     let mut planes = match cached.map(|e| e.planes) {
         Some(p) if p.key == lin_key => p,
         // A draft while noise reduction changes (a slider drag): the wide, edge-aware planes of the
@@ -1026,7 +1051,7 @@ fn prepare_cpu(
     prep.hs_range = plan.hs_range;
     lap("prepare", t);
     if let Some((a, c)) = shared {
-        c.put(CacheEntry { src: Arc::downgrade(a), geo, sampled, lin: Some((lin_key, lin)), colour_noise, black_noise: black, planes });
+        c.put(CacheEntry { src: Arc::downgrade(a), geo, sampled, lin: Some((plan.lin_key, plain)), colour_noise, black_noise: black, planes, bokeh: blurred });
     }
     prep
 }

@@ -142,6 +142,16 @@ pub fn turn(m: &mut Mask, turn: Orientation) {
     remap(m, &fwd, &back, delta, true);
 }
 
+/// Kroma: a stored grid of the whole oriented photo, turned with it.
+pub fn turn_grid(s: &mut SegMask, turn: Orientation) {
+    let inv = turn.inverse();
+    if turn != Orientation::Normal
+        && let Some(m) = moved(s, &|p| turned(turn, p), &|p| turned(inv, p), None)
+    {
+        *s = m;
+    }
+}
+
 /// A normalized point of the oriented photo, moved by `turn`.
 fn turned(turn: Orientation, p: Point) -> Point {
     let (x, y) = turn.map(p.x, p.y, 1.0, 1.0);

@@ -3131,3 +3131,42 @@ msgstr "CPU : {} a fermé l'app"
 
 msgid "CPU: {} cannot run it"
 msgstr "CPU : {} ne peut pas l'exécuter"
+
+msgid "Cat's eye"
+msgstr "Œil de chat"
+
+msgid "Depth in focus"
+msgstr "Profondeur nette"
+
+msgid "Edge of the lights"
+msgstr "Bord des lumières"
+
+msgid "Five blades"
+msgstr "Cinq lamelles"
+
+msgid "Six blades"
+msgstr "Six lamelles"
+
+msgid "Eight blades"
+msgstr "Huit lamelles"
+
+msgid "In focus"
+msgstr "Au point"
+
+msgid "Measuring how far everything is…"
+msgstr "Mesure des distances…"
+
+msgid "Oval"
+msgstr "Ovale"
+
+msgid "Ring"
+msgstr "Anneau"
+
+msgid "Shape of the lights"
+msgstr "Forme des lumières"
+
+msgid "Show the distances"
+msgstr "Afficher les distances"
+
+msgid "Touch the photo to focus"
+msgstr "Touchez la photo pour faire le point"

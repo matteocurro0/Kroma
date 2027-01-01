@@ -3131,3 +3131,42 @@ msgstr "CPU: {} অ্যাপ বন্ধ করে দিয়েছে"
 
 msgid "CPU: {} cannot run it"
 msgstr "CPU: {} এটি চালাতে পারে না"
+
+msgid "Cat's eye"
+msgstr "বিড়ালের চোখ"
+
+msgid "Depth in focus"
+msgstr "ফোকাসের গভীরতা"
+
+msgid "Edge of the lights"
+msgstr "আলোর কিনারা"
+
+msgid "Five blades"
+msgstr "পাঁচ ব্লেড"
+
+msgid "Six blades"
+msgstr "ছয় ব্লেড"
+
+msgid "Eight blades"
+msgstr "আট ব্লেড"
+
+msgid "In focus"
+msgstr "ফোকাসে"
+
+msgid "Measuring how far everything is…"
+msgstr "সবকিছু কত দূরে তা মাপা হচ্ছে…"
+
+msgid "Oval"
+msgstr "ডিম্বাকার"
+
+msgid "Ring"
+msgstr "বলয়"
+
+msgid "Shape of the lights"
+msgstr "আলোর আকৃতি"
+
+msgid "Show the distances"
+msgstr "দূরত্ব দেখান"
+
+msgid "Touch the photo to focus"
+msgstr "ফোকাস করতে ছবিতে স্পর্শ করুন"

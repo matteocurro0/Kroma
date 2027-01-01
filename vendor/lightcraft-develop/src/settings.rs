@@ -1722,6 +1722,49 @@ pub struct LensBlur {
     /// the shape's preset, in the middle of the crop.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub area: Option<FocusArea>,
+    /// Kroma: how near everything is, from a depth network, as a logit from −[`LensBlur::NEAR`]
+    /// (the farthest) to +[`LensBlur::NEAR`] (the nearest). With it the blur follows depth
+    /// (`lightcraft_pipeline::bokeh`): [`LensBlur::focal_distance`] says what is sharp.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub depth: Option<crate::SegMask>,
+    /// Kroma: the shape of the out-of-focus lights.
+    #[serde(skip_serializing_if = "Iris::is_circle")]
+    pub iris: Iris,
+    /// Kroma: −100 discs that fade towards their edge (creamy) … 100 discs with a bright rim.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub rim: f64,
+    /// Kroma: how much the discs close like a cat's eye away from the middle, 0..100.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub cat_eye: f64,
+}
+
+/// Kroma: the shape of the out-of-focus lights ([`LensBlur::iris`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Iris {
+    /// Five blades.
+    Pentagon,
+    /// Six blades.
+    Hexagon,
+    /// Eight blades.
+    Octagon,
+    /// A mirror lens' ring.
+    Ring,
+    /// An anamorphic lens' tall oval.
+    Oval,
+    /// A round opening. Also what a shape this build doesn't know reads as.
+    #[default]
+    #[serde(other)]
+    Circle,
+}
+
+impl Iris {
+    /// All of them, as they are offered.
+    pub const ALL: [Iris; 6] = [Iris::Circle, Iris::Pentagon, Iris::Hexagon, Iris::Octagon, Iris::Ring, Iris::Oval];
+
+    fn is_circle(&self) -> bool {
+        *self == Iris::Circle
+    }
 }
 
 /// A fixed focus shape on the photo: an upright ellipse.
@@ -1805,6 +1848,8 @@ impl FocusShape {
 }
 
 impl LensBlur {
+    /// The logit of the nearest thing in [`LensBlur::depth`].
+    pub const NEAR: f32 = 15.0;
     /// [`LensBlur::transition`]'s default.
     pub const DEFAULT_TRANSITION: f64 = 50.0;
 
@@ -1829,6 +1874,10 @@ impl Default for LensBlur {
             transition: Self::DEFAULT_TRANSITION,
             shape: FocusShape::Auto,
             area: None,
+            depth: None,
+            iris: Iris::Circle,
+            rim: 0.0,
+            cat_eye: 0.0,
         }
     }
 }
