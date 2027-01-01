@@ -11,6 +11,7 @@ use kroma_motore::{ErroreCarica, Foto};
 use slint::{ComponentHandle, Model};
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 /// Long edge of the source a photo is developed from. Zoom beyond it comes with the library.
@@ -25,6 +26,9 @@ pub(crate) fn lato_sorgente() -> usize {
 /// Reads and develops `path` on the calling (worker) thread, then hands the photo to the UI
 /// thread, or shows why it failed.
 pub(crate) fn carica(path: PathBuf, weak: slint::Weak<MainWindow>) {
+    // Opened one after another, only the last one asked for is shown, however long each takes.
+    static GIRO: AtomicU64 = AtomicU64::new(0);
+    let giro = GIRO.fetch_add(1, Ordering::Relaxed) + 1;
     let nome = path.file_name().map_or_else(
         || path.display().to_string(),
         |n| n.to_string_lossy().into_owned(),
@@ -44,7 +48,14 @@ pub(crate) fn carica(path: PathBuf, weak: slint::Weak<MainWindow>) {
         Ok(Some(f)) => f.impostazioni.clone(),
         _ => Default::default(),
     };
-    let esito = kroma_motore::carica_per(&path, lato_sorgente(), &impostazioni);
+    let pronta = crate::in_anticipo::prendi(&path, &impostazioni);
+    let esito = pronta.map_or_else(
+        || kroma_motore::carica_per(&path, lato_sorgente(), &impostazioni),
+        Ok,
+    );
+    if let Ok(f) = &esito {
+        crate::in_anticipo::tieni(f, &impostazioni);
+    }
     avviso!(
         "kroma: {} {} in {:.0} ms",
         path.display(),
@@ -55,6 +66,9 @@ pub(crate) fn carica(path: PathBuf, weak: slint::Weak<MainWindow>) {
     let lontana = esito.is_err() && crate::lontano::al_volo(&path);
     let _ = slint::invoke_from_event_loop(move || {
         let Some(app) = weak.upgrade() else { return };
+        if GIRO.load(Ordering::Relaxed) != giro {
+            return;
+        }
         app.set_apertura_in_corso(false);
         match esito {
             Ok(foto) => mostra(&app, foto, file),
@@ -349,6 +363,8 @@ pub(crate) fn prepara(
             app.invoke_impostazioni_cambiate();
         }
     });
+    app.global::<crate::ui::Macchie>()
+        .set_a_mano(saved.erase_by_hand);
     app.set_aptica_attiva(saved.haptics);
     app.set_schermo_hdr(saved.hdr_display);
     app.set_scrive_xmp(saved.write_xmp);
@@ -362,6 +378,7 @@ pub(crate) fn prepara(
     tema.set_android(cfg!(target_os = "android") || std::env::var_os("KROMA_ANDROID").is_some());
     tema.set_movimento_ridotto(saved.reduce_motion);
     tema.set_scelta_tema(saved.theme.clamp(0, 2));
+    tema.set_menu_sfocati(!saved.solid_menus);
     app.on_tema_cambiato(|_chiaro| {
         #[cfg(target_os = "android")]
         crate::barre(_chiaro);
@@ -431,6 +448,7 @@ pub(crate) fn prepara(
             auto_advance: app.get_avanza(),
             filmstrip: app.get_provino(),
             theme: app.global::<Tema>().get_scelta_tema(),
+            solid_menus: !app.global::<Tema>().get_menu_sfocati(),
             shortcuts: crate::scorciatoie::mie(),
             panel_order: crate::disposizione::da_salvare().0,
             panel_hidden: crate::disposizione::da_salvare().1,
@@ -439,6 +457,7 @@ pub(crate) fn prepara(
             update_seen: app.global::<crate::ui::Novita>().get_vista().into(),
             monitor_profile: crate::schermo::salvato(),
             neural: app.global::<crate::ui::Reti>().get_scelta().into(),
+            erase_by_hand: app.global::<crate::ui::Macchie>().get_a_mano(),
             welcomed: !app.get_benvenuto(),
         };
         crate::modifiche::XMP.store(s.write_xmp, std::sync::atomic::Ordering::Relaxed);
@@ -958,7 +977,8 @@ pub(crate) fn prima_del_disegno(app: &MainWindow, avvio: Instant) {
             impostazioni
         })
     });
-    if let Some(impostazioni) = richiesta {
+    if let Some(mut impostazioni) = richiesta {
+        crate::gruppi::in_attesa(app, &mut impostazioni);
         if !app.get_ritaglio_attivo() && !app.get_in_libreria() {
             crate::lente::richiedi(app, &impostazioni);
         }

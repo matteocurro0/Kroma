@@ -5,7 +5,7 @@ members = ["crates/*", "app"]
 exclude = ["prototype", "prototype-hdr", "prototype-hdr-ui", "vendor"]
 
 [workspace.package]
-version = "0.4.0"
+version = "0.4.1"
 edition = "2024"
 rust-version = "1.95"
 license = "MIT OR Apache-2.0"
@@ -13,6 +13,7 @@ repository = "https://github.com/matteocurro0/kroma"
 
 [workspace.dependencies]
 kroma-aptica = { path = "crates/kroma-aptica" }
+kroma-schermo = { path = "crates/kroma-schermo" }
 kroma-android = { path = "crates/kroma-android" }
 kroma-gpu = { path = "crates/kroma-gpu" }
 kroma-motore = { path = "crates/kroma-motore" }

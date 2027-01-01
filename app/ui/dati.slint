@@ -698,7 +698,10 @@ export global Pulito {
     // Seconds to go, 0 if it cannot be told; what is being looked at shows clean already.
     in property <int> manca;
     in property <bool> parte;
-    // 0 nothing, 1 not a sensor it knows, 2 it failed, 3 the network needs a graphics card.
+    // The photo is on a computer, which cleans it and keeps the networks.
+    in property <bool> sul-computer;
+    // 0 nothing, 1 not a sensor it knows, 2 it failed, 3 the network needs a graphics card,
+    // 4 the computer that has the photo is away, 5 its Kroma is too old.
     in property <int> guasto;
     callback ferma();
     // What cleans it: 0 the filter, 1 the neural network, which is downloaded once, 2 the network
@@ -1113,6 +1116,8 @@ export global Schermo {
     // The HDR window: the system converts.
     in property <bool> hdr;
     callback cambiata();
+    // Looks again at which screens there are.
+    callback guarda();
     callback scegli(string);
 }
 
@@ -1256,6 +1261,8 @@ export global Gruppi {
     in property <int> guide;
     in property <int> guida-scelta: -1;
 
+    // This device has a screen that can: without one, nothing about HDR is offered.
+    in property <bool> puo-hdr;
     // The screen shows HDR, and whether an HDR photo is shown there as on one that does not.
     in property <bool> schermo-hdr;
     in property <bool> vedi-sdr;

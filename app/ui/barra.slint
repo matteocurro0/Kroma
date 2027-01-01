@@ -95,8 +95,12 @@ export component Barra {
     property <bool> compatta: root.telefono || root.verticale;
     // Enough width for the wordmark, and for the photo's name beside the marks.
     property <bool> larga: root.width >= 1240px;
-    // The middle, for the marks with their label closed: it opens to the right.
-    property <length> marchi-x: (root.width - 232px) / 2;
+    // Where the room for the name ends, before the commands on the right; how wide the marks are
+    // (their label opens to the right).
+    property <length> fine-nome: root.width;
+    property <length> marchi-l: 232px;
+    // The marks stand in the middle, or as near to it as the commands let them.
+    property <length> marchi-x: min((root.width - 232px) / 2, root.fine-nome - root.marchi-l - 4px);
 
     // On a phone the icons stand on the halo itself: only a shade behind them.
     if !root.compatta: Vetro { border-radius: Tema.raggio-l; }
@@ -134,6 +138,9 @@ export component Barra {
             horizontal-stretch: 1;
             min-width: 0px;
             height: 20px;
+            property <length> fine: self.x + self.width;
+            changed fine => { root.fine-nome = self.fine; }
+            init => { root.fine-nome = self.fine; }
             for misure in [false, true]: Text {
                 visible: parent.width > 100px && self.opacity > 0.01;
                 x: 8px;
@@ -284,6 +291,10 @@ export component Barra {
 
     if root.valutabile && root.larga && !root.verticale: Marchi {
         x: root.marchi-x;
+        animate x { duration: Tema.d-rapida; easing: ease-out; }
+        property <length> larga: self.preferred-width;
+        changed larga => { root.marchi-l = self.larga; }
+        init => { root.marchi-l = self.larga; }
         stelle: root.stelle;
         bandiera: root.bandiera;
         etichetta: root.etichetta;

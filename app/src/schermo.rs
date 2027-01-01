@@ -48,6 +48,8 @@ pub fn avvia(app: &MainWindow, config: Option<&Path>, scelto: &str) {
         }};
     }
     collega!(on_cambiata, |app| cambiata(&app));
+    collega!(on_guarda, |app| guarda_hdr(&app));
+    guarda_hdr(app);
     collega!(on_scegli, |app, titolo| scegli(&app, &titolo));
     // The window's own monitor is known only once it is open, and the HDR window says it is one
     // after this.
@@ -57,6 +59,13 @@ pub fn avvia(app: &MainWindow, config: Option<&Path>, scelto: &str) {
             applica(&app);
         }
     });
+}
+
+/// Whether a screen can show HDR: asked again when one may have been plugged in. Where a Linux
+/// driver does not say, it is offered: else a screen that can would have no way to it.
+pub fn guarda_hdr(app: &MainWindow) {
+    app.global::<crate::ui::Gruppi>()
+        .set_puo_hdr(kroma_schermo::hdr().unwrap_or(cfg!(target_os = "linux")));
 }
 
 /// Reads the profile the settings ask for, and keeps an eye on the system's.

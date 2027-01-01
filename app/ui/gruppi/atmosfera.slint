@@ -77,8 +77,6 @@ component Lume {
         height: self.lato;
         border-radius: self.lato / 2;
         background: root.valore > 0 ? root.tinta.mix(white, 0.45) : #8b8b90;
-        border-width: 1px;
-        border-color: #00000060;
         drop-shadow-blur: root.valore > 0 ? 6px + 2px * round(6 * root.forza) : 4px;
         drop-shadow-color: root.valore > 0 ? root.tinta : #00000080;
         animate lato, background { duration: Tema.d-rapida; easing: ease-out; }
@@ -232,7 +230,7 @@ component Stelle inherits Rectangle {
         border-radius: 12px;
         background: @radial-gradient(circle, #2a3350 0%, #10131f 75%);
         border-width: 1px;
-        border-color: ts.pressed || ts.has-hover ? #8fa4dc80 : #ffffff14;
+        border-color: ts.pressed || ts.has-hover ? #8fa4dc80 : transparent;
         clip: true;
         accessible-role: slider;
         accessible-label: Etichette.controllo("atmosphere.starsSize");

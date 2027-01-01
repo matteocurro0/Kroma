@@ -147,8 +147,8 @@ component Quadro inherits Rectangle {
             height: self.width;
             border-radius: self.width / 2;
             background: #00000078;
-            border-width: tq.pressed ? 2px : 1px;
-            border-color: tq.pressed ? Tema.rosso : #ffffff70;
+            border-width: tq.pressed ? 2px : 0px;
+            border-color: Tema.rosso;
             opacity: Cieli.scelto < 0 ? 0 : 1;
             animate width, opacity { duration: Tema.d-rapida; easing: ease-out; }
             Path {

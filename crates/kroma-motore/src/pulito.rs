@@ -310,6 +310,43 @@ impl Fatta {
     }
 }
 
+/// How much there is of `foto` cleaned as `s` asks: 0 nothing, 1 the part done first, 2 all of it.
+/// A photo that was read has to be read again when it changes.
+#[must_use]
+pub fn a_che_punto(foto: &Path, s: &DevelopSettings) -> u8 {
+    fatta(foto, s).map_or(0, |f| if f.parte { 1 } else { 2 })
+}
+
+/// Whether the network `metodo` may ask for is on this device, and how many MB it is.
+#[must_use]
+pub fn rete(metodo: Metodo) -> (bool, u32) {
+    match metodo {
+        Metodo::Foto => (crate::grana::pronta(), 72),
+        _ => (crate::reti::rumore_pronta(), 131),
+    }
+}
+
+/// Downloads that network. Slow: call it on a worker.
+///
+/// # Errors
+/// Why it could not.
+pub fn scarica_rete(
+    metodo: Metodo,
+    ferma: &AtomicBool,
+    avanza: &mut dyn FnMut(f32),
+) -> Result<(), String> {
+    // This device's window and another device may want the same one.
+    static UNA: Mutex<()> = Mutex::new(());
+    let _una = prendi(&UNA);
+    if rete(metodo).0 || ferma.load(Ordering::Relaxed) {
+        return Ok(());
+    }
+    match metodo {
+        Metodo::Foto => crate::grana::scarica(ferma, avanza),
+        _ => crate::reti::scarica_rumore(ferma, avanza),
+    }
+}
+
 /// Whether `foto` is cleaned already as `s` asks.
 #[must_use]
 pub fn pronta(foto: &Path, s: &DevelopSettings) -> bool {
@@ -563,14 +600,19 @@ impl TileRunner for Comera {
 /// Cleans `foto` when `s` asks for it and it was not done: an export waits for it. A photo that
 /// cannot be cleaned stays as it is.
 pub fn assicura(foto: &Path, s: &DevelopSettings) -> Result<(), Errore> {
+    assicura_con(foto, s, &Avanzamento::default())
+}
+
+/// [`assicura`], telling `a` how it goes.
+pub fn assicura_con(foto: &Path, s: &DevelopSettings, a: &Avanzamento) -> Result<(), Errore> {
     if quanto(s) <= 0.0 {
         return Ok(());
     }
     let prima = per(foto, s);
-    let mut r = fai(foto, s, &Avanzamento::default());
+    let mut r = fai(foto, s, a);
     if r == Err(Errore::NonAdatta) && per(foto, s) != prima {
         // Now it is known what it takes.
-        r = fai(foto, s, &Avanzamento::default());
+        r = fai(foto, s, a);
     }
     match r {
         Err(Errore::NonAdatta) => Ok(()),
@@ -579,7 +621,7 @@ pub fn assicura(foto: &Path, s: &DevelopSettings) -> Result<(), Errore> {
         Err(Errore::SenzaScheda) => {
             let mut s = s.clone();
             scegli(&mut s, Metodo::Filtro);
-            fai(foto, &s, &Avanzamento::default())
+            fai(foto, &s, a)
         }
         r => r,
     }

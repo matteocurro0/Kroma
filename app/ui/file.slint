@@ -4,7 +4,7 @@
 
 import { Tema, Aptica, TipoAptico } from "tema.slint";
 import { Tocco } from "componenti/tocco.slint";
-import { Vetro, IconaPulsante, Campo, Pulsante, Scorrimento } from "componenti/vetro.slint";
+import { Vetro, IconaPulsante, Campo, Pulsante, Scorrimento, VetroMenu } from "componenti/vetro.slint";
 import { Chip } from "componenti/riga.slint";
 import { Icone, Icona } from "componenti/icone.slint";
 import { Simbolo } from "componenti/simbolo.slint";
@@ -100,10 +100,9 @@ component Foglietto {
             if (e.kind == PointerEventKind.down && e.button == PointerEventButton.right) { root.chiudi(); }
         }
     }
-    Vetro {
+    VetroMenu {
         y: (1 - root.entrata) * (root.in-su ? 8px : -8px);
         border-radius: Tema.raggio-l;
-        background: Tema.superficie-alta;
         TouchArea { }
     }
     Rectangle {
@@ -320,16 +319,15 @@ export component AggiungiRaccolta {
         }
     }
     Rectangle {
-        background: #000000a0;
+        background: Tema.velo-menu;
         TouchArea { clicked => { root.chiudi(); } }
     }
-    Vetro {
+    VetroMenu {
         x: (root.width - self.width) / 2;
         y: (root.height - self.height) / 2 + (1 - root.entrata) * 10px;
         width: min(root.width - 24px, 380px);
         height: corpo.preferred-height;
         border-radius: Tema.raggio-l;
-        background: Tema.superficie-alta;
         TouchArea { }
         corpo := VerticalLayout {
             y: 0;
@@ -435,16 +433,15 @@ export component DataScatto {
     animate entrata { duration: Tema.d-media; easing: ease-out; }
     opacity: root.entrata;
     Rectangle {
-        background: #000000a0;
+        background: Tema.velo-menu;
         TouchArea { clicked => { root.chiudi(); } }
     }
-    Vetro {
+    VetroMenu {
         x: (root.width - self.width) / 2;
         y: (root.height - self.height) / 2 + (1 - root.entrata) * 10px;
         width: min(root.width - 24px, 480px);
         height: corpo.preferred-height;
         border-radius: Tema.raggio-l;
-        background: Tema.superficie-alta;
         TouchArea { }
         corpo := VerticalLayout {
             padding: 16px;
@@ -514,16 +511,15 @@ export component Rinomina {
         }
     }
     Rectangle {
-        background: #000000a0;
+        background: Tema.velo-menu;
         TouchArea { clicked => { root.chiudi(); } }
     }
-    Vetro {
+    VetroMenu {
         x: (root.width - self.width) / 2;
         y: (root.height - self.height) / 2 + (1 - root.entrata) * 10px;
         width: min(root.width - 24px, 480px);
         height: corpo.preferred-height;
         border-radius: Tema.raggio-l;
-        background: Tema.superficie-alta;
         TouchArea { }
         corpo := VerticalLayout {
             padding: 16px;
@@ -700,16 +696,15 @@ export component Unisci {
         }
     }
     Rectangle {
-        background: #000000a0;
+        background: Tema.velo-menu;
         TouchArea { clicked => { root.chiudi(); } }
     }
-    Vetro {
+    VetroMenu {
         x: (root.width - self.width) / 2;
         y: (root.height - self.height) / 2 + (1 - root.entrata) * 10px;
         width: min(root.width - 24px, 600px);
         height: 60px + 6 / root.colonne * (root.alta + 8px) + 8px;
         border-radius: Tema.raggio-l;
-        background: Tema.superficie-alta;
         TouchArea { }
         Text {
             x: 16px;

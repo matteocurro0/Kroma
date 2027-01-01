@@ -2981,9 +2981,6 @@ msgstr "El ordenador ha dicho que no. Abre allí la página Dispositivos y prueb
 msgid "The folder cannot be made on this device."
 msgstr "No se puede crear la carpeta en este dispositivo."
 
-msgid "The folders stay in step while Kroma is open on both devices, on the same network. Cleaning noise with the neural network needs the original."
-msgstr "Las carpetas se mantienen al día mientras Kroma esté abierto en los dos dispositivos, en la misma red. Limpiar el ruido con la red neuronal requiere el original."
-
 msgid "The same files as on the computer."
 msgstr "Los mismos archivos que en el ordenador."
 
@@ -3227,3 +3224,30 @@ msgstr "Luz cercana"
 
 msgid "Distant light"
 msgstr "Luz lejana"
+
+msgid "The neural network needs a graphics card, and the computer has none that can run it."
+msgstr "La red neuronal necesita una tarjeta gráfica, y el ordenador no tiene ninguna que pueda ejecutarla."
+
+msgid "The photo is on the computer, which is away now: it is cleaned when it is back."
+msgstr "La foto está en el ordenador, que ahora no está conectado: se limpia cuando vuelva."
+
+msgid "This photo cannot be cleaned."
+msgstr "Esta foto no se puede limpiar."
+
+msgid "Update Kroma on the computer: it cleans the photo for this device."
+msgstr "Actualiza Kroma en el ordenador: es él quien limpia la foto para este dispositivo."
+
+msgid "The folders stay in step while Kroma is open on both devices, on the same network. What needs the whole photo or a neural network is done by the computer."
+msgstr "Las carpetas se mantienen al día mientras Kroma está abierto en ambos dispositivos, en la misma red. Lo que necesita la foto completa o una red neuronal lo hace el ordenador."
+
+msgid "What a touch erases"
+msgstr "Qué borra un toque"
+
+msgid "Paint over what has to go: nothing else is touched."
+msgstr "Pinta sobre lo que debe desaparecer: lo demás no se toca."
+
+msgid "Blur what is behind menus"
+msgstr "Desenfocar lo que hay detrás de los menús"
+
+msgid "Turned off, menus are solid and nothing shows through them."
+msgstr "Apagado, los menús son opacos y no dejan ver nada."

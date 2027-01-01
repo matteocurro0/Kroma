@@ -3,6 +3,7 @@
 
 use crate::sviluppo::STATO;
 use crate::ui::{MainWindow, Ritagli};
+use kroma_motore::ricerca::{Ricerca, Trovato};
 use kroma_motore::ritaglio::{self, Maniglia};
 use slint::ComponentHandle;
 use std::cell::{Cell, RefCell};
@@ -72,7 +73,10 @@ fn proponi(app: &MainWindow) {
         g.set_al_lavoro(true);
         let weak = app.as_weak();
         crate::lavoro::rete("crop", move || {
-            let area = ritaglio::soggetto(&crate::maschere::occhio(&foto, &s));
+            let area = match crate::ricerca::trova(&foto, &s, &Ricerca::Inquadratura) {
+                Some(Trovato::Area(a)) => a,
+                _ => None,
+            };
             let _ = weak.upgrade_in_event_loop(move |app| {
                 PROPOSTE.set(Proposte {
                     di: Some((foto.percorso.clone(), giro, area)),

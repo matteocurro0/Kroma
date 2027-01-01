@@ -14,8 +14,10 @@ use crate::canale::{Canale, Errore};
 use crate::casa::{aggiungi, dentro, parte, posto, secondi, versione, viaggia};
 pub use crate::protocollo::impronta;
 use crate::protocollo::{
-    CartellaPc, Domanda, FotoPc, PEZZO, Risposta, Sviluppa, Tenuta, VERSIONE, chiedi, chiedi_con,
+    CartellaPc, Domanda, FotoPc, Ordine, PEZZO, Pulizia, Risposta, Sviluppa, Tenuta, VERSIONE,
+    chiedi, chiedi_con,
 };
+use kroma_motore::ricerca::{Ricerca, Trovato};
 use kroma_motore::sidecar::{self, Sidecar};
 use kroma_motore::{HdrInMemoria, Rgba8, cancella, copie, ridotta, risorse, unione};
 use serde::{Deserialize, Serialize};
@@ -105,6 +107,89 @@ impl Pc {
         }
     }
 
+    /// Asks for something that may take long: `va` is told how much is done, and stops it by
+    /// answering `false`.
+    fn a_parte(&mut self, d: Domanda, va: &dyn Fn(f32) -> bool) -> Esito<(Risposta, Vec<u8>)> {
+        let mut d = Domanda::Comincia(Box::new(d));
+        loop {
+            match chiedi(&mut self.c, &d)? {
+                (Risposta::Lavora { quanto }, _) => {
+                    if !va(quanto) {
+                        chiedi(&mut self.c, &Domanda::Smetti)?;
+                        return Err(Errore::Annullato);
+                    }
+                }
+                r => return Ok(r),
+            }
+            d = Domanda::Continua;
+        }
+    }
+
+    /// Lets the computer's networks look at a photo.
+    pub fn cerca(
+        &mut self,
+        cartella: &str,
+        foto: &str,
+        impostazioni: &kroma_motore::DevelopSettings,
+        cosa: &Ricerca,
+        va: &dyn Fn(f32) -> bool,
+    ) -> Esito<Trovato> {
+        self.risorse(impostazioni, true)?;
+        let d = Domanda::Cerca {
+            cartella: cartella.to_owned(),
+            foto: foto.to_owned(),
+            impostazioni: Box::new(impostazioni.clone()),
+            cosa: cosa.clone(),
+        };
+        match self.a_parte(d, va)? {
+            (Risposta::Trovato(t), _) => Ok(*t),
+            (Risposta::Pezzi(n), b) => Ok(Trovato::Toppe(dividi(n, &b)?)),
+            _ => inatteso(),
+        }
+    }
+
+    /// Lets the computer make one photo of several, from its originals: the new one's place.
+    pub fn unisci(
+        &mut self,
+        cartella: &str,
+        foto: Vec<String>,
+        tipo: kroma_motore::unioni::Unione,
+        va: &dyn Fn(f32) -> bool,
+    ) -> Esito<String> {
+        let d = Domanda::Unisci {
+            cartella: cartella.to_owned(),
+            foto,
+            tipo,
+        };
+        match self.a_parte(d, va)? {
+            (Risposta::Fatto(mut v), _) => v.pop().map_or_else(inatteso, Ok),
+            _ => inatteso(),
+        }
+    }
+
+    /// Lets the computer clean a photo's noise; how it is going.
+    pub fn pulisci(
+        &mut self,
+        cartella: &str,
+        foto: &str,
+        impostazioni: &kroma_motore::DevelopSettings,
+        guardata: (f64, f64),
+        ordine: Ordine,
+    ) -> Esito<Pulizia> {
+        self.risorse(impostazioni, true)?;
+        let d = Domanda::Pulisci {
+            cartella: cartella.to_owned(),
+            foto: foto.to_owned(),
+            impostazioni: Box::new(impostazioni.clone()),
+            guardata,
+            ordine,
+        };
+        match chiedi(&mut self.c, &d)?.0 {
+            Risposta::Pulizia(p) => Ok(p),
+            _ => inatteso(),
+        }
+    }
+
     /// Exports a photo there, from its original, into `dest` here.
     pub fn esporta(
         &mut self,
@@ -116,15 +201,24 @@ impl Pc {
         avanza: &dyn Fn(f32) -> bool,
     ) -> Esito<()> {
         self.risorse(impostazioni, true)?;
-        let mut d = Domanda::Esporta {
+        let d = Domanda::Esporta {
             cartella: cartella.to_owned(),
             foto: foto.to_owned(),
             impostazioni: Box::new(impostazioni.clone()),
             opzioni: Box::new(opzioni.clone()),
         };
+        // Making it is the most of it.
+        const FATTA: f32 = 0.9;
+        let mut r = match self.a_parte(d.clone(), &|q| avanza(q * FATTA)) {
+            // A computer with an older Kroma: it makes it while the line waits.
+            Err(Errore::Protocollo(e)) if e.starts_with("unknown variant") => {
+                chiedi(&mut self.c, &d)?
+            }
+            r => r?,
+        };
         let mut da = 0;
         loop {
-            let (Risposta::Pezzo { lungo, .. }, b) = chiedi(&mut self.c, &d)? else {
+            let (Risposta::Pezzo { lungo, .. }, b) = r else {
                 return inatteso();
             };
             aggiungi(dest, da, lungo, ora(), &b).map_err(Errore::Protocollo)?;
@@ -132,11 +226,12 @@ impl Pc {
             if da >= lungo {
                 return Ok(());
             }
-            if b.is_empty() || !avanza(da as f32 / lungo as f32) {
+            let arrivata = da as f32 / lungo as f32;
+            if b.is_empty() || !avanza(FATTA + (1.0 - FATTA) * arrivata) {
                 let _ = std::fs::remove_file(parte(dest));
                 return Err(Errore::Annullato);
             }
-            d = Domanda::Esportata { da };
+            r = chiedi(&mut self.c, &Domanda::Esportata { da })?;
         }
     }
 
@@ -271,17 +366,22 @@ impl Pc {
         let (Risposta::Pezzi(n), b) = chiedi(&mut self.c, &d)? else {
             return inatteso();
         };
-        let mut resto = &b[..];
-        n.into_iter()
-            .map(|n| {
-                let (a, r) = resto
-                    .split_at_checked(n as usize)
-                    .ok_or_else(|| Errore::Protocollo("cut".into()))?;
-                resto = r;
-                Ok(a.to_vec())
-            })
-            .collect()
+        dividi(n, &b)
     }
+}
+
+/// `b` in pieces of the lengths `n`.
+fn dividi(n: Vec<u32>, b: &[u8]) -> Esito<Vec<Vec<u8>>> {
+    let mut resto = b;
+    n.into_iter()
+        .map(|n| {
+            let (a, r) = resto
+                .split_at_checked(n as usize)
+                .ok_or_else(|| Errore::Protocollo("cut".into()))?;
+            resto = r;
+            Ok(a.to_vec())
+        })
+        .collect()
 }
 
 fn ora() -> u64 {

@@ -5,7 +5,7 @@
 use crate::develop::controls::{ControlSpec, Section, Track};
 use crate::intelligenti::Cosa;
 use crate::{DevelopSettings, Foto, RenderRequest};
-use lightcraft_color::perceptual::{oklab_from_2020, oklab_to_2020};
+use lightcraft_color::perceptual::oklab_to_2020;
 
 pub use crate::develop::{BrushStroke, LocalAdjustments, Mask, MaskComponent, MaskOp, MaskShape};
 pub use lightcraft_geom::Point;
@@ -322,12 +322,6 @@ pub fn in_srgb(colore: [f64; 3]) -> [u8; 3] {
         let l = (r[0] * v[0] + r[1] * v[1] + r[2] * v[2]).clamp(0.0, 1.0);
         lightcraft_color::transfer::encode_srgb8(l as f32)
     })
-}
-
-/// The OkLab colour a linear Rec.2020 one is sampled as.
-#[must_use]
-pub fn da_2020(c: [f32; 3]) -> [f64; 3] {
-    oklab_from_2020(c.map(|v| v / (1.0 + v))).map(f64::from)
 }
 
 /// The brightness range around a sample: what is near it whole, the rest fading out.

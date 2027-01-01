@@ -203,7 +203,7 @@ changes ([how](docs/RILASCIO.md), in Italian).
 | `app` | The interface (Slint), desktop and Android, and the translations |
 | `crates/kroma-motore` | The photo engine: opening, developing, masks, networks, export |
 | `crates/kroma-rete` | The encrypted line between devices |
-| `crates/kroma-gpu`, `crates/kroma-color` | Shaders and colour |
+| `crates/kroma-gpu` | Shaders for the window, scopes and colour management |
 | `crates/kroma-android`, `crates/kroma-aptica` | What only Android has; haptics |
 | `vendor` | LightCraft crates with Kroma's changes |
 | `docs` | [Design](docs/DESIGN.md), [roadmap](docs/ROADMAP.md), [releases](docs/RILASCIO.md), brand |

@@ -3,7 +3,7 @@
 // several photos are being edited together.
 
 import { Tema, Aptica, TipoAptico } from "tema.slint";
-import { Vetro, IconaPulsante, Moto, Scorrimento } from "componenti/vetro.slint";
+import { Vetro, IconaPulsante, Moto, Scorrimento, VetroMenu } from "componenti/vetro.slint";
 import { Icone, Icona } from "componenti/icone.slint";
 import { Stelle, Segno, Colore } from "valutazione.slint";
 import { ListaPreset, PresetVoce } from "pannello.slint";
@@ -123,6 +123,7 @@ export component BarraSelezione {
     opacity: root.entrata;
 
     if !root.telefono: Flickable {
+        x: 0;
         y: 0;
         width: parent.width - 40px;
         content-width: riga.preferred-width + 8px;
@@ -142,9 +143,9 @@ export component BarraSelezione {
             Azione { testo: @tr("Copy settings"); icona: Icone.copia; cliccato => { Selezione.copia(); } }
             Azione { testo: @tr("Paste settings"); icona: Icone.incolla; abilitato: Selezione.c-e-copia; cliccato => { Selezione.incolla(); } }
             Azione { testo: @tr("Reset"); icona: Icone.ripristina; cliccato => { Selezione.azzera(); } }
-            IconaPulsante { descrizione: @tr("Undo"); icona: Icone.annulla; moto: Moto.sinistra; abilitato: Selezione.annullabile; cliccato => { Selezione.annulla(); } }
-            IconaPulsante { descrizione: @tr("Select all"); icona: Icone.tutte; cliccato => { Selezione.tutte(); } }
-            IconaPulsante { descrizione: @tr("Move to the trash"); scorciatoia: Scorciatoie.di("del"); icona: Icone.cestino; cliccato => { FileFoto.cestina(); } }
+            IconaPulsante { height: 32px; descrizione: @tr("Undo"); icona: Icone.annulla; moto: Moto.sinistra; abilitato: Selezione.annullabile; cliccato => { Selezione.annulla(); } }
+            IconaPulsante { height: 32px; descrizione: @tr("Select all"); icona: Icone.tutte; cliccato => { Selezione.tutte(); } }
+            IconaPulsante { height: 32px; descrizione: @tr("Move to the trash"); scorciatoia: Scorciatoie.di("del"); icona: Icone.cestino; cliccato => { FileFoto.cestina(); } }
         }
         // Always in sight, however narrow the bar is.
         property <length> fine-riga: min(self.width, riga.preferred-width);
@@ -162,7 +163,7 @@ export component BarraSelezione {
         cliccato => { root.menu(self.x); }
     }
 
-    if root.telefono: Vetro {
+    if root.telefono: VetroMenu {
         y: (1 - root.entrata) * 40px;
         border-radius: Tema.raggio-l;
         VerticalLayout {
@@ -228,10 +229,9 @@ export component SceltaPreset {
         height: 6000px;
         clicked => { root.chiudi(); }
     }
-    Vetro {
+    VetroMenu {
         y: (1 - root.entrata) * -8px;
         border-radius: Tema.raggio-l;
-        background: Tema.superficie-alta;
         TouchArea { }
         Scorrimento {
             x: 8px;

@@ -40,6 +40,7 @@ pub mod prova;
 pub mod pulito;
 mod rete_onnx;
 pub mod reti;
+pub mod ricerca;
 pub mod ridotta;
 pub mod risorse;
 pub mod ritaglio;
@@ -175,6 +176,23 @@ pub fn carica_per(path: &Path, lato_max: usize, s: &DevelopSettings) -> Result<F
     let bytes = copie::byte(path).map_err(ErroreCarica::Lettura)?;
     let pulita = pulito::fatta(path, s);
     carica_byte_con(path, &bytes, lato_max, &s.profile.id, pulita.as_ref())
+}
+
+/// Runs `f` with half of the processor, for work nobody is waiting for: what is on the screen
+/// keeps the rest.
+pub fn con_meta_processore<T: Send>(f: impl FnOnce() -> T + Send) -> T {
+    static META: std::sync::OnceLock<Option<rayon::ThreadPool>> = std::sync::OnceLock::new();
+    let meta = META.get_or_init(|| {
+        let n = std::thread::available_parallelism().map_or(2, |n| n.get() / 2);
+        rayon::ThreadPoolBuilder::new()
+            .num_threads(n.max(1))
+            .build()
+            .ok()
+    });
+    match meta {
+        Some(p) => p.install(f),
+        None => f(),
+    }
 }
 
 /// The camera profile a photo with settings `s` is decoded with: what [`Foto::profilo`] says of

@@ -7,7 +7,7 @@ import { Tema, Aptica, TipoAptico } from "tema.slint";
 import { Marchio } from "componenti/marchio.slint";
 import { Novita } from "dati.slint";
 import { Aspetti } from "impostazioni.slint";
-import { Vetro, Interruttore, IconaPulsante, Scorrimento, Pulsante } from "componenti/vetro.slint";
+import { Interruttore, IconaPulsante, Scorrimento, Pulsante, VetroMenu } from "componenti/vetro.slint";
 
 component Grande inherits Text {
     font-family: Tema.font-ui;
@@ -123,18 +123,17 @@ export component Benvenuto {
 
     // Nothing behind it answers.
     Rectangle {
-        background: Tema.fondo.with-alpha(root.stretta ? 1 : 0.72);
+        background: root.stretta ? Tema.fondo : Tema.velo-menu;
         TouchArea { }
     }
 
-    Vetro {
+    VetroMenu {
         x: (root.width - self.width) / 2;
         y: root.stretta ? 0px : (root.height - self.height) / 2;
         width: root.stretta ? root.width : 620px;
         height: root.stretta ? root.height : min(root.height - 32px, 600px);
         border-radius: root.stretta ? 0px : Tema.raggio-xl;
-        border-width: root.stretta ? 0px : 1px;
-        background: root.stretta ? Tema.superficie : Tema.superficie.with-alpha(0.96);
+        pieno: root.stretta;
 
         VerticalLayout {
             padding: root.stretta ? 20px : 28px;
@@ -199,8 +198,8 @@ export component Benvenuto {
                         height: 148px;
                         border-radius: Tema.raggio-l;
                         background: tc.pressed ? Tema.velo(0.12) : tc.has-hover ? Tema.velo(0.09) : Tema.velo(0.05);
-                        border-width: 1.5px;
-                        border-color: root.cartelle > 0 ? Tema.rosso : Tema.velo(0.2);
+                        border-width: root.cartelle > 0 ? 1.5px : 0px;
+                        border-color: Tema.rosso;
                         animate background { duration: Tema.d-rapida; }
                         accessible-role: button;
                         accessible-label: @tr("Choose a folder");
@@ -298,11 +297,10 @@ export component Benvenuto {
 }
 
 // There is a newer Kroma.
-export component AvvisoNovita inherits Vetro {
+export component AvvisoNovita inherits VetroMenu {
     callback chiudi();
     height: 56px;
     border-radius: Tema.raggio-l;
-    background: Tema.superficie.with-alpha(0.94);
     TouchArea { }
     HorizontalLayout {
         padding-left: 18px;
@@ -336,12 +334,11 @@ export component AvvisoNovita inherits Vetro {
 }
 
 // Kroma closed by itself the last time: the report says where, to who can fix it.
-export component AvvisoCaduta inherits Vetro {
+export component AvvisoCaduta inherits VetroMenu {
     callback condividi();
     callback chiudi();
     height: righe.preferred-height;
     border-radius: Tema.raggio-l;
-    background: Tema.superficie.with-alpha(0.94);
     TouchArea { }
     righe := HorizontalLayout {
         padding: 8px;

@@ -5,7 +5,7 @@
 import { Tocco } from "componenti/tocco.slint";
 import { Tema, Aptica, TipoAptico } from "tema.slint";
 import { Icone, Icona } from "componenti/icone.slint";
-import { Vetro, Interruttore, IconaPulsante, Pulsante, Campo, Scorrimento } from "componenti/vetro.slint";
+import { Interruttore, IconaPulsante, Pulsante, Campo, Scorrimento, VetroMenu } from "componenti/vetro.slint";
 import { Dispositivi, Conflitti, CartellaDati, ComputerDati, TelefonoDati, TenutaDati } from "dati.slint";
 
 component Titolo inherits Text {
@@ -334,7 +334,6 @@ component SchedaComputer inherits Riquadro {
     in property <ComputerDati> c;
     in property <int> indice;
     property <int> aperta: -1;
-    property <bool> tenute;
     HorizontalLayout {
         spacing: 12px;
         cross-axis-alignment: center;
@@ -557,7 +556,6 @@ export component PaginaDispositivi {
     in property <length> sicuro-destra;
     callback chiudi();
     // Desktop: another computer is looked for only when asked.
-    property <bool> altro-computer;
     property <bool> aperta: Dispositivi.aperta;
 
     property <float> p: root.aperta ? 1 : 0;
@@ -565,8 +563,8 @@ export component PaginaDispositivi {
     visible: root.p > 0.002;
 
     Rectangle {
-        background: Tema.fondo;
-        opacity: root.pagina-intera ? 0 : root.p * 0.7;
+        background: Tema.velo-menu;
+        opacity: root.pagina-intera ? 0 : root.p;
     }
     if root.aperta: TouchArea { clicked => { root.chiudi(); } }
 
@@ -578,13 +576,9 @@ export component PaginaDispositivi {
         x: root.pagina-intera ? root.width * (1 - root.p) : (root.width - self.larghezza) / 2;
         y: root.pagina-intera ? 0 : (root.height - self.height) / 2 + 16px * (1 - root.p);
         opacity: root.pagina-intera ? 1 : min(1, root.p * 1.4);
-        Vetro {
-            background: root.pagina-intera ? Tema.superficie : Tema.superficie.with-alpha(0.94);
+        VetroMenu {
+            pieno: root.pagina-intera;
             border-radius: root.pagina-intera ? 0 : Tema.raggio-xl;
-            border-width: root.pagina-intera ? 0 : 1px;
-            drop-shadow-blur: root.pagina-intera ? 0 : 40px;
-            drop-shadow-offset-y: 12px;
-            drop-shadow-color: #00000090;
         }
         TouchArea { }
 
@@ -749,7 +743,7 @@ export component PaginaDispositivi {
                             Trovati { }
                         }
                         if Dispositivi.computer.length > 0: Nota {
-                            text: @tr("The folders stay in step while Kroma is open on both devices, on the same network. Cleaning noise with the neural network needs the original.");
+                            text: @tr("The folders stay in step while Kroma is open on both devices, on the same network. What needs the whole photo or a neural network is done by the computer.");
                         }
                     }
                 }
@@ -763,13 +757,13 @@ export component PaginaDispositivi {
         init => { self.entrata = 1; }
         animate entrata { duration: Tema.d-media; easing: ease-out; }
         opacity: self.entrata;
-        background: Tema.fondo.with-alpha(0.72);
+        background: Tema.velo-menu;
         TouchArea { }
         Rectangle {
             width: min(400px, parent.width - 32px);
             height: num.preferred-height;
             y: (parent.height - self.height) / 2 + (1 - parent.entrata) * 14px;
-            Vetro { background: Tema.superficie-alta; border-radius: Tema.raggio-xl; }
+            VetroMenu { border-radius: Tema.raggio-xl; }
             num := VerticalLayout {
                 padding: 24px;
                 spacing: 14px;

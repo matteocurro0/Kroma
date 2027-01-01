@@ -577,7 +577,7 @@ fn manda(s: &mut Stato, mut l: Lavoro) {
     s.ordine[usize::from(l.finestra.is_some())] = l.ordine;
     // The photo is on another device: here there is a small one, for the fingers, and the
     // picture that stays is made there.
-    if !l.ridotta && crate::lontano::al_volo(&l.foto.percorso) {
+    if !l.ridotta && crate::lontano::sviluppa_lui(&l.foto.percorso, &l.impostazioni) {
         chiedi_lontano(&l);
     }
     if let Some(tx) = &s.lavori {
@@ -598,6 +598,7 @@ fn chiedi_lontano(l: &Lavoro) {
             && !VEDI_SDR.load(Ordering::Relaxed)
             && l.impostazioni.hdr.enabled
             && l.sopra.prova.is_none(),
+        lente: false,
         poi: Box::new(move |mut immagine, hdr, ms| {
             let istogramma = kroma_motore::trasmetti::istogramma(&immagine, hdr.as_ref());
             kroma_motore::schermo::adatta(&mut immagine);

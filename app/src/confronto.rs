@@ -4,7 +4,7 @@
 use crate::libreria::{self, Segno};
 use crate::ui::{Confronto, ConfrontoDati, MainWindow, TipoAptico};
 use kroma_motore::DevelopSettings;
-use kroma_motore::miniature::{rapida, sviluppata};
+use kroma_motore::miniature::{di, rapida};
 use kroma_motore::sidecar::Bandiera;
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use std::cell::{Cell, RefCell};
@@ -199,9 +199,12 @@ fn apri(app: &MainWindow) {
             if ferma.load(Ordering::Relaxed) {
                 return;
             }
-            let img = kroma_motore::copie::byte(&p)
-                .map_err(|e| e.to_string())
-                .and_then(|b| sviluppata(b, &s, LATO));
+            let img = match crate::lontano::sviluppata(&p, &s, LATO) {
+                Some(i) => Ok(i),
+                None => kroma_motore::copie::byte(&p)
+                    .map_err(|e| e.to_string())
+                    .and_then(|b| di(&p, b, &s, LATO)),
+            };
             match img {
                 Ok(img) => consegna(&p, img, true),
                 Err(e) => avviso!("cannot open {} to compare it: {e}", p.display()),

@@ -3,7 +3,7 @@
 
 use crate::libreria;
 use crate::ui::{MainWindow, Presentazione, TipoAptico};
-use kroma_motore::miniature::{rapida, sviluppata};
+use kroma_motore::miniature::{di, rapida, sviluppata};
 use slint::{ComponentHandle, Rgba8Pixel, SharedPixelBuffer};
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -169,11 +169,14 @@ pub fn fai(p: &Path, lato: u32) -> Option<Pronta> {
         .flatten()
         .map(|f| f.impostazioni)
         .filter(|s| *s != kroma_motore::DevelopSettings::default());
-    let mut img = match s {
-        None => {
+    let lui = crate::lontano::sviluppata(p, &s.clone().unwrap_or_default(), lato);
+    let mut img = match (lui, s) {
+        // The computer has more of the photo than this device.
+        (Some(i), _) => i,
+        (None, None) => {
             rapida(&bytes, lato).or_else(|| sviluppata(bytes, &Default::default(), lato).ok())?
         }
-        Some(s) => sviluppata(bytes, &s, lato).ok()?,
+        (None, Some(s)) => di(p, bytes, &s, lato).ok()?,
     };
     kroma_motore::schermo::adatta(&mut img);
     Some(SharedPixelBuffer::clone_from_slice(

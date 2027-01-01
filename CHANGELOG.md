@@ -3,6 +3,63 @@
 The newest first. Versions have four numbers: stable version, groups of features, single features,
 fixes (see [CLAUDE.md](CLAUDE.md#versions)). The text under a version is that of its release.
 
+## 0.4.1.0
+
+**With a computer's folder open on the phone or tablet, the computer does the heavy work.** It already
+developed the preview. Now it also does everything that uses a neural network, so nothing is locked
+because of what the phone can do:
+
+- AI noise reduction, with its progress and the picture getting better as it goes, in the loupe too
+- blur by distance, smart masks, *Improve*, sky replacement, removing objects and passers-by, suggested
+  crop, where the sun is, and settings or presets with masks pasted on other photos
+- panoramas, HDR and the other merges; twice the size and *only the subject* on export
+
+You can stop any of it from the phone. If the computer goes away Kroma says so, and the noise reduction
+goes on by itself when it is back. **Both devices need this version.**
+
+**The eraser can be used by hand.** Choose *Object*, and a touch takes the whole thing under it, or
+*Brush*, and only what you paint goes, even with a single touch. Kroma remembers which. A short stroke
+was taken for a touch, and grew into something else when you let go: now a stroke never takes more than
+it covers. Painting from something just erased makes that area bigger, where before nothing happened.
+
+**Opening photos is faster.** Kroma reads the photos next to the one you are looking at ahead of time, and
+keeps the last ones: going from a RAW to the next, which took from one to three seconds on our test
+computer, is usually immediate.
+
+**Menus and windows blur what is behind them.** Settings, export and the others let the colours of the
+photo through, and nothing you can make out: the photo showed sharp through them, above all on the phone
+and on HDR screens. If you prefer them solid, turn off *Blur what is behind menus* in Settings > Appearance.
+
+**No more thin borders** around panels, buttons, fields and controls. Lines stay only where they say
+something: what is chosen, what has the keyboard, what you are holding.
+
+Also changed:
+
+- **The HDR switches show only where the screen can show HDR.** On Linux, when Kroma cannot tell, they
+  stay.
+
+Fixed:
+
+- In the HDR window the see-through parts of the interface were paler than in the normal one.
+- Thumbnails, prints, slideshow and comparison did not show what had been erased from a photo;
+  thumbnails also missed the replaced sky and the layers.
+- Smart masks could find something that had been erased.
+- Photos added to the computer's folder did not appear on the phone until the folder was opened again.
+- Opening photos one right after another could end up showing the wrong one.
+- While distances were being measured, a blur around the middle of the photo flashed for a moment.
+- On tablets, with a photo on the computer, some icons of the top bar stood on top of each other.
+- Printing and comparing photos of a computer's folder used the small copy; now the computer makes them.
+
+**Known problems**
+
+- All this was tried with two Kromas on one machine, not yet between two real devices.
+- Neural noise reduction on a whole RAW and the finest RAW detail, asked from the phone, start on the
+  computer but were never let finish: our test computer has no graphics card.
+- *People* skips the folders opened from a computer without copying them. Search and map see only the
+  photos opened at least once.
+- Whether a screen is HDR was checked only by telling Kroma so, not on HDR screens of Windows or Android.
+- What 0.4.0.0 says about neural networks on real graphics cards and NPUs still holds.
+
 ## 0.4.0.0
 
 **Background blur as a lens makes it.** Kroma works out how far everything in the photo is, on your

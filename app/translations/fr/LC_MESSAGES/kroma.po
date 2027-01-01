@@ -2981,9 +2981,6 @@ msgstr "L'ordinateur a refusé. Ouvrez-y la page Appareils et essayez avec le co
 msgid "The folder cannot be made on this device."
 msgstr "Impossible de créer le dossier sur cet appareil."
 
-msgid "The folders stay in step while Kroma is open on both devices, on the same network. Cleaning noise with the neural network needs the original."
-msgstr "Les dossiers restent à jour tant que Kroma est ouvert sur les deux appareils, sur le même réseau. Le débruitage neuronal demande l'original."
-
 msgid "The same files as on the computer."
 msgstr "Les mêmes fichiers que sur l'ordinateur."
 
@@ -3227,3 +3224,30 @@ msgstr "Lumière proche"
 
 msgid "Distant light"
 msgstr "Lumière lointaine"
+
+msgid "The neural network needs a graphics card, and the computer has none that can run it."
+msgstr "Le réseau de neurones a besoin d’une carte graphique, et l’ordinateur n’en a aucune qui puisse l’exécuter."
+
+msgid "The photo is on the computer, which is away now: it is cleaned when it is back."
+msgstr "La photo est sur l’ordinateur, qui n’est pas connecté pour l’instant : elle sera nettoyée à son retour."
+
+msgid "This photo cannot be cleaned."
+msgstr "Cette photo ne peut pas être nettoyée."
+
+msgid "Update Kroma on the computer: it cleans the photo for this device."
+msgstr "Mettez à jour Kroma sur l’ordinateur : c’est lui qui nettoie la photo pour cet appareil."
+
+msgid "The folders stay in step while Kroma is open on both devices, on the same network. What needs the whole photo or a neural network is done by the computer."
+msgstr "Les dossiers restent synchronisés tant que Kroma est ouvert sur les deux appareils, sur le même réseau. Ce qui demande la photo entière ou un réseau de neurones est fait par l’ordinateur."
+
+msgid "What a touch erases"
+msgstr "Ce qu’un toucher efface"
+
+msgid "Paint over what has to go: nothing else is touched."
+msgstr "Peignez sur ce qui doit disparaître : rien d’autre n’est touché."
+
+msgid "Blur what is behind menus"
+msgstr "Flouter ce qui est derrière les menus"
+
+msgid "Turned off, menus are solid and nothing shows through them."
+msgstr "Désactivé, les menus sont opaques et ne laissent rien voir."

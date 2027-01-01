@@ -243,8 +243,10 @@ fn metti_preset(app: &MainWindow, nota: &str, p: Preset) {
     app.global::<crate::ui::Stile>().set_cerca(true);
     let (weak, nota) = (app.as_weak(), nota.to_owned());
     std::thread::spawn(move || {
-        let mut trovate = nuove;
-        preset::completa(&mut trovate, &prima, &foto);
+        let trovate = crate::ricerca::completa(&foto, nuove.clone(), &prima).unwrap_or_else(|e| {
+            avviso!("the search failed: {e}");
+            nuove
+        });
         let _ = weak.upgrade_in_event_loop(move |app| {
             app.global::<crate::ui::Stile>().set_cerca(false);
             let ancora = STATO.with_borrow(|s| {

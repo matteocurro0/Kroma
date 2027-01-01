@@ -39,7 +39,7 @@ pub fn richiesto(config: Option<&Path>) -> bool {
     if let Some(v) = std::env::var_os("KROMA_HDR") {
         return v == "1";
     }
-    crate::settings::Settings::load(config).hdr_display
+    crate::settings::Settings::load(config).hdr_display && kroma_schermo::hdr() != Some(false)
 }
 
 struct Adattatore {
@@ -188,6 +188,7 @@ struct Uniformi {
     intera: [f32; 4],
     nitida: [f32; 4],
     neutro: [f32; 4],
+    sfoca: [f32; 4],
 }
 
 fn texture_ui(device: &wgpu::Device, w: u32, h: u32) -> wgpu::Texture {
@@ -208,6 +209,56 @@ fn texture_ui(device: &wgpu::Device, w: u32, h: u32) -> wgpu::Texture {
             | wgpu::TextureUsages::COPY_DST,
         view_formats: &[],
     })
+}
+
+/// What menus let through: the background and the photo, small and blurred (`compose.wgsl`).
+struct Velata {
+    /// Made small; blurred across; then down, which is what is shown.
+    strati: [wgpu::Texture; 3],
+    /// How many pixels of the window one of theirs stands for.
+    passo: u32,
+    /// One for each of them.
+    passate: [wgpu::RenderPipeline; 3],
+}
+
+const VELATA: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
+
+impl Velata {
+    fn new(device: &wgpu::Device, layout: &wgpu::BindGroupLayout) -> Self {
+        let passate = ["fs_piccola", "fs_orizzontale", "fs_verticale"]
+            .map(|f| Grafica::pipeline(device, layout, VELATA, f));
+        Self {
+            strati: std::array::from_fn(|_| Self::strato(device, 1, 1)),
+            passo: 1,
+            passate,
+        }
+    }
+
+    fn strato(device: &wgpu::Device, w: u32, h: u32) -> wgpu::Texture {
+        device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("kroma.velata"),
+            size: wgpu::Extent3d {
+                width: w,
+                height: h,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: VELATA,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
+            view_formats: &[],
+        })
+    }
+
+    /// For a window of `w × h` pixels, as many times denser than usual as `scala`.
+    fn misura(&mut self, device: &wgpu::Device, w: u32, h: u32, scala: f64) {
+        self.passo = (6.0 * scala).round().clamp(4.0, 24.0) as u32;
+        let (w, h) = (w.div_ceil(self.passo), h.div_ceil(self.passo));
+        if (self.strati[0].width(), self.strati[0].height()) != (w, h) {
+            self.strati = std::array::from_fn(|_| Self::strato(device, w, h));
+        }
+    }
 }
 
 /// A 1×1 texture, while there is no photo or halo yet.
@@ -257,6 +308,7 @@ struct Grafica {
     sampler: wgpu::Sampler,
     uniformi: wgpu::Buffer,
     ui_tex: wgpu::Texture,
+    velata: Velata,
     vuota: wgpu::Texture,
     ref_nits: f32,
     headroom: f32,
@@ -411,9 +463,11 @@ impl Grafica {
                 tex(3, false),
                 tex(4, true),
                 tex(5, true),
+                tex(6, true),
             ],
         });
-        let pipeline = Self::pipeline(&device, &layout, config.format);
+        let pipeline = Self::pipeline(&device, &layout, config.format, "fs");
+        let velata = Velata::new(&device, &layout);
         let ui_tex = texture_ui(&device, size.width, size.height);
         let vuota = texture_vuota(&device, &queue, [20, 20, 23, 255]);
         let mut g = Self {
@@ -430,6 +484,7 @@ impl Grafica {
             sampler,
             uniformi,
             ui_tex,
+            velata,
             vuota,
             ref_nits: 203.0,
             headroom: 4.0,
@@ -455,6 +510,7 @@ impl Grafica {
         device: &wgpu::Device,
         layout: &wgpu::BindGroupLayout,
         format: wgpu::TextureFormat,
+        punto: &str,
     ) -> wgpu::RenderPipeline {
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("kroma.compose"),
@@ -476,7 +532,7 @@ impl Grafica {
             },
             fragment: Some(wgpu::FragmentState {
                 module: &shader,
-                entry_point: Some("fs"),
+                entry_point: Some(punto),
                 targets: &[Some(format.into())],
                 compilation_options: Default::default(),
             }),
@@ -502,6 +558,8 @@ impl Grafica {
         if self.ui_tex.width() != w || self.ui_tex.height() != h {
             self.ui_tex = texture_ui(&self.device, w, h);
         }
+        self.velata
+            .misura(&self.device, w, h, self.window.scale_factor());
         let hdr = surface.display_hdr_info(&self.adapter);
         self.ref_nits = hdr
             .luminance
@@ -604,6 +662,7 @@ impl Grafica {
             } else {
                 [0.031, 0.031, 0.035, 1.0]
             },
+            sfoca: [self.velata.passo as f32, 0.0, 0.0, 0.0],
         };
         self.queue
             .write_buffer(&self.uniformi, 0, bytemuck::bytes_of(&u));
@@ -614,45 +673,53 @@ impl Grafica {
             vista(&self.ui_tex),
             vista(halo.as_ref().unwrap_or(&self.vuota)),
         );
-        let gruppo = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("kroma.compose"),
-            layout: &self.layout,
-            entries: &[
-                wgpu::BindGroupEntry {
-                    binding: 0,
-                    resource: self.uniformi.as_entire_binding(),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 1,
-                    resource: wgpu::BindingResource::TextureView(&fv),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 2,
-                    resource: wgpu::BindingResource::Sampler(&self.sampler),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 3,
-                    resource: wgpu::BindingResource::TextureView(&uv),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 4,
-                    resource: wgpu::BindingResource::TextureView(&hv),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 5,
-                    resource: wgpu::BindingResource::TextureView(&nv),
-                },
-            ],
-        });
+        let strati = self.velata.strati.each_ref().map(vista);
+        let vuota = vista(&self.vuota);
+        let texture = |binding, t| wgpu::BindGroupEntry {
+            binding,
+            resource: wgpu::BindingResource::TextureView(t),
+        };
         let view = vista(&frame.texture);
         let mut enc = self
             .device
             .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
-        {
+        // The background made small, blurred one way and the other; then all of it together.
+        let passate = [
+            (&self.velata.passate[0], &vuota, &strati[0]),
+            (&self.velata.passate[1], &strati[0], &strati[1]),
+            (&self.velata.passate[2], &strati[1], &strati[2]),
+            (&self.pipeline, &strati[2], &view),
+        ];
+        // (only menus show it)
+        let salta = if self.app.global::<crate::ui::Tema>().get_menu_sfocati() {
+            0
+        } else {
+            3
+        };
+        for (pipeline, velata, dove) in passate.into_iter().skip(salta) {
+            let gruppo = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some("kroma.compose"),
+                layout: &self.layout,
+                entries: &[
+                    wgpu::BindGroupEntry {
+                        binding: 0,
+                        resource: self.uniformi.as_entire_binding(),
+                    },
+                    texture(1, &fv),
+                    wgpu::BindGroupEntry {
+                        binding: 2,
+                        resource: wgpu::BindingResource::Sampler(&self.sampler),
+                    },
+                    texture(3, &uv),
+                    texture(4, &hv),
+                    texture(5, &nv),
+                    texture(6, velata),
+                ],
+            });
             let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("kroma.compose"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view: &view,
+                    view: dove,
                     depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations {
@@ -662,7 +729,7 @@ impl Grafica {
                 })],
                 ..Default::default()
             });
-            pass.set_pipeline(&self.pipeline);
+            pass.set_pipeline(pipeline);
             pass.set_bind_group(0, &gruppo, &[]);
             pass.draw(0..3, 0..1);
         }
@@ -844,7 +911,7 @@ impl Secondo {
         // The main window keeps the pace: this one must not make it wait for another monitor.
         config.present_mode = wgpu::PresentMode::AutoNoVsync;
         let mut s = Self {
-            pipeline: Grafica::pipeline(&g.device, &g.layout, modo.format),
+            pipeline: Grafica::pipeline(&g.device, &g.layout, modo.format, "fs"),
             uniformi: g.device.create_buffer(&wgpu::BufferDescriptor {
                 label: Some("kroma.secondo.uniformi"),
                 size: std::mem::size_of::<Uniformi>() as u64,
@@ -971,6 +1038,7 @@ impl Secondo {
             intera,
             nitida: [0.0; 4],
             neutro: [0.005, 0.005, 0.006, 1.0],
+            sfoca: [1.0, 0.0, 0.0, 0.0],
         };
         g.queue
             .write_buffer(&self.uniformi, 0, bytemuck::bytes_of(&u));
@@ -999,6 +1067,7 @@ impl Secondo {
                 texture(3, &vuota),
                 texture(4, &vuota),
                 texture(5, &vuota),
+                texture(6, &vuota),
             ],
         });
         let view = vista(&frame.texture);

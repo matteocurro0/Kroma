@@ -4,6 +4,7 @@
 use crate::sviluppo::STATO;
 use crate::ui::{MainWindow, Migliora, Miglioria};
 use kroma_motore::migliora;
+use kroma_motore::ricerca::{Ricerca as Domanda, Trovato};
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use std::cell::RefCell;
 use std::path::PathBuf;
@@ -90,7 +91,8 @@ fn muovi(app: &MainWindow, i: usize, v: f64) {
     };
     let weak = app.as_weak();
     crate::lavoro::rete("enhance", move || {
-        let forma = migliora::cerca(&crate::maschere::occhio(&foto, &s), i);
+        let forma =
+            crate::ricerca::trova(&foto, &s, &Domanda::Migliora(i)).and_then(Trovato::forma);
         let _ = weak.upgrade_in_event_loop(move |app| {
             // Another photo is open by now, or this one was turned.
             let ancora = STATO.with_borrow(|st| {

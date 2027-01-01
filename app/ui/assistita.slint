@@ -4,7 +4,7 @@
 import { Tema, Aptica, TipoAptico } from "tema.slint";
 import { Assistita } from "dati.slint";
 import { Icone, Icona } from "componenti/icone.slint";
-import { Vetro, Pulsante } from "componenti/vetro.slint";
+import { Pulsante, VetroMenu } from "componenti/vetro.slint";
 
 component Voce {
     in property <int> n;
@@ -78,17 +78,16 @@ export component SceltaAssistita {
     animate entrata { duration: Tema.d-media; easing: ease-out; }
     opacity: root.entrata;
     Rectangle {
-        background: #000000a0;
+        background: Tema.velo-menu;
         TouchArea { clicked => { Assistita.chiudi(); } }
     }
-    Vetro {
+    VetroMenu {
         x: (root.width - self.width) / 2;
         y: (root.height - self.height) / 2 + (1 - root.entrata) * 10px;
         width: min(root.width - 24px, 440px);
         height: corpo.preferred-height;
         animate height { duration: Tema.d-media; easing: ease-out; }
         border-radius: Tema.raggio-l;
-        background: Tema.superficie-alta;
         clip: true;
         TouchArea { }
         corpo := VerticalLayout {

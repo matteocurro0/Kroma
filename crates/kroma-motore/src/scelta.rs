@@ -64,10 +64,11 @@ impl Verdetto {
 /// Looks at one photo. Slow: call it on a worker.
 #[must_use]
 pub fn esamina(foto: &Path) -> Option<Esame> {
+    // First of all: a photo of another device gets here when it is read.
+    let bytes = crate::copie::byte(foto).ok()?;
     let quando = crate::esporta::meta_di(foto)
         .capture_time
         .map(|t| crate::orologio::secondi(&t));
-    let bytes = crate::copie::byte(foto).ok()?;
     let impronta = impronta(&bytes);
     let img = miniature::rapida(&bytes, LATO)
         .or_else(|| miniature::sviluppata(bytes, &DevelopSettings::default(), LATO).ok())?;

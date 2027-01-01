@@ -1,7 +1,7 @@
 // The map: the photos of the grid where they were taken, on a world kept inside Kroma.
 
 import { Tema, Aptica, TipoAptico } from "tema.slint";
-import { Vetro, Pulsante, IconaPulsante } from "componenti/vetro.slint";
+import { Vetro, Pulsante, IconaPulsante, VetroMenu } from "componenti/vetro.slint";
 import { Tocco } from "componenti/tocco.slint";
 import { Chip } from "componenti/riga.slint";
 import { Icone, Icona } from "componenti/icone.slint";
@@ -228,7 +228,7 @@ export component MappaFoto {
         }
 
         // The photos touched.
-        Vetro {
+        VetroMenu {
             property <float> su: Mappa.quante > 0 ? 1 : 0;
             animate su { duration: Tema.d-media; easing: ease-out; }
             visible: self.su > 0.01;
@@ -238,7 +238,6 @@ export component MappaFoto {
             width: min(parent.width - 24px, 640px);
             height: scheda.preferred-height;
             border-radius: Tema.raggio-l;
-            background: Tema.superficie-alta;
             TouchArea { }
             scheda := VerticalLayout {
                 padding: 12px;
@@ -328,16 +327,15 @@ export component FinestraTraccia {
         return "UTC" + (m < 0 ? "−" : "+") + floor(t / 60) + (mod(t, 60) != 0 ? ":" + mod(t, 60) : "");
     }
     Rectangle {
-        background: #000000a0;
+        background: Tema.velo-menu;
         TouchArea { clicked => { root.chiudi(); } }
     }
-    Vetro {
+    VetroMenu {
         x: (root.width - self.width) / 2;
         y: (root.height - self.height) / 2 + (1 - root.entrata) * 10px;
         width: min(root.width - 24px, 440px);
         height: corpo.preferred-height;
         border-radius: Tema.raggio-l;
-        background: Tema.superficie-alta;
         TouchArea { }
         corpo := VerticalLayout {
             padding: 16px;

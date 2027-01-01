@@ -5,7 +5,7 @@ import { Tocco } from "componenti/tocco.slint";
 import { Tema, Aptica, TipoAptico } from "tema.slint";
 import { Icone } from "componenti/icone.slint";
 import { Cursore } from "componenti/cursore.slint";
-import { Vetro, IconaPulsante, Scelta, Campo, Pulsante } from "componenti/vetro.slint";
+import { IconaPulsante, Scelta, Campo, Pulsante, VetroMenu } from "componenti/vetro.slint";
 import { Chip, RigaOpzione } from "pannello.slint";
 import { Esporto } from "dati.slint";
 
@@ -91,16 +91,14 @@ export component DialogoEsporta {
     callback chiudi();
 
     Rectangle {
-        background: #000000a0;
+        background: Tema.velo-menu;
         TouchArea { clicked => { root.chiudi(); } }
     }
 
-    Vetro {
+    VetroMenu {
         x: (root.width - self.width) / 2;
         y: (root.height - self.height) / 2;
         width: min(root.width - 24px, 520px);
-        // Over the photo itself, which is under the interface and is not blurred.
-        background: Tema.superficie;
         // As tall as its content, while it fits.
         height: min(root.height - 48px, corpo.preferred-height + 116px);
         border-radius: Tema.raggio-l;
@@ -394,7 +392,7 @@ export component AvvisoEsporta {
     callback condividi();
     callback chiudi();
 
-    Vetro {
+    VetroMenu {
         border-radius: Tema.raggio-l;
         HorizontalLayout {
             padding: 10px;

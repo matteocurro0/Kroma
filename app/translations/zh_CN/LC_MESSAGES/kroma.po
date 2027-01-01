@@ -2946,9 +2946,6 @@ msgstr "电脑拒绝了。请在电脑上打开“设备”页面，用当前显
 msgid "The folder cannot be made on this device."
 msgstr "无法在此设备上创建文件夹。"
 
-msgid "The folders stay in step while Kroma is open on both devices, on the same network. Cleaning noise with the neural network needs the original."
-msgstr "两台设备在同一网络并都打开 Kroma 时，文件夹保持同步。用神经网络降噪需要原片。"
-
 msgid "The same files as on the computer."
 msgstr "与电脑上的文件相同。"
 
@@ -3187,3 +3184,30 @@ msgstr "近处光线"
 
 msgid "Distant light"
 msgstr "远处光线"
+
+msgid "The neural network needs a graphics card, and the computer has none that can run it."
+msgstr "神经网络需要显卡，而这台电脑没有能运行它的显卡。"
+
+msgid "The photo is on the computer, which is away now: it is cleaned when it is back."
+msgstr "照片在电脑上，而电脑现在未连接：重新连接后会进行降噪。"
+
+msgid "This photo cannot be cleaned."
+msgstr "这张照片无法降噪。"
+
+msgid "Update Kroma on the computer: it cleans the photo for this device."
+msgstr "请更新电脑上的 Kroma：由它为此设备给照片降噪。"
+
+msgid "The folders stay in step while Kroma is open on both devices, on the same network. What needs the whole photo or a neural network is done by the computer."
+msgstr "当两台设备都打开 Kroma 并处于同一网络时，文件夹会保持同步。需要完整照片或神经网络的工作由电脑完成。"
+
+msgid "What a touch erases"
+msgstr "轻触时擦除什么"
+
+msgid "Paint over what has to go: nothing else is touched."
+msgstr "涂抹要去除的部分，其他地方不会改动。"
+
+msgid "Blur what is behind menus"
+msgstr "模糊菜单后面的内容"
+
+msgid "Turned off, menus are solid and nothing shows through them."
+msgstr "关闭后，菜单不透明，看不到后面的内容。"

@@ -176,7 +176,7 @@ export component Curva inherits VerticalLayout {
                 Rectangle {
                     border-radius: 7px;
                     border-width: 1px;
-                    border-color: tz.pressed ? Tema.rosso : tz.has-hover ? Tema.velo(0.40) : Tema.velo(0.14);
+                    border-color: tz.pressed ? Tema.rosso : tz.has-hover ? Tema.velo(0.40) : transparent;
                     animate border-color { duration: Tema.d-rapida; }
                 }
                 tz := Tocco {

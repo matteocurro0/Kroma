@@ -303,7 +303,7 @@ export component Cursore {
             height: self.lato;
             border-radius: self.width / 2;
             background: #F4F2EE;
-            border-width: ta.pressed ? 3px : 1px;
+            border-width: ta.pressed ? 3px : Tema.chiaro ? 1px : 0px;
             border-color: ta.pressed ? Tema.rosso : #00000073;
             animate border-width, border-color { duration: Tema.d-rapida; }
         }

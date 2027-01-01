@@ -111,9 +111,9 @@ fn applica(p: Preset, nota: String) {
         }
         let f = kroma_motore::carica(foto, if maschere { 1600 } else { 64 })
             .map_err(|e| e.to_string())?;
-        let mut n = kroma_motore::preset::applica(&p, s, &f);
+        let n = kroma_motore::preset::applica(&p, s, &f);
         if kroma_motore::preset::da_completare(&n, s) {
-            kroma_motore::preset::completa(&mut n, s, &f);
+            return crate::ricerca::completa(&Arc::new(f), n, s);
         }
         Ok(n)
     });
@@ -232,7 +232,10 @@ pub fn propaga(prima: &DevelopSettings, dopo: &DevelopSettings, nota: &str) {
             let linee = kroma_motore::automatico::da_raddrizzare(&n);
             if maschere || linee {
                 let f = kroma_motore::carica(p, 1600).map_err(|e| e.to_string())?;
-                kroma_motore::intelligenti::ritrova(&f, &mut n, s);
+                let f = Arc::new(f);
+                if maschere {
+                    n = crate::ricerca::completa(&f, n, s)?;
+                }
                 if linee {
                     let modo = kroma_motore::automatico::raddrizzata(&n);
                     kroma_motore::automatico::raddrizza(&mut n, &f, modo);

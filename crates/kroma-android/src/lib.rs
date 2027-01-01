@@ -177,6 +177,19 @@ pub fn margini(attivita: *mut std::ffi::c_void) -> Option<[i32; 4]> {
     }
 }
 
+/// Whether the screen can show HDR; `None` off Android or when it cannot be told.
+#[must_use]
+pub fn schermo_hdr() -> Option<bool> {
+    #[cfg(target_os = "android")]
+    {
+        android::con_env(android::schermo_hdr).ok()
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        None
+    }
+}
+
 /// Asks for the screen's fastest refresh rate at its present size (Android 11+): left to
 /// themselves many phones show an app at 60 frames a second on a 90, 120 or 144 Hz screen.
 /// `attivita` as in [`margini`]; `finestra` is the activity's `ANativeWindow`, alive during the
@@ -230,6 +243,27 @@ mod android {
             return Err(jni::errors::Error::JavaException);
         }
         esito
+    }
+
+    /// What the system's configuration says of the screen.
+    pub fn schermo_hdr(env: &mut JNIEnv, ctx: &JObject) -> jni::errors::Result<bool> {
+        let risorse = env
+            .call_method(
+                ctx,
+                "getResources",
+                "()Landroid/content/res/Resources;",
+                &[],
+            )?
+            .l()?;
+        let c = env
+            .call_method(
+                &risorse,
+                "getConfiguration",
+                "()Landroid/content/res/Configuration;",
+                &[],
+            )?
+            .l()?;
+        env.call_method(&c, "isScreenHdr", "()Z", &[])?.z()
     }
 
     /// The fastest refresh rate the activity's display has at the size it is using.

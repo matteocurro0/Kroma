@@ -2,7 +2,7 @@
 //! written as a PDF that the system then opens to print.
 
 use crate::ui::{MainWindow, Stampa, TipoAptico};
-use kroma_motore::miniature::{rapida, sviluppata};
+use kroma_motore::miniature::{di, rapida, sviluppata};
 use kroma_motore::stampa::{self, Pagina};
 use slint::{ComponentHandle, ModelRc, Rgba8Pixel, SharedPixelBuffer, VecModel};
 use std::cell::RefCell;
@@ -124,12 +124,16 @@ fn sviluppa(p: &Path, lato: u32) -> Option<kroma_motore::Rgba8> {
         .flatten()
         .map(|f| f.impostazioni)
         .filter(|s| *s != kroma_motore::DevelopSettings::default());
+    // The computer has more of the photo than this device.
+    if let Some(i) = crate::lontano::sviluppata(p, &s.clone().unwrap_or_default(), lato) {
+        return Some(i);
+    }
     match s {
         // The camera's own picture is enough while it is large enough.
         None => rapida(&bytes, lato)
             .filter(|i| i.width.max(i.height) as f64 > f64::from(lato) * 0.6)
             .or_else(|| sviluppata(bytes, &Default::default(), lato).ok()),
-        Some(s) => sviluppata(bytes, &s, lato).ok(),
+        Some(s) => di(p, bytes, &s, lato).ok(),
     }
 }
 

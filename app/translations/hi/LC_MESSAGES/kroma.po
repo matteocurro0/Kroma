@@ -2981,9 +2981,6 @@ msgstr "कंप्यूटर ने मना किया। वहाँ �
 msgid "The folder cannot be made on this device."
 msgstr "इस डिवाइस पर फ़ोल्डर नहीं बन सका।"
 
-msgid "The folders stay in step while Kroma is open on both devices, on the same network. Cleaning noise with the neural network needs the original."
-msgstr "फ़ोल्डर तब तक सिंक रहते हैं जब दोनों डिवाइस पर, एक ही नेटवर्क पर, Kroma खुला हो। न्यूरल नेटवर्क से नॉइज़ हटाने के लिए मूल फ़ाइल चाहिए।"
-
 msgid "The same files as on the computer."
 msgstr "वही फ़ाइलें जो कंप्यूटर पर हैं।"
 
@@ -3227,3 +3224,30 @@ msgstr "पास की रोशनी"
 
 msgid "Distant light"
 msgstr "दूर की रोशनी"
+
+msgid "The neural network needs a graphics card, and the computer has none that can run it."
+msgstr "न्यूरल नेटवर्क को ग्राफ़िक्स कार्ड चाहिए, और कंप्यूटर में ऐसा कोई कार्ड नहीं है जो इसे चला सके।"
+
+msgid "The photo is on the computer, which is away now: it is cleaned when it is back."
+msgstr "फ़ोटो कंप्यूटर पर है, जो अभी जुड़ा नहीं है: उसके लौटने पर इसे साफ़ किया जाएगा।"
+
+msgid "This photo cannot be cleaned."
+msgstr "यह फ़ोटो साफ़ नहीं की जा सकती।"
+
+msgid "Update Kroma on the computer: it cleans the photo for this device."
+msgstr "कंप्यूटर पर Kroma अपडेट करें: वही इस डिवाइस के लिए फ़ोटो साफ़ करता है।"
+
+msgid "The folders stay in step while Kroma is open on both devices, on the same network. What needs the whole photo or a neural network is done by the computer."
+msgstr "जब तक Kroma दोनों डिवाइस पर एक ही नेटवर्क में खुला है, फ़ोल्डर एक जैसे रहते हैं। जिस काम के लिए पूरी फ़ोटो या न्यूरल नेटवर्क चाहिए, वह कंप्यूटर करता है।"
+
+msgid "What a touch erases"
+msgstr "एक टच क्या मिटाता है"
+
+msgid "Paint over what has to go: nothing else is touched."
+msgstr "जो हटाना है उस पर पेंट करें: बाकी कुछ नहीं बदलता।"
+
+msgid "Blur what is behind menus"
+msgstr "मेन्यू के पीछे की चीज़ें धुंधली करें"
+
+msgid "Turned off, menus are solid and nothing shows through them."
+msgstr "बंद करने पर मेन्यू ठोस होते हैं और उनके पार कुछ नहीं दिखता।"

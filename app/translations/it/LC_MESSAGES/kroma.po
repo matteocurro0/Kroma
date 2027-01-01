@@ -2981,9 +2981,6 @@ msgstr "Il computer ha detto di no. Apri lì la pagina Dispositivi e riprova con
 msgid "The folder cannot be made on this device."
 msgstr "Non si può creare la cartella su questo dispositivo."
 
-msgid "The folders stay in step while Kroma is open on both devices, on the same network. Cleaning noise with the neural network needs the original."
-msgstr "Le cartelle restano allineate finché Kroma è aperto su tutti e due i dispositivi, sulla stessa rete. Per togliere il rumore con la rete neurale serve l'originale."
-
 msgid "The same files as on the computer."
 msgstr "Gli stessi file del computer."
 
@@ -3227,3 +3224,30 @@ msgstr "Luce vicina"
 
 msgid "Distant light"
 msgstr "Luce lontana"
+
+msgid "The neural network needs a graphics card, and the computer has none that can run it."
+msgstr "La rete neurale ha bisogno di una scheda grafica, e il computer non ne ha una che possa eseguirla."
+
+msgid "The photo is on the computer, which is away now: it is cleaned when it is back."
+msgstr "La foto è sul computer, che ora non è collegato: viene pulita quando torna."
+
+msgid "This photo cannot be cleaned."
+msgstr "Questa foto non si può pulire."
+
+msgid "Update Kroma on the computer: it cleans the photo for this device."
+msgstr "Aggiorna Kroma sul computer: è lui a pulire la foto per questo dispositivo."
+
+msgid "The folders stay in step while Kroma is open on both devices, on the same network. What needs the whole photo or a neural network is done by the computer."
+msgstr "Le cartelle restano allineate mentre Kroma è aperto su entrambi i dispositivi, sulla stessa rete. Quello che richiede la foto intera o una rete neurale lo fa il computer."
+
+msgid "What a touch erases"
+msgstr "Cosa cancella un tocco"
+
+msgid "Paint over what has to go: nothing else is touched."
+msgstr "Dipingi quello che deve sparire: il resto non si tocca."
+
+msgid "Blur what is behind menus"
+msgstr "Sfoca quello che c’è dietro i menu"
+
+msgid "Turned off, menus are solid and nothing shows through them."
+msgstr "Spento, i menu sono opachi e non lasciano vedere nulla."

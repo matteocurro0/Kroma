@@ -4,7 +4,7 @@ import { Tema, Aptica, TipoAptico } from "tema.slint";
 import { Importazione } from "dati.slint";
 import { Icone, Icona } from "componenti/icone.slint";
 import { Chip } from "componenti/riga.slint";
-import { Vetro, Pulsante, Scelta, IconaPulsante } from "componenti/vetro.slint";
+import { Pulsante, Scelta, IconaPulsante, VetroMenu } from "componenti/vetro.slint";
 
 component Titolo inherits Text {
     font-family: Tema.font-ui;
@@ -66,18 +66,17 @@ export component DialogoImporta {
     opacity: root.entrata;
     property <bool> finita: Importazione.fatte >= 0 && !Importazione.in-corso;
     Rectangle {
-        background: #000000a0;
+        background: Tema.velo-menu;
         // The copying goes on behind: only its own button stops it.
         TouchArea { clicked => { if (!Importazione.in-corso) { Importazione.chiudi(); } } }
     }
-    Vetro {
+    VetroMenu {
         x: (root.width - self.width) / 2;
         y: (root.height - self.height) / 2 + (1 - root.entrata) * 10px;
         width: min(root.width - 24px, 460px);
         height: corpo.preferred-height;
         animate height { duration: Tema.d-media; easing: ease-out; }
         border-radius: Tema.raggio-l;
-        background: Tema.superficie-alta;
         clip: true;
         TouchArea { }
         corpo := VerticalLayout {

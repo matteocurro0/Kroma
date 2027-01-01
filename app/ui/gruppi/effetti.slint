@@ -82,8 +82,8 @@ component Vignetta inherits VerticalLayout {
                 border-radius: self.width / 2;
                 animate width, border-width, border-color { duration: Tema.d-rapida; easing: ease-out; }
                 background: #f4f2ee;
-                border-width: root.preso == 1 ? 4px : 1px;
-                border-color: root.preso == 1 ? Tema.rosso : #00000080;
+                border-width: root.preso == 1 ? 4px : 0px;
+                border-color: Tema.rosso;
                 drop-shadow-blur: 8px;
                 drop-shadow-color: #000000a0;
                 Path {

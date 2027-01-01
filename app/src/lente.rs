@@ -15,6 +15,9 @@ pub struct Lente {
     cy: f64,
     cache: Arc<StageCache>,
     inviato: Option<(DevelopSettings, Finestra)>,
+    /// How many pictures were asked of the computer, and which one is shown.
+    chiesta: u64,
+    giunta: u64,
 }
 
 impl Lente {
@@ -31,11 +34,18 @@ impl Default for Lente {
             cy: 0.5,
             cache: Arc::new(StageCache::default()),
             inviato: None,
+            chiesta: 0,
+            giunta: 0,
         }
     }
 }
 
 impl Lente {
+    /// Whether the computer's picture, the better one, is the one shown.
+    fn dal_computer(&self) -> bool {
+        self.giunta > 0 && self.giunta == self.chiesta
+    }
+
     /// The photo changed under the same settings: its picture is asked for anew, where it was.
     pub fn rifai(&mut self) {
         self.cache = Arc::new(StageCache::default());
@@ -75,7 +85,7 @@ pub fn avvia(app: &MainWindow) {
                         // Still this photo?
                         s.piena
                             .as_ref()
-                            .is_some_and(|p| Arc::ptr_eq(p, &foto))
+                            .is_some_and(|p| Arc::ptr_eq(p, &foto) && !s.lente.dal_computer())
                             .then(|| {
                                 let (img, texture) = in_immagine(s.gpu(), r);
                                 s.posa(Posto::Lente, texture.as_ref());
@@ -95,6 +105,45 @@ pub fn avvia(app: &MainWindow) {
         Ok(_) => LAVORI.set(Some(tx)),
         Err(e) => avviso!("no loupe: {e}"),
     }
+}
+
+/// Asks the computer, which has the photo whole, for the loupe's picture.
+fn chiedi_lontano(foto: &Arc<Foto>, s: &DevelopSettings, f: Finestra, n: u64) {
+    let percorso = foto.percorso.clone();
+    crate::lontano::sviluppa(crate::lontano::Chiesta {
+        foto: percorso.clone(),
+        impostazioni: s.clone(),
+        misura: (f.1.2, f.1.3),
+        finestra: Some(f),
+        sopra: kroma_motore::Sopra::default(),
+        hdr: false,
+        lente: true,
+        poi: Box::new(move |mut immagine, _, _| {
+            let istogramma = kroma_motore::trasmetti::istogramma(&immagine, None);
+            kroma_motore::schermo::adatta(&mut immagine);
+            crate::dispositivi::sulla_finestra(move |app| {
+                let img = STATO.with_borrow_mut(|st| {
+                    let sua = st.foto.as_ref().is_some_and(|f| f.percorso == percorso);
+                    if !sua || st.lente.chiesta != n {
+                        return None;
+                    }
+                    st.lente.giunta = n;
+                    let r = kroma_motore::Risultato::Pixel {
+                        immagine,
+                        istogramma,
+                    };
+                    let (img, texture) = in_immagine(st.gpu(), r);
+                    st.posa(Posto::Lente, texture.as_ref());
+                    img
+                });
+                if let Some(img) = img {
+                    let g = app.global::<Pannello>();
+                    g.set_lente(img);
+                    g.set_lente_pronta(true);
+                }
+            });
+        }),
+    });
 }
 
 /// Before each frame: asks for the loupe's picture when it is open and something changed.
@@ -130,6 +179,11 @@ pub fn richiedi(app: &MainWindow, impostazioni: &DevelopSettings) {
             return false;
         }
         l.inviato = Some((impostazioni.clone(), finestra));
+        l.giunta = 0;
+        if crate::lontano::sviluppa_lui(&foto.percorso, impostazioni) {
+            l.chiesta += 1;
+            chiedi_lontano(&foto, impostazioni, finestra, l.chiesta);
+        }
         LAVORI.with_borrow(|tx| {
             if let Some(tx) = tx {
                 let _ = tx.send(Lavoro {

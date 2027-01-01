@@ -22,6 +22,8 @@ struct U {
     intera: vec4<f32>,
     nitida: vec4<f32>,
     neutro: vec4<f32>,
+    // How many pixels one of the blurred background's stands for.
+    sfoca: vec4<f32>,
 };
 
 @group(0) @binding(0) var<uniform> u: U;
@@ -31,6 +33,8 @@ struct U {
 @group(0) @binding(4) var halo: texture_2d<f32>;
 
 @group(0) @binding(5) var sharp: texture_2d<f32>;
+// The background and the photo, small and blurred, in sRGB: what menus let through.
+@group(0) @binding(6) var velata: texture_2d<f32>;
 
 @vertex
 fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4<f32> {
@@ -76,9 +80,9 @@ fn shoulder(v: vec3<f32>, h: f32) -> vec3<f32> {
     return select(rolled, v, v <= vec3<f32>(1.0));
 }
 
-@fragment
-fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
-    let uv_win = pos.xy / vec2<f32>(u.width, u.height);
+// What is under the interface at a point of the window, linear.
+fn sotto(pos: vec2<f32>) -> vec3<f32> {
+    let uv_win = pos / vec2<f32>(u.width, u.height);
     // Background: the halo stretched over the window, or neutral grey.
     var c = u.neutro.rgb;
     if (u.sfondo == 0u) {
@@ -86,16 +90,16 @@ fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     }
     // The photo in its rectangle.
     if (u.rw > 0.0) {
-        let q = pos.xy - vec2<f32>(u.rx, u.ry);
+        let q = pos - vec2<f32>(u.rx, u.ry);
         if (all(q >= vec2<f32>(0.0)) && all(q <= vec2<f32>(u.rw, u.rh))) {
-            let n = (pos.xy - u.nitida.xy) / max(u.nitida.zw, vec2<f32>(1.0));
+            let n = (pos - u.nitida.xy) / max(u.nitida.zw, vec2<f32>(1.0));
             var p: vec3<f32>;
             var srgb = u.photo_srgb;
             if (u.nitida.z > 0.0 && all(n >= vec2<f32>(0.0)) && all(n <= vec2<f32>(1.0))) {
                 p = textureSampleLevel(sharp, lin_sampler, n, 0.0).rgb;
                 srgb = u.nitida_srgb;
             } else {
-                let uv = (pos.xy - u.intera.xy) / max(u.intera.zw, vec2<f32>(1.0));
+                let uv = (pos - u.intera.xy) / max(u.intera.zw, vec2<f32>(1.0));
                 p = textureSampleLevel(photo, lin_sampler, uv, 0.0).rgb;
             }
             if (srgb == 1u) {
@@ -105,6 +109,50 @@ fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
             }
         }
     }
+    return c;
+}
+
+// The background, `sfoca.x` times smaller: each pixel the mean of a few of
+// those it stands for (the blur hides the rest).
+@fragment
+fn fs_piccola(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
+    var s = vec3<f32>(0.0);
+    for (var i = 0u; i < 4u; i++) {
+        let d = (vec2<f32>(f32(i % 2u), f32(i / 2u)) - 0.5) / 2.0;
+        // Above white it would only glare through.
+        s += srgb_encode(min(sotto((pos.xy + d) * u.sfoca.x), vec3<f32>(1.0)));
+    }
+    return vec4<f32>(s / 4.0, 1.0);
+}
+
+fn sfocata(pos: vec2<f32>, verso: vec2<f32>) -> vec4<f32> {
+    let dim = vec2<f32>(textureDimensions(velata));
+    var s = textureSampleLevel(velata, lin_sampler, pos / dim, 0.0).rgb;
+    var n = 1.0;
+    // Two pixels at a time, between them.
+    for (var i = 1; i <= 7; i++) {
+        let d = f32(i) * 2.0 - 0.5;
+        let p = exp(-d * d / 50.0);
+        s += p * textureSampleLevel(velata, lin_sampler, (pos + verso * d) / dim, 0.0).rgb;
+        s += p * textureSampleLevel(velata, lin_sampler, (pos - verso * d) / dim, 0.0).rgb;
+        n += 2.0 * p;
+    }
+    return vec4<f32>(s / n, 1.0);
+}
+
+@fragment
+fn fs_orizzontale(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
+    return sfocata(pos.xy, vec2<f32>(1.0, 0.0));
+}
+
+@fragment
+fn fs_verticale(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
+    return sfocata(pos.xy, vec2<f32>(0.0, 1.0));
+}
+
+@fragment
+fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
+    var c = sotto(pos.xy);
     // The UI over everything.
     // (the second window has none)
     var ui_px = vec4<f32>(0.0);
@@ -112,8 +160,17 @@ fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
         ui_px = textureLoad(ui, vec2<i32>(pos.xy), 0);
     }
     if (ui_px.a > 0.0) {
-        let straight = ui_px.rgb / max(ui_px.a, 1e-4);
-        c = srgb_decode(clamp(straight, vec3<f32>(0.0), vec3<f32>(1.0))) * ui_px.a + c * (1.0 - ui_px.a);
+        let straight = clamp(ui_px.rgb / max(ui_px.a, 1e-4), vec3<f32>(0.0), vec3<f32>(1.0));
+        // Mixed in sRGB, as the normal window does: in linear light what is see-through looks paler.
+        var sfondo = srgb_encode(c);
+        // Menus are nearly opaque: what they let through is blurred, and never brighter than white.
+        let menu = smoothstep(0.72, 0.755, ui_px.a);
+        if (menu > 0.0) {
+            let dim = vec2<f32>(textureDimensions(velata)) * u.sfoca.x;
+            let v = textureSampleLevel(velata, lin_sampler, pos.xy / dim, 0.0).rgb;
+            sfondo = mix(sfondo, v, menu);
+        }
+        c = srgb_decode(straight * ui_px.a + sfondo * (1.0 - ui_px.a));
     }
     var e: vec3<f32>;
     switch u.mode {

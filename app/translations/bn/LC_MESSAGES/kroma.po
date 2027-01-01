@@ -2981,9 +2981,6 @@ msgstr "কম্পিউটার না বলেছে। সেখানে
 msgid "The folder cannot be made on this device."
 msgstr "এই ডিভাইসে ফোল্ডার তৈরি করা যাচ্ছে না।"
 
-msgid "The folders stay in step while Kroma is open on both devices, on the same network. Cleaning noise with the neural network needs the original."
-msgstr "একই নেটওয়ার্কে দুটি ডিভাইসে Kroma খোলা থাকলে ফোল্ডার মিলানো থাকে। নিউরাল নেটওয়ার্কে নয়েজ মুছতে মূল ফাইল লাগে।"
-
 msgid "The same files as on the computer."
 msgstr "কম্পিউটারের মতোই ফাইল।"
 
@@ -3227,3 +3224,30 @@ msgstr "কাছের আলো"
 
 msgid "Distant light"
 msgstr "দূরের আলো"
+
+msgid "The neural network needs a graphics card, and the computer has none that can run it."
+msgstr "নিউরাল নেটওয়ার্কের জন্য গ্রাফিক্স কার্ড দরকার, আর কম্পিউটারে এটি চালানোর মতো কোনো কার্ড নেই।"
+
+msgid "The photo is on the computer, which is away now: it is cleaned when it is back."
+msgstr "ছবিটি কম্পিউটারে আছে, যা এখন সংযুক্ত নয়: সেটি ফিরে এলে ছবিটি পরিষ্কার করা হবে।"
+
+msgid "This photo cannot be cleaned."
+msgstr "এই ছবিটি পরিষ্কার করা যায় না।"
+
+msgid "Update Kroma on the computer: it cleans the photo for this device."
+msgstr "কম্পিউটারে Kroma আপডেট করুন: সেটিই এই ডিভাইসের জন্য ছবি পরিষ্কার করে।"
+
+msgid "The folders stay in step while Kroma is open on both devices, on the same network. What needs the whole photo or a neural network is done by the computer."
+msgstr "দুটি ডিভাইসে একই নেটওয়ার্কে Kroma খোলা থাকলে ফোল্ডারগুলো মিলিয়ে রাখা হয়। যে কাজে পুরো ছবি বা নিউরাল নেটওয়ার্ক লাগে, তা কম্পিউটার করে।"
+
+msgid "What a touch erases"
+msgstr "একটি স্পর্শে কী মুছবে"
+
+msgid "Paint over what has to go: nothing else is touched."
+msgstr "যা সরাতে চান তার উপর আঁকুন: বাকি কিছু বদলাবে না।"
+
+msgid "Blur what is behind menus"
+msgstr "মেনুর পেছনের সবকিছু ঝাপসা করুন"
+
+msgid "Turned off, menus are solid and nothing shows through them."
+msgstr "বন্ধ থাকলে মেনু অস্বচ্ছ হয়, পেছনের কিছু দেখা যায় না।"

@@ -2999,9 +2999,6 @@ msgstr ""
 msgid "The folder cannot be made on this device."
 msgstr ""
 
-msgid "The folders stay in step while Kroma is open on both devices, on the same network. Cleaning noise with the neural network needs the original."
-msgstr ""
-
 msgid "The same files as on the computer."
 msgstr ""
 
@@ -3244,4 +3241,31 @@ msgid "Nearby light"
 msgstr ""
 
 msgid "Distant light"
+msgstr ""
+
+msgid "The neural network needs a graphics card, and the computer has none that can run it."
+msgstr ""
+
+msgid "The photo is on the computer, which is away now: it is cleaned when it is back."
+msgstr ""
+
+msgid "This photo cannot be cleaned."
+msgstr ""
+
+msgid "Update Kroma on the computer: it cleans the photo for this device."
+msgstr ""
+
+msgid "The folders stay in step while Kroma is open on both devices, on the same network. What needs the whole photo or a neural network is done by the computer."
+msgstr ""
+
+msgid "What a touch erases"
+msgstr ""
+
+msgid "Paint over what has to go: nothing else is touched."
+msgstr ""
+
+msgid "Blur what is behind menus"
+msgstr ""
+
+msgid "Turned off, menus are solid and nothing shows through them."
 msgstr ""

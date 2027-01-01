@@ -3,6 +3,7 @@
 use crate::sviluppo::STATO;
 use crate::ui::{Atmosfera, MainWindow};
 use kroma_motore::atmosfera;
+use kroma_motore::ricerca::{Ricerca, Trovato};
 use slint::ComponentHandle;
 
 pub fn avvia(app: &MainWindow) {
@@ -42,7 +43,8 @@ fn cerca(app: &MainWindow, ancora: bool) {
     }
     let weak = app.as_weak();
     crate::lavoro::rete("sun", move || {
-        let Some(dove) = atmosfera::sole(&crate::maschere::occhio(&foto, &s)) else {
+        let Some(Trovato::Punto(Some(dove))) = crate::ricerca::trova(&foto, &s, &Ricerca::Sole)
+        else {
             return;
         };
         let _ = weak.upgrade_in_event_loop(move |app| {

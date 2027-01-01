@@ -37,6 +37,8 @@ pub struct Settings {
     pub filmstrip: bool,
     /// 0 dark, 1 light, 2 like the system.
     pub theme: i32,
+    /// Menus and windows are opaque: what is behind is not seen, blurred, through them.
+    pub solid_menus: bool,
     /// Shortcuts the user changed: the default keys, and the ones that do it now.
     pub shortcuts: BTreeMap<String, String>,
     /// The develop groups in the user's order; the ones not named follow in theirs.
@@ -53,6 +55,8 @@ pub struct Settings {
     pub monitor_profile: String,
     /// What the neural networks run on: empty the fastest, `cpu`, or an accelerator.
     pub neural: String,
+    /// The eraser takes only what it covers, not the whole thing under it.
+    pub erase_by_hand: bool,
     /// The first steps were shown.
     pub welcomed: bool,
 }
@@ -75,6 +79,7 @@ impl Default for Settings {
             auto_advance: false,
             filmstrip: true,
             theme: 0,
+            solid_menus: false,
             shortcuts: BTreeMap::new(),
             panel_order: Vec::new(),
             panel_hidden: Vec::new(),
@@ -84,6 +89,7 @@ impl Default for Settings {
             update_seen: String::new(),
             monitor_profile: String::new(),
             neural: String::new(),
+            erase_by_hand: false,
             welcomed: true,
         }
     }
@@ -163,6 +169,7 @@ mod tests {
             auto_advance: true,
             filmstrip: false,
             theme: 1,
+            solid_menus: true,
             shortcuts: [("r".to_string(), "k".to_string())].into(),
             panel_order: vec!["curva".into()],
             panel_hidden: vec!["calibra".into()],

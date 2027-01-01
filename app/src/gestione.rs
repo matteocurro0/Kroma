@@ -137,7 +137,7 @@ fn unisci(app: &MainWindow, tipo: Unione, come: i32) {
     let weak = app.as_weak();
     std::thread::spawn(move || {
         let vista = Arc::new(AtomicI32::new(0));
-        let esito = unioni::unisci(&foto, tipo, |quota| {
+        let va = |quota: f32| {
             // The line moves by hundredths: more often nobody would see.
             let cento = (quota * 100.0) as i32;
             if vista.swap(cento, Ordering::Relaxed) != cento {
@@ -146,7 +146,9 @@ fn unisci(app: &MainWindow, tipo: Unione, come: i32) {
                 });
             }
             !FERMA.load(Ordering::Relaxed)
-        });
+        };
+        let esito = crate::lontano::unisci(&foto, tipo, &va)
+            .unwrap_or_else(|| unioni::unisci(&foto, tipo, va));
         let _ = weak.upgrade_in_event_loop(move |app| {
             app.global::<FileFoto>().set_lavoro(0);
             if esito.is_err() && FERMA.load(Ordering::Relaxed) {

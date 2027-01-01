@@ -7,20 +7,57 @@ use crate::ui::{Macchie, MainWindow, TipoAptico};
 use kroma_motore::Foto;
 use kroma_motore::cancella::{self, Erase, EraseStroke, VERSIONI};
 use kroma_motore::inquadratura::Inquadratura;
-use kroma_motore::intelligenti;
 use kroma_motore::maschere::Point;
+use kroma_motore::ricerca::{Ricerca, Trovato};
 use slint::ComponentHandle;
 use std::cell::RefCell;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 /// The outline of something erased, in pieces, and its middle.
 type Bordo = (Vec<[Point; 2]>, Option<Point>);
 
+/// A stroke being painted.
+struct Presa {
+    /// Where it went, on the shown photo.
+    linea: Vec<(f64, f64)>,
+    /// The brush's radius, in long edges.
+    raggio: f64,
+    inizio: Instant,
+    /// What was chosen when it began: a stroke that touches it makes it bigger.
+    prima: Option<usize>,
+}
+
+/// What a press turns out to be once it is over.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Gesto {
+    /// On something already erased, which is now chosen.
+    Scelta,
+    /// The whole thing under it is wanted.
+    Tocco,
+    /// What the brush covered, and nothing else.
+    Pennello,
+}
+
+/// A press that lasts longer is the brush's.
+const TOCCO: Duration = Duration::from_millis(350);
+
+fn gesto(mosso: bool, su_una: bool, a_mano: bool, durata: Duration) -> Gesto {
+    if mosso {
+        Gesto::Pennello
+    } else if su_una {
+        Gesto::Scelta
+    } else if a_mano || durata > TOCCO {
+        Gesto::Pennello
+    } else {
+        Gesto::Tocco
+    }
+}
+
 #[derive(Default)]
 struct Lavoro {
     scelta: Option<usize>,
-    /// The stroke being painted, on the shown photo, and its radius in long edges.
-    presa: Option<(Vec<(f64, f64)>, f64)>,
+    presa: Option<Presa>,
     /// A thing is being looked for under a touch.
     cerca: bool,
     /// Fillings are being made.
@@ -54,6 +91,12 @@ pub fn avvia(app: &MainWindow, config: Option<&std::path::Path>) {
                     e.variant = (e.variant + 1) % VERSIONI;
                 }
             });
+        }
+    });
+    let weak = app.as_weak();
+    g.on_presa_cambiata(move || {
+        if let Some(app) = weak.upgrade() {
+            app.invoke_impostazioni_cambiate();
         }
     });
     let weak = app.as_weak();
@@ -151,6 +194,13 @@ pub fn lavora(app: &MainWindow) {
 }
 
 fn riempi(foto: &Arc<Foto>, s: &kroma_motore::DevelopSettings) -> Result<(), String> {
+    // The computer has the whole photo, and sends what it put there.
+    if let Some(Trovato::Toppe(v)) = crate::lontano::cerca(&foto.percorso, s, &Ricerca::Toppe)
+        && v.len() == s.erase.len()
+    {
+        cancella::metti_toppe(&foto.percorso, s, &v);
+        return Ok(());
+    }
     if foto.info.native_size.is_none() && foto.info.native_long.is_none() {
         return cancella::assicura(foto, s);
     }
@@ -206,8 +256,14 @@ pub fn premi(app: &MainWindow, c: &Colpo, raggio: f64) {
     };
     let nascosti = app.global::<crate::ui::Tela>().get_nascosti();
     LAVORO.with_borrow_mut(|l| {
+        let prima = l.scelta;
         l.scelta = if nascosti { None } else { sotto(l, &q, c) };
-        l.presa = l.scelta.is_none().then(|| (vec![(c.x, c.y)], raggio));
+        l.presa = Some(Presa {
+            linea: vec![(c.x, c.y)],
+            raggio,
+            inizio: Instant::now(),
+            prima: l.scelta.or(prima),
+        });
     });
     crate::aptica::vibra(TipoAptico::Tocco);
     aggiorna(app);
@@ -218,10 +274,10 @@ pub fn muovi(app: &MainWindow, c: &Colpo) {
         return;
     };
     LAVORO.with_borrow_mut(|l| {
-        if let Some((v, _)) = &mut l.presa {
+        if let Some(Presa { linea: v, .. }) = &mut l.presa {
             let u = v[v.len() - 1];
             // A finger that trembles is still a touch.
-            let soglia = if v.len() == 1 { c.presa * 0.5 } else { 0.0 };
+            let soglia = if v.len() == 1 { c.presa * 0.25 } else { 0.0 };
             if (u.0 - c.x).hypot((u.1 - c.y) / q.aspetto()) > soglia {
                 v.push((c.x, c.y));
             }
@@ -232,24 +288,48 @@ pub fn muovi(app: &MainWindow, c: &Colpo) {
 
 pub fn rilascia(app: &MainWindow) {
     let presa = LAVORO.with_borrow_mut(|l| l.presa.take());
-    let (Some((v, raggio)), Some(q)) = (presa, tela::inquadratura()) else {
+    let (Some(p), Some(q)) = (presa, tela::inquadratura()) else {
         tela::ridisegna(app);
         return;
     };
-    let points: Vec<Point> = v.iter().map(|&(x, y)| q.a_sorgente(x, y)).collect();
-    let tocco = points.len() == 1;
-    let dipinta = Erase {
-        strokes: vec![EraseStroke {
-            points,
-            size: raggio,
-        }],
-        ..Erase::default()
+    let points: Vec<Point> = p.linea.iter().map(|&(x, y)| q.a_sorgente(x, y)).collect();
+    let su_una = LAVORO.with_borrow(|l| l.scelta.is_some());
+    let a_mano = app.global::<Macchie>().get_a_mano();
+    let che = gesto(points.len() > 1, su_una, a_mano, p.inizio.elapsed());
+    let tratto = EraseStroke {
+        points,
+        size: p.raggio,
     };
-    if tocco {
-        cerca(app, dipinta);
-    } else {
-        togli(app, dipinta);
+    match che {
+        Gesto::Scelta => tela::ridisegna(app),
+        Gesto::Tocco => cerca(app, da_tratto(tratto)),
+        Gesto::Pennello => dipingi(app, tratto, p.prima),
     }
+}
+
+fn da_tratto(t: EraseStroke) -> Erase {
+    Erase {
+        strokes: vec![t],
+        ..Erase::default()
+    }
+}
+
+/// Erases what `t` covers: a part more of the thing `prima`, when it touches it.
+fn dipingi(app: &MainWindow, t: EraseStroke, prima: Option<usize>) {
+    let a = aspetto();
+    let una = STATO.with_borrow(|s| {
+        prima.filter(|i| {
+            let e = s.impostazioni.erase.get(*i);
+            e.is_some_and(|e| t.points.iter().any(|p| cancella::prende(e, *p, a)))
+        })
+    });
+    let Some(i) = una else {
+        return togli(app, da_tratto(t));
+    };
+    modifica(app, |v| v[i].strokes.push(t));
+    LAVORO.with_borrow_mut(|l| l.scelta = Some(i));
+    crate::aptica::vibra(TipoAptico::Scatto);
+    aggiorna(app);
 }
 
 fn togli(app: &MainWindow, e: Erase) {
@@ -274,7 +354,10 @@ fn cerca(app: &MainWindow, tocco: Erase) {
     let ombra = app.global::<Macchie>().get_ombre();
     crate::lavoro::rete("erase-touch", move || {
         let p = tocco.strokes[0].points[0];
-        let e = cancella::al_tocco(&foto, p, ombra).unwrap_or(tocco);
+        let s = kroma_motore::DevelopSettings::default();
+        let e = crate::ricerca::trova(&foto, &s, &Ricerca::Tocco(p, ombra))
+            .and_then(|t| t.cancellate().pop())
+            .unwrap_or(tocco);
         let _ = weak.upgrade_in_event_loop(move |app| {
             LAVORO.with_borrow_mut(|l| l.cerca = false);
             let ancora =
@@ -302,13 +385,8 @@ fn passanti(app: &MainWindow) {
     let ombra = app.global::<Macchie>().get_ombre();
     crate::lavoro::rete("passers-by", move || {
         let s = kroma_motore::DevelopSettings::default();
-        let v = intelligenti::vista(&foto, &s);
-        let mut trovati = intelligenti::passanti(&v);
-        if ombra {
-            for e in &mut trovati {
-                cancella::con_ombra(&v, e);
-            }
-        }
+        let trovati = crate::ricerca::trova(&foto, &s, &Ricerca::Passanti(ombra))
+            .map_or_else(Vec::new, Trovato::cancellate);
         let _ = weak.upgrade_in_event_loop(move |app| {
             LAVORO.with_borrow_mut(|l| l.cerca = false);
             let ancora =
@@ -387,8 +465,33 @@ pub fn disegna(d: &mut Disegno, q: &Inquadratura) {
                 d.punto(q.da_sorgente(m), sua);
             }
         }
-        if let Some((v, r)) = &l.presa {
-            d.contorno(Tratto::Scelto, v, q.larghezza(*r));
+        if let Some(p) = &l.presa
+            && (p.linea.len() > 1 || l.scelta.is_none())
+        {
+            d.contorno(Tratto::Scelto, &p.linea, q.larghezza(p.raggio));
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_stroke_never_takes_more_than_it_covers() {
+        let (poco, tanto) = (Duration::from_millis(90), Duration::from_millis(900));
+        for (su_una, a_mano, durata) in [
+            (false, false, poco),
+            (false, true, poco),
+            (true, false, tanto),
+            (true, true, poco),
+        ] {
+            assert_eq!(gesto(true, su_una, a_mano, durata), Gesto::Pennello);
+        }
+        // By hand not even a touch looks for the thing under it, nor does a long press.
+        assert_eq!(gesto(false, false, true, poco), Gesto::Pennello);
+        assert_eq!(gesto(false, false, false, tanto), Gesto::Pennello);
+        assert_eq!(gesto(false, false, false, poco), Gesto::Tocco);
+        assert_eq!(gesto(false, true, true, poco), Gesto::Scelta);
+    }
 }

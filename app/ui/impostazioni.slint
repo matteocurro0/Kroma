@@ -10,9 +10,9 @@ import { Tema, Aptica, TipoAptico } from "tema.slint";
 import { Cursore } from "componenti/cursore.slint";
 import { Marchio } from "componenti/marchio.slint";
 import { Chip } from "componenti/riga.slint";
-import { Archivio, Etichette, GruppoDati, Novita, Pannello, Reti, Schermo, Scorciatoie, TastoDati } from "dati.slint";
+import { Archivio, Etichette, Gruppi, GruppoDati, Novita, Pannello, Reti, Schermo, Scorciatoie, TastoDati } from "dati.slint";
 import { Tondo } from "gruppi/comune.slint";
-import { Vetro, Interruttore, IconaPulsante, Scorrimento, Pulsante } from "componenti/vetro.slint";
+import { Interruttore, IconaPulsante, Scorrimento, Pulsante, VetroMenu } from "componenti/vetro.slint";
 
 component Titolo inherits Text {
     font-family: Tema.font-ui;
@@ -111,8 +111,8 @@ component Sfondo {
             }
             Rectangle {
                 border-radius: Tema.raggio-m;
-                border-width: root.scelto ? 2.5px : ta.has-hover ? 1.5px : 1px;
-                border-color: root.scelto ? Tema.rosso : ta.has-hover ? Tema.velo(0.5) : Tema.velo(0.11);
+                border-width: root.scelto ? 2.5px : ta.has-hover ? 1.5px : 0px;
+                border-color: root.scelto ? Tema.rosso : Tema.velo(0.5);
             }
         }
         Text {
@@ -194,8 +194,8 @@ export component Aspetto inherits Rectangle {
             }
             Rectangle {
                 border-radius: Tema.raggio-m;
-                border-width: root.scelto ? 2.5px : ta.has-hover ? 1.5px : 1px;
-                border-color: root.scelto ? Tema.rosso : ta.has-hover ? Tema.velo(0.5) : Tema.velo(0.11);
+                border-width: root.scelto ? 2.5px : ta.has-hover ? 1.5px : 0px;
+                border-color: root.scelto ? Tema.rosso : Tema.velo(0.5);
             }
         }
         Text {
@@ -269,8 +269,8 @@ component Tasto inherits Rectangle {
             height: 26px;
             border-radius: 7px;
             background: root.attende ? Tema.rosso-pieno : Tema.velo(0.09);
-            border-width: 1px;
-            border-color: root.v.cambiata && !root.attende ? Tema.rosso-testo : Tema.velo(0.14);
+            border-width: root.v.cambiata && !root.attende ? 1px : 0px;
+            border-color: Tema.rosso-testo;
             animate background { duration: Tema.d-rapida; }
             // The key's side, seen from above.
             Rectangle {
@@ -495,14 +495,17 @@ export component Impostazioni {
 
     in-out property <int> sezione: 0;
     property <[string]> nomi: [@tr("Appearance"), @tr("Display"), @tr("Language"), @tr("Lens profiles"), @tr("Archive"), @tr("Diagnostics"), @tr("About"), @tr("Panel"), @tr("Shortcuts"), @tr("Neural networks")];
-    // The order they are shown in: a phone has no keys.
-    property <[int]> elenco: Tema.android ? [0, 7, 1, 2, 3, 9, 4, 5, 6] : [0, 7, 8, 1, 2, 3, 9, 4, 5, 6];
+    // The order they are shown in: a phone has no keys, and its screen has only HDR to choose.
+    property <[int]> elenco: Tema.android ? (Gruppi.puo-hdr ? [0, 7, 1, 2, 3, 9, 4, 5, 6] : [0, 7, 2, 3, 9, 4, 5, 6]) : [0, 7, 8, 1, 2, 3, 9, 4, 5, 6];
     property <[string]> icone: [Icone.aspetto, Icone.schermo, Icone.lingua, Icone.obiettivo, Icone.cartella, Icone.diagnostica, Icone.info, Icone.strumenti, Icone.tastiera, Icone.chip];
     changed sezione => {
         Scorciatoie.in-ascolto = "";
         if (self.sezione == 9) { Reti.aggiorna(); }
     }
-    changed aperta => { Scorciatoie.in-ascolto = ""; }
+    changed aperta => {
+        Scorciatoie.in-ascolto = "";
+        if (self.aperta) { Schermo.guarda(); }
+    }
 
     // The trials end on their own.
     Timer {
@@ -518,8 +521,8 @@ export component Impostazioni {
 
     // Dimmed editor behind the card (desktop) or the page's own ground (phone).
     Rectangle {
-        background: Tema.fondo;
-        opacity: root.pagina-intera ? 0 : root.p * 0.7;
+        background: Tema.velo-menu;
+        opacity: root.pagina-intera ? 0 : root.p;
     }
 
     // Clicks outside the card close it; nothing reaches the editor behind.
@@ -536,13 +539,9 @@ export component Impostazioni {
         y: root.pagina-intera ? 0 : root.sicuro-alto + (root.height - root.sicuro-alto - root.sicuro-basso - self.height) / 2 + 16px * (1 - root.p);
         opacity: root.pagina-intera ? 1 : min(1, root.p * 1.4);
 
-        Vetro {
-            background: root.pagina-intera ? Tema.superficie : Tema.superficie.with-alpha(0.94);
+        VetroMenu {
+            pieno: root.pagina-intera;
             border-radius: root.pagina-intera ? 0 : Tema.raggio-xl;
-            border-width: root.pagina-intera ? 0 : 1px;
-            drop-shadow-blur: root.pagina-intera ? 0 : 40px;
-            drop-shadow-offset-y: 12px;
-            drop-shadow-color: #00000090;
         }
 
         // Swallow clicks on the card itself.
@@ -625,6 +624,13 @@ export component Impostazioni {
                         if root.sezione == 0: Riquadro {
                             Titolo { text: @tr("Theme"); }
                             Aspetti { cambiate => { root.cambiate(); } }
+                            Interruttore {
+                                testo: @tr("Blur what is behind menus");
+                                dettaglio: @tr("Turned off, menus are solid and nothing shows through them.");
+                                acceso <=> Tema.menu-sfocati;
+                                partenza: true;
+                                cambiato => { root.cambiate(); }
+                            }
                         }
                         if root.sezione == 0: Riquadro {
                             Titolo { text: @tr("Background around the photo"); }
@@ -758,7 +764,7 @@ export component Impostazioni {
                         // Display.
                         if root.sezione == 1: Riquadro {
                             // The same sun with and without room above white.
-                            Rectangle {
+                            if Gruppi.puo-hdr: Rectangle {
                                 height: 170px;
                                 border-radius: Tema.raggio-m;
                                 clip: true;
@@ -787,7 +793,7 @@ export component Impostazioni {
                                     commands: "M 0 24 L 16 18 L 30 23 L 46 17.5 L 66 23.5 L 90 19 L 90 28 L 0 28 Z";
                                 }
                             }
-                            Interruttore {
+                            if Gruppi.puo-hdr: Interruttore {
                                 testo: @tr("HDR display");
                                 dettaglio: @tr("Photos edited in HDR show their highlights brighter than white on an HDR screen. Applied when Kroma starts again.");
                                 acceso <=> root.schermo-hdr;

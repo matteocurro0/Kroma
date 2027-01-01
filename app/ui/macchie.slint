@@ -30,6 +30,9 @@ export global Macchie {
     in-out property <bool> ombre: true;
     in property <int> cancellata: -1;
     in property <bool> riempie;
+    // Only what the brush covers is erased, never the whole thing under it.
+    in-out property <bool> a-mano;
+    callback presa-cambiata();
     callback altra-versione();
     callback rimetti-tutto();
     // Erases who passes by; how many were found last time, or -1.
@@ -130,8 +133,31 @@ component Svanisce inherits Rectangle {
     }
 }
 
+component Presa inherits Scelta {
+    opzioni: [@tr("Object"), @tr("Brush")];
+    descrizione: @tr("What a touch erases");
+    property <int> dato: Macchie.a-mano ? 1 : 0;
+    changed dato => { self.scelta = self.dato; }
+    init => { self.scelta = self.dato; }
+    scelto(i) => {
+        Macchie.a-mano = i == 1;
+        Macchie.presa-cambiata();
+    }
+}
+
+component Ombre inherits Chip {
+    testo: @tr("With their shadow");
+    scelta: Macchie.ombre;
+    cliccato => { Aptica.vibra(TipoAptico.tocco); Macchie.ombre = !Macchie.ombre; }
+    doppio => { Macchie.ombre = true; }
+}
+
 component Cancellate inherits VerticalLayout {
-    spacing: 6px;
+    // Little room: the phone's sheet.
+    in property <bool> stretto;
+    property <bool> ferma: !Macchie.riempie && Macchie.cancellata < 0;
+    spacing: root.stretto ? 4px : 6px;
+    Presa { }
     if Macchie.riempie: Svanisce { }
     if !Macchie.riempie: HorizontalLayout {
         height: 40px;
@@ -149,7 +175,9 @@ component Cancellate inherits VerticalLayout {
         if Macchie.cancellata < 0: Nome {
             horizontal-stretch: 1;
             wrap: word-wrap;
-            text: Macchie.cancellate > 0 ? @tr("{n} thing erased" | "{n} things erased" % Macchie.cancellate)
+            text: root.stretto && Macchie.passanti == 0 ? @tr("Nobody passing by")
+                : Macchie.cancellate > 0 ? @tr("{n} thing erased" | "{n} things erased" % Macchie.cancellate)
+                : Macchie.a-mano ? @tr("Paint over what has to go: nothing else is touched.")
                 : Tema.android ? @tr("Tap a thing to erase it whole, or paint over it.") : @tr("Click a thing to erase it whole, or paint over it.");
         }
         if Macchie.cancellata < 0 && Macchie.cancellate > 0: Chip {
@@ -157,7 +185,18 @@ component Cancellate inherits VerticalLayout {
             cliccato => { Macchie.rimetti-tutto(); }
         }
     }
-    if !Macchie.riempie && Macchie.cancellata < 0: HorizontalLayout {
+    if root.ferma && root.stretto: HorizontalLayout {
+        spacing: 8px;
+        alignment: start;
+        cross-axis-alignment: center;
+        Tondo {
+            descrizione: @tr("Remove passers-by");
+            icona: Icone.persone;
+            cliccato => { Macchie.cerca-passanti(); }
+        }
+        Ombre { }
+    }
+    if root.ferma && !root.stretto: HorizontalLayout {
         spacing: 10px;
         cross-axis-alignment: center;
         Chip {
@@ -170,14 +209,9 @@ component Cancellate inherits VerticalLayout {
             text: Macchie.passanti == 0 ? @tr("Nobody passing by") : "";
         }
     }
-    if !Macchie.riempie && Macchie.cancellata < 0: HorizontalLayout {
+    if root.ferma && !root.stretto: HorizontalLayout {
         alignment: start;
-        Chip {
-            testo: @tr("With their shadow");
-            scelta: Macchie.ombre;
-            cliccato => { Aptica.vibra(TipoAptico.tocco); Macchie.ombre = !Macchie.ombre; }
-            doppio => { Macchie.ombre = true; }
-        }
+        Ombre { }
     }
 }
 
@@ -471,7 +505,7 @@ export component StrumentiMacchie {
                 if Macchie.cancella: VerticalLayout {
                     width: root.width * 0.52;
                     alignment: center;
-                    Cancellate { }
+                    Cancellate { stretto: true; }
                 }
                 if !Macchie.occhi && !Macchie.cancella: VerticalLayout {
                     width: root.width * 0.44;

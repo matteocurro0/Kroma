@@ -29,8 +29,6 @@ component Profilo inherits VerticalLayout {
                 height: 34px;
                 border-radius: 17px;
                 background: #0d0d10;
-                border-width: 1px;
-                border-color: #ffffff1c;
             }
             Rectangle {
                 width: 24px;
@@ -153,8 +151,8 @@ component Griglia inherits VerticalLayout {
             border-radius: self.width / 2;
             animate width, border-width, border-color { duration: Tema.d-rapida; easing: ease-out; }
             background: #f4f2ee;
-            border-width: root.preso == 2 ? 4px : 1px;
-            border-color: root.preso == 2 ? Tema.rosso : #00000080;
+            border-width: root.preso == 2 ? 4px : 0px;
+            border-color: Tema.rosso;
             drop-shadow-blur: 5px;
             drop-shadow-color: #00000090;
         }

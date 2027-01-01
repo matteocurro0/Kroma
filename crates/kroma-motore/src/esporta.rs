@@ -325,12 +325,17 @@ pub fn nome_libero(cartella: &Path, nome: &str, estensione: &str) -> PathBuf {
 
 /// Opens `percorso` for an export with `s`, with all it needs made first (its RAW cleaned, what
 /// takes the place of the things erased, its sky). Slow: on a worker.
-pub fn prepara(percorso: &Path, s: &DevelopSettings, o: &Opzioni) -> Result<Foto, String> {
+pub fn prepara(
+    percorso: &Path,
+    s: &DevelopSettings,
+    o: &Opzioni,
+    a: &crate::pulito::Avanzamento,
+) -> Result<Foto, String> {
     if o.formato == Formato::Dng {
         // A DNG is made from the file: decoding it here is only for its data.
         return crate::carica_per(percorso, 64, s).map_err(|e| e.to_string());
     }
-    crate::pulito::assicura(percorso, s).map_err(|e| e.to_string())?;
+    crate::pulito::assicura_con(percorso, s, a).map_err(|e| e.to_string())?;
     let f = crate::carica_per(percorso, usize::MAX, s).map_err(|e| e.to_string())?;
     crate::cancella::assicura(&f, s)?;
     crate::cielo::assicura(&f, s);
@@ -691,7 +696,13 @@ mod prove {
             doppia: true,
             ..Opzioni::default()
         };
-        let f = prepara(Path::new(&foto), &s, &o).expect("opens");
+        let f = prepara(
+            Path::new(&foto),
+            &s,
+            &o,
+            &crate::pulito::Avanzamento::default(),
+        )
+        .expect("opens");
         let detto = std::cell::Cell::new(0);
         let avanza = |q: f32| {
             if (q * 20.0) as i32 > detto.get() {

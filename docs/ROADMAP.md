@@ -1,6 +1,6 @@
 # Kroma: roadmap
 
-Stato al 1 gennaio 2027, versione 0.4.0.0. Le feature e le loro versioni vengono da `docs/FEATURES.md` e dal
+Stato al 1 gennaio 2027, versione 0.4.1.0. Le feature e le loro versioni vengono da `docs/FEATURES.md` e dal
 catalogo condiviso ("Kroma – catalogo feature"); qui sono messe in ordine di lavoro, con lo
 stato vero del codice. Una voce è **fatta** solo se funziona nell'app ed è stata provata.
 
@@ -48,7 +48,7 @@ libreria.
 8. ✅ **Flusso di lavoro:** stelle, bandierine, etichette colore, filtri; copia e incolla delle impostazioni; preset di sviluppo (quelli del motore e i tuoi); confronto prima/dopo (tasto `\`). I preset sono in gruppi, con i nomi tradotti e l'anteprima sulla foto passandoci sopra; i tuoi si possono eliminare.
 9. **Comandi:** ✅ scorciatoie da tastiera; ✅ vibrazione sugli scatti delle barre; pizzico per lo zoom scritto ma provato solo sull'emulatore.
 10. **HDR nell'app**
-    - ✅ Desktop: finestra propria con superficie PQ o scRGB; la foto (sviluppata in virgola mobile quando ha l'HDR acceso, interruttore HDR nella sezione Luce) sta sotto l'interfaccia, che resta al bianco SDR. Si accende in Impostazioni > HDR display e vale dal riavvio. Provato sul tuo schermo HDR su Linux; Windows da provare.
+    - ✅ Desktop: finestra propria con superficie PQ o scRGB; la foto (sviluppata in virgola mobile quando ha l'HDR acceso, interruttore HDR nella sezione Luce) sta sotto l'interfaccia, che resta al bianco SDR. Gli interruttori si vedono solo dove lo schermo ha l'HDR (provato dicendolo a Kroma, mai su schermi veri di Windows e Android). Si accende in Impostazioni > HDR display e vale dal riavvio. Provato sul tuo schermo HDR su Linux; Windows da provare.
     - ✅ Android: la stessa finestra, con l'interfaccia disegnata da Skia; margini di barre, notch e tastiera letti dal sistema. Provata sull'emulatore Android 15 in PQ (libreria, apertura del CR2, alone, mezzaluna, ritorno dall'app in pausa); da provare sul tuo telefono.
 11. **Rilascio**
     - ✅ Workflow **Release** a ogni versione nuova, che la pubblica da solo: installer Windows x64 e ARM64, AppImage Linux x86_64 e aarch64, APK firmato, checksum. Vedi `docs/RILASCIO.md`.
@@ -134,18 +134,19 @@ Provato con due Kroma aperti insieme sulla stessa macchina, uno con l'interfacci
 con quella da telefono. **Mai provato fra due dispositivi veri, su un Wi-Fi vero.**
 - 🔶 Associazione con QR (codice disegnato e riletto dai test; la fotocamera provata sull'emulatore Android, mai su un telefono vero) · ✅ associazione confrontando sei cifre, senza fotocamera · ✅ ricerca automatica in rete · ✅ connessione cifrata
 - ✅ Sync delle cartelle scelte, originali o RAW ridotti: modifiche, foto nuove e copie virtuali nei due sensi, anche fatte a computer spento; alla fine le modifiche tornano al computer e le copie si cancellano
-- ✅ RAW ridotti (2560 px, stessi colori; la riduzione del rumore con la rete vuole l'originale) · ✅ esportazione dagli originali, fatta dal computer
-- ✅ Modifica da remoto: la foto arriva quando la apri, l'anteprima la sviluppa il computer. Ricerca, mappa e persone vedono solo le foto già aperte
+- ✅ RAW ridotti (2560 px, stessi colori) · ✅ esportazione dagli originali, fatta dal computer
+- ✅ Modifica da remoto: la foto arriva quando la apri, l'anteprima la sviluppa il computer. Ricerca e mappa vedono solo le foto già aperte; ⬜ le persone saltano queste cartelle
+- ✅ Dal telefono, con la foto sul computer, le reti neurali e le unioni le fa il computer (0.4.1). Provate una a una con due Kroma, guardando nel registro chi lavorava (le ultime con il secondo senza la libreria delle reti): rumore AI su un JPEG, sfocatura per distanza, maschere (soggetto, sfondo, cielo, persone, oggetto al tocco, vicino, lontano), Migliora (cielo, soggetto), gomma e passanti, ritaglio suggerito, luce per profondità, cielo sostituito, impostazioni con maschere incollate, panorama, selezione assistita, esportazione (anche 2× e solo il soggetto), fermare e riprendere. Maschere e rumore provati anche sui RAW ridotti. 🔶 Iniziate e mai finite, qui senza scheda grafica: la rete del rumore e il dettaglio massimo su un RAW intero
 - ✅ Conflitti: quello che è cambiato in punti diversi si unisce da solo; dove è cambiata la stessa cosa scegli tu, valore per valore, vedendo la foto, o tieni entrambe
 - 🔶 **Su alcuni telefoni Android le funzioni con le reti neurali facevano chiudere l'app** (causa mai trovata, mai riprodotta qui). Dalla 0.3.1 le fa girare un altro motore: da confermare sul telefono se è guarito; al riavvio Kroma mostra il motivo e lo fa condividere
 - Il sync va avanti solo mentre Kroma è aperto su tutti e due i dispositivi
 
 ### Interfaccia
 - ✅ Tema scuro, disposizione adattiva, gesti, scorciatoie, schermo intero, 8 lingue
-- ✅ Tema chiaro, scuro o come il sistema · ✅ scorciatoie personalizzabili · ✅ gruppi del pannello in ordine a piacere, o nascosti · ✅ seconda finestra con la sola foto (F11) · 🔶 a schermo intero sul secondo monitor (mai provato con due) · ✅ primo avvio guidato · 🔶 avviso quando esce una versione nuova, con la pagina per scaricarla (non si installa da solo)
+- ✅ Tema chiaro, scuro o come il sistema · ✅ menu che sfocano quello che c'è dietro, o opachi a scelta · ✅ scorciatoie personalizzabili · ✅ gruppi del pannello in ordine a piacere, o nascosti · ✅ seconda finestra con la sola foto (F11) · 🔶 a schermo intero sul secondo monitor (mai provato con due) · ✅ primo avvio guidato · 🔶 avviso quando esce una versione nuova, con la pagina per scaricarla (non si installa da solo)
 
 ### Prestazioni
-- ✅ Regolazioni sulla GPU, fluide in 4K HDR · 🔶 funzionamento senza GPU (provato solo nell'ambiente di sviluppo)
+- ✅ Regolazioni sulla GPU, fluide in 4K HDR · ✅ foto vicine lette in anticipo: un RAW accanto si apre subito (0.4.1) · 🔶 funzionamento senza GPU (provato solo nell'ambiente di sviluppo)
 - 🔶 **Reti neurali accelerate**, scelte da sole o in Impostazioni > Reti neurali, e usate solo se danno la stessa risposta del processore, prima (la rete del rumore per JPEG e Fujifilm non usa le NPU: prepararla chiede oltre 6 GB di memoria):
   - NPU dei telefoni: Qualcomm con le sue librerie (84 MB, a richiesta), le altre attraverso Android. Provata sul simulatore di Qualcomm, mai su un telefono
   - NVIDIA RTX 30 e successive: CUDA e Tensor Core con TensorRT for RTX (90-152 MB, a richiesta). Mai provata: qui non c'è una scheda NVIDIA. RTX 20 e GTX usano Direct3D 12 o Vulkan

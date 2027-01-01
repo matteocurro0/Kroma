@@ -7,11 +7,13 @@
 
 use crate::dispositivi::{self, apri, cambia, leggi};
 use crate::ui::{Dispositivi, MainWindow};
+use kroma_motore::ricerca::{Ricerca, Trovato};
 use kroma_motore::sidecar::Sidecar;
+use kroma_motore::unioni::Unione;
 use kroma_motore::{DevelopSettings, Finestra, HdrInMemoria, Rgba8, Sopra, copie};
 use kroma_rete::canale::{self, Errore};
 use kroma_rete::copia::{Collegata, Copia, Modo, Pc, Qui};
-use kroma_rete::protocollo::{CartellaPc, Sviluppa, Tenuta};
+use kroma_rete::protocollo::{CartellaPc, Ordine, Pulizia, Sviluppa, Tenuta};
 use kroma_rete::{casa, cerca, da_esadecimale};
 use slint::ComponentHandle;
 use std::collections::{HashMap, HashSet};
@@ -195,9 +197,133 @@ pub fn ridotta(p: &Path) -> bool {
     })
 }
 
-/// Whether `p` is a photo of another device's folder.
+/// Whether `p` is another device's folder, or something in it.
 pub fn collegata(p: &Path) -> bool {
-    dove(p).is_some()
+    let l = LOCALI.read().unwrap_or_else(PoisonError::into_inner);
+    l.iter().any(|c| p.starts_with(&c.locale))
+}
+
+fn collegato(c: &Collegata) -> bool {
+    motore(&c.pc).is_some_and(|m| apri(&m.stato).collegato)
+}
+
+/// Who takes the noise out of a photo.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Chi {
+    Qui,
+    Computer,
+    /// The computer, which is away.
+    Assente,
+}
+
+/// Who takes the noise out of `p` as `s` asks: the computer, when it is there or has more of the
+/// photo than this device.
+pub fn chi_pulisce(p: &Path, s: &DevelopSettings) -> Chi {
+    let Some((c, _)) = dove(&copie::vero(p)) else {
+        return Chi::Qui;
+    };
+    match (ridotta(p), collegato(&c)) {
+        (true, false) => Chi::Assente,
+        (false, false) => Chi::Qui,
+        (false, true) if kroma_motore::pulito::pronta(p, s) => Chi::Qui,
+        (_, true) => Chi::Computer,
+    }
+}
+
+/// Whether the picture of `p` with `s` is asked of the computer: what is here is less.
+pub fn sviluppa_lui(p: &Path, s: &DevelopSettings) -> bool {
+    al_volo(p) || kroma_motore::pulito::quanto(s) > 0.0 && chi_pulisce(p, s) == Chi::Computer
+}
+
+/// Asks the computer that has `p` something about it, when it is there.
+fn su<R>(p: &Path, f: &mut dyn FnMut(&mut Pc, &Collegata, &str) -> Esito<R>) -> Option<Esito<R>> {
+    let (c, posto) = dove(&copie::vero(p)).filter(|(c, _)| collegato(c))?;
+    let m = motore(&c.pc)?;
+    Some(m.con(&mut |pc| f(pc, &c, &posto)))
+}
+
+/// Lets the computer's networks look at `p`; `None` when this device has to.
+pub fn cerca(p: &Path, s: &DevelopSettings, r: &Ricerca) -> Option<Trovato> {
+    match su(p, &mut |pc, c, posto| {
+        pc.cerca(&c.cartella, posto, s, r, &|_| true)
+    })? {
+        Ok(t) => Some(t),
+        Err(e) => {
+            avviso!("the computer did not look at the photo: {e}");
+            None
+        }
+    }
+}
+
+/// The picture of `p` with `s` within `lato`, from the computer, when what is here is less than
+/// that. Slow: on a worker.
+pub fn sviluppata(p: &Path, s: &DevelopSettings, lato: u32) -> Option<Rgba8> {
+    if !ridotta(p) {
+        return None;
+    }
+    su(p, &mut |pc, c, posto| {
+        pc.sviluppa(Sviluppa {
+            cartella: c.cartella.clone(),
+            foto: posto.to_owned(),
+            impostazioni: s.clone(),
+            misura: (lato, lato),
+            finestra: None,
+            sopra: Sopra::default(),
+            hdr: false,
+            svelta: false,
+        })
+    })?
+    .inspect_err(|e| avviso!("the computer did not develop the photo: {e}"))
+    .ok()
+    .map(|(i, _)| i)
+}
+
+/// Lets the computer make one of `foto`, whose originals it has: where the new photo will be
+/// here, once it has come. `None` when it is for this device.
+pub fn unisci(
+    foto: &[PathBuf],
+    tipo: Unione,
+    va: &dyn Fn(f32) -> bool,
+) -> Option<Result<PathBuf, String>> {
+    let prima = foto.first().filter(|_| foto.iter().any(|p| ridotta(p)))?;
+    let (c, _) = dove(&copie::vero(prima))?;
+    let posti = foto
+        .iter()
+        .map(|p| {
+            let (altra, posto) = dove(&copie::vero(p))?;
+            (altra.cartella == c.cartella && altra.pc == c.pc).then_some(posto)
+        })
+        .collect::<Option<Vec<_>>>()?;
+    let r = su(prima, &mut |pc, c, _| {
+        pc.unisci(&c.cartella, posti.clone(), tipo, va)
+    })?;
+    match r {
+        Ok(posto) => {
+            sveglia_tutti();
+            Some(Ok(c.locale.join(posto)))
+        }
+        // An older Kroma there: of what is here, then.
+        Err(Errore::Protocollo(e)) if e.starts_with("unknown variant") => None,
+        Err(e) => Some(Err(e.to_string())),
+    }
+}
+
+/// Lets the computer clean `p`, or does what `ordine` says: how it is going. An error says
+/// whether the computer's Kroma is too old for it; else it is away.
+pub fn pulisci(
+    p: &Path,
+    s: &DevelopSettings,
+    guardata: (f64, f64),
+    ordine: Ordine,
+) -> Result<Pulizia, bool> {
+    su(p, &mut |pc, c, posto| {
+        pc.pulisci(&c.cartella, posto, s, guardata, ordine)
+    })
+    .ok_or(false)?
+    .map_err(|e| {
+        avviso!("the computer does not clean the photo: {e}");
+        matches!(&e, Errore::Protocollo(e) if e.starts_with("unknown variant"))
+    })
 }
 
 /// The edits of `kroma` were just saved here: the computer hears of them soon.
@@ -408,8 +534,11 @@ impl Motore {
             }
             let aperta =
                 crate::sviluppo::STATO.with_borrow(|s| s.foto.as_ref().map(|f| f.percorso.clone()));
-            if si && aperta.is_some_and(|p| al_volo(&p)) {
-                crate::sviluppo::rifai();
+            if aperta.is_some_and(|p| collegata(&p)) {
+                crate::pulito::riprova(&app);
+                if si {
+                    crate::sviluppo::rifai();
+                }
                 app.window().request_redraw();
             }
         });
@@ -759,20 +888,26 @@ fn prendi(p: &Path) -> std::io::Result<Vec<u8>> {
     })
 }
 
-/// The small picture of a photo opened from the computer and not fetched yet. The outer `None`:
-/// it is to be made here, as any other.
+/// Whether what `s` erased from `p`, or the sky it puts, is still to be worked out here.
+pub fn da_cercare(p: &Path, s: &DevelopSettings) -> bool {
+    !kroma_motore::cancella::pronta(p, s) || !kroma_motore::cielo::pronto(p, s)
+}
+
+/// The small picture of a photo of the computer's that is not here yet, or whose edits need what
+/// only the computer has worked out. The outer `None`: it is to be made here, as any other.
 pub fn miniatura(p: &Path, s: Option<&DevelopSettings>, lato: u32) -> Option<Option<Rgba8>> {
-    let (c, posto) = dove(p).filter(|(c, _)| c.modo == Modo::AlVolo)?;
+    let (c, posto) = dove(p)?;
     let vero = copie::vero(p);
-    if std::fs::metadata(&vero).map_or(0, |m| m.len()) > 0 {
+    let qui = std::fs::metadata(&vero).map_or(0, |m| m.len()) > 0;
+    if qui && !s.is_some_and(|s| da_cercare(p, s)) || !qui && c.modo != Modo::AlVolo {
         return None;
     }
     let Some(m) = motore(&c.pc) else {
-        return Some(None);
+        return if qui { None } else { Some(None) };
     };
     // Edits the computer has not got yet go with the question.
     let mie = apri(&CAMBIATE).as_ref().is_some_and(|v| v.contains(p));
-    let r = match s.filter(|_| mie) {
+    let r = match s.filter(|_| mie || qui) {
         Some(s) => {
             let posto = casa::posto(&c.locale, &vero)?;
             m.con(&mut |pc| {
@@ -791,7 +926,10 @@ pub fn miniatura(p: &Path, s: Option<&DevelopSettings>, lato: u32) -> Option<Opt
         }
         None => m.con(&mut |pc| pc.miniatura(&c.cartella, &posto)),
     };
-    Some(r.ok())
+    match r {
+        Err(_) if qui => None,
+        r => Some(r.ok()),
+    }
 }
 
 /// How a photo was exported.
@@ -813,7 +951,9 @@ pub fn esporta(
     avanza: &dyn Fn(f32) -> bool,
 ) -> Result<Esportata, String> {
     let vero = copie::vero(p);
-    let Some((c, posto)) = dove(&vero).filter(|_| ridotta(p)) else {
+    let sua =
+        ridotta(p) || kroma_motore::pulito::quanto(s) > 0.0 && chi_pulisce(p, s) == Chi::Computer;
+    let Some((c, posto)) = dove(&vero).filter(|_| sua) else {
         return Ok(Esportata::Qui);
     };
     let Some(m) = motore(&c.pc) else {
@@ -835,12 +975,14 @@ pub struct Chiesta {
     pub finestra: Option<Finestra>,
     pub sopra: Sopra,
     pub hdr: bool,
+    /// It is for the loupe.
+    pub lente: bool,
     /// What becomes of it.
     pub poi: Box<dyn FnOnce(Rgba8, Option<HdrInMemoria>, f64) + Send>,
 }
 
-/// The newest picture wanted: of the whole photo, and of the part in view.
-static CHIESTE: Mutex<[Option<Chiesta>; 2]> = Mutex::new([None, None]);
+/// The newest picture wanted: of the whole photo, of the part in view, and of the loupe.
+static CHIESTE: Mutex<[Option<Chiesta>; 3]> = Mutex::new([None, None, None]);
 static CHIESTA: Condvar = Condvar::new();
 
 /// Tells the develop view where its picture comes from: 0 here, 1 being asked, 2 the computer,
@@ -857,7 +999,11 @@ pub fn sviluppa(c: Chiesta) {
             .name("kroma-lontano".into())
             .spawn(sviluppatore);
     });
-    let i = usize::from(c.finestra.is_some());
+    let i = if c.lente {
+        2
+    } else {
+        usize::from(c.finestra.is_some())
+    };
     apri(&CHIESTE)[i] = Some(c);
     CHIESTA.notify_all();
 }
@@ -883,12 +1029,12 @@ fn sviluppatore() {
                 break;
             }
         }
-        let Some(q) = v[1].take().or_else(|| v[0].take()) else {
+        let Some(q) = v[1].take().or_else(|| v[0].take()).or_else(|| v[2].take()) else {
             continue;
         };
         drop(v);
         let vero = copie::vero(&q.foto).into_owned();
-        let Some((c, posto)) = dove(&vero).filter(|(c, _)| c.modo == Modo::AlVolo) else {
+        let Some((c, posto)) = dove(&vero) else {
             continue;
         };
         let Some(m) = motore(&c.pc) else { continue };

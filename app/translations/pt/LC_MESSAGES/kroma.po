@@ -2981,9 +2981,6 @@ msgstr "O computador recusou. Abra lá a página Dispositivos e tente com o cód
 msgid "The folder cannot be made on this device."
 msgstr "Não é possível criar a pasta neste dispositivo."
 
-msgid "The folders stay in step while Kroma is open on both devices, on the same network. Cleaning noise with the neural network needs the original."
-msgstr "As pastas ficam em dia enquanto o Kroma está aberto nos dois dispositivos, na mesma rede. Limpar o ruído com a rede neural exige o original."
-
 msgid "The same files as on the computer."
 msgstr "Os mesmos arquivos do computador."
 
@@ -3227,3 +3224,30 @@ msgstr "Luz próxima"
 
 msgid "Distant light"
 msgstr "Luz distante"
+
+msgid "The neural network needs a graphics card, and the computer has none that can run it."
+msgstr "A rede neural precisa de uma placa de vídeo, e o computador não tem nenhuma que possa executá-la."
+
+msgid "The photo is on the computer, which is away now: it is cleaned when it is back."
+msgstr "A foto está no computador, que agora não está conectado: ela é limpa quando ele voltar."
+
+msgid "This photo cannot be cleaned."
+msgstr "Esta foto não pode ser limpa."
+
+msgid "Update Kroma on the computer: it cleans the photo for this device."
+msgstr "Atualize o Kroma no computador: é ele que limpa a foto para este dispositivo."
+
+msgid "The folders stay in step while Kroma is open on both devices, on the same network. What needs the whole photo or a neural network is done by the computer."
+msgstr "As pastas ficam sincronizadas enquanto o Kroma está aberto nos dois dispositivos, na mesma rede. O que precisa da foto inteira ou de uma rede neural é feito pelo computador."
+
+msgid "What a touch erases"
+msgstr "O que um toque apaga"
+
+msgid "Paint over what has to go: nothing else is touched."
+msgstr "Pinte sobre o que deve sumir: nada mais é alterado."
+
+msgid "Blur what is behind menus"
+msgstr "Desfocar o que está atrás dos menus"
+
+msgid "Turned off, menus are solid and nothing shows through them."
+msgstr "Desligado, os menus ficam opacos e não deixam ver nada."

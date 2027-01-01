@@ -7,7 +7,7 @@
 
 import { Tocco } from "componenti/tocco.slint";
 import { Tema, Aptica, TipoAptico } from "tema.slint";
-import { Vetro } from "componenti/vetro.slint";
+import { Vetro, VetroMenu } from "componenti/vetro.slint";
 import { Barra } from "barra.slint";
 import { Impostazioni } from "impostazioni.slint";
 import { Benvenuto, AvvisoNovita, AvvisoCaduta } from "benvenuto.slint";
@@ -1450,7 +1450,7 @@ export component MainWindow inherits Window {
         }
 
         // Why the last photo did not open: under the top bar, until dismissed or 8 s pass.
-        if root.errore != ErroreApertura.nessuno: Vetro {
+        if root.errore != ErroreApertura.nessuno: VetroMenu {
             x: root.box-x + (root.box-w - self.width) / 2;
             y: root.box-y + root.barra-h + root.margine;
             width: min(root.box-w, 460px);

@@ -152,10 +152,12 @@ pub fn rifletti(s: &mut DevelopSettings) {
     s.crop.flip_h = !s.crop.flip_h;
 }
 
-/// Where the photo's subject is, as fractions of the frame `(x0, y0, x1, y1)`: the face when
-/// there is one (`true`), else the subject. Slow: call it on a worker.
+/// Where something is, as fractions of the frame `(x0, y0, x1, y1)`, and whether it is a face.
+pub type Area = ((f64, f64, f64, f64), bool);
+
+/// Where the photo's subject is: the face when there is one, else the subject. Slow: call it on a worker.
 #[must_use]
-pub fn soggetto(v: &Vista) -> Option<((f64, f64, f64, f64), bool)> {
+pub fn soggetto(v: &Vista) -> Option<Area> {
     let area = |c| {
         let MaskShape::Prompt { seg, detail, .. } = trova(v, c)? else {
             return None;

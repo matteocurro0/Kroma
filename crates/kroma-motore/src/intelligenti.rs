@@ -7,6 +7,7 @@ use crate::acceleratore::Rete;
 use crate::develop::{Mask, MaskComponent, MaskShape, SegMask};
 use crate::{DevelopSettings, Foto, RenderRequest, StageCache};
 use lightcraft_geom::Point;
+use serde::{Deserialize, Serialize};
 use std::sync::{Arc, OnceLock};
 use tract_onnx::prelude::*;
 
@@ -14,7 +15,7 @@ mod passanti;
 pub use passanti::passanti;
 
 /// What can be found by itself.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Cosa {
     /// What the photo is about.
     Soggetto,
@@ -252,8 +253,24 @@ pub struct Vista {
 /// The long side the models look at: enough for a second, closer look at a part.
 const LATO: usize = 1600;
 
-/// Prepares `foto`, turned as `s` turns it, for [`trova`] and [`tocca`]. The adjustments do not
-/// count: what is found does not depend on when it is looked for.
+/// What [`vista`] depends on, to know whether one made before still holds: how the photo is
+/// turned, and what is erased from it.
+#[must_use]
+pub fn segno(foto: &Foto, s: &DevelopSettings) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::hash::DefaultHasher::new();
+    (s.orientation as u8).hash(&mut h);
+    if !s.erase.is_empty() {
+        crate::cancella::pronta(&foto.percorso, s).hash(&mut h);
+        serde_json::to_string(&s.erase)
+            .unwrap_or_default()
+            .hash(&mut h);
+    }
+    h.finish()
+}
+
+/// Prepares `foto`, turned as `s` turns it and without what was erased, for [`trova`] and
+/// [`tocca`]. The adjustments do not count: what is found does not depend on them.
 #[must_use]
 pub fn vista(foto: &Foto, s: &DevelopSettings) -> Vista {
     let mut n = foto.impostazioni_iniziali();
@@ -263,7 +280,7 @@ pub fn vista(foto: &Foto, s: &DevelopSettings) -> Vista {
     n.optics = d.optics;
     n.geometry = d.geometry;
     let img = lightcraft_pipeline::render_cached(
-        &foto.sorgente,
+        &crate::cancella::senza(&foto.percorso, foto.sorgente.clone(), &s.erase),
         &foto.info,
         &n,
         &RenderRequest::fit(LATO, LATO),

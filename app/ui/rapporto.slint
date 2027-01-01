@@ -2,7 +2,7 @@
 // the files that could not be read.
 
 import { Tema, Aptica, TipoAptico } from "tema.slint";
-import { Vetro, Pulsante, Scorrimento } from "componenti/vetro.slint";
+import { Pulsante, Scorrimento, VetroMenu } from "componenti/vetro.slint";
 import { Importa, Mancante } from "dati.slint";
 
 component Righe inherits VerticalLayout {
@@ -51,10 +51,10 @@ component Righe inherits VerticalLayout {
 export component RapportoPreset {
     callback chiudi();
     Rectangle {
-        background: #000000a0;
+        background: Tema.velo-menu;
         TouchArea { clicked => { root.chiudi(); } }
     }
-    Vetro {
+    VetroMenu {
         x: (root.width - self.width) / 2;
         y: (root.height - self.height) / 2;
         width: min(root.width - 24px, 480px);

@@ -8,6 +8,7 @@ use kroma_motore::develop::SegMask;
 use kroma_motore::inquadratura::Inquadratura;
 use kroma_motore::intelligenti::{self, Cosa, Vista};
 use kroma_motore::maschere::{self, MISURA, Mask, MaskOp, MaskShape, Point, Punta, Tipo};
+use kroma_motore::ricerca::{Ricerca, Trovato};
 use kroma_motore::{DevelopSettings, Foto, Velo};
 use slint::{Color, ComponentHandle, Model, ModelRc, VecModel};
 use std::cell::{Cell, RefCell};
@@ -75,8 +76,8 @@ thread_local! {
 /// What the models look at, ready for the open photo: preparing it takes longer than a touch.
 static OCCHIO: Mutex<Option<Occhio>> = Mutex::new(None);
 
-/// The photo, how it is turned, and what the models look at.
-type Occhio = (Arc<Foto>, u8, Arc<Vista>);
+/// The photo, its [`intelligenti::segno`], and what the models look at.
+type Occhio = (Arc<Foto>, u64, Arc<Vista>);
 
 thread_local! {
     /// The search under way, by number: an older one that ends late counts for nothing.
@@ -91,7 +92,7 @@ thread_local! {
 }
 
 pub fn occhio(foto: &Arc<Foto>, s: &DevelopSettings) -> Arc<Vista> {
-    let giro = s.orientation as u8;
+    let giro = intelligenti::segno(foto, s);
     let mut o = OCCHIO
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -111,7 +112,7 @@ pub fn occhio(foto: &Arc<Foto>, s: &DevelopSettings) -> Arc<Vista> {
 pub fn cerca<T: Send + 'static>(
     app: &MainWindow,
     tipo: i32,
-    f: impl FnOnce(&Vista) -> Option<T> + Send + 'static,
+    f: impl FnOnce(&dyn Fn(Ricerca) -> Option<Trovato>) -> Option<T> + Send + 'static,
     poi: impl FnOnce(&MainWindow, Option<T>) + Send + 'static,
 ) {
     let Some((foto, s)) =
@@ -126,7 +127,7 @@ pub fn cerca<T: Send + 'static>(
     g.set_niente(-1);
     let weak = app.as_weak();
     crate::lavoro::rete("mask", move || {
-        let r = f(&occhio(&foto, &s));
+        let r = f(&|r| crate::ricerca::trova(&foto, &s, &r));
         let _ = weak.upgrade_in_event_loop(move |app| {
             let aperta =
                 STATO.with_borrow(|s| s.foto.as_ref().is_some_and(|f| f.percorso == foto.percorso));
@@ -492,7 +493,7 @@ fn nuova(app: &MainWindow, tipo: Tipo, dove: Dove) {
         cerca(
             app,
             numero(Some(tipo)),
-            move |v| intelligenti::trova(v, cosa),
+            move |f| f(Ricerca::Maschera(cosa))?.forma(),
             |app, f| match f {
                 Some(f) => metti(app, f),
                 None => {
@@ -509,7 +510,7 @@ fn nuova(app: &MainWindow, tipo: Tipo, dove: Dove) {
         cerca(
             app,
             7,
-            move |v| gia.or_else(|| intelligenti::profondita(v)),
+            move |f| gia.or_else(|| f(Ricerca::Distanze)?.mappa()),
             |app, d| match d {
                 Some(d) => metti(app, vicine(Some(d))),
                 None => {
@@ -861,7 +862,7 @@ fn tocca(app: &MainWindow, q: &Inquadratura, c: &Colpo, tirata: bool) {
     cerca(
         app,
         5,
-        move |v| intelligenti::tocca(v, &si, &no),
+        move |f| f(Ricerca::Tocchi(si, no))?.forma(),
         move |app, f| {
             PUNTI.set((Vec::new(), Vec::new()));
             let Some(mut f) = f else {

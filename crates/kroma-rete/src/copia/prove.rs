@@ -339,6 +339,13 @@ fn nothing_outside_the_library_can_be_asked_for() {
     assert_eq!(std::fs::read(p.pc.join("a.jpg")).expect("a").len(), 100);
 }
 
+/// A computer with an older Kroma is told from one that could not.
+#[test]
+fn an_old_computer_is_recognised() {
+    let e = serde_json::from_str::<Domanda>(r#"{"Mai":{"x":1}}"#).expect_err("unknown");
+    assert!(e.to_string().starts_with("unknown variant"), "{e}");
+}
+
 /// With a real RAW: reduced, on the fly, developed and exported by the computer.
 #[test]
 fn a_raw_is_reduced_developed_and_exported_there() {
@@ -386,6 +393,40 @@ fn a_raw_is_reduced_developed_and_exported_there() {
     .expect("exports");
     let b = std::fs::read(&dest).expect("exported");
     assert!(b.len() > 200_000, "{}", b.len());
+    // The computer looks at the photo and cleans it: here there is only a small one.
+    let s = DevelopSettings::default();
+    let r = pc.cerca(&cartella, "a.CR2", &s, &Ricerca::Toppe, &|_| true);
+    assert!(matches!(r, Ok(Trovato::Toppe(v)) if v.is_empty()));
+    let r = Ricerca::Ritrova(Box::new(s.clone()));
+    let r = pc.cerca(&cartella, "a.CR2", &s, &r, &|_| true);
+    assert!(matches!(r, Ok(Trovato::Impostazioni(n)) if *n == s));
+    assert!(
+        pc.cerca(&cartella, "../a.CR2", &s, &Ricerca::Sole, &|_| true)
+            .is_err()
+    );
+    let p0 = pc
+        .pulisci(&cartella, "a.CR2", &s, (0.5, 0.5), Ordine::Fai)
+        .expect("says");
+    assert!(!p0.lavora && !p0.parte);
+    // Two photos make one there, beside the first.
+    std::fs::copy(&raw, p.pc.join("b.CR2")).expect("copies");
+    let tipo = kroma_motore::unioni::Unione::Pila(kroma_motore::impila::Pila::Media);
+    let due = vec!["a.CR2".to_owned(), "b.CR2".to_owned()];
+    let nuova = pc
+        .unisci(&cartella, due, tipo, &|_| true)
+        .expect("one of two");
+    assert!(
+        p.pc.join(&nuova).is_file() && nuova.ends_with(".dng"),
+        "{nuova}"
+    );
+    std::fs::remove_file(p.pc.join(&nuova)).expect("ours");
+    std::fs::remove_file(p.pc.join("b.CR2")).expect("ours");
+    // The line is still good after work on the side, left halfway too.
+    let meta = p.dir.join("meta.jpg");
+    let r = pc.esporta(&cartella, "a.CR2", &s, &o, &meta, &|_| false);
+    assert!(r.is_err() && !meta.exists());
+    pc.esporta(&cartella, "a.CR2", &s, &o, &meta, &|_| true)
+        .expect("exports again");
     c.finisci(&mut pc, &t).expect("ends");
     assert!(!qui.exists() && p.pc.join("a.CR2").exists());
 

@@ -163,6 +163,8 @@ pub fn avvia(app: &MainWindow) {
                 if foto.len() == v.foto.len() && foto.iter().all(|p| note.contains(p)) {
                     continue;
                 }
+                // The grid may be busy opening and not take them: they are offered again.
+                prima.clear();
                 if weak
                     .upgrade_in_event_loop(move |app| libreria::aggiorna(&app, &cartella, foto))
                     .is_err()

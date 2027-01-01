@@ -146,9 +146,8 @@ export component Parole inherits VerticalLayout {
             for p in Archivio.suggerite: Rectangle {
                 width: idea.preferred-width + 20px;
                 border-radius: self.height / 2;
-                border-width: 1px;
-                border-color: tps.has-hover ? Tema.testo-secondario : Tema.vetro-divisore;
-                animate border-color { duration: Tema.d-rapida; }
+                background: tps.has-hover ? Tema.vetro-divisore : Tema.vetro-tasto;
+                animate background { duration: Tema.d-rapida; }
                 idea := Text {
                     text: "+ " + p;
                     font-family: Tema.font-ui;

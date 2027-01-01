@@ -152,7 +152,7 @@ pub fn crea(nome: &str, s: &DevelopSettings) -> Preset {
 }
 
 /// `p` applied to a photo with settings `s`, at full strength. Its masks may still have to find
-/// what they cover: see [`completa`].
+/// what they cover: see [`crate::ricerca::Ricerca::Ritrova`].
 #[must_use]
 pub fn applica(p: &Preset, s: &DevelopSettings, foto: &Foto) -> DevelopSettings {
     let mut n = lightcraft_engine::presets::apply_preset_to_photo(p, s, None, 1.0, &foto.info);
@@ -174,11 +174,6 @@ pub fn applica(p: &Preset, s: &DevelopSettings, foto: &Foto) -> DevelopSettings 
 #[must_use]
 pub fn da_completare(nuove: &DevelopSettings, prima: &DevelopSettings) -> bool {
     intelligenti::da_ritrovare(nuove, prima)
-}
-
-/// Finds on `foto` what the masks that came with a preset cover. Slow: call it on a worker.
-pub fn completa(nuove: &mut DevelopSettings, prima: &DevelopSettings, foto: &Foto) {
-    intelligenti::ritrova(foto, nuove, prima);
 }
 
 /// Gives the masks of `nuove` that have yet to look at the photo what those of the same name in
@@ -337,7 +332,7 @@ mod tests {
         let mut s = applica(&p, &base, &cielo);
         assert!(da_completare(&s, &base));
         assert!(subito(&s, &base).masks.is_empty());
-        completa(&mut s, &base, &cielo);
+        intelligenti::ritrova(&cielo, &mut s, &base);
         assert_eq!((s.light.exposure, s.light.contrast), (0.7, 8.0));
         assert!((0.2..0.9).contains(&prende(&s, 0)), "{}", prende(&s, 0));
         // Again: one sky, not two.
@@ -346,7 +341,7 @@ mod tests {
         let c = copia(&s);
         assert!(serde_json::to_string(&c.settings).expect("text").len() < 40_000);
         let mut n = applica(&trova("Natural Portrait"), &base, &volto);
-        completa(&mut n, &base, &volto);
+        intelligenti::ritrova(&volto, &mut n, &base);
         assert!(prende(&n, 0) > 0.0, "a face");
         // A mask drawn by hand stays on its photo.
         crate::maschere::aggiungi(

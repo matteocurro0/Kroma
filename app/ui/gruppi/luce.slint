@@ -4,7 +4,7 @@
 
 import { Tocco } from "../componenti/tocco.slint";
 import { Tema, Aptica, TipoAptico } from "../tema.slint";
-import { Controllo, Etichette, Pannello, SezioneDati } from "../dati.slint";
+import { Controllo, Etichette, Gruppi, Pannello, SezioneDati } from "../dati.slint";
 import { Valore } from "../componenti/valore.slint";
 import { Manopola } from "../componenti/manopola.slint";
 import { Nome, Regolazione, Tondo } from "comune.slint";
@@ -150,6 +150,8 @@ export component Luce inherits VerticalLayout {
     in property <length> spazio: 226px;
     property <[int]> ordine: [6, 4, 1, 3, 5];
     property <bool> hdr: root.s.opzioni.length > 0 && root.s.opzioni[0].attiva;
+    // Offered where a screen can show it; a photo that has it already can always lose it.
+    property <bool> c-e-hdr: Gruppi.puo-hdr || root.hdr;
     // Contrast and HDR beside the faders, instead of under them.
     property <bool> affiancato: Pannello.compatto && root.width >= 300px;
     property <length> largo: root.width - (root.affiancato ? 78px : 0px);
@@ -200,7 +202,7 @@ export component Luce inherits VerticalLayout {
                     cliccato => { Pannello.tono-auto(); }
                 }
             }
-            HorizontalLayout {
+            if root.c-e-hdr: HorizontalLayout {
                 alignment: center;
                 Chip {
                     testo: Etichette.opzione("hdr.enabled");
@@ -234,14 +236,14 @@ export component Luce inherits VerticalLayout {
                     cliccato => { Pannello.tono-auto(); }
                 }
             }
-            RigaOpzione {
+            if root.c-e-hdr: RigaOpzione {
                 testo: Etichette.opzione("hdr.enabled");
                 attiva: root.hdr;
                 partenza: root.s.opzioni[0].partenza;
                 cambia(v) => { Pannello.opzione("hdr.enabled", v); }
             }
             if root.hdr: Regolazione { c: root.s.controlli[0]; }
-            if !root.hdr: Nome {
+            if root.c-e-hdr && !root.hdr: Nome {
                 height: 40px;
                 text: @tr("Highlights brighter than white, on an HDR screen.");
                 font-size: 11.5px;

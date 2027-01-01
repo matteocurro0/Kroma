@@ -3,17 +3,22 @@
 
 use crate::canale::{Canale, Chiavi, Errore, Portiere, rispondi};
 use crate::protocollo::{
-    ATTESA, CartellaPc, Domanda, FotoPc, PEZZO, Risposta, Sviluppa, Tenuta, VERSIONE, ascolta,
-    impronta,
+    ATTESA, CartellaPc, Domanda, FotoPc, Ordine, PEZZO, Pulizia, Risposta, Sviluppa, Tenuta,
+    VERSIONE, ascolta, impronta,
 };
+use kroma_motore::intelligenti::{self, Vista};
+use kroma_motore::pulito::{self, Avanzamento, Metodo};
+use kroma_motore::ricerca::{self, Ricerca, Trovato};
 use kroma_motore::sidecar::{self, Sidecar};
-use kroma_motore::{Foto, Rgba8, StageCache, cancella, copie, esporta, ridotta, risorse, segni};
+use kroma_motore::{
+    DevelopSettings, Foto, Rgba8, StageCache, cancella, copie, esporta, ridotta, risorse, segni,
+};
 use std::collections::HashMap;
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::net::{Ipv4Addr, TcpListener, UdpSocket};
 use std::path::{Component, Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use std::sync::{Arc, Condvar, Mutex, PoisonError};
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, Ordering};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 /// A file this long is worth reducing even when it is not a RAW.
@@ -22,6 +27,10 @@ const GRANDE: u64 = 40 << 20;
 const PESO_RIDOTTA: u64 = 3 << 20;
 /// Room for the reduced photos kept here.
 const SPAZIO: u64 = 3 << 30;
+/// How long an answer waits for what was started on the side.
+const TURNO: Duration = Duration::from_millis(700);
+/// Enough stack for the deepest network, whatever the system gives by default.
+const PILA: usize = 16 << 20;
 /// Files a decoder does not make a RAW of.
 const COMUNI: [&str; 14] = [
     "jpg", "jpeg", "jpe", "png", "tif", "tiff", "webp", "heic", "heif", "avif", "jxl", "psd",
@@ -124,6 +133,9 @@ fn aspetto(p: &Path) -> Aspetto {
 /// What was read of a photo's edits: how its files looked, their print, the camera profile.
 type Letta = ([Aspetto; 2], Option<String>, String);
 
+/// What a job does, on its own thread.
+type Da = Box<dyn FnOnce(&Servizio, &Compito) -> Result<Fatta, String> + Send>;
+
 struct Servizio {
     casa: Arc<dyn Casa>,
     /// Where the reduced photos and the exports are made.
@@ -133,6 +145,100 @@ struct Servizio {
     occupati: Mutex<u32>,
     libero: Condvar,
     giro: AtomicU32,
+    /// The photo the networks looked at last.
+    guardata: Mutex<Option<Guardata>>,
+    /// What is being cleaned for each device.
+    pulizie: Mutex<HashMap<[u8; 32], Pulendo>>,
+    scarico: Mutex<Option<Scarico>>,
+}
+
+/// A photo the networks look at, ready for more questions.
+struct Guardata {
+    posto: PathBuf,
+    aspetto: Aspetto,
+    profilo: String,
+    foto: Arc<Foto>,
+    /// With its [`intelligenti::segno`].
+    vista: Option<(u64, Arc<Vista>)>,
+}
+
+/// A photo being cleaned for a device.
+struct Pulendo {
+    foto: PathBuf,
+    metodo: Metodo,
+    a: Arc<Avanzamento>,
+    esito: Arc<Mutex<Option<Result<(), pulito::Errore>>>>,
+}
+
+/// A network being downloaded for a device.
+struct Scarico {
+    metodo: Metodo,
+    ferma: Arc<AtomicBool>,
+    /// The bits of a part of 1.
+    quanto: Arc<AtomicU32>,
+    /// 0 going, 1 done, 2 failed.
+    stato: Arc<AtomicU8>,
+}
+
+/// What a line has under way.
+#[derive(Default)]
+struct Linea {
+    in_mano: Option<InMano>,
+    esportata: Option<PathBuf>,
+    compito: Option<Arc<Compito>>,
+}
+
+/// Something done on the side for a line, which asks now and then how it goes.
+#[derive(Default)]
+struct Compito {
+    esito: Mutex<Option<Result<Fatta, String>>>,
+    pronto: Condvar,
+    basta: AtomicBool,
+    /// The cleaning of the photo.
+    pulizia: Avanzamento,
+    /// The rest, as the bits of a part of 1.
+    parte: AtomicU32,
+}
+
+/// What came of it.
+enum Fatta {
+    /// A file, to be read in pieces.
+    File(PathBuf),
+    Detta(Risposta, Vec<u8>),
+}
+
+impl Compito {
+    fn quanto(&self) -> f32 {
+        let (p, r) = (
+            self.pulizia.quanto(),
+            f32::from_bits(self.parte.load(Ordering::Relaxed)),
+        );
+        if p > 0.0 { p * 0.8 + r * 0.2 } else { r }
+    }
+
+    fn smetti(&self) {
+        self.basta.store(true, Ordering::SeqCst);
+        self.pulizia.ferma();
+        if let Some(Ok(Fatta::File(f))) = blocca(&self.esito).take() {
+            let _ = std::fs::remove_file(f);
+        }
+    }
+
+    fn finito(&self, r: Result<Fatta, String>) {
+        let mut e = blocca(&self.esito);
+        if self.basta.load(Ordering::SeqCst) {
+            if let Ok(Fatta::File(f)) = r {
+                let _ = std::fs::remove_file(f);
+            }
+            return;
+        }
+        *e = Some(r);
+        self.pronto.notify_all();
+    }
+}
+
+fn blocca<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// The service, until it is dropped.
@@ -165,6 +271,9 @@ pub fn accendi(casa: Arc<dyn Casa>, chiavi: Chiavi, dir: PathBuf) -> std::io::Re
         occupati: Mutex::new(0),
         libero: Condvar::new(),
         giro: AtomicU32::new(0),
+        guardata: Mutex::default(),
+        pulizie: Mutex::default(),
+        scarico: Mutex::default(),
     });
     let id = crate::id_di(&chiavi.pubblica);
     let b = basta.clone();
@@ -197,6 +306,7 @@ pub fn accendi(casa: Arc<dyn Casa>, chiavi: Chiavi, dir: PathBuf) -> std::io::Re
                 let (s, chiavi, aperte, b) = (s.clone(), chiavi.clone(), aperte.clone(), b.clone());
                 let _ = std::thread::Builder::new()
                     .name("kroma-linea".into())
+                    .stack_size(PILA)
                     .spawn(move || {
                         if let Ok(Some(c)) = rispondi(linea, &chiavi, &*s.casa) {
                             s.servi(c, &b);
@@ -211,8 +321,8 @@ pub fn accendi(casa: Arc<dyn Casa>, chiavi: Chiavi, dir: PathBuf) -> std::io::Re
 /// The photo a line is developing.
 struct InMano {
     posto: PathBuf,
-    /// The camera profile it was opened with, and whether its RAW was cleaned.
-    letta: (String, bool),
+    /// The camera profile it was opened with, and how much of it was cleaned.
+    letta: (String, u8),
     foto: Arc<Foto>,
     cache: StageCache,
     /// At full resolution, for a zoomed view.
@@ -220,11 +330,10 @@ struct InMano {
 }
 
 impl Servizio {
-    fn servi(&self, mut c: Canale, basta: &AtomicBool) {
+    fn servi(self: &Arc<Self>, mut c: Canale, basta: &AtomicBool) {
         let chi = c.chiave;
         let mut nome = None;
-        let mut in_mano = None;
-        let mut esportata = None;
+        let mut linea = Linea::default();
         let r = ascolta(&mut c, &mut |d, corpo| {
             if basta.load(Ordering::SeqCst) || !self.casa.conosce(&chi) {
                 return Err("closed".into());
@@ -238,13 +347,16 @@ impl Servizio {
                 }
                 nome = Some(n.clone());
             }
-            self.rispondi(&chi, d, corpo, &mut in_mano, &mut esportata)
+            self.rispondi(&chi, d, corpo, &mut linea)
         });
         if let Err(Errore::Protocollo(e)) = r {
             eprintln!("kroma: a device said something unexpected: {e}");
         }
-        if let Some(p) = esportata {
+        if let Some(p) = linea.esportata {
             let _ = std::fs::remove_file(p);
+        }
+        if let Some(c) = linea.compito {
+            c.smetti();
         }
         if let Some(n) = nome {
             self.casa.collegato(&chi, &n, false);
@@ -317,12 +429,11 @@ impl Servizio {
     }
 
     fn rispondi(
-        &self,
+        self: &Arc<Self>,
         chi: &[u8; 32],
         d: Domanda,
         corpo: Vec<u8>,
-        in_mano: &mut Option<InMano>,
-        esportata: &mut Option<PathBuf>,
+        linea: &mut Linea,
     ) -> Result<(Risposta, Vec<u8>), String> {
         let solo = |r: Risposta| Ok((r, Vec::new()));
         match d {
@@ -436,7 +547,7 @@ impl Servizio {
                     b,
                 ))
             }
-            Domanda::Sviluppa(s) => self.sviluppa(&s, in_mano),
+            Domanda::Sviluppa(s) => self.sviluppa(&s, &mut linea.in_mano),
             Domanda::Esporta {
                 cartella,
                 foto,
@@ -444,22 +555,12 @@ impl Servizio {
                 opzioni,
             } => {
                 let p = self.foto(&cartella, &foto)?;
-                if let Some(v) = esportata.take() {
-                    let _ = std::fs::remove_file(v);
-                }
-                let _posto = self.posto();
-                let f = esporta::prepara(&p, &impostazioni, &opzioni)?;
-                let n = self.giro.fetch_add(1, Ordering::SeqCst);
-                let dest = self
-                    .dir
-                    .join(format!("esportata-{}-{n}", std::process::id()));
-                let segni = segni::leggi(&p).ok().flatten();
-                esporta::esporta(&f, &impostazioni, segni.as_ref(), &opzioni, &dest)?;
-                *esportata = Some(dest.clone());
-                pezzo(&dest, 0, String::new())
+                let c = Compito::default();
+                let f = self.esporta(&p, &impostazioni, &opzioni, &c)?;
+                linea.pronta(Fatta::File(f))
             }
             Domanda::Esportata { da } => pezzo(
-                esportata.as_ref().ok_or("nothing exported")?,
+                linea.esportata.as_ref().ok_or("nothing exported")?,
                 da,
                 String::new(),
             ),
@@ -488,7 +589,267 @@ impl Servizio {
                 Ok((Risposta::Pezzi(n), t.concat()))
             }
             Domanda::Tengo(v) => solo(Risposta::Fatto(self.casa.tiene(chi, v))),
+            Domanda::Cerca {
+                cartella,
+                foto,
+                impostazioni,
+                cosa,
+            } => {
+                let p = self.foto(&cartella, &foto)?;
+                linea.pronta(self.cerca(&p, &impostazioni, &cosa)?)
+            }
+            Domanda::Unisci { .. } => Err("it is started on the side".into()),
+            Domanda::Comincia(d) => {
+                if let Some(c) = linea.compito.take() {
+                    c.smetti();
+                }
+                let c = Arc::new(Compito::default());
+                let fa: Da = match *d {
+                    Domanda::Cerca {
+                        cartella,
+                        foto,
+                        impostazioni,
+                        cosa,
+                    } => {
+                        let p = self.foto(&cartella, &foto)?;
+                        Box::new(move |s, _| s.cerca(&p, &impostazioni, &cosa))
+                    }
+                    Domanda::Esporta {
+                        cartella,
+                        foto,
+                        impostazioni,
+                        opzioni,
+                    } => {
+                        let p = self.foto(&cartella, &foto)?;
+                        Box::new(move |s, c| {
+                            s.esporta(&p, &impostazioni, &opzioni, c).map(Fatta::File)
+                        })
+                    }
+                    Domanda::Unisci {
+                        cartella,
+                        foto,
+                        tipo,
+                    } => {
+                        let da = self.radice(&cartella)?;
+                        let foto = foto
+                            .iter()
+                            .map(|f| self.foto(&cartella, f))
+                            .collect::<Result<Vec<_>, _>>()?;
+                        Box::new(move |s, c| {
+                            let _posto = s.posto();
+                            let p = kroma_motore::unioni::unisci(&foto, tipo, |q| {
+                                c.parte.store(q.to_bits(), Ordering::Relaxed);
+                                !c.basta.load(Ordering::SeqCst)
+                            })?;
+                            let nome = posto(&da, &p).ok_or("outside the folder")?;
+                            Ok(Fatta::Detta(Risposta::Fatto(vec![nome]), Vec::new()))
+                        })
+                    }
+                    _ => return Err("not something to start".into()),
+                };
+                let (io, suo) = (self.clone(), c.clone());
+                std::thread::Builder::new()
+                    .name("kroma-compito".into())
+                    .stack_size(PILA)
+                    .spawn(move || {
+                        // A photo that brings its thread down is an answer too.
+                        let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                            fa(&io, &suo)
+                        }));
+                        suo.finito(r.unwrap_or_else(|_| Err("it failed".into())));
+                    })
+                    .map_err(|e| e.to_string())?;
+                linea.compito = Some(c);
+                linea.a_che_punto()
+            }
+            Domanda::Continua => linea.a_che_punto(),
+            Domanda::Smetti => {
+                if let Some(c) = linea.compito.take() {
+                    c.smetti();
+                }
+                solo(Risposta::Fatto(Vec::new()))
+            }
+            Domanda::Pulisci {
+                cartella,
+                foto,
+                impostazioni,
+                guardata,
+                ordine,
+            } => {
+                let p = self.foto(&cartella, &foto)?;
+                solo(Risposta::Pulizia(self.pulisci(
+                    chi,
+                    &p,
+                    &impostazioni,
+                    guardata,
+                    ordine,
+                )?))
+            }
         }
+    }
+
+    /// Exports `p` into a file of its own.
+    fn esporta(
+        &self,
+        p: &Path,
+        s: &DevelopSettings,
+        o: &esporta::Opzioni,
+        c: &Compito,
+    ) -> Result<PathBuf, String> {
+        // It may take minutes: others open their photos meanwhile.
+        if o.formato != esporta::Formato::Dng {
+            pulito::assicura_con(p, s, &c.pulizia).map_err(|e| e.to_string())?;
+        }
+        let _posto = self.posto();
+        let f = esporta::prepara(p, s, o, &c.pulizia)?;
+        let n = self.giro.fetch_add(1, Ordering::SeqCst);
+        let dest = self
+            .dir
+            .join(format!("esportata-{}-{n}", std::process::id()));
+        let segni = segni::leggi(p).ok().flatten();
+        let va = |q: f32| {
+            c.parte.store(q.to_bits(), Ordering::Relaxed);
+            !c.basta.load(Ordering::SeqCst)
+        };
+        esporta::esporta_con(&f, s, segni.as_ref(), o, &dest, &va).inspect_err(|_| {
+            let _ = std::fs::remove_file(&dest);
+        })?;
+        Ok(dest)
+    }
+
+    /// Lets the networks look at `p`.
+    fn cerca(&self, p: &Path, s: &DevelopSettings, r: &Ricerca) -> Result<Fatta, String> {
+        let apri = |lato: usize| {
+            let _posto = self.posto();
+            kroma_motore::carica_per(p, lato, s)
+                .map(Arc::new)
+                .map_err(|e| e.to_string())
+        };
+        let foto = if *r == Ricerca::Toppe {
+            // The fillings are for the whole photo.
+            apri(usize::MAX)?
+        } else {
+            let (ora, profilo) = (aspetto(p), kroma_motore::profilo_di(s));
+            let gia = blocca(&self.guardata)
+                .as_ref()
+                .filter(|g| g.posto == p && g.aspetto == ora && g.profilo == profilo)
+                .map(|g| g.foto.clone());
+            match gia {
+                Some(f) => f,
+                None => {
+                    let foto = apri(3600)?;
+                    *blocca(&self.guardata) = Some(Guardata {
+                        posto: p.to_path_buf(),
+                        aspetto: ora,
+                        profilo: profilo.to_owned(),
+                        foto: foto.clone(),
+                        vista: None,
+                    });
+                    foto
+                }
+            }
+        };
+        let occhio = || {
+            let giro = intelligenti::segno(&foto, s);
+            let gia = blocca(&self.guardata)
+                .as_ref()
+                .filter(|g| Arc::ptr_eq(&g.foto, &foto))
+                .and_then(|g| g.vista.clone())
+                .filter(|v| v.0 == giro);
+            if let Some((_, v)) = gia {
+                return v;
+            }
+            let v = Arc::new(intelligenti::vista(&foto, s));
+            if let Some(g) = blocca(&self.guardata)
+                .as_mut()
+                .filter(|g| Arc::ptr_eq(&g.foto, &foto))
+            {
+                g.vista = Some((giro, v.clone()));
+            }
+            v
+        };
+        Ok(match ricerca::cerca(&foto, s, r, &occhio)? {
+            Trovato::Toppe(v) => Fatta::Detta(
+                Risposta::Pezzi(v.iter().map(|b| b.len() as u32).collect()),
+                v.concat(),
+            ),
+            t => Fatta::Detta(Risposta::Trovato(Box::new(t)), Vec::new()),
+        })
+    }
+
+    /// Cleans `p` for the device `chi`, or does what `ordine` says; how it is going.
+    fn pulisci(
+        &self,
+        chi: &[u8; 32],
+        p: &Path,
+        s: &DevelopSettings,
+        guardata: (f64, f64),
+        ordine: Ordine,
+    ) -> Result<Pulizia, String> {
+        let voluta = pulito::quanto(s) > 0.0 && ordine != Ordine::Ferma;
+        let pronta = voluta && pulito::pronta(p, s);
+        let metodo = pulito::per(p, s);
+        let colori = metodo == Metodo::Foto;
+        // The one asked for, even while the filter stands in for it.
+        let sua = if colori { metodo } else { Metodo::Rete };
+        let (rete, mega) = pulito::rete(sua);
+        let mut r = Pulizia {
+            colori,
+            rete,
+            mega,
+            pronta,
+            ..Pulizia::default()
+        };
+        {
+            let mut sc = blocca(&self.scarico);
+            let va = |x: &Scarico| x.stato.load(Ordering::SeqCst) == 0;
+            match ordine {
+                Ordine::FermaScarico => {
+                    if let Some(x) = sc.take() {
+                        x.ferma.store(true, Ordering::SeqCst);
+                    }
+                }
+                Ordine::Scarica if !rete && !sc.as_ref().is_some_and(va) => {
+                    *sc = Some(scarica(sua)?);
+                }
+                _ => {}
+            }
+            if let Some(x) = sc.as_ref().filter(|x| x.metodo == sua && !rete) {
+                r.scarico = va(x).then(|| f32::from_bits(x.quanto.load(Ordering::Relaxed)));
+                r.scarico_fallito = x.stato.load(Ordering::SeqCst) == 2;
+            }
+        }
+        let mut v = blocca(&self.pulizie);
+        if let Some(l) = v.get(chi) {
+            use pulito::Errore::Fermata;
+            // Finished, but for other settings; or for something else.
+            let altra = matches!(*blocca(&l.esito), Some(Ok(()) | Err(Fermata)));
+            let via = match ordine {
+                // Said late of a photo that was closed: the one open now goes on.
+                Ordine::Ferma => l.foto == p,
+                _ => altra || pronta || !voluta || l.foto != p || l.metodo != metodo,
+            };
+            if via {
+                l.a.ferma();
+                v.remove(chi);
+            }
+        }
+        if voluta && !pronta && (rete || !colori) && !v.contains_key(chi) {
+            v.insert(*chi, comincia_a_pulire(p, s, metodo, guardata)?);
+        }
+        if let Some(l) = v.get(chi) {
+            match &*blocca(&l.esito) {
+                None => {
+                    (r.lavora, r.quanto, r.parte) = (true, l.a.quanto(), l.a.parte());
+                    r.manca = l.a.manca().map(|t| t.as_secs() as u32);
+                }
+                Some(Ok(()) | Err(pulito::Errore::Fermata)) => {}
+                Some(Err(pulito::Errore::NonAdatta)) => r.guasto = 1,
+                Some(Err(pulito::Errore::SenzaScheda)) => r.guasto = 3,
+                Some(Err(pulito::Errore::Altro(_))) => r.guasto = 2,
+            }
+        }
+        Ok(r)
     }
 
     fn cartella(&self, c: &Path) -> CartellaPc {
@@ -600,9 +961,10 @@ impl Servizio {
         let p = self.foto(&s.cartella, &s.foto)?;
         let i = &s.impostazioni;
         let voluta = || {
-            let pulita =
-                kroma_motore::pulito::quanto(i) > 0.0 && kroma_motore::pulito::pronta(&p, i);
-            (kroma_motore::profilo_di(i).to_owned(), pulita)
+            (
+                kroma_motore::profilo_di(i).to_owned(),
+                pulito::a_che_punto(&p, i),
+            )
         };
         let apri = |lato: usize| {
             let _posto = self.posto();
@@ -637,8 +999,8 @@ impl Servizio {
             _ => (&m.foto, &m.cache),
         };
         if !cancella::pronta(&foto.percorso, i) {
-            let _posto = self.posto();
-            cancella::assicura(foto, i)?;
+            // Made on the whole photo: an export uses them too.
+            self.cerca(&p, i, &Ricerca::Toppe)?;
         }
         kroma_motore::cielo::assicura(foto, i);
         let limite = |v: u32| v.clamp(16, 8192);
@@ -652,6 +1014,88 @@ impl Servizio {
         let (b, base, stop) = kroma_motore::trasmetti::scrivi(&img, hdr.as_ref(), s.svelta)?;
         Ok((Risposta::Sviluppata { base, stop }, b))
     }
+}
+
+impl Linea {
+    /// Keeps the file of an export, and answers.
+    fn pronta(&mut self, f: Fatta) -> Result<(Risposta, Vec<u8>), String> {
+        match f {
+            Fatta::Detta(r, b) => Ok((r, b)),
+            Fatta::File(f) => {
+                if let Some(v) = self.esportata.replace(f.clone()) {
+                    let _ = std::fs::remove_file(v);
+                }
+                pezzo(&f, 0, String::new())
+            }
+        }
+    }
+
+    /// What was started, if it ends in a moment; else how it goes.
+    fn a_che_punto(&mut self) -> Result<(Risposta, Vec<u8>), String> {
+        let c = self.compito.clone().ok_or("nothing was started")?;
+        let (mut e, _) = c
+            .pronto
+            .wait_timeout_while(blocca(&c.esito), TURNO, |e| e.is_none())
+            .unwrap_or_else(PoisonError::into_inner);
+        let Some(r) = e.take() else {
+            let quanto = c.quanto();
+            return Ok((Risposta::Lavora { quanto }, Vec::new()));
+        };
+        drop(e);
+        self.compito = None;
+        self.pronta(r?)
+    }
+}
+
+fn scarica(metodo: Metodo) -> Result<Scarico, String> {
+    let s = Scarico {
+        metodo,
+        ferma: Arc::default(),
+        quanto: Arc::default(),
+        stato: Arc::default(),
+    };
+    let (ferma, quanto, stato) = (s.ferma.clone(), s.quanto.clone(), s.stato.clone());
+    std::thread::Builder::new()
+        .name("kroma-scarico".into())
+        .spawn(move || {
+            let mut avanza = |q: f32| quanto.store(q.to_bits(), Ordering::Relaxed);
+            let r = pulito::scarica_rete(metodo, &ferma, &mut avanza);
+            if let Err(e) = &r {
+                eprintln!("kroma: cannot download the network: {e}");
+            }
+            stato.store(if r.is_ok() { 1 } else { 2 }, Ordering::SeqCst);
+        })
+        .map_err(|e| e.to_string())?;
+    Ok(s)
+}
+
+fn comincia_a_pulire(
+    p: &Path,
+    s: &DevelopSettings,
+    metodo: Metodo,
+    (x, y): (f64, f64),
+) -> Result<Pulendo, String> {
+    let l = Pulendo {
+        foto: p.to_path_buf(),
+        metodo,
+        a: Arc::new(Avanzamento::da(x, y)),
+        esito: Arc::default(),
+    };
+    let (p, s, a, esito) = (p.to_path_buf(), s.clone(), l.a.clone(), l.esito.clone());
+    std::thread::Builder::new()
+        .name("kroma-pulizia".into())
+        .stack_size(PILA)
+        .spawn(move || {
+            let r =
+                std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| pulito::fai(&p, &s, &a)))
+                    .unwrap_or_else(|_| Err(pulito::Errore::Altro("it failed".into())));
+            if let Err(e) = &r {
+                eprintln!("kroma: {} is not cleaned: {e}", p.display());
+            }
+            *blocca(&esito) = Some(r);
+        })
+        .map_err(|e| e.to_string())?;
+    Ok(l)
 }
 
 fn riducibile(p: &Path, byte: u64) -> bool {

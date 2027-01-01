@@ -21,7 +21,7 @@ component Mantice inherits Rectangle {
     border-radius: Tema.raggio-m;
     background: #0a0a0b;
     border-width: 1px;
-    border-color: ta.pressed ? Tema.rosso : ta.has-hover ? #ffffff50 : #ffffff1c;
+    border-color: ta.pressed ? Tema.rosso : ta.has-hover ? #ffffff50 : transparent;
     animate border-color { duration: Tema.d-rapida; }
     clip: true;
     accessible-role: slider;
@@ -58,8 +58,6 @@ component Mantice inherits Rectangle {
         width: ta.pressed ? 34px : ta.has-hover ? 28px : 22px;
         height: 7px;
         border-radius: 3.5px;
-        border-width: 1px;
-        border-color: #000000b0;
         background: ta.pressed ? Tema.rosso : #ffffff;
         drop-shadow-blur: 5px;
         drop-shadow-color: #000000c0;

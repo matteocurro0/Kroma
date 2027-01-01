@@ -63,10 +63,12 @@ pub fn aggiungi(foto: &Path) -> Result<String, String> {
     let img = &f.sorgente;
     let (w, h) = (img.width, img.height);
     // Down to where its sky ends, when it has something under it.
-    let fondo = maschera(&f, &s).map_or(h, |m| {
-        let b = (m.fondo * h as f64) as usize;
-        if b < h / 6 { h } else { b.min(h) }
-    });
+    let fondo = trova(&vista(&f, &s), Cosa::Cielo)
+        .and_then(|t| maschera(&f, &s, t))
+        .map_or(h, |m| {
+            let b = (m.fondo * h as f64) as usize;
+            if b < h / 6 { h } else { b.min(h) }
+        });
     let mut v = Vec::with_capacity(16 + w * fondo * 6);
     v.extend(FIRMA);
     v.extend((w as u32).to_le_bytes());
@@ -262,8 +264,8 @@ fn sfoca(v: &[f32], w: usize, h: usize, r: usize) -> Vec<f32> {
     o
 }
 
-fn maschera(foto: &Foto, s: &DevelopSettings) -> Option<Cielo> {
-    let MaskShape::Prompt { seg, .. } = trova(&vista(foto, s), Cosa::Cielo)? else {
+fn maschera(foto: &Foto, s: &DevelopSettings, trovato: MaskShape) -> Option<Cielo> {
+    let MaskShape::Prompt { seg, .. } = trovato else {
         return None;
     };
     let seg = seg?;
@@ -432,16 +434,38 @@ pub fn senza_cielo(foto: &Path, s: &DevelopSettings) -> bool {
 
 /// Finds the sky of `foto`, unless it is known. A second or so: on a worker.
 pub fn assicura(foto: &Foto, s: &DevelopSettings) {
+    assicura_con(foto, s, &|| trova(&vista(foto, s), Cosa::Cielo));
+}
+
+/// [`assicura`], with what finds the sky.
+pub fn assicura_con(foto: &Foto, s: &DevelopSettings, trova: &dyn Fn() -> Option<MaskShape>) {
     if pronto(&foto.percorso, s) {
         return;
     }
-    let c = maschera(foto, s).map(Arc::new);
+    let c = trova().and_then(|t| maschera(foto, s, t)).map(Arc::new);
     let mut t = TROVATI.lock().unwrap_or_else(PoisonError::into_inner);
     // A few megabytes each.
     if t.len() >= 4 {
         t.remove(0);
     }
     t.push((foto.percorso.clone(), s.orientation, c));
+}
+
+/// The small picture `foto` with the sky `s` asks for, found on it if it is not known yet. What a
+/// small picture shows is not kept: the photo open needs better.
+pub(crate) fn in_piccolo(foto: &Foto, s: &DevelopSettings) -> Arc<Rgb32f> {
+    let img = foto.sorgente.clone();
+    if s.sky.image.is_empty() {
+        return img;
+    }
+    let trovato = noto(&foto.percorso, s.orientation).unwrap_or_else(|| {
+        let t = trova(&vista(foto, s), Cosa::Cielo)?;
+        maschera(foto, s, t).map(Arc::new)
+    });
+    match (trovato, immagine(&s.sky.image)) {
+        (Some(c), Some(i)) => Arc::new(componi(&img, &c, &i, &s.sky, s.orientation)),
+        _ => img,
+    }
 }
 
 /// A picture with its new sky, and what it was made of.

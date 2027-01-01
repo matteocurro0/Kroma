@@ -4,6 +4,7 @@
 use crate::pannello::{cambiate, come_controllo};
 use crate::sviluppo::STATO;
 use crate::ui::{Controllo, Gruppi, MainWindow, Pannello, TintaDati, TipoAptico};
+use kroma_motore::ricerca::{Ricerca, Trovato};
 use kroma_motore::{
     DevelopSettings, Foto, automatico,
     develop::{Iris, PointColor, SegMask},
@@ -347,21 +348,26 @@ fn accendi() {
     });
 }
 
+/// Nothing to keep in focus yet, and something is being looked for: until then the photo stays as
+/// it is, not blurred around a guess.
+pub fn in_attesa(app: &MainWindow, s: &mut kroma_motore::DevelopSettings) {
+    let b = &mut s.lens_blur;
+    if b.enabled
+        && b.depth.is_none()
+        && b.focus_mask.is_none()
+        && matches!(app.global::<Gruppi>().get_soggetto(), 1 | 3)
+    {
+        b.enabled = false;
+    }
+}
+
 /// Measures how far everything is, and puts in focus the subject, or what is at `dove` of the shown
 /// picture.
 pub fn distanza(app: &MainWindow, dove: Option<(f32, f32)>) {
-    // Measured once for each photo, as long as it stays as it is turned.
-    let gia = STATO.with_borrow(|st| st.impostazioni.lens_blur.depth.clone());
-    let prova = STATO.with_borrow(|st| st.impostazioni.clone());
     crate::maschere::cerca(
         app,
         11,
-        move |v| {
-            let mut s = prova;
-            let m = gia.or_else(|| kroma_motore::intelligenti::profondita(v));
-            kroma_motore::sfocatura::per_profondita(&mut s, v, m);
-            Some(s)
-        },
+        |f| f(Ricerca::Sfocatura).and_then(Trovato::impostazioni),
         move |app, s| {
             let Some(n) = s else { return };
             let misurata = n.lens_blur.depth.is_some();
@@ -398,7 +404,12 @@ pub fn soggetto(app: &MainWindow) {
     crate::maschere::cerca(
         app,
         10,
-        |v| kroma_motore::intelligenti::trova(v, kroma_motore::intelligenti::Cosa::Soggetto),
+        |f| {
+            f(Ricerca::Maschera(
+                kroma_motore::intelligenti::Cosa::Soggetto,
+            ))?
+            .forma()
+        },
         |app, forma| {
             let nessuno = if forma.is_none() { 2 } else { 0 };
             app.global::<Gruppi>().set_soggetto(nessuno);

@@ -452,7 +452,7 @@ pub fn avvia_coda(app: &MainWindow) {
                     .map(|x| x.impostazioni.clone())
                     .unwrap_or_default();
                 // The original is on the computer: it makes the file.
-                if crate::lontano::ridotta(percorso) {
+                if crate::lontano::collegata(percorso) {
                     let meta = kroma_motore::esporta::meta_di(&kroma_motore::copie::vero(percorso));
                     let nome = kroma_motore::esporta::nome_da(&o.nome, percorso, &meta, i + 1);
                     let dest = kroma_motore::esporta::nome_libero(&cartella, &nome, o.estensione());

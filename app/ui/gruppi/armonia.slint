@@ -164,8 +164,7 @@ export component Accordo inherits VerticalLayout {
                     width: 20px;
                     height: 20px;
                     border-radius: 10px;
-                    border-width: 1px;
-                    border-color: scelta ? #00000040 : Tema.velo(0.22);
+                    background: scelta ? #00000030 : Tema.velo(0.10);
                     for k in Schemi.quanti(i): Rectangle {
                         property <angle> a: (90 + Schemi.passo(i, k)) * 1deg;
                         x: 10px + 7px * cos(self.a) - self.width / 2;

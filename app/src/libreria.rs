@@ -1224,10 +1224,13 @@ fn miniatura(r: &Richiesta, cache: Option<&Path>) -> Option<kroma_motore::Rgba8>
             || kroma_motore::miniature::sviluppata(bytes, &Default::default(), LATO).ok(),
             Some,
         ),
-        Some(s) => kroma_motore::miniature::sviluppata(bytes, s, LATO).ok(),
+        Some(s) => kroma_motore::miniature::di(&r.percorso, bytes, s, LATO).ok(),
     }?;
-    if let Some(f) = &file_cache {
-        scrivi_png(f, &img);
+    // With something missing that the computer knows, it is asked again the next time.
+    let intera = !modificata.is_some_and(|s| crate::lontano::da_cercare(&r.percorso, s))
+        || !crate::lontano::collegata(&r.percorso);
+    if let Some(f) = file_cache.filter(|_| intera) {
+        scrivi_png(&f, &img);
     }
     Some(img)
 }
@@ -1304,6 +1307,7 @@ pub fn apri(app: &MainWindow, riga: usize) {
     rinfresca_aperta(app);
     let percorso = con(|s| {
         let i = *s.righe.get(riga)?;
+        let prima = s.riga(s.aperta);
         s.aperta = Some(i);
         // Opening one of the selected photos keeps the others selected.
         let nuove = if s.scelte.contains(&i) {
@@ -1312,10 +1316,23 @@ pub fn apri(app: &MainWindow, riga: usize) {
             BTreeSet::from([i])
         };
         s.scegli(nuove, Some(i));
-        Some(s.voci[i].percorso.clone())
+        // The next one the same way is the likeliest to be asked for; a phone has room for that.
+        let verso = if prima > riga as i32 { -1 } else { 1 };
+        let quante = if cfg!(target_os = "android") { 1 } else { 2 };
+        let vicine = [verso, -verso]
+            .into_iter()
+            .take(quante)
+            .filter_map(|v| {
+                let r = usize::try_from(riga as i32 + v).ok()?;
+                Some(s.voci[*s.righe.get(r)?].percorso.clone())
+            })
+            .collect::<Vec<_>>();
+        Some((s.voci[i].percorso.clone(), vicine))
     })
     .flatten();
-    let Some(percorso) = percorso else { return };
+    let Some((percorso, vicine)) = percorso else {
+        return;
+    };
     app.set_indice_aperto(riga as i32);
     app.set_indice_selezionato(riga as i32);
     app.set_in_libreria(false);
@@ -1330,6 +1347,7 @@ pub fn apri(app: &MainWindow, riga: usize) {
     mostra_valutazione(app);
     let weak = app.as_weak();
     std::thread::spawn(move || crate::window::carica(percorso, weak));
+    crate::in_anticipo::prepara(vicine);
 }
 
 /// How a press selects.

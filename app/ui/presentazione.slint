@@ -5,7 +5,7 @@ import { Tema } from "tema.slint";
 import { Presentazione } from "dati.slint";
 import { Icone } from "componenti/icone.slint";
 import { Chip } from "componenti/riga.slint";
-import { Vetro, IconaPulsante } from "componenti/vetro.slint";
+import { IconaPulsante, VetroMenu } from "componenti/vetro.slint";
 
 export component VistaPresentazione inherits Rectangle {
     in property <length> sicuro-basso;
@@ -61,13 +61,12 @@ export component VistaPresentazione inherits Rectangle {
             }
         }
     }
-    Vetro {
+    VetroMenu {
         x: (root.width - self.width) / 2;
         y: root.height - self.height - root.sicuro-basso - (root.comandi ? 20px : 0px);
         width: comandi-riga.preferred-width;
         height: 52px;
         border-radius: 26px;
-        background: Tema.superficie-alta;
         opacity: root.comandi ? 1 : 0;
         visible: self.opacity > 0.01;
         animate opacity, y { duration: Tema.d-media; easing: ease-out; }

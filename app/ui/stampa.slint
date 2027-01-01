@@ -5,7 +5,7 @@ import { Tema, Aptica, TipoAptico } from "tema.slint";
 import { Stampa } from "dati.slint";
 import { Icone } from "componenti/icone.slint";
 import { Chip } from "componenti/riga.slint";
-import { Vetro, Pulsante, Interruttore, IconaPulsante } from "componenti/vetro.slint";
+import { Pulsante, Interruttore, IconaPulsante, VetroMenu } from "componenti/vetro.slint";
 import { Cursore } from "componenti/cursore.slint";
 
 component Titolo inherits Text {
@@ -63,16 +63,15 @@ export component DialogoStampa {
     in property <length> sicuro-basso;
 
     Rectangle {
-        background: #000000a0;
+        background: Tema.velo-menu;
         TouchArea { clicked => { if (!root.in-corso) { Stampa.chiudi(); } } }
     }
-    finestra := Vetro {
+    finestra := VetroMenu {
         width: min(root.width - 24px, root.affianco ? 820px : 460px);
         height: min(root.height - root.sicuro-alto - root.sicuro-basso - 24px, root.affianco ? 600px : 860px);
         x: (root.width - self.width) / 2;
         y: root.sicuro-alto + (root.height - root.sicuro-alto - root.sicuro-basso - self.height) / 2 + (1 - root.entrata) * 10px;
         border-radius: Tema.raggio-l;
-        background: Tema.superficie-alta;
         clip: true;
         TouchArea { }
 

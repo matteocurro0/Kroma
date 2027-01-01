@@ -314,7 +314,10 @@ component Pulizia inherits VerticalLayout {
         wrap: word-wrap;
     }
     if Pulito.guasto > 0: Nome {
-        text: Pulito.guasto == 1 ? @tr("This photo cannot be cleaned on this device.")
+        text: Pulito.guasto == 4 ? @tr("The photo is on the computer, which is away now: it is cleaned when it is back.")
+            : Pulito.guasto == 5 ? @tr("Update Kroma on the computer: it cleans the photo for this device.")
+            : Pulito.guasto == 1 ? (Pulito.sul-computer ? @tr("This photo cannot be cleaned.") : @tr("This photo cannot be cleaned on this device."))
+            : Pulito.guasto == 3 && Pulito.sul-computer ? @tr("The neural network needs a graphics card, and the computer has none that can run it.")
             : Pulito.guasto == 3 ? @tr("The neural network needs a graphics card, and here there is none that can run it.") : @tr("The photo could not be cleaned.");
         font-size: 11.5px;
         wrap: word-wrap;

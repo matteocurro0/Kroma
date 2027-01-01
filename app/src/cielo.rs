@@ -4,6 +4,8 @@
 use crate::sviluppo::STATO;
 use crate::ui::{Cieli, CieloDati, MainWindow, TipoAptico};
 use kroma_motore::cielo;
+use kroma_motore::intelligenti::Cosa;
+use kroma_motore::ricerca::Ricerca;
 use slint::{ComponentHandle, ModelRc, Rgba8Pixel, SharedPixelBuffer, VecModel};
 use std::cell::RefCell;
 use std::path::PathBuf;
@@ -175,7 +177,9 @@ pub fn aggiorna(app: &MainWindow) {
     }
     let weak = app.as_weak();
     crate::lavoro::rete("sky", move || {
-        cielo::assicura(&foto, &s);
+        cielo::assicura_con(&foto, &s, &|| {
+            crate::ricerca::trova(&foto, &s, &Ricerca::Maschera(Cosa::Cielo))?.forma()
+        });
         let _ = weak.upgrade_in_event_loop(|app| {
             LAVORO.with_borrow_mut(|l| l.cerca = false);
             crate::sviluppo::rifai();
