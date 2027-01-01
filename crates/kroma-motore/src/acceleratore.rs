@@ -626,6 +626,8 @@ pub(crate) struct Rete {
     vicino: f32,
     /// The graphics card is what it runs on already.
     senza_grafica: bool,
+    /// Too heavy to be made ready for an NPU.
+    senza_npu: bool,
     veloce: Mutex<Option<(Acceleratore, usize, Session)>>,
     processore: Mutex<Option<Session>>,
     in_prova: AtomicBool,
@@ -648,6 +650,7 @@ impl Rete {
             dati: Box::new(dati),
             vicino: VICINO,
             senza_grafica: false,
+            senza_npu: false,
             veloce: Mutex::default(),
             processore: Mutex::default(),
             in_prova: AtomicBool::new(false),
@@ -659,6 +662,12 @@ impl Rete {
     pub(crate) fn a_tasselli(mut self) -> Self {
         self.vicino = 0.01;
         self.senza_grafica = true;
+        self
+    }
+
+    /// For a network whose making ready for an NPU takes more memory than a phone has to give.
+    pub(crate) fn non_su_npu(mut self) -> Self {
+        self.senza_npu = true;
         self
     }
 
@@ -690,6 +699,9 @@ impl Rete {
                 Scelta::Solo(s) => s == *a,
             })
             .filter(|a| !(self.senza_grafica && *a == Acceleratore::Grafica))
+            .filter(|a| {
+                !(self.senza_npu && matches!(a, Acceleratore::Qualcomm | Acceleratore::Nnapi))
+            })
             .filter(|a| possibile(*a) && affidabile(*a))
             .collect()
     }

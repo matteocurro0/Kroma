@@ -27,10 +27,22 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/hero.webp" alt="The same RAW photo in Kroma on a computer and on a phone, with the same adjustments" width="900">
+  <img src="docs/screenshots/hero.webp" alt="A cup of coffee in Kroma on a computer and on a phone: the table behind it is out of focus, as with a fast lens" width="900">
 </p>
 
-## New in 0.3: computer and phone together
+## New in 0.4: blur, noise and shadows
+
+- **Background blur as a lens makes it.** Kroma works out how far everything is, and blurs by distance.
+  Tap what should be in focus, drag how much depth stays sharp, choose the shape of the lights.
+- **AI noise reduction for every photo:** RAWs from any sensor, and JPEG and TIFF too. The middle of the
+  photo is ready first, the rest follows.
+- **An eraser that takes the shadow too,** and passers-by even when they are far away.
+- **Masks by distance,** stars on the lights, a vectorscope, and the subject alone on a transparent
+  background.
+
+[Everything that changed](CHANGELOG.md).
+
+## Computer and phone together
 
 <img src="docs/screenshots/devices.webp" alt="The Devices page on the phone: open a folder from the computer, keep it as reduced RAWs, or keep the originals" width="270" align="right">
 
@@ -43,9 +55,6 @@
 - **No edit is lost.** Changes to different things merge by themselves. If both devices changed the same
   thing you choose, value by value, looking at the photo, or keep both.
 - **Between your devices only.** The line is end-to-end encrypted, on your home network, with no server.
-
-Also new: layers, your own style, dynamic range in three zones, a map, people, virtual copies,
-neural noise reduction, a light theme and more. [Everything that changed](CHANGELOG.md).
 
 <br clear="both">
 
@@ -71,20 +80,21 @@ neural noise reduction, a light theme and more. [Everything that changed](CHANGE
     <td width="50%"><img src="docs/screenshots/sky.webp" alt="The same photo with a sunrise sky; the light on the road follows it"></td>
   </tr>
   <tr>
-    <td><b>Masks in one tap:</b> subject, sky, background, objects, people and their features, near and far. Or draw them.</td>
+    <td><b>Masks in one tap:</b> subject, sky, background, objects, people and their features, or what is between two distances. Or draw them.</td>
     <td><b>A new sky,</b> and the light of the scene follows it. The road is lit by the sunrise too.</td>
   </tr>
 </table>
 
-- **Erase** objects, passers-by, spots and dust.
+- **Blur the background by distance,** with the focus where you tap and six shapes for the lights.
+- **Erase** objects with their shadow, passers-by, spots and dust.
 - **Enhance** sky, subject, skin, eyes, lips, teeth and hair, with one control each.
-- **Atmosphere:** fog that grows with distance, sun rays, golden hour, background blur, layers with
+- **Atmosphere:** fog that grows with distance, sun rays, stars on the lights, golden hour, layers with
   blending.
-- **Neural noise reduction, finer RAW detail, and twice the size on export.** Slow, for the photos that
-  deserve it.
+- **AI noise reduction on any photo, finer RAW detail, and twice the size on export.** Slow without a
+  graphics card, for the photos that deserve it.
 
 Photos are never sent anywhere: the networks run on your device, on the fastest part of it. That is the
-phone's NPU, the CUDA and Tensor cores of an NVIDIA RTX card (30 series and later), or any other graphics
+phone's or the Snapdragon X laptop's NPU, the CUDA and Tensor cores of an NVIDIA RTX card (30 series and later), or any other graphics
 card through Direct3D 12 or Vulkan. Kroma checks each against the CPU before trusting it, and
 *Settings > Neural networks* shows how they did. The largest networks, and the libraries of Qualcomm and
 NVIDIA, are downloaded once, when you ask for them.
@@ -102,6 +112,7 @@ NVIDIA, are downloaded once, when you ask for them.
 - **HDR merge, panorama, focus stacking**, and passers-by removed from a series of shots.
 - **JPEG, PNG, TIFF, AVIF, JPEG XL, WebP, PSD, DNG**, with presets and a queue; contact sheets and prints
   as PDF.
+- **The subject alone** on a transparent background (PNG, TIFF, WebP).
 
 ### Made to be used
 
@@ -131,14 +142,17 @@ Windows may warn you about an unknown publisher: the installer is not signed.
 
 Kroma is young. It is used and tested mostly on Linux and Android. What you should know today:
 
-- **NPUs and NVIDIA cards:** the NPU was tried on Qualcomm's simulator, not yet on a phone, and NVIDIA's
-  cards not at all. If they fail, Kroma goes back to the CPU.
+- **Neural networks on fast chips:** NPUs were tried on Qualcomm's simulator, not yet on a phone or a
+  laptop, other graphics cards only on a simulated one, and NVIDIA's not at all. If they fail, Kroma goes
+  back to the CPU.
+- **Without a graphics card AI noise reduction takes minutes:** 16 for a whole 26-megapixel photo on our
+  test computer. Its slower method for Canon, Nikon and Sony RAWs, twice the size on export and the finest
+  RAW detail were never run on a whole photo.
 - **On some Android phones the tools that use neural networks closed the app** up to 0.3.0. They run on
   another engine now, and we do not know yet whether that cured it: if it happens to you, open Kroma again, press *Share* in the notice and send the text in an
   [issue](https://github.com/matteocurro0/kroma/issues).
 - **Computer and phone together** was tried with two Kromas on one machine, not yet on a real Wi-Fi.
-- **Windows** has had little testing, and the neural noise reduction was never run on a whole photo with a
-  real graphics card.
+- **Windows** has had little testing.
 
 The [roadmap](docs/ROADMAP.md) (in Italian) goes line by line through what is there, what was tried, and
 what is missing.

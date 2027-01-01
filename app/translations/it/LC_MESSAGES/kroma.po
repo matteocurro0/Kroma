@@ -2172,12 +2172,6 @@ msgstr "Posizione del sole"
 msgid "Fog"
 msgstr "Nebbia"
 
-msgid "Light on what is near"
-msgstr "Luce vicina"
-
-msgid "Light on what is far"
-msgstr "Luce lontana"
-
 msgid "Air"
 msgstr "Aria"
 
@@ -3198,9 +3192,6 @@ msgstr "Da lontano a vicino. Tocca la foto per prendere ciò che è a quella dis
 msgid "Everything is at the same distance in this photo."
 msgstr "In questa foto è tutto alla stessa distanza."
 
-msgid "Noise in the photo"
-msgstr "Rumore nella foto"
-
 msgid "A neural network takes the noise out of this photo. It has to be downloaded once: {} MB."
 msgstr "Una rete neurale toglie il rumore da questa foto. Va scaricata una volta: {} MB."
 
@@ -3213,9 +3204,6 @@ msgstr "ancora {} minuti circa"
 msgid "about {} seconds left"
 msgstr "ancora {} secondi circa"
 
-msgid "What you are looking at is clean already. The rest follows."
-msgstr "Quello che stai guardando è già pulito. Il resto arriva."
-
 msgid "This photo cannot be cleaned on this device."
 msgstr "Questa foto non si può pulire su questo dispositivo."
 
@@ -3224,3 +3212,18 @@ msgstr "Non è stato possibile pulire la foto."
 
 msgid "With their shadow"
 msgstr "Con la loro ombra"
+
+msgid "AI noise reduction"
+msgstr "Riduzione rumore AI"
+
+msgid "The photo is cleaned once. After that the slider only chooses how much of it to use."
+msgstr "La foto si pulisce una volta sola. Poi il cursore sceglie soltanto quanto usarne."
+
+msgid "The part in the middle is clean already. The rest follows."
+msgstr "La parte al centro è già pulita. Il resto arriva."
+
+msgid "Nearby light"
+msgstr "Luce vicina"
+
+msgid "Distant light"
+msgstr "Luce lontana"

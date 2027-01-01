@@ -3,6 +3,53 @@
 The newest first. Versions have four numbers: stable version, groups of features, single features,
 fixes (see [CLAUDE.md](CLAUDE.md#versions)). The text under a version is that of its release.
 
+## 0.4.0.0
+
+**Background blur as a lens makes it.** Kroma works out how far everything in the photo is, on your
+device, and blurs by distance.
+
+- **Tap what should be in focus.** The blur grows before and behind it, and nothing spills over what is
+  sharp. A graph shows how the photo is spread in depth: drag its edges to choose what stays sharp.
+- **The lights out of focus have a shape:** round, blades of five, six or eight, ring, oval. Choose how
+  bright they are, their edge, and how they close towards the corners.
+- A brush puts things in focus or out of it where the map is wrong.
+
+**AI noise reduction for every photo.** It worked only on RAWs from common sensors. Now it also cleans
+JPEG, TIFF and Fujifilm's RAWs (72 MB, downloaded once when you ask). The middle of the photo is done
+first and shown while the rest follows, with the time left.
+
+**A better eraser.** A thing goes away with its shadow, unless you turn that off, and what fills its place
+no longer has colours that are not around it. Passers-by are found further away, and all of them go: it
+used to stop at twelve.
+
+Also new:
+
+- **Masks by distance:** touch the photo to take what is between two distances.
+- **Stars on the lights,** with 4 to 18 points, their length and their turn.
+- **A vectorscope** next to the histogram, on the computer.
+- **Only the subject, on a transparent background,** when you export PNG, TIFF or WebP.
+- **The NPU of Snapdragon X laptops** with Windows, with Qualcomm's libraries (62 MB, from
+  *Settings > Neural networks*).
+
+Fixed:
+
+- Turning a photo by 90° left its masks, spots and layers where they were. They now turn with it.
+
+**Known problems**
+
+- **Nothing that uses neural networks was tried on a real graphics card or NPU yet,** only on simulated
+  ones. Without a graphics card AI noise reduction is slow: 16 minutes for a whole 26-megapixel photo on
+  our test computer.
+- AI noise reduction for JPEG, TIFF and Fujifilm runs on the graphics card or the CPU, not on the NPU:
+  making it ready there takes more memory than a phone has.
+- The best AI noise reduction for common RAWs (Canon, Nikon, Sony) is slower still, and was never let
+  finish on a whole photo. The same goes for twice the size on export and *Finest detail*.
+- The eraser still makes things up behind large objects in front of a wall or a pavement, and leaves
+  their reflections. Dense crowds were not tried.
+- Photos blurred with an earlier version may look a little different.
+- What 0.3.1.0 says about Android phones closing the app, and 0.3.0.0 about sync, remote folders, Windows
+  and printed PDFs, still holds.
+
 ## 0.3.1.0
 
 **Neural networks on the fast part of your device.** Smart masks, object removal, faces, neural noise

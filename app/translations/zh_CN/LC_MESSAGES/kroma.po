@@ -2144,12 +2144,6 @@ msgstr "太阳位置"
 msgid "Fog"
 msgstr "雾"
 
-msgid "Light on what is near"
-msgstr "近处光线"
-
-msgid "Light on what is far"
-msgstr "远处光线"
-
 msgid "Air"
 msgstr "空气"
 
@@ -3158,9 +3152,6 @@ msgstr "从远到近。轻触照片，选取该距离处的内容。"
 msgid "Everything is at the same distance in this photo."
 msgstr "这张照片中的一切都在同一距离。"
 
-msgid "Noise in the photo"
-msgstr "照片中的噪点"
-
 msgid "A neural network takes the noise out of this photo. It has to be downloaded once: {} MB."
 msgstr "由神经网络去除这张照片的噪点。只需下载一次：{} MB。"
 
@@ -3173,9 +3164,6 @@ msgstr "约剩 {} 分钟"
 msgid "about {} seconds left"
 msgstr "约剩 {} 秒"
 
-msgid "What you are looking at is clean already. The rest follows."
-msgstr "您正在看的部分已经清理完毕，其余部分随后完成。"
-
 msgid "This photo cannot be cleaned on this device."
 msgstr "无法在此设备上清理这张照片。"
 
@@ -3184,3 +3172,18 @@ msgstr "无法清理照片。"
 
 msgid "With their shadow"
 msgstr "连同影子"
+
+msgid "AI noise reduction"
+msgstr "AI 降噪"
+
+msgid "The photo is cleaned once. After that the slider only chooses how much of it to use."
+msgstr "照片只需清理一次，之后滑块只决定使用多少效果。"
+
+msgid "The part in the middle is clean already. The rest follows."
+msgstr "中间部分已经清理好，其余随后完成。"
+
+msgid "Nearby light"
+msgstr "近处光线"
+
+msgid "Distant light"
+msgstr "远处光线"

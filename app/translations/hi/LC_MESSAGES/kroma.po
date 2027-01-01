@@ -2172,12 +2172,6 @@ msgstr "सूरज की जगह"
 msgid "Fog"
 msgstr "कोहरा"
 
-msgid "Light on what is near"
-msgstr "पास की रोशनी"
-
-msgid "Light on what is far"
-msgstr "दूर की रोशनी"
-
 msgid "Air"
 msgstr "हवा"
 
@@ -3198,9 +3192,6 @@ msgstr "दूर से पास तक। उस दूरी की ची�
 msgid "Everything is at the same distance in this photo."
 msgstr "इस फ़ोटो में सब कुछ एक ही दूरी पर है।"
 
-msgid "Noise in the photo"
-msgstr "फ़ोटो का नॉइज़"
-
 msgid "A neural network takes the noise out of this photo. It has to be downloaded once: {} MB."
 msgstr "एक न्यूरल नेटवर्क इस फ़ोटो का नॉइज़ हटाता है। इसे एक बार डाउनलोड करना होगा: {} MB।"
 
@@ -3213,9 +3204,6 @@ msgstr "लगभग {} मिनट बाकी"
 msgid "about {} seconds left"
 msgstr "लगभग {} सेकंड बाकी"
 
-msgid "What you are looking at is clean already. The rest follows."
-msgstr "जो हिस्सा आप देख रहे हैं वह साफ़ हो चुका है। बाकी आगे होगा।"
-
 msgid "This photo cannot be cleaned on this device."
 msgstr "यह फ़ोटो इस डिवाइस पर साफ़ नहीं की जा सकती।"
 
@@ -3224,3 +3212,18 @@ msgstr "फ़ोटो साफ़ नहीं की जा सकी।"
 
 msgid "With their shadow"
 msgstr "परछाईं के साथ"
+
+msgid "AI noise reduction"
+msgstr "AI से शोर कम करना"
+
+msgid "The photo is cleaned once. After that the slider only chooses how much of it to use."
+msgstr "फ़ोटो एक बार साफ़ होती है। उसके बाद स्लाइडर सिर्फ़ यह तय करता है कि उसका कितना असर रखना है।"
+
+msgid "The part in the middle is clean already. The rest follows."
+msgstr "बीच का हिस्सा साफ़ हो चुका है। बाकी अभी हो रहा है।"
+
+msgid "Nearby light"
+msgstr "पास की रोशनी"
+
+msgid "Distant light"
+msgstr "दूर की रोशनी"

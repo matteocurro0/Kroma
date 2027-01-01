@@ -80,12 +80,14 @@ fn monta(b: &[u8]) -> Result<Vec<u8>, String> {
 fn rete() -> &'static Arc<Rete> {
     static RETE: OnceLock<Arc<Rete>> = OnceLock::new();
     RETE.get_or_init(|| {
-        Arc::new(Rete::nuova("grana", vec![1, 3, LATO, LATO], || {
+        let rete = Rete::nuova("grana", vec![1, 3, LATO, LATO], || {
             file()
                 .and_then(|f| std::fs::read(f).ok())
                 .unwrap_or_default()
                 .into()
-        }))
+        });
+        // Qualcomm's libraries took over 6 GB to make it ready, in their simulator.
+        Arc::new(rete.non_su_npu())
     })
 }
 

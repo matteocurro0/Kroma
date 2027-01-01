@@ -390,7 +390,7 @@ component Aria inherits VerticalLayout {
     if root.luci: Luce { alta: root.riga; c: root.s.controlli[2]; tinta: #ff9d3c; prendi => { Atmosfera.cerca-sole(false); } }
     for i in root.piani ? 3 : 0: Lume {
         alta: root.riga;
-        nome: i == 0 ? @tr("Fog") : i == 1 ? @tr("Light on what is near") : @tr("Light on what is far");
+        nome: i == 0 ? @tr("Fog") : i == 1 ? @tr("Nearby light") : @tr("Distant light");
         tinta: i == 0 ? #a9c4d6 : i == 1 ? #ffd58a : #7fa8ff;
         property <Miglioria> m: Migliora.voci[8 + i];
         valore: self.m.valore;

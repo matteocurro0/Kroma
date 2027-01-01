@@ -2190,12 +2190,6 @@ msgstr ""
 msgid "Fog"
 msgstr ""
 
-msgid "Light on what is near"
-msgstr ""
-
-msgid "Light on what is far"
-msgstr ""
-
 msgid "Air"
 msgstr ""
 
@@ -3216,9 +3210,6 @@ msgstr ""
 msgid "Everything is at the same distance in this photo."
 msgstr ""
 
-msgid "Noise in the photo"
-msgstr ""
-
 msgid "A neural network takes the noise out of this photo. It has to be downloaded once: {} MB."
 msgstr ""
 
@@ -3231,9 +3222,6 @@ msgstr ""
 msgid "about {} seconds left"
 msgstr ""
 
-msgid "What you are looking at is clean already. The rest follows."
-msgstr ""
-
 msgid "This photo cannot be cleaned on this device."
 msgstr ""
 
@@ -3241,4 +3229,19 @@ msgid "The photo could not be cleaned."
 msgstr ""
 
 msgid "With their shadow"
+msgstr ""
+
+msgid "AI noise reduction"
+msgstr ""
+
+msgid "The photo is cleaned once. After that the slider only chooses how much of it to use."
+msgstr ""
+
+msgid "The part in the middle is clean already. The rest follows."
+msgstr ""
+
+msgid "Nearby light"
+msgstr ""
+
+msgid "Distant light"
 msgstr ""

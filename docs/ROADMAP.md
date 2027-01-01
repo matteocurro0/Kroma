@@ -1,6 +1,6 @@
 # Kroma: roadmap
 
-Stato al 31 dicembre 2026, versione 0.3.1.0. Le feature e le loro versioni vengono da `docs/FEATURES.md` e dal
+Stato al 1 gennaio 2027, versione 0.4.0.0. Le feature e le loro versioni vengono da `docs/FEATURES.md` e dal
 catalogo condiviso ("Kroma – catalogo feature"); qui sono messe in ordine di lavoro, con lo
 stato vero del codice. Una voce è **fatta** solo se funziona nell'app ed è stata provata.
 
@@ -146,11 +146,11 @@ con quella da telefono. **Mai provato fra due dispositivi veri, su un Wi-Fi vero
 
 ### Prestazioni
 - ✅ Regolazioni sulla GPU, fluide in 4K HDR · 🔶 funzionamento senza GPU (provato solo nell'ambiente di sviluppo)
-- 🔶 **Reti neurali accelerate**, scelte da sole o in Impostazioni > Reti neurali, e usate solo se danno la stessa risposta del processore, prima:
+- 🔶 **Reti neurali accelerate**, scelte da sole o in Impostazioni > Reti neurali, e usate solo se danno la stessa risposta del processore, prima (la rete del rumore per JPEG e Fujifilm non usa le NPU: prepararla chiede oltre 6 GB di memoria):
   - NPU dei telefoni: Qualcomm con le sue librerie (84 MB, a richiesta), le altre attraverso Android. Provata sul simulatore di Qualcomm, mai su un telefono
   - NVIDIA RTX 30 e successive: CUDA e Tensor Core con TensorRT for RTX (90-152 MB, a richiesta). Mai provata: qui non c'è una scheda NVIDIA. RTX 20 e GTX usano Direct3D 12 o Vulkan
   - Tutte le altre schede: Direct3D 12 su Windows, Vulkan su Linux. Provata su una scheda finta (Vulkan via software), mai su una vera
-  - 🔶 NPU dei portatili Snapdragon X con Windows: con le librerie di Qualcomm (62 MB, a richiesta). Scritta, mai provata su un portatile vero
+  - 🔶 NPU dei portatili Snapdragon X con Windows: con le librerie di Qualcomm (62 MB, a richiesta). Provata sul simulatore di Qualcomm, mai su un portatile vero
   - ⬜ NPU di Intel e AMD
 
 ### Idee tue

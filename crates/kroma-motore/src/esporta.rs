@@ -673,4 +673,37 @@ mod prove {
         assert_eq!(o.formato, Formato::Jpeg(85));
         assert!(!o.metadati && o.hdr && o.nome.is_empty());
     }
+
+    /// The photo of `KROMA_DOPPIA`, whole, twice as large: to be timed and looked at in
+    /// `KROMA_VEDI`.
+    #[test]
+    fn a_whole_photo_twice_as_large() {
+        let (Some(foto), Some(v)) = (
+            std::env::var_os("KROMA_DOPPIA"),
+            std::env::var_os("KROMA_VEDI"),
+        ) else {
+            return;
+        };
+        crate::acceleratore::tests::pronto();
+        let t = std::time::Instant::now();
+        let s = DevelopSettings::default();
+        let o = Opzioni {
+            doppia: true,
+            ..Opzioni::default()
+        };
+        let f = prepara(Path::new(&foto), &s, &o).expect("opens");
+        let detto = std::cell::Cell::new(0);
+        let avanza = |q: f32| {
+            if (q * 20.0) as i32 > detto.get() {
+                detto.set((q * 20.0) as i32);
+                eprintln!("MIS {:.0}% after {:.0?}", q * 100.0, t.elapsed());
+            }
+            true
+        };
+        let fatto = esporta_con(&f, &s, None, &o, &Path::new(&v).join("doppia.jpg"), &avanza)
+            .expect("exports");
+        let stato = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
+        let picco = stato.lines().find(|l| l.starts_with("VmHWM")).unwrap_or("");
+        eprintln!("MIS {fatto:?} in {:.0?}, {picco}", t.elapsed());
+    }
 }

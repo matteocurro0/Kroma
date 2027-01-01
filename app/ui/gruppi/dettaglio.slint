@@ -227,7 +227,12 @@ component Ghiere inherits VerticalLayout {
 component Pulizia inherits VerticalLayout {
     in property <Controllo> c;
     spacing: 4px;
-    Regolazione { c: root.c; nome: Pulito.colori ? @tr("Noise in the photo") : Etichette.controllo(root.c.id); }
+    Regolazione { c: root.c; nome: Pulito.colori ? @tr("AI noise reduction") : Etichette.controllo(root.c.id); }
+    if root.c.valore == 0 && Pannello.compatto: Nome {
+        text: @tr("The photo is cleaned once. After that the slider only chooses how much of it to use.");
+        font-size: 11.5px;
+        wrap: word-wrap;
+    }
     if root.c.valore > 0 && !Pulito.colori: HorizontalLayout {
         spacing: 6px;
         alignment: start;
@@ -304,7 +309,7 @@ component Pulizia inherits VerticalLayout {
         }
     }
     if Pulito.lavora && Pulito.parte: Nome {
-        text: @tr("What you are looking at is clean already. The rest follows.");
+        text: @tr("The part in the middle is clean already. The rest follows.");
         font-size: 11.5px;
         wrap: word-wrap;
     }
